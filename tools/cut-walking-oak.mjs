@@ -4,7 +4,7 @@
 // tried on the preview page (oak-preview.html) one by one.
 // A move is either:
 // - one picture, images/sprites/walking-oak/v2/<move>.png (or in images/levels/autumn/boss-design, where
-//   the owner draws, under its name or another the owner uses, NAMES): a grid of cells (3 x 2, one
+//   the owner draws, under its name or another the owner uses, NAMES; the one saved last): a grid of cells (3 x 2, one
 //   frame in each, left to right, top row first); or
 // - a folder, images/sprites/walking-oak/v2/<move>/, of one picture per frame, in name order.
 // For every frame:
@@ -118,21 +118,19 @@ function keepOak(data, W, x0c, y0c, cw, ch) {
   return { px, w: cw, h: ch, x0, x1, y0, y1, legs: n ? sum / n : (x0 + x1) / 2 };
 }
 
-// A move's picture: under its name or the owner's (NAMES), in v2 or boss-design; when the owner has
-// saved new versions (sleep-v1.png, sleep-v2.png...), the newest (the highest number).
+// A move's picture: under its name or the owner's (NAMES), in v2 or boss-design, with or without a
+// version (sleep.png, sleep-v1.png...): the one the owner saved last.
 function newest(move) {
   const names = [move, ...(NAMES[move] ?? [])];
-  let best = null, bestV = -1;
   for (const dir of [SRC, DESIGN]) {
     if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir)) for (const n of names) {
-      const m = f.match(new RegExp(`^${n}(?:-v(\\d+))?\\.png$`));
-      const v = m ? Number(m[1] ?? 0) : -1;
-      if (m && v > bestV) { best = join(dir, f); bestV = v; }
-    }
-    if (best) return best;
+    const found = readdirSync(dir)
+      .filter((f) => names.some((n) => new RegExp(`^${n}(?:-v\\d+)?\\.png$`).test(f)))
+      .map((f) => join(dir, f))
+      .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+    if (found.length) return found[0];
   }
-  return best;
+  return null;
 }
 
 // A move's frames, from its picture (a grid) or its folder (one picture a frame), or null.
