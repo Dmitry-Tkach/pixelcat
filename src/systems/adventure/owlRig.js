@@ -27,7 +27,7 @@
 //   eyes, beak.tuck of an eye's radius up from their bottom; beak.size: its size against an eye's.
 export const OWL_RIG = {
   headSize: 1.6,
-  wing: { picture: 'small', size: 1.5 },
+  wing: { picture: 'small', size: 1.2 },
   shoulders: { back: { x: -0.36, y: 0.12 }, front: { x: 0.4, y: 0.14 } },
   talons: { back: { x: -0.1, y: 0.44 }, front: { x: 0.16, y: 0.45 } }, talonSize: 1.5,
   crest: { x: 0.03, y: 0.24 },
@@ -64,7 +64,7 @@ const wave = (t, period, phase = 0) => Math.sin(((t / period) + phase) * Math.PI
 // FLY: its small wings beat fast (the owner's wish): FLAP.loop seconds a beat, the beat down quicker
 // than the beat up (FLAP.down of it), as a bird's; up FLAP.up degrees, down FLAP.low; it rises as they
 // beat down, by FLAP.bob px.
-export const FLAP = { loop: 0.24, down: 0.42, up: 35, low: -40, bob: 4 };
+export const FLAP = { loop: 0.16, down: 0.42, up: 35, low: -40, bob: 4 };
 const ease = (x) => x * x * (3 - 2 * x);
 export const OWL_MOVES = {
   fly: {
