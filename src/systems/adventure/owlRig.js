@@ -106,6 +106,9 @@ function flyPose(t) {
 // face: a face both owls have (the flat one's OWL_FACES, the feathery one's OWL_FEATHERY_FACES_SET).
 // Mouths moving: a beat of MOUTH seconds for each beak.
 const MOUTH = 0.11;
+// Its laugh: seconds for each "ha" (its head bouncing once, its beak opening once), how high its head
+// bounces (px), how much it stretches as it does, and how far it rocks side to side (degrees).
+const LAUGH = { ha: 0.2, bounce: 8, squash: 0.05, tilt: 6 };
 const talking = (t, beaks) => beaks[Math.floor(t / MOUTH) % beaks.length];
 export const OWL_MOVES = {
   fly: { loop: FLAP.loop, pose: flyPose },
@@ -125,10 +128,17 @@ export const OWL_MOVES = {
         y: 0, squash: keyed([[0, 1], [0.25, 1.06], [0.4, 0.94], [1.25, 0.96], [1.6, 1]], t) } }),
   },
   // Laughing (or taunting): its head bouncing, mouth opening and shutting, eyes happy.
+  // Its mouth as when it talks, but quicker, in time with its head (the owner's wish): one "ha" for
+  // each bounce of its head (LAUGH.ha seconds), its beak shutting, opening and shutting again as its
+  // head goes up and comes down.
   laugh: {
-    loop: 1.4,
-    pose: (t) => ({ ...flyPose(t), face: 'happy', beak: talking(t, ['beak-open', 'beak-shut']),
-      head: { angle: wave(t, 0.56) * 7, x: 0, y: -Math.abs(wave(t, 0.28)) * 8, squash: 1 + Math.abs(wave(t, 0.28)) * 0.05 } }),
+    loop: LAUGH.ha * 8,
+    pose: (t) => {
+      const k = (t % LAUGH.ha) / LAUGH.ha; // through this "ha": 0 down, 0.5 up, back down at 1
+      const up = Math.sin(k * Math.PI);
+      return { ...flyPose(t), face: 'happy', beak: ['beak-shut', 'beak-talk', 'beak-open', 'beak-talk'][Math.floor(k * 4)],
+        head: { angle: wave(t, LAUGH.ha * 4) * LAUGH.tilt, x: 0, y: -up * LAUGH.bounce, squash: 1 + up * LAUGH.squash } };
+    },
   },
   // Shocked: it jerks back, stretched tall, eyes wide, and slowly settles.
   shock: {
@@ -296,8 +306,9 @@ const FEATHERY_BEAKS = {
   'beak-open': { picture: 'beak-wide', open: 0.75 },
   'beak-wide': { picture: 'beak-wide', open: 1 },
 };
-// Faces whose mouth stays its own (a tongue out, gritted teeth), whatever the move's mouth.
-const OWN_MOUTH = ['happy', 'dizzy', 'hurt', 'tired'];
+// Faces whose mouth stays its own (a tongue out, gritted teeth), whatever the move's mouth. (Laughing,
+// its mouth moves.)
+const OWN_MOUTH = ['dizzy', 'hurt', 'tired'];
 
 // Where every part of the feathery owl goes for a pose, as owlPose lists them (px from its body's
 // middle). t: the moment (seconds), for its legs' slow swing. lookAt: where what it looks at (the cat)
