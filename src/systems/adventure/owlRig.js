@@ -143,6 +143,18 @@ const LAUGH = {
   back: { angle: 22, x: 6, up: 10, stretch: 0.04, inS: 0.35, outS: 0.35, lean: 6, leanS: 0.1 },
   jolt: { angle: 5, up: 5, squash: 0.04 }, shake: 4, kick: 16,
 };
+// Gliding: its wings held up this far (degrees, as a beat's), trembling this much, its nose down.
+const GLIDE = { angle: 20, tremble: 2, tilt: 8 };
+// Perched: how slowly it breathes (seconds), how much, and how often its wings ruffle (seconds).
+const PERCH = { breathS: 2.4, breath: 0.015, ruffleEveryS: 4, ruffleS: 0.3 };
+// A pose made a perched one: wings folded down (ruffling now and then), talons gripping, no bob,
+// breathing slowly. Its head's own move and its face stay the pose's.
+function perched(t, pose) {
+  const into = t % PERCH.ruffleEveryS;
+  const ruffle = into < PERCH.ruffleS ? Math.sin((into / PERCH.ruffleS) * Math.PI * 4) * 8 : 0;
+  const wing = { angle: FLAP.low + 6 + ruffle, squash: 1 };
+  return { ...pose, wings: { back: wing, front: wing }, claws: 'grip', bob: 0, tilt: 0, breath: Math.sin((t / PERCH.breathS) * Math.PI * 2) * PERCH.breath };
+}
 const talking = (t, beaks) => beaks[Math.floor(t / MOUTH) % beaks.length];
 export const OWL_MOVES = {
   fly: { loop: FLAP.loop, pose: flyPose },
@@ -223,6 +235,26 @@ export const OWL_MOVES = {
       head: { angle: keyed([[0, 0], [0.06, -8], [0.8, 0]], t), x: Math.max(0, 1 - t / 0.7) * wave(t, 0.08) * 8, y: keyed([[0, 0], [0.06, 6], [0.6, 0]], t),
         squash: keyed([[0, 1], [0.06, 0.84], [0.25, 1.06], [0.5, 1]], t) } }),
   },
+  // Gliding: its wings spread and still (a little tremble), no bob, its nose a little down: a calm
+  // moment in its flight (systems/adventure/owlFlight.js).
+  glide: {
+    loop: 2,
+    pose: (t) => {
+      const wing = { angle: GLIDE.angle + wave(t, 0.5) * GLIDE.tremble, squash: 1 };
+      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: 0, breath: 0, tilt: GLIDE.tilt, face: 'angry' };
+    },
+  },
+  // Perched on a branch: its wings folded down, its talons gripping, breathing slowly, its feathers
+  // ruffling now and then (a little shake of its wings).
+  perch: {
+    loop: 4,
+    pose: (t) => perched(t, { ...flyPose(0), face: (t % 4) > 3.85 ? 'blink' : 'angry' }),
+  },
+  // Taunting from its branch: its laugh, sitting.
+  perchLaugh: {
+    loop: LAUGH.length,
+    pose: (t) => perched(t, OWL_MOVES.laugh.pose(t)),
+  },
   // Searching: its head turning slowly one way and the other, its eyes scanning the ground, its
   // talons reaching, ready to grab (as always).
   search: {
@@ -241,6 +273,7 @@ export const OWL_MOVES = {
 // pose's kick, each the other way; dangling swings them far and slowly (DANGLE).
 export const CLAWS = {
   reach: { pictures: ['leg-1', 'leg-3'], angle: [0, 6], squash: 1 },
+  grip: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 }, // standing on a branch
   clench: { pictures: ['leg-2', 'leg-4'], angle: [-16, -12], squash: 0.85 },
   spread: { pictures: ['grab-4', 'grab-4'], angle: [-6, 6], squash: 1 },
   curl: { pictures: ['leg-2', 'leg-4'], angle: [-34, -28], squash: 0.78 },
@@ -415,7 +448,9 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   for (const side of ['back', 'front']) {
     const claw = clawOf(pose, side, t, rig);
     const leg = parts[claw.picture];
-    put(claw.picture, at(rig.legs[side]), tilt + rad((side === 'back' ? swing : -swing) + claw.angle + (motion?.legs[side] ?? 0)), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
+    // Gripping a branch, its legs don't swing.
+    const loose = pose.claws === 'grip' ? 0 : (side === 'back' ? swing : -swing) + (motion?.legs[side] ?? 0);
+    put(claw.picture, at(rig.legs[side]), tilt + rad(loose + claw.angle), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
   }
   // Its body, breathing with its wings: a little taller as they beat down, a little wider as they rise.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size * puff * (1 - breath / 2), scaleY: rig.body.size * puff * (1 + breath) });
