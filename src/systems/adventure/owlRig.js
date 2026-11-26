@@ -117,9 +117,15 @@ function flyPose(t) {
 // face: a face both owls have (the flat one's OWL_FACES, the feathery one's OWL_FEATHERY_FACES_SET).
 // Mouths moving: a beat of MOUTH seconds for each beak.
 const MOUTH = 0.11;
-// Its laugh: seconds for each "ha" (its head bouncing once, its beak opening once), how high its head
-// bounces (px), how much it stretches as it does, and how far it rocks side to side (degrees).
-const LAUGH = { ha: 0.2, bounce: 8, squash: 0.05, tilt: 6 };
+// Its laugh: how long it lasts (seconds); its head thrown back: how far it tips (degrees), how far
+// back and up it goes (px), how much it stretches, and how long it takes to go back and to come down
+// (seconds); each "ha" (ha seconds): its head's jolt up and back (px, degrees) and stretch; its
+// body's shake (px).
+const LAUGH = {
+  length: 2.2, ha: 0.18,
+  back: { angle: 22, x: 6, up: 10, stretch: 0.04, inS: 0.25, outS: 0.35 },
+  jolt: { angle: 5, up: 5, squash: 0.04 }, shake: 4,
+};
 const talking = (t, beaks) => beaks[Math.floor(t / MOUTH) % beaks.length];
 export const OWL_MOVES = {
   fly: { loop: FLAP.loop, pose: flyPose },
@@ -139,16 +145,29 @@ export const OWL_MOVES = {
         y: 0, squash: keyed([[0, 1], [0.25, 1.06], [0.4, 0.94], [1.25, 0.96], [1.6, 1]], t) } }),
   },
   // Laughing (or taunting): its head bouncing, mouth opening and shutting, eyes happy.
-  // Its mouth as when it talks, but quicker, in time with its head (the owner's wish): one "ha" for
-  // each bounce of its head (LAUGH.ha seconds), its beak shutting, opening and shutting again as its
-  // head goes up and comes down.
+  // Laughing: it throws its head back and laughs up at the sky (the owner's wish): its head tips back
+  // and up (LAUGH.back), then on each "ha" (LAUGH.ha seconds) its beak snaps wide and half shuts
+  // again, its head jolts and its body shakes; then its head comes down, chuckling, and its beak shuts.
   laugh: {
-    loop: LAUGH.ha * 8,
+    loop: LAUGH.length,
     pose: (t) => {
-      const k = (t % LAUGH.ha) / LAUGH.ha; // through this "ha": 0 down, 0.5 up, back down at 1
-      const up = Math.sin(k * Math.PI);
-      return { ...flyPose(t), face: 'happy', beak: ['beak-shut', 'beak-talk', 'beak-open', 'beak-talk'][Math.floor(k * 4)],
-        head: { angle: wave(t, LAUGH.ha * 4) * LAUGH.tilt, x: 0, y: -up * LAUGH.bounce, squash: 1 + up * LAUGH.squash } };
+      const { back, ha, length } = LAUGH;
+      const k = (t % ha) / ha; // through this "ha": its beak widest and its head highest at its start
+      const jolt = Math.max(0, 1 - k * 2.5); // each "ha" a jolt, fading quickly
+      const thrown = keyed([[0, 0], [back.inS, 1], [length - back.outS, 1], [length, 0]], t); // how far back its head is
+      const laughing = t > back.inS * 0.5 && t < length - back.outS * 0.4;
+      return {
+        ...flyPose(t), face: 'happy',
+        beak: laughing ? (k < 0.45 ? 'beak-wide' : 'beak-open') : t < back.inS ? 'beak-talk' : 'beak-shut',
+        head: {
+          angle: -thrown * back.angle - jolt * LAUGH.jolt.angle * thrown,
+          x: -thrown * back.x,
+          y: -thrown * back.up - jolt * LAUGH.jolt.up * thrown,
+          squash: 1 + thrown * back.stretch + jolt * LAUGH.jolt.squash * thrown,
+        },
+        // Its body shakes with each "ha".
+        bob: flyPose(t).bob + jolt * LAUGH.shake * thrown,
+      };
     },
   },
   // Shocked: it jerks back, stretched tall, eyes wide, and slowly settles.

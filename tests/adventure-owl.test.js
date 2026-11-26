@@ -109,6 +109,15 @@ describe('the Storm Owl\'s emotions', () => {
     const leaning = owlPose(flat, OWL_MOVES.shout.pose(0.8)).find((p) => p.key === 'head');
     expect(leaning.rotation).toBeGreaterThan(still.rotation);
   });
+  it('laughs with its head thrown back, its beak open on every "ha", and comes back at the end', () => {
+    const { loop, pose } = OWL_MOVES.laugh;
+    expect(pose(loop * 0.5).head.angle).toBeLessThan(-15); // thrown back
+    expect(Math.abs(pose(0).head.angle)).toBeLessThan(1); // starts upright
+    expect(Math.abs(pose(loop).head.angle)).toBeLessThan(1); // and ends so
+    const middle = moments(OWL_MOVES.laugh).filter((t) => t > 0.4 && t < loop - 0.5);
+    expect(new Set(middle.map((t) => pose(t).beak))).toEqual(new Set(['beak-wide', 'beak-open'])); // never shut while laughing
+  });
+
   it('rolls its pupils round when dizzy, whatever the cat does', () => {
     const at = (t) => owlPose(flat, OWL_MOVES.dizzy.pose(t), undefined, { x: -900, y: 0 }).find((p) => p.key === 'pupil');
     const xs = [0, 0.125, 0.25, 0.375].map((t) => at(t).x);
