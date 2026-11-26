@@ -9,7 +9,7 @@ import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlPose } fr
 // The versions: their folder, their faces, and how each puts its parts together.
 const VERSIONS = {
   flat: { folder: '/assets/adventure/autumn/storm-owl', faces: Object.keys(OWL_FACES), pose: (parts, pose, lookAt) => owlPose(parts, pose, undefined, lookAt) },
-  feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose) => owlFeatheryPose(parts, pose) },
+  feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose, lookAt, t) => owlFeatheryPose(parts, pose, undefined, t) },
 };
 const AUTUMN = '/assets/adventure/autumn';
 const CAT = { frames: [1, 2, 3, 4, 5, 6].map((i) => `/assets/sprites/paws-cat/idle-${i}.png`), scale: 0.8, fps: 8 }; // as in the game (ADVENTURE_HERO)
@@ -112,7 +112,7 @@ function draw(now) {
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px.
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
-  for (const p of version.pose(version.owl.parts, pose, { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size })) {
+  for (const p of version.pose(version.owl.parts, pose, { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size }, t)) {
     ctx.save();
     ctx.translate(ox + p.x * size, oy + p.y * size);
     ctx.rotate(p.rotation);

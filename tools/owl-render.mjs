@@ -72,13 +72,13 @@ function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1 }) {
 
 const cat = await load(CAT);
 for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.entries()) {
-  const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.45 };
+  const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * (FEATHERY ? 0.58 : 0.45) };
   draw(cat, { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10, rotation: 0, scaleX: CAT_SCALE * SIZE, scaleY: CAT_SCALE * SIZE, pivot: { x: cat.w / 2, y: cat.h } });
   const pose = OWL_MOVES[move].pose(t);
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px.
   const catAt = { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10 - (cat.h * CAT_SCALE * SIZE) / 2 };
-  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose) : owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE });
+  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t) : owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE });
   for (const p of list) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });
