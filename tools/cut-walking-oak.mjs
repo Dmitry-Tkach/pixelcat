@@ -35,6 +35,7 @@ const OUT = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'walking-oak',
 const MOVES = {
   run: { loop: true, fps: 10, spot: true, height: 0.95 },
   asleep: { loop: true, fps: 5, spot: true, height: 1 },
+  awake: { loop: true, fps: 5, spot: true, height: 1 },
   waking: { loop: false, fps: 7, spot: false, height: 1 },
   smash: { loop: false, fps: 10, spot: false, height: 0.95 },
   leap: { loop: false, fps: 9, spot: false, height: 0.85 },
