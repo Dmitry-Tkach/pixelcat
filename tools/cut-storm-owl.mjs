@@ -32,6 +32,9 @@ const OUT = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
 // The owl drawn on the sheet is about 1200 px across, its wings spread; the game shows it at most
 // about 600 (the fight, close up), so the pieces are saved at half size.
 const SCALE = 0.5;
+// The eyes are shown bigger than the sheet's other face parts (they fill the head's sockets: the
+// owner's wish), so they're saved at their drawn size, to stay sharp.
+const EYE_SCALE = 1;
 // Each piece's middle on the sheet (px). Wings: -left (drawn on the left: the far wing, behind the
 // body) and -right (the near wing), each big (spread), mid and small (folded).
 const PIECES = {
@@ -123,7 +126,8 @@ const round = (v) => Object.fromEntries(Object.entries(v).map(([k, n]) => [k, Ma
 const manifest = { scale: SCALE, parts: {} };
 for (const [name, box] of Object.entries(boxes)) {
   const drawn = cut(box);
-  const w = Math.max(1, Math.round(drawn.w * SCALE)), h = Math.max(1, Math.round(drawn.h * SCALE));
+  const scale = name.startsWith('eye-') ? EYE_SCALE : SCALE;
+  const w = Math.max(1, Math.round(drawn.w * scale)), h = Math.max(1, Math.round(drawn.h * scale));
   const { data: px } = await sharp(drawn.px, { raw: { width: drawn.w, height: drawn.h, channels: 4 } }).resize(w, h, { kernel: 'lanczos3' }).raw().toBuffer({ resolveWithObject: true });
   const p = { px, w, h };
   const pivots = {};
