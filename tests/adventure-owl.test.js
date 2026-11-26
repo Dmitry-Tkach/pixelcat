@@ -2,7 +2,7 @@
 // (public/assets/adventure/autumn/storm-owl/owl.json, tools/cut-storm-owl.mjs).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlPose } from '../src/systems/adventure/owlRig.js';
+import { OWL_FACES, OWL_FEATHERY_FACES, OWL_FEATHERY_RIG, OWL_MOVES, owlFeatheryPose, owlPose } from '../src/systems/adventure/owlRig.js';
 
 const { parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8'));
 const feathery = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl-feathery/owl.json', import.meta.url), 'utf8')).parts;
@@ -66,39 +66,28 @@ describe('the Storm Owl', () => {
 
 describe('the feathery Storm Owl', () => {
   it('has a picture for every part its moves and faces use', () => {
-    for (const t of moments(OWL_MOVES.fly)) for (const p of owlFeatheryPose(feathery, OWL_MOVES.fly.pose(t))) expect(feathery[p.key], p.key).toBeDefined();
+    for (const [name, m] of Object.entries(OWL_MOVES)) for (const t of moments(m)) for (const p of owlFeatheryPose(feathery, m.pose(t))) expect(feathery[p.key], `${name}: ${p.key}`).toBeDefined();
     for (const face of OWL_FEATHERY_FACES) for (const p of owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), face })) expect(feathery[p.key], `${face}: ${p.key}`).toBeDefined();
   });
-  it('changes its face by changing its whole head, each on its bottom middle', () => {
-    const heads = OWL_FEATHERY_FACES.map((face) => owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), face }).find((p) => p.key.startsWith('head-')));
-    expect(new Set(heads.map((h) => h.key)).size).toBe(OWL_FEATHERY_FACES.length);
-    for (const h of heads) expect(h.y).toBeCloseTo(heads[0].y, 5); // every head's bottom in one place
+  it('has its plain eyes cleaned of their drawn pupils, for its own', () => {
+    for (const side of ['back', 'front']) expect(feathery[`eye-plain-${side}-blank`].pivots.white.w).toBeGreaterThan(30);
   });
-  it('looks at the cat with a head whose pupils could be painted out (the shocked head)', () => {
-    const pose = { ...OWL_MOVES.fly.pose(0), face: 'surprised' };
-    expect(feathery['head-shocked-eyes']).toBeDefined();
+  it('looks at the cat: its pupils turn towards him, and stay inside its eyes', () => {
+    const pose = OWL_MOVES.fly.pose(0); // its own face: angry, plain eyes
     const left = owlFeatheryPose(feathery, pose, undefined, 0, { x: -900, y: 0 }).filter((p) => p.key === 'pupil');
     const right = owlFeatheryPose(feathery, pose, undefined, 0, { x: 900, y: 0 }).filter((p) => p.key === 'pupil');
     expect(left).toHaveLength(2);
     for (const i of [0, 1]) expect(right[i].x).toBeGreaterThan(left[i].x);
+    const eyes = owlFeatheryPose(feathery, pose).filter((p) => p.key.startsWith('eye-'));
+    for (const [i, pupil] of left.entries()) expect(Math.abs(pupil.x - eyes[i].x)).toBeLessThan(OWL_FEATHERY_RIG.face.eyes.size / 2);
   });
-
-  it('looks at the cat with its angry face too: plain eyes over the drawn ones, pupils, angry lids', () => {
-    const pose = OWL_MOVES.fly.pose(0); // its own face: angry
-    const list = owlFeatheryPose(feathery, pose, undefined, 0, { x: -900, y: 400 });
-    expect(list.filter((p) => p.key.startsWith('eye-wide-')).length).toBe(2);
-    expect(list.filter((p) => p.key === 'lid').length).toBe(2);
-    const pupils = list.filter((p) => p.key === 'pupil');
-    const right = owlFeatheryPose(feathery, pose, undefined, 0, { x: 900, y: -400 }).filter((p) => p.key === 'pupil');
-    for (const i of [0, 1]) { expect(right[i].x).toBeGreaterThan(pupils[i].x); expect(right[i].y).toBeLessThan(pupils[i].y); }
-    // The lids drawn over the pupils.
-    expect(list.findIndex((p) => p.key === 'lid')).toBeGreaterThan(list.findLastIndex((p) => p.key === 'pupil'));
+  it('moves its mouth with the sheet\'s beaks as it talks, but keeps a tongue out when dizzy', () => {
+    const beakAt = (move, t) => { const b = owlFeatheryPose(feathery, OWL_MOVES[move].pose(t)).find((p) => p.key.startsWith('beak-')); return `${b.key}@${b.scaleY.toFixed(3)}`; };
+    expect(new Set(moments(OWL_MOVES.talk).map((t) => beakAt('talk', t))).size).toBeGreaterThan(1);
+    expect(new Set(moments(OWL_MOVES.dizzy).map((t) => beakAt('dizzy', t).split('@')[0]))).toEqual(new Set(['beak-tongue']));
   });
-
   it('lifts its wings on the beat up and lets them hang on the beat down, mirrored either side', () => {
     const wingAt = (t, i) => owlFeatheryPose(feathery, OWL_MOVES.fly.pose(t)).filter((p) => p.key.startsWith('wing-'))[i];
-    const up = OWL_MOVES.fly.pose(0).wings.front.angle, down = OWL_MOVES.fly.pose(OWL_MOVES.fly.loop * 0.42).wings.front.angle;
-    expect(up).toBeGreaterThan(down);
     expect(wingAt(0, 1).rotation).toBeLessThan(wingAt(OWL_MOVES.fly.loop * 0.42, 1).rotation); // the near wing turns up (anticlockwise)
     expect(wingAt(0, 0).scaleX).toBeLessThan(0); // the far wing mirrored
   });
@@ -129,24 +118,6 @@ describe('the Storm Owl\'s emotions', () => {
     const still = owlFeatheryPose(feathery, OWL_MOVES.fly.pose(0));
     const moved = owlFeatheryPose(feathery, OWL_MOVES.shout.pose(0.8));
     expect(moved.find((p) => p.key === 'body').x).toBeCloseTo(still.find((p) => p.key === 'body').x, 5);
-    expect(moved.find((p) => p.key.startsWith('head-')).rotation).not.toBeCloseTo(still.find((p) => p.key.startsWith('head-')).rotation, 3);
-  });
-});
-
-describe('the feathery Storm Owl\'s moving mouth', () => {
-  // As if the owner had redrawn its angry head without its beak (head-angry-nobeak).
-  const withBeakless = { ...feathery, 'head-angry-nobeak': { ...feathery['head-angry'], pivots: {} } };
-  it('found where each head\'s drawn beak is', () => {
-    for (const face of ['angry', 'shocked', 'dizzy', 'tired', 'hurt', 'asleep']) expect(feathery[`head-${face}`].pivots.beak, face).toBeTruthy();
-  });
-  it('puts the sheet\'s beaks on a beakless head as it talks, opening and shutting them', () => {
-    const at = (t) => owlFeatheryPose(withBeakless, OWL_MOVES.talk.pose(t)).filter((p) => p.key.startsWith('beak-') || p.key.startsWith('head-'));
-    expect(at(0).some((p) => p.key === 'head-angry-nobeak')).toBe(true);
-    const opens = new Set(moments(OWL_MOVES.talk).map((t) => { const b = at(t).find((p) => p.key.startsWith('beak-')); return `${b.key}@${b.scaleY.toFixed(3)}`; }));
-    expect(opens.size).toBeGreaterThan(1);
-  });
-  it('keeps its drawn head and beak while it only flies, and without a beakless head', () => {
-    expect(owlFeatheryPose(withBeakless, OWL_MOVES.fly.pose(0)).some((p) => p.key.startsWith('beak-'))).toBe(false);
-    expect(owlFeatheryPose(feathery, OWL_MOVES.talk.pose(0)).some((p) => p.key.startsWith('beak-'))).toBe(false);
+    expect(moved.find((p) => p.key === 'head').rotation).not.toBeCloseTo(still.find((p) => p.key === 'head').rotation, 3);
   });
 });

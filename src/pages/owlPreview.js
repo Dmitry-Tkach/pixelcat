@@ -3,7 +3,7 @@
 // world's sky, trees and ground, the cat standing beside it at his own size, with its faces, a speed
 // and a size slider, a pause and a frame-by-frame step. It can fly across the screen, as it will
 // beside the cat in the chase. Its eyes follow the cat. Two versions, from the owner's two sheets:
-// the flat one (its face built from parts) and the feathery one (its faces whole heads).
+// the flat one and the feathery one, both built from parts.
 import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlPose } from '../systems/adventure/owlRig.js';
 
 // The versions: their folder, their faces, and how each puts its parts together.

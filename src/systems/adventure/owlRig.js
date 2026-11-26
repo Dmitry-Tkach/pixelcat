@@ -103,7 +103,7 @@ function flyPose(t) {
 //   its head's own move (the flat owl, whose head is all of it, moves whole);
 // - beak: the flat owl's beak at that moment (its mouth moving: shut, talk, open, wide);
 // - lookDir: { x, y }, where its pupils look (a direction), instead of at the cat (scanning, rolling).
-// face: a face both owls have (the flat one's OWL_FACES; the feathery one shows a whole head for it).
+// face: a face both owls have (the flat one's OWL_FACES, the feathery one's OWL_FEATHERY_FACES_SET).
 // Mouths moving: a beat of MOUTH seconds for each beak.
 const MOUTH = 0.11;
 const talking = (t, beaks) => beaks[Math.floor(t / MOUTH) % beaks.length];
@@ -239,61 +239,69 @@ export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
   return moveHead(list, pose.head, at({ x: 0, y: 0.45 }));
 }
 
-// ----- The feathery version (the owner's owl-failed-parts.png, cut to storm-owl-feathery): its round
-// feathery body, and on it one of six whole heads, each its own face, so its face changes by swapping
-// its head; feathery wings that hang from their shoulder (their top left), flapped up and down from
-// there, behind its body; fluffy legs with talons under it, swinging slowly (the owner: not as fast as
-// its wings). The same moves (OWL_MOVES) drive it.
-// Places are shares of its body's size (as shown), from its body's middle.
-// - body: its size against its picture.
-// - heads: which head shows for each face (a face it has no head for shows angry); headBottom: where a
-//   head's bottom middle sits on the body.
+// ----- The feathery version (the owner's owl-detailed-parts.png, cut to storm-owl-feathery): built
+// from parts as the flat one is: its round feathery body, its head with no face on it, and the face
+// put on that head: its eyes (plain, with the game's pupils looking at the cat, or the sheet's own:
+// dizzy, sleepy, glancing), its brows, its beak (its mouth moving with the moves). Its feathery wings
+// hang from their shoulder (top left) behind its body, flapped up and down from there; its fluffy legs
+// with talons hang under it, swinging slowly (the owner: not as fast as its wings).
+// Places are shares of its body's size (as shown), from its body's middle, except its face's, which
+// are in its head's own px.
+// - body: its size against its picture; headBottom: where its head's bottom middle sits on its body.
 // - wing: its picture and size; shoulders: where each turns; hang: its angle as drawn, hanging
-//   (degrees); a wing beat's angle (OWL_MOVES' -40 to 35) turns it from hanging (beat down) to lifted
-//   (beat up), by lift degrees in all.
-// - legs: each leg's top, and their size; legSwing: how far they swing (degrees) and how long one swing
-//   takes (seconds).
+//   (degrees); a wing beat's angle (FLAP: -40 to 35) turns it from hanging (beat down) to lifted (beat
+//   up), by lift degrees in all.
+// - legs: each leg's picture and top, their size; legSwing: how far they swing (degrees), how long one
+//   swing takes (seconds).
+// - face: where its eyes sit (eyes.back, eyes.front: their middles), how wide each eye's white is
+//   (eyes.size px); its brows over them (brows.up: a share of an eye's size above its middle; size:
+//   against their picture); its beak (beak: the middle of its top, and its size against an eye's).
 export const OWL_FEATHERY_RIG = {
   body: { size: 0.8 },
-  heads: { angry: 'head-angry', shout: 'head-angry', surprised: 'head-shocked', squint: 'head-tired', blink: 'head-asleep', happy: 'head-tired', dizzy: 'head-dizzy', hurt: 'head-hurt', tired: 'head-tired', asleep: 'head-asleep' },
   headBottom: { x: 0.06, y: -0.12 },
-  wing: { picture: 'wing-3', size: 0.58 },
+  wing: { picture: 'wing-1', size: 0.75 },
   shoulders: { back: { x: -0.38, y: -0.06 }, front: { x: 0.34, y: -0.04 } },
   hang: 10, lift: 75,
-  legs: { back: { x: -0.1, y: 0.4 }, front: { x: 0.14, y: 0.42 } }, legSize: 0.65,
+  legs: { back: { picture: 'leg-2', x: -0.1, y: 0.4 }, front: { picture: 'leg-4', x: 0.14, y: 0.42 } }, legSize: 0.6,
   legSwing: { degrees: 4, seconds: 1.4 },
+  face: {
+    eyes: { back: { x: 152, y: 156 }, front: { x: 237, y: 153 }, size: 70 },
+    brows: { up: 0.62, size: 0.95 },
+    beak: { x: 197, y: 158, size: 0.9 },
+  },
   shade: { back: 0.82 },
-  // A head whose drawn eyes can't be cleaned (the angry head's pupils touch its brows): plain round
-  // eyes laid over them (the sheet's own, their pupils painted out: eye-wide-*-blank), and the game's
-  // pupils on them, under an angry lid drawn over each (lid.png), slanting towards the beak. Each in
-  // the head's own px: the eye's middle and size, its lid's middle, size and slant (degrees).
-  // Its moving mouth, on a head the owner redrew without its beak (head-<face>-nobeak): the sheet's
-  // own beaks put where the drawn one was, for each of the moves' mouths: which picture, and how far
-  // open (its height against its picture: a half-open beak is the wide one, shorter).
-  beaks: {
-    'beak-shut': { picture: 'beak-shut', open: 1 },
-    'beak-talk': { picture: 'beak-wide', open: 0.6 },
-    'beak-open': { picture: 'beak-wide', open: 0.8 },
-    'beak-wide': { picture: 'beak-wide', open: 1 },
-    'beak-tongue': { picture: 'beak-tongue', open: 1 },
-  },
-  // Faces whose mouth hangs open with its tongue out, whatever the move says.
-  tongueOut: ['dizzy', 'tired', 'happy'],
-  eyesOver: {
-    'head-angry': {
-      back: { x: 138, y: 144, w: 80, h: 64, lid: { x: 138, y: 117, w: 96, h: 30, angle: 16 } },
-      front: { x: 212, y: 141, w: 46, h: 50, lid: { x: 210, y: 120, w: 58, h: 26, angle: -26 } },
-      pupil: 0.3, // a share of its eye's size
-    },
-  },
 };
-// The faces the feathery owl has (its heads).
-export const OWL_FEATHERY_FACES = ['angry', 'surprised', 'dizzy', 'tired', 'hurt', 'asleep'];
+// Its faces: which eyes (plain: the game's pupils on them; or the sheet's own), which brows (a pair),
+// how low they sit (browUp, against the rig's), and its beak when the move doesn't move its mouth.
+// pupil: its pupils' size (a share of an eye's).
+export const OWL_FEATHERY_FACES_SET = {
+  angry: { eyes: 'plain', pupil: 0.36, brows: 'brow-1', browUp: 0.48, beak: 'beak-shut' },
+  shout: { eyes: 'plain', pupil: 0.32, brows: 'brow-1', browUp: 0.5, beak: 'beak-wide' },
+  surprised: { eyes: 'plain', pupil: 0.24, brows: 'brow-3', browUp: 0.8, beak: 'beak-half' },
+  squint: { eyes: 'side', brows: 'brow-2', beak: 'beak-half' },
+  blink: { eyes: 'sleepy', brows: 'brow-1', browUp: 0.5, beak: 'beak-shut' },
+  happy: { eyes: 'sleepy', brows: 'brow-4', beak: 'beak-tongue' },
+  dizzy: { eyes: 'dizzy', brows: 'brow-5', browUp: 0.8, beak: 'beak-tongue' },
+  hurt: { eyes: 'angry', brows: 'brow-2', beak: 'beak-grimace' },
+  tired: { eyes: 'sleepy', brows: 'brow-6', beak: 'beak-tongue-small' },
+  asleep: { eyes: 'sleepy', brows: 'brow-7', beak: 'beak-shut' },
+};
+// The faces the feathery owl has.
+export const OWL_FEATHERY_FACES = Object.keys(OWL_FEATHERY_FACES_SET);
+// The moves' mouths, as the feathery owl's beaks: which picture, and how far open (its height against
+// its picture: a half-open beak is the wide one, shorter).
+const FEATHERY_BEAKS = {
+  'beak-shut': { picture: 'beak-shut', open: 1 },
+  'beak-talk': { picture: 'beak-half', open: 1 },
+  'beak-open': { picture: 'beak-wide', open: 0.75 },
+  'beak-wide': { picture: 'beak-wide', open: 1 },
+};
+// Faces whose mouth stays its own (a tongue out, gritted teeth), whatever the move's mouth.
+const OWN_MOUTH = ['happy', 'dizzy', 'hurt', 'tired'];
 
 // Where every part of the feathery owl goes for a pose, as owlPose lists them (px from its body's
 // middle). t: the moment (seconds), for its legs' slow swing. lookAt: where what it looks at (the cat)
-// is, in the same px, or none: a head whose eyes the cut tool found (and painted their drawn pupils
-// out of, head-<face>-eyes) gets its own pupils, turned towards it (the owner's wish).
+// is, in the same px, or none.
 export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, lookAt = null) {
   const body = parts.body;
   const bw = body.w * rig.body.size, bh = body.h * rig.body.size;
@@ -315,67 +323,46 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
   }
   // Its legs under it, swinging slowly, each the other way.
   const swing = wave(t, rig.legSwing.seconds) * rig.legSwing.degrees;
-  for (const [side, key] of [['back', 'leg-1'], ['front', 'leg-2']]) {
-    const leg = parts[key];
-    put(key, at(rig.legs[side]), tilt + rad(side === 'back' ? swing : -swing), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize, shade: side === 'back' ? rig.shade.back : 1 });
+  for (const side of ['back', 'front']) {
+    const l = rig.legs[side], leg = parts[l.picture];
+    put(l.picture, at(l), tilt + rad(side === 'back' ? swing : -swing), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize, shade: side === 'back' ? rig.shade.back : 1 });
   }
-  // Its body, then its head, for its face, on its bottom middle.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size, scaleY: rig.body.size });
-  const key = rig.heads[pose.face ?? 'angry'] ?? 'head-angry';
-  const head = parts[key];
+  // Its head on its body, and its face on its head (all moved by its head's own move).
+  const bodyParts = list.length;
+  const head = parts.head;
   const headAt = at(rig.headBottom);
-  const bodyParts = list.length; // what comes after is its head's: moved by its head's own move
-  // Its mouth moving: the head without its beak, and the sheet's beak for this moment where it was.
-  const beakless = pose.beak && parts[`${key}-nobeak`] && head.pivots.beak;
-  put(beakless ? `${key}-nobeak` : key, headAt, tilt, head.pivots.bottom);
-  // A place on the head's own picture (px), turned with its tilt.
-  const onHead = (x, y) => { const v = turn(x - head.pivots.bottom.x, y - head.pivots.bottom.y, tilt); return { x: headAt.x + v.x, y: headAt.y + v.y }; };
-  if (beakless) {
-    const mouth = rig.beaks[rig.tongueOut.includes(pose.face) ? 'beak-tongue' : pose.beak] ?? rig.beaks['beak-shut'];
-    const pic = parts[mouth.picture], drawn = head.pivots.beak;
-    const size = drawn.w / pic.w;
-    put(mouth.picture, onHead(drawn.x, drawn.y), tilt, { x: pic.w / 2, y: 0 }, { scaleX: size, scaleY: size * mouth.open });
-  }
-  // A pupil at an eye's middle, towards what it looks at, as far as the eye lets it.
-  const look = (c, eyeR, pupilR) => {
+  const bottom = { x: head.w / 2, y: head.h };
+  put('head', headAt, tilt, bottom);
+  const onHead = (x, y) => { const v = turn(x - bottom.x, y - bottom.y, tilt); return { x: headAt.x + v.x, y: headAt.y + v.y }; };
+  const name = pose.face ?? 'angry';
+  const face = OWL_FEATHERY_FACES_SET[name] ?? OWL_FEATHERY_FACES_SET.angry;
+  const f = rig.face;
+  for (const side of ['back', 'front']) {
+    const key = face.eyes === 'plain' ? `eye-plain-${side}-blank` : `eye-${face.eyes}-${side}`;
+    const pic = parts[key], white = pic.pivots.white ?? { x: pic.w / 2, y: pic.h / 2, w: pic.w * 0.75, h: pic.h * 0.75 };
+    const size = f.eyes.size / white.w;
+    const c = onHead(f.eyes[side].x, f.eyes[side].y);
+    put(key, c, tilt, white, { scaleX: size, scaleY: size });
+    if (face.eyes !== 'plain') continue;
+    // Its pupil, towards what it looks at, as far as the eye lets it.
+    const eyeR = (f.eyes.size / 2) * (white.h / white.w);
+    const pupilR = (f.eyes.size / 2) * face.pupil;
     const dir = pose.lookDir ?? (lookAt ? { x: lookAt.x - c.x, y: lookAt.y - c.y } : OWL_LOOK.lookAhead);
-    const dx = dir.x, dy = dir.y;
-    const d = Math.hypot(dx, dy) || 1;
+    const d = Math.hypot(dir.x, dir.y) || 1;
     const room = (eyeR - pupilR) * OWL_LOOK.reach;
     const ps = (pupilR * 2) / parts.pupil.w;
-    put('pupil', { x: c.x + (dx / d) * room, y: c.y + (dy / d) * room }, 0, parts.pupil.pivots.middle, { scaleX: ps, scaleY: ps });
-  };
-  const over = rig.eyesOver?.[key];
-  if (over && parts['eye-wide-back-blank'] && parts.lid) {
-    // Its drawn eyes covered with plain round ones, its pupils, its angry lids over them.
-    for (const side of ['back', 'front']) {
-      const e = over[side], pic = parts[`eye-wide-${side}-blank`], white = pic.pivots.white;
-      const c = onHead(e.x, e.y);
-      put(`eye-wide-${side}-blank`, c, tilt, white, { scaleX: e.w / white.w, scaleY: e.h / white.h });
-      look(c, Math.min(e.w, e.h) / 2, (Math.min(e.w, e.h) / 2) * over.pupil);
-    }
-    for (const side of ['back', 'front']) {
-      const l = over[side].lid;
-      put('lid', onHead(l.x, l.y), tilt + rad(l.angle), parts.lid.pivots.middle, { scaleX: l.w / parts.lid.w, scaleY: l.h / parts.lid.h });
-    }
-    return moveHead(list, pose.head, headAt, (p) => list.indexOf(p) >= bodyParts);
+    put('pupil', { x: c.x + (dir.x / d) * room, y: c.y + (dir.y / d) * room }, 0, parts.pupil.pivots.middle, { scaleX: ps, scaleY: ps });
   }
-  // Its eyes looking: its plain eyes laid over its head, and its pupils on them, towards what it
-  // looks at, as far as each eye lets them.
-  const { eyeBack, eyeFront } = head.pivots;
-  if (parts[`${key}-eyes`] && eyeBack?.pupil && eyeFront?.pupil) {
-    put(`${key}-eyes`, headAt, tilt, head.pivots.bottom);
-    const pupil = parts.pupil;
-    for (const eye of [eyeBack, eyeFront]) {
-      const v = turn(eye.x - head.pivots.bottom.x, eye.y - head.pivots.bottom.y, tilt);
-      const c = { x: headAt.x + v.x, y: headAt.y + v.y };
-      const dir = pose.lookDir ?? (lookAt ? { x: lookAt.x - c.x, y: lookAt.y - c.y } : OWL_LOOK.lookAhead);
-      const dx = dir.x, dy = dir.y;
-      const d = Math.hypot(dx, dy) || 1;
-      const room = (Math.min(eye.w, eye.h) / 2 - eye.pupil) * OWL_LOOK.reach;
-      const ps = (eye.pupil * 2) / pupil.w;
-      put('pupil', { x: c.x + (dx / d) * room, y: c.y + (dy / d) * room }, 0, pupil.pivots.middle, { scaleX: ps, scaleY: ps });
-    }
+  for (const side of ['back', 'front']) {
+    const key = `${face.brows}-${side}`, pic = parts[key];
+    const e = f.eyes[side];
+    put(key, onHead(e.x, e.y - (face.browUp ?? f.brows.up) * f.eyes.size), tilt, pic.pivots.middle, { scaleX: f.brows.size, scaleY: f.brows.size });
   }
+  // Its beak: the move's mouth, unless the face has its own (a tongue out, gritted teeth).
+  const mouth = !OWN_MOUTH.includes(name) && pose.beak ? FEATHERY_BEAKS[pose.beak] : { picture: face.beak, open: 1 };
+  const beak = parts[mouth.picture];
+  const bs = (f.beak.size * f.eyes.size) / beak.w;
+  put(mouth.picture, onHead(f.beak.x, f.beak.y), tilt, { x: beak.w / 2, y: beak.h * 0.12 }, { scaleX: bs, scaleY: bs * mouth.open });
   return moveHead(list, pose.head, headAt, (p) => list.indexOf(p) >= bodyParts);
 }
