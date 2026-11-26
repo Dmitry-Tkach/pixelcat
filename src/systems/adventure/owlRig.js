@@ -173,6 +173,17 @@ export const OWL_FEATHERY_RIG = {
   legs: { back: { x: -0.1, y: 0.4 }, front: { x: 0.14, y: 0.42 } }, legSize: 0.65,
   legSwing: { degrees: 4, seconds: 1.4 },
   shade: { back: 0.82 },
+  // A head whose drawn eyes can't be cleaned (the angry head's pupils touch its brows): plain round
+  // eyes laid over them (the sheet's own, their pupils painted out: eye-wide-*-blank), and the game's
+  // pupils on them, under an angry lid drawn over each (lid.png), slanting towards the beak. Each in
+  // the head's own px: the eye's middle and size, its lid's middle, size and slant (degrees).
+  eyesOver: {
+    'head-angry': {
+      back: { x: 138, y: 144, w: 80, h: 64, lid: { x: 138, y: 117, w: 96, h: 30, angle: 16 } },
+      front: { x: 212, y: 141, w: 46, h: 50, lid: { x: 210, y: 120, w: 58, h: 26, angle: -26 } },
+      pupil: 0.3, // a share of its eye's size
+    },
+  },
 };
 // The faces the feathery owl has (its heads).
 export const OWL_FEATHERY_FACES = ['angry', 'surprised', 'dizzy', 'tired', 'hurt', 'asleep'];
@@ -212,6 +223,31 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
   const head = parts[key];
   const headAt = at(rig.headBottom);
   put(key, headAt, tilt, head.pivots.bottom);
+  // A place on the head's own picture (px), turned with its tilt.
+  const onHead = (x, y) => { const v = turn(x - head.pivots.bottom.x, y - head.pivots.bottom.y, tilt); return { x: headAt.x + v.x, y: headAt.y + v.y }; };
+  // A pupil at an eye's middle, towards what it looks at, as far as the eye lets it.
+  const look = (c, eyeR, pupilR) => {
+    const dx = lookAt ? lookAt.x - c.x : OWL_LOOK.lookAhead.x, dy = lookAt ? lookAt.y - c.y : OWL_LOOK.lookAhead.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const room = (eyeR - pupilR) * OWL_LOOK.reach;
+    const ps = (pupilR * 2) / parts.pupil.w;
+    put('pupil', { x: c.x + (dx / d) * room, y: c.y + (dy / d) * room }, 0, parts.pupil.pivots.middle, { scaleX: ps, scaleY: ps });
+  };
+  const over = rig.eyesOver?.[key];
+  if (over && parts['eye-wide-back-blank'] && parts.lid) {
+    // Its drawn eyes covered with plain round ones, its pupils, its angry lids over them.
+    for (const side of ['back', 'front']) {
+      const e = over[side], pic = parts[`eye-wide-${side}-blank`], white = pic.pivots.white;
+      const c = onHead(e.x, e.y);
+      put(`eye-wide-${side}-blank`, c, tilt, white, { scaleX: e.w / white.w, scaleY: e.h / white.h });
+      look(c, Math.min(e.w, e.h) / 2, (Math.min(e.w, e.h) / 2) * over.pupil);
+    }
+    for (const side of ['back', 'front']) {
+      const l = over[side].lid;
+      put('lid', onHead(l.x, l.y), tilt + rad(l.angle), parts.lid.pivots.middle, { scaleX: l.w / parts.lid.w, scaleY: l.h / parts.lid.h });
+    }
+    return list;
+  }
   // Its eyes looking: its plain eyes laid over its head, and its pupils on them, towards what it
   // looks at, as far as each eye lets them.
   const { eyeBack, eyeFront } = head.pivots;

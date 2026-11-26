@@ -63,6 +63,8 @@ const FEATHERY = {
   'tuft-1': [916, 555], 'tuft-2': [1037, 557],
   'feather-1': [1162, 547], 'feather-2': [1282, 544], 'feather-3': [1390, 530], 'feather-4': [1478, 526],
   'star-1': [1305, 626], 'star-2': [1381, 605], 'star-3': [1465, 643],
+  // Its round eyes (row 4), their pupils painted out (blankEyes), to lay over a head's own eyes.
+  'eye-wide-back': [188, 695], 'eye-wide-front': [246, 696],
 };
 // The versions: the sheet, the pieces, the folder, how big they're saved (scale, and eyeScale for
 // the flat one's eyes, shown bigger than the sheet's other face parts, so saved at their drawn size,
@@ -72,7 +74,7 @@ const FEATHERY = {
 // drawn smaller (its heads 250 px), so they're saved at their drawn size.
 const VERSIONS = [
   { name: 'storm-owl', sheet: 'owl-parts-facing-right.png', pieces: FLAT, scale: 0.5, eyeScale: 1, wingRoot: 'body-end', pupil: true },
-  { name: 'storm-owl-feathery', sheet: 'owl-failed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left', pupil: true, lookingHeads: ['head-angry', 'head-shocked'], redrawn: { 'head-angry': 'head-angry-no-pupils.png' } },
+  { name: 'storm-owl-feathery', sheet: 'owl-failed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left', pupil: true, lookingHeads: ['head-angry', 'head-shocked'], redrawn: { 'head-angry': 'head-angry-no-pupils.png' }, blankEyes: ['eye-wide-back', 'eye-wide-front'], lid: true },
 ];
 const NEAR = 70; // px: how far a piece's middle may be from where PIECES says
 const MIN_PIXELS = 800; // smaller blobs are specks
@@ -90,12 +92,14 @@ const EYE_WHITE = { min: 218, grey: 28, minPx: 300 };
 // thinner), within PUPIL_NEAR px of the white, in a spot no bigger than PUPIL_MAX px across.
 // PUPIL_LOW: its middle at least this share down the eye's white (the brow lies over the eye's top).
 const PUPIL_CORE = 3, PUPIL_NEAR = 10, PUPIL_MAX = 34, PUPIL_LOW = 0.25;
+// The angry lid it draws: px wide and tall (it's scaled to each eye), and its colour.
+const LID = { w: 120, h: 40, color: '#24100b' };
 const PUPIL_SHARE = 0.38; // a pupil not drawn: this share of its eye's radius
 const ROOT_BOX = { w: 0.3, h: 0.35 }; // a hanging wing's root: the solid pixels in this top-left share
 
 for (const version of VERSIONS) await cutVersion(version);
 
-async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, pupil, lookingHeads = [], redrawn = {} }) {
+async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, pupil, lookingHeads = [], redrawn = {}, blankEyes = [], lid }) {
 const SHEET = join(SHEETS, sheet), DIR = join(OUT, folder);
 if (!existsSync(SHEET)) { console.log(`No ${sheet} yet`); return; }
 rmSync(DIR, { recursive: true, force: true });
@@ -297,6 +301,16 @@ for (const [name, box] of Object.entries(boxes)) {
     pivots.top = { x: middleOf(p, 0, 0, w - 1, Math.round(h * 0.2)).x, y: h * 0.1 };
   }
   pivots.middle = { x: w / 2, y: h / 2 };
+  // A round eye to lay over a head's: its drawn pupil painted out; its white's middle and size.
+  if (blankEyes.includes(name)) {
+    const found = whiteEyes(p), [eye] = found;
+    if (eye) {
+      const out = Buffer.from(px), over = found.overlay;
+      for (let i = 0; i < w * h; i++) if (over[i * 4 + 3]) { out[i * 4] = over[i * 4]; out[i * 4 + 1] = over[i * 4 + 1]; out[i * 4 + 2] = over[i * 4 + 2]; }
+      await sharp(out, { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 9 }).toFile(join(DIR, `${name}-blank.png`));
+      extra[`${name}-blank`] = { w, h, pivots: { middle: { x: w / 2, y: h / 2 }, white: round({ x: eye.x, y: eye.y, w: eye.w, h: eye.h }) } };
+    }
+  }
   await sharp(px, { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 9 }).toFile(join(DIR, `${name}.png`));
   manifest.parts[name] = { w, h, pivots: Object.fromEntries(Object.entries(pivots).map(([k, v]) => [k, round(v)])) };
 }
@@ -308,6 +322,15 @@ if (pupil) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 1}" fill="${color}"/><circle cx="${size * 0.36}" cy="${size * 0.34}" r="${size * shine}" fill="#ffffff"/></svg>`;
   await sharp(Buffer.from(svg)).png().toFile(join(DIR, 'pupil.png'));
   manifest.parts.pupil = { w: size, h: size, pivots: { middle: { x: size / 2, y: size / 2 } } };
+}
+// An angry lid, drawn here (SVG through sharp): a dark bar, thicker at its inner end, to lay over the
+// top of a plain eye, slanting towards the beak (the owner's angry eyes, whose pupils touch their lids,
+// can't be cleaned, so their look is drawn again over clean round eyes). The colour of the sheet's lids.
+if (lid) {
+  const { w, h, color } = LID;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path d="M4 ${h * 0.45} Q${w * 0.5} ${h * 0.05} ${w - 4} ${h * 0.08} L${w - 2} ${h * 0.92} Q${w * 0.5} ${h * 0.75} 4 ${h * 0.88} Z" fill="${color}" stroke="${color}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  await sharp(Buffer.from(svg)).png().toFile(join(DIR, 'lid.png'));
+  manifest.parts.lid = { w, h, pivots: { middle: { x: w / 2, y: h / 2 } } };
 }
 Object.assign(manifest.parts, extra);
 writeFileSync(join(DIR, 'owl.json'), JSON.stringify(manifest, null, 2));

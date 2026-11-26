@@ -83,6 +83,18 @@ describe('the feathery Storm Owl', () => {
     for (const i of [0, 1]) expect(right[i].x).toBeGreaterThan(left[i].x);
   });
 
+  it('looks at the cat with its angry face too: plain eyes over the drawn ones, pupils, angry lids', () => {
+    const pose = OWL_MOVES.fly.pose(0); // its own face: angry
+    const list = owlFeatheryPose(feathery, pose, undefined, 0, { x: -900, y: 400 });
+    expect(list.filter((p) => p.key.startsWith('eye-wide-')).length).toBe(2);
+    expect(list.filter((p) => p.key === 'lid').length).toBe(2);
+    const pupils = list.filter((p) => p.key === 'pupil');
+    const right = owlFeatheryPose(feathery, pose, undefined, 0, { x: 900, y: -400 }).filter((p) => p.key === 'pupil');
+    for (const i of [0, 1]) { expect(right[i].x).toBeGreaterThan(pupils[i].x); expect(right[i].y).toBeLessThan(pupils[i].y); }
+    // The lids drawn over the pupils.
+    expect(list.findIndex((p) => p.key === 'lid')).toBeGreaterThan(list.findLastIndex((p) => p.key === 'pupil'));
+  });
+
   it('lifts its wings on the beat up and lets them hang on the beat down, mirrored either side', () => {
     const wingAt = (t, i) => owlFeatheryPose(feathery, OWL_MOVES.fly.pose(t)).filter((p) => p.key.startsWith('wing-'))[i];
     const up = OWL_MOVES.fly.pose(0).wings.front.angle, down = OWL_MOVES.fly.pose(OWL_MOVES.fly.loop * 0.42).wings.front.angle;
