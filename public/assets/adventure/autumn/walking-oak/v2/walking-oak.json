@@ -1,7 +1,7 @@
 {
-  "frameW": 330,
-  "frameH": 464,
-  "footY": 458,
+  "frameW": 294,
+  "frameH": 462,
+  "footY": 456,
   "anims": {
     "asleep": {
       "frames": 6,
