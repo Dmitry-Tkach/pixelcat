@@ -78,14 +78,17 @@ const FEATHERY = {
 };
 // The versions: the sheet, the pieces, the folder, how big they're saved (scale, and eyeScale for
 // the flat one's eyes, shown bigger than the sheet's other face parts, so saved at their drawn size,
-// to stay sharp), where its wings hang from (wingRoot), its smallest piece (minPixels), and its plain
-// eyes (blankEyes, cleaned for the game's pupils).
+// to stay sharp), where its wings hang from (wingRoot), its smallest piece (minPixels), its plain
+// eyes (blankEyes, cleaned for the game's pupils), and pieces it borrows from another sheet (borrow:
+// that sheet, its pieces, at their drawn size, with their white's middle and size).
 // The flat owl drawn on its sheet is about 1200 px across, its wings spread; the game shows it at
 // most about 600 (the fight, close up), so it's saved at half size. The feathery sheet's parts are
 // drawn smaller (its head 290 px), so they're saved at their drawn size.
 const VERSIONS = [
   { name: 'storm-owl', sheet: 'owl-parts-facing-right.png', pieces: FLAT, scale: 0.5, eyeScale: 1, wingRoot: 'body-end', minPixels: 800, faceMask: true },
-  { name: 'storm-owl-feathery', sheet: 'owl-detailed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left', minPixels: 500, blankEyes: ['eye-plain-back', 'eye-plain-front'] },
+  { name: 'storm-owl-feathery', sheet: 'owl-detailed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left', minPixels: 500, blankEyes: ['eye-plain-back', 'eye-plain-front'],
+    // The flat owl's happy eyes (^ ^), for its laugh: its own sheet has none (the owner's choice).
+    borrow: [{ sheet: 'owl-parts-facing-right.png', pieces: { 'eye-happy-back': FLAT['eye-happy-back'], 'eye-happy-front': FLAT['eye-happy-front'] }, minPixels: 800 }] },
 ];
 const NEAR = 70; // px: how far a piece's middle may be from where its list says
 const HAZE = 64, SOLID = 192; // alpha below HAZE is haze, above SOLID solid, between a soft edge
@@ -102,7 +105,7 @@ const EYE_WHITE = { min: 218, grey: 28, minPx: 300 };
 
 for (const version of VERSIONS) await cutVersion(version);
 
-async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, minPixels, faceMask, blankEyes = [] }) {
+async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, minPixels, faceMask, blankEyes = [], borrow = [] }) {
   const SHEET = join(SHEETS, sheet), DIR = join(OUT, folder);
   if (!existsSync(SHEET)) { console.log(`No ${sheet} yet`); return; }
   rmSync(DIR, { recursive: true, force: true });
@@ -189,6 +192,28 @@ async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale 
       if (!eye) throw new Error(`${sheet}: no white in ${name}`);
       await save(eye.px, w, h, join(DIR, `${name}-blank.png`));
       manifest.parts[`${name}-blank`] = { w, h, pivots: rounded({ middle: { x: w / 2, y: h / 2 }, white: eye.white }) };
+    }
+  }
+  // Pieces borrowed from another sheet, at their drawn size: an eye with its white's middle and size.
+  for (const { sheet: other, pieces: wanted, minPixels: min } of borrow) {
+    const { data: d, info: inf } = await sharp(join(SHEETS, other)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const a = new Uint8Array(inf.width * inf.height);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+    const there = blobs(a, inf.width, inf.height).filter((b) => b.n >= min).map((b) => ({ ...b, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 }));
+    for (const [name, [x, y]] of Object.entries(wanted)) {
+      const box = there.reduce((best, b) => (Math.hypot(b.cx - x, b.cy - y) < Math.hypot(best.cx - x, best.cy - y) ? b : best));
+      if (Math.hypot(box.cx - x, box.cy - y) > NEAR) throw new Error(`${other}: no piece near ${name}`);
+      const w = box.x1 - box.x0 + 1 + PAD * 2, h = box.y1 - box.y0 + 1 + PAD * 2, px = Buffer.alloc(w * h * 4);
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+        const sx = box.x0 - PAD + xx, sy = box.y0 - PAD + yy;
+        if (sx < 0 || sy < 0 || sx >= inf.width || sy >= inf.height) continue;
+        const from = (sy * inf.width + sx) * 4, to = (yy * w + xx) * 4;
+        d.copy(px, to, from, from + 4);
+        px[to + 3] = Math.max(0, Math.min(255, Math.round(((d[from + 3] - HAZE) * 255) / (SOLID - HAZE))));
+      }
+      await save(px, w, h, join(DIR, `${name}.png`));
+      const eye = whiteEye({ px, w, h });
+      manifest.parts[name] = { w, h, pivots: rounded({ middle: { x: w / 2, y: h / 2 }, ...(eye && { white: eye.white }) }) };
     }
   }
   // Its pupil, drawn here (SVG through sharp): the sheets' eyes have their pupils drawn in, so they

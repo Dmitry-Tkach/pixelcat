@@ -395,7 +395,7 @@ export const OWL_FEATHERY_FACES_SET = {
   surprised: { eyes: 'plain', pupil: 0.24, brows: 'brow-3', browUp: 0.8, beak: 'beak-half' },
   squint: { eyes: 'side', brows: 'brow-2', beak: 'beak-half' },
   blink: { eyes: 'sleepy', brows: 'brow-1', browUp: 0.5, beak: 'beak-half' },
-  happy: { eyes: 'sleepy', brows: 'brow-4', beak: 'beak-tongue' },
+  happy: { eyes: 'happy', brows: 'brow-4', browUp: 0.7, beak: 'beak-tongue' }, // the flat owl's ^ ^ eyes (the owner's choice)
   dizzy: { eyes: 'dizzy', brows: 'brow-5', browUp: 0.8, beak: 'beak-tongue' },
   hurt: { eyes: 'angry', brows: 'brow-2', beak: 'beak-grimace' },
   tired: { eyes: 'sleepy', brows: 'brow-6', beak: 'beak-tongue-small' },
