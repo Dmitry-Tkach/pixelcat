@@ -202,6 +202,75 @@ export const OWL_MOVES = {
   },
 };
 
+// ----- Its body's life between the moves (the owner's wish: its parts interacting naturally):
+// - FOLLOW-THROUGH: its loose parts (legs and talons, the curl on its head, its tail) hang on springs:
+//   they move a moment after its body, overshoot a little and settle. When it speeds up or slows down
+//   its legs swing back or forwards; when it bobs or jolts they flick; when its head turns its curl
+//   wobbles; its tail trails behind as it flies.
+// - A STEADY HEAD, as real owls keep: its body bobs with its wing beats under its head, which stays
+//   still (steady: the share of the bob its head doesn't take). Its head tips a little towards the cat
+//   (look), and now and then it gives the curious owl head tilt (curious).
+// stepOwlMotion(motion, sense, seconds) every frame, then owlPose / owlFeatheryPose take the motion.
+// sense: its bob (px), its place on the screen (x, y, px), its head's own turn (degrees), and where
+// the cat is from it (lookAt, px), if anywhere.
+export const OWL_MOTION = {
+  // Each spring: how stiff (higher swings back sooner) and how quickly it settles (higher stops
+  // wobbling sooner); and what moves it: its legs by the owl's speeding up (across, a degree for each
+  // `across` px a second each second) and its bobbing (up/down speed); its curl by its head turning
+  // and its bobbing; its tail by its speed across (trailing) and its bobbing.
+  legs: { stiff: 38, damp: 5, across: 900, bob: 0.9, back: 0.85 },
+  crest: { stiff: 70, damp: 6, turn: 0.6, bob: 0.6 },
+  tail: { stiff: 45, damp: 5.5, trail: 60, bob: 0.5, most: 14 },
+  steady: 0.75,
+  teleport: 200, // px in a frame: it was put somewhere new (not flown there): no speed
+  // Its head tipping towards the cat: at most `most` degrees, and how quickly it follows (a share of
+  // the way a second).
+  look: { most: 9, follow: 4 },
+  // The curious tilt: every `every` seconds (and a random share of `vary` more), for `forS` seconds,
+  // tipped `angle` degrees.
+  curious: { every: 4.5, vary: 2, forS: 1.1, angle: -14 },
+};
+
+// A fresh motion: every spring still.
+export function owlMotion(random = Math.random) {
+  const spring = () => ({ angle: 0, speed: 0 });
+  return { legs: { back: spring(), front: spring() }, crest: spring(), tail: spring(), look: 0, time: 0, nextCurious: OWL_MOTION.curious.every * random(), random, last: null };
+}
+
+// Moves its springs on by `seconds`; returns the angles its parts take now: { legs: { back, front },
+// crest, tail, headTurn } (degrees), and steady.
+export function stepOwlMotion(m, { bob = 0, x = 0, y = 0, headAngle = 0, lookAt = null }, seconds, cfg = OWL_MOTION) {
+  const dt = Math.min(seconds, 1 / 30);
+  m.time += seconds;
+  if (dt > 0) {
+    // A jump in its place (it was moved somewhere new, not flown there) isn't a speed.
+    const moved = m.last && Math.hypot(x - m.last.x, y - m.last.y) > cfg.teleport;
+    const last = m.last && !moved ? m.last : { bob, x, y, headAngle, vx: 0 };
+    const vx = (x - last.x) / dt, vBob = (bob - last.bob + (y - last.y)) / dt, ax = (vx - last.vx) / dt, turnSpeed = (headAngle - last.headAngle) / dt;
+    const spring = (s, push, { stiff, damp }, target = 0) => { s.speed += ((target - s.angle) * stiff - s.speed * damp + push) * dt; s.angle += s.speed * dt; };
+    const L = cfg.legs;
+    spring(m.legs.front, -ax / L.across * 60 - vBob * L.bob, L);
+    spring(m.legs.back, (-ax / L.across * 60 - vBob * L.bob) * L.back, L);
+    spring(m.crest, -turnSpeed * cfg.crest.turn * 10 - vBob * cfg.crest.bob, cfg.crest);
+    const T = cfg.tail;
+    spring(m.tail, -vBob * T.bob, T, Math.max(-T.most, Math.min(T.most, -vx / T.trail)));
+    // Its head tipping towards the cat.
+    const want = lookAt ? Math.max(-1, Math.min(1, lookAt.y / (Math.hypot(lookAt.x, lookAt.y) || 1))) * cfg.look.most : 0;
+    m.look += (want - m.look) * Math.min(1, cfg.look.follow * dt);
+    m.last = { bob, x, y, headAngle, vx };
+  }
+  // The curious tilt now and then.
+  const C = cfg.curious;
+  if (m.time > m.nextCurious + C.forS) m.nextCurious = m.time + C.every + C.vary * m.random();
+  const into = (m.time - m.nextCurious) / C.forS;
+  const curious = into > 0 && into < 1 ? Math.sin(into * Math.PI) * C.angle : 0;
+  return { legs: { back: m.legs.back.angle, front: m.legs.front.angle }, crest: m.crest.angle, tail: m.tail.angle, headTurn: m.look + curious, steady: cfg.steady };
+}
+
+// A pose's head move with the motion's head turn added (its head tipping towards the cat, its curious
+// tilt).
+const withTurn = (head, motion) => (motion?.headTurn ? { x: 0, y: 0, squash: 1, ...head, angle: (head?.angle ?? 0) + motion.headTurn } : head);
+
 // Moves the parts of a pose that belong to its head (or all, for the flat owl) by its own head move:
 // turned by angle about `origin`, shifted, squashed (taller or wider, its size kept).
 function moveHead(list, head, origin, only = () => true) {
@@ -219,16 +288,19 @@ function moveHead(list, head, origin, only = () => true) {
 // Where every part goes for a pose: a list, back to front, of { key, x, y, rotation, scaleX, scaleY,
 // pivot, shade } (px from its head's middle, radians; draw the picture turned by rotation about its
 // pivot, which is put on (x, y)). parts: owl.json's parts. lookAt: where what it looks at (the cat)
-// is, in the same px from its head's middle (the game divides by the owl's size), or none.
-export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
+// is, in the same px from its head's middle (the game divides by the owl's size), or none. motion: its
+// body's life (stepOwlMotion), or none.
+export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null, motion = null) {
   const head = parts.head;
   const hs = rig.headSize;
   const tilt = rad(pose.tilt ?? 0);
-  const lift = pose.bob ?? 0;
-  // A place on its head's picture (px), turned with its tilt, raised by its bob.
-  const onHead = (px, py) => { const v = turn((px - head.pivots.middle.x) * hs, (py - head.pivots.middle.y) * hs, tilt); return { x: v.x, y: v.y + lift }; };
-  // A place by shares of its head's size, from its middle.
-  const at = ({ x, y }) => onHead(head.pivots.middle.x + x * head.w, head.pivots.middle.y + y * head.h);
+  const bob = pose.bob ?? 0;
+  // Its head steady as its wings and talons bob (it's all head, so they bob round it).
+  const headLift = bob * (1 - (motion?.steady ?? 0));
+  // A place on its head's picture (px), turned with its tilt, raised by its (head's) bob.
+  const onHead = (px, py, lift = headLift) => { const v = turn((px - head.pivots.middle.x) * hs, (py - head.pivots.middle.y) * hs, tilt); return { x: v.x, y: v.y + lift }; };
+  // A place by shares of its head's size, from its middle: its head's (steady), or its body's (bobbing).
+  const at = ({ x, y }, lift = headLift) => onHead(head.pivots.middle.x + x * head.w, head.pivots.middle.y + y * head.h, lift);
   const list = [];
   const put = (key, place, rotation, pivot, more = {}) => list.push({ key, x: place.x, y: place.y, rotation, scaleX: 1, scaleY: 1, pivot, shade: 1, ...more });
   // Its wings behind its head: the far one (drawn reaching left) lifts its tip by turning clockwise,
@@ -237,16 +309,16 @@ export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
     const w = pose.wings[side];
     const key = `wing-${rig.wing.picture}-${side === 'back' ? 'left' : 'right'}`;
     const angle = side === 'back' ? rad(w.angle) : -rad(w.angle);
-    put(key, at(rig.shoulders[side]), tilt + angle, parts[key].pivots.shoulder, { scaleX: rig.wing.size, scaleY: rig.wing.size * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
+    put(key, at(rig.shoulders[side], bob), tilt + angle, parts[key].pivots.shoulder, { scaleX: rig.wing.size, scaleY: rig.wing.size * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
   }
-  // Its talons under it, swinging.
+  // Its talons under it, swinging, hanging on their springs.
   const talons = parts['talons-1'];
-  put('talons-1', at(rig.talons.back), tilt + rad(pose.talons ?? 0), talons.pivots.top, { scaleX: rig.talonSize, scaleY: rig.talonSize, shade: rig.shade.back });
-  put('talons-1', at(rig.talons.front), tilt + rad(-(pose.talons ?? 0)), talons.pivots.top, { scaleX: rig.talonSize, scaleY: rig.talonSize });
+  put('talons-1', at(rig.talons.back, bob), tilt + rad((pose.talons ?? 0) + (motion?.legs.back ?? 0)), talons.pivots.top, { scaleX: rig.talonSize, scaleY: rig.talonSize, shade: rig.shade.back });
+  put('talons-1', at(rig.talons.front, bob), tilt + rad(-(pose.talons ?? 0) + (motion?.legs.front ?? 0)), talons.pivots.top, { scaleX: rig.talonSize, scaleY: rig.talonSize });
   // Its head, the curl on it, its face.
   put('head', onHead(head.pivots.middle.x, head.pivots.middle.y), tilt, head.pivots.middle, { scaleX: hs, scaleY: hs });
   const crest = parts.crest;
-  put('crest', onHead(head.w / 2 + rig.crest.x * head.w, rig.crest.y * head.h), tilt, { x: crest.w / 2, y: crest.h * 0.85 }, { scaleX: hs, scaleY: hs });
+  put('crest', onHead(head.w / 2 + rig.crest.x * head.w, rig.crest.y * head.h), tilt + rad(motion?.crest ?? 0), { x: crest.w / 2, y: crest.h * 0.85 }, { scaleX: hs, scaleY: hs });
   const face = OWL_FACES[pose.face ?? 'angry'];
   const f = rig.face, { eyeBack, eyeFront, face: mid } = head.pivots;
   const socket = Math.max(eyeBack.h, eyeFront.h);
@@ -278,7 +350,7 @@ export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
   const beakTop = onHead(mid.x + f.beak.front * (eyeFront.x - mid.x), mid.y + (eyeR / hs) * (1 - f.beak.tuck));
   put(mouth.picture, beakTop, tilt, { x: beak.w / 2, y: 0 }, { scaleX: bs, scaleY: bs * mouth.open });
   // Its head's own move: the flat owl is its head, so all of it moves, about its talons' height.
-  return moveHead(list, pose.head, at({ x: 0, y: 0.45 }));
+  return moveHead(list, withTurn(pose.head, motion), at({ x: 0, y: 0.45 }));
 }
 
 // ----- The feathery version (the owner's owl-detailed-parts.png, cut to storm-owl-feathery): built
@@ -306,6 +378,7 @@ export const OWL_FEATHERY_RIG = {
   hang: 10, lift: 75,
   legs: { back: { picture: 'leg-2', x: -0.1, y: 0.4 }, front: { picture: 'leg-4', x: 0.14, y: 0.42 } }, legSize: 0.6,
   legSwing: { degrees: 4, seconds: 1.4 },
+  tail: { x: -0.02, y: 0.32, size: 0.55 }, // its tail fan under its body, behind its legs
   face: {
     eyes: { back: { x: 152, y: 156 }, front: { x: 237, y: 153 }, size: 70 },
     brows: { up: 0.62, size: 0.95 },
@@ -347,7 +420,7 @@ const OWN_MOUTH = ['dizzy', 'hurt', 'tired'];
 // Where every part of the feathery owl goes for a pose, as owlPose lists them (px from its body's
 // middle). t: the moment (seconds), for its legs' slow swing. lookAt: where what it looks at (the cat)
 // is, in the same px, or none.
-export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, lookAt = null) {
+export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, lookAt = null, motion = null) {
   const body = parts.body;
   const bw = body.w * rig.body.size, bh = body.h * rig.body.size;
   const tilt = rad(pose.tilt ?? 0);
@@ -366,17 +439,21 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
     const mirror = side === 'back' ? -1 : 1;
     put(rig.wing.picture, at(rig.shoulders[side]), tilt + angle * mirror, wing.pivots.shoulder, { scaleX: rig.wing.size * mirror, scaleY: rig.wing.size * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
   }
-  // Its legs under it, swinging slowly, each the other way.
+  // Its tail under its body, trailing on its spring.
+  if (rig.tail) put('tail', at(rig.tail), tilt + rad(motion?.tail ?? 0), parts.tail.pivots.top, { scaleX: rig.tail.size, scaleY: rig.tail.size, shade: rig.shade.back });
+  // Its legs under it, swinging slowly, each the other way, hanging on their springs.
   const swing = wave(t, rig.legSwing.seconds) * rig.legSwing.degrees;
   for (const side of ['back', 'front']) {
     const l = rig.legs[side], leg = parts[l.picture];
-    put(l.picture, at(l), tilt + rad(side === 'back' ? swing : -swing), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize, shade: side === 'back' ? rig.shade.back : 1 });
+    put(l.picture, at(l), tilt + rad((side === 'back' ? swing : -swing) + (motion?.legs[side] ?? 0)), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize, shade: side === 'back' ? rig.shade.back : 1 });
   }
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size, scaleY: rig.body.size });
   // Its head on its body, and its face on its head (all moved by its head's own move).
   const bodyParts = list.length;
   const head = parts.head;
+  // Its head steady as its body bobs under it.
   const headAt = at(rig.headBottom);
+  headAt.y -= (pose.bob ?? 0) * (motion?.steady ?? 0);
   const bottom = { x: head.w / 2, y: head.h };
   put('head', headAt, tilt, bottom);
   const onHead = (x, y) => { const v = turn(x - bottom.x, y - bottom.y, tilt); return { x: headAt.x + v.x, y: headAt.y + v.y }; };
@@ -409,5 +486,5 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
   const beak = parts[mouth.picture];
   const bs = (f.beak.size * f.eyes.size) / beak.w;
   put(mouth.picture, onHead(f.beak.x, f.beak.y), tilt, { x: beak.w / 2, y: beak.h * 0.12 }, { scaleX: bs, scaleY: bs * mouth.open });
-  return moveHead(list, pose.head, headAt, (p) => list.indexOf(p) >= bodyParts);
+  return moveHead(list, withTurn(pose.head, motion), headAt, (p) => list.indexOf(p) >= bodyParts);
 }

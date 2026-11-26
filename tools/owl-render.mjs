@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OWL_MOVES, owlFeatheryPose, owlPose } from '../src/systems/adventure/owlRig.js';
+import { OWL_MOVES, owlFeatheryPose, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // OWL_VERSION=feathery draws the feathery version (storm-owl-feathery).
@@ -78,7 +78,12 @@ for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.en
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px.
   const catAt = { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10 - (cat.h * CAT_SCALE * SIZE) / 2 };
-  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE }) : owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE });
+  const lookAt = { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE };
+  // Its body's life, played from the move's start to this moment (it hovers on the spot).
+  const motion = owlMotion(() => 0.5);
+  let now = stepOwlMotion(motion, { lookAt }, 0);
+  for (let s = 0; s <= t; s += 1 / 60) { const p = OWL_MOVES[move].pose(s); now = stepOwlMotion(motion, { bob: p.bob, headAngle: p.head?.angle ?? 0, lookAt }, 1 / 60); }
+  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t, lookAt, now) : owlPose(owl.parts, pose, undefined, lookAt, now);
   for (const p of list) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });

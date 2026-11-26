@@ -4,12 +4,12 @@
 // and a size slider, a pause and a frame-by-frame step. It can fly across the screen, as it will
 // beside the cat in the chase. Its eyes follow the cat. Two versions, from the owner's two sheets:
 // the flat one and the feathery one, both built from parts.
-import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlPose } from '../systems/adventure/owlRig.js';
+import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
 
 // The versions: their folder, their faces, and how each puts its parts together.
 const VERSIONS = {
-  flat: { folder: '/assets/adventure/autumn/storm-owl', faces: Object.keys(OWL_FACES), pose: (parts, pose, lookAt) => owlPose(parts, pose, undefined, lookAt) },
-  feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose, lookAt, t) => owlFeatheryPose(parts, pose, undefined, t, lookAt) },
+  flat: { folder: '/assets/adventure/autumn/storm-owl', faces: Object.keys(OWL_FACES), pose: (parts, pose, lookAt, t, motion) => owlPose(parts, pose, undefined, lookAt, motion) },
+  feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose, lookAt, t, motion) => owlFeatheryPose(parts, pose, undefined, t, lookAt, motion) },
 };
 const AUTUMN = '/assets/adventure/autumn';
 const CAT = { frames: [1, 2, 3, 4, 5, 6].map((i) => `/assets/sprites/paws-cat/idle-${i}.png`), scale: 0.8, fps: 8 }; // as in the game (ADVENTURE_HERO)
@@ -51,6 +51,9 @@ const tint = (key, shade) => {
 };
 
 let move = 'fly', face = null, t = 0, paused = false, acrossT = 0;
+// Its body's life: its loose parts on springs, its steady head (systems/adventure/owlRig.js).
+const motion = owlMotion();
+let lastDt = 0;
 for (const name of Object.keys(OWL_MOVES)) bar('moves').insertAdjacentHTML('beforeend', `<button data-move="${name}">${name}</button>`);
 for (const name of Object.keys(VERSIONS)) bar('versions').insertAdjacentHTML('beforeend', `<button data-version="${name}">${name}</button>`);
 // The face buttons: the version's own faces.
@@ -72,7 +75,7 @@ document.querySelector('[data-move="fly"]').classList.add('on');
 document.querySelector('[data-face=""]').classList.add('on');
 document.querySelector('[data-version="flat"]').classList.add('on');
 bar('pause').onclick = (e) => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; };
-bar('step').onclick = () => { paused = true; bar('pause').textContent = 'Play'; t += STEP; acrossT += STEP; };
+bar('step').onclick = () => { paused = true; bar('pause').textContent = 'Play'; t += STEP; acrossT += STEP; lastDt = STEP; };
 
 // The cat's feet: the lowest solid row of his first frame.
 const catFeet = (() => {
@@ -87,6 +90,7 @@ let last = performance.now(), catMs = 0, catFrame = 0;
 function draw(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const speed = Number(bar('speed').value), size = Number(bar('size').value);
+  lastDt = paused ? 0 : dt * speed;
   if (!paused) { t += dt * speed; acrossT += dt * speed; }
   catMs += dt * 1000; if (catMs >= 1000 / CAT.fps) { catMs = 0; catFrame = (catFrame + 1) % cat.length; }
   bar('speedText').textContent = `${Math.round(speed * 100)}%`;
@@ -112,7 +116,9 @@ function draw(now) {
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px.
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
-  for (const p of version.pose(version.owl.parts, pose, { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size }, t)) {
+  const lookAt = { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size };
+  const life = stepOwlMotion(motion, { bob: pose.bob, x: ox / size, y: oy / size, headAngle: pose.head?.angle ?? 0, lookAt }, lastDt);
+  for (const p of version.pose(version.owl.parts, pose, lookAt, t, life)) {
     ctx.save();
     ctx.translate(ox + p.x * size, oy + p.y * size);
     ctx.rotate(p.rotation);

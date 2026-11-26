@@ -2,7 +2,7 @@
 // (public/assets/adventure/autumn/storm-owl/owl.json, tools/cut-storm-owl.mjs).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { OWL_FACES, OWL_FEATHERY_FACES, OWL_FEATHERY_RIG, OWL_MOVES, owlFeatheryPose, owlPose } from '../src/systems/adventure/owlRig.js';
+import { OWL_FACES, OWL_FEATHERY_FACES, OWL_FEATHERY_RIG, OWL_MOVES, owlFeatheryPose, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
 
 const { parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8'));
 const feathery = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl-feathery/owl.json', import.meta.url), 'utf8')).parts;
@@ -128,5 +128,44 @@ describe('the Storm Owl\'s emotions', () => {
     const moved = owlFeatheryPose(feathery, OWL_MOVES.shout.pose(0.8));
     expect(moved.find((p) => p.key === 'body').x).toBeCloseTo(still.find((p) => p.key === 'body').x, 5);
     expect(moved.find((p) => p.key === 'head').rotation).not.toBeCloseTo(still.find((p) => p.key === 'head').rotation, 3);
+  });
+});
+
+describe('the Storm Owl\'s body life: follow-through and a steady head', () => {
+  const run = (sense, seconds, m = owlMotion(() => 0.5)) => { let now; for (let t = 0; t < seconds; t += 1 / 60) now = stepOwlMotion(m, typeof sense === 'function' ? sense(t) : sense, 1 / 60); return { m, now }; };
+  it('swings its legs back as it speeds up, and they settle when it flies steadily', () => {
+    const { now: speeding } = run((t) => ({ x: 400 * t * t }), 0.5);
+    expect(speeding.legs.front).toBeLessThan(-1);
+    const { now: steady } = run((t) => ({ x: 300 * t }), 6);
+    expect(Math.abs(steady.legs.front)).toBeLessThan(0.5);
+  });
+  it('lets its tail trail behind as it flies across', () => {
+    const { now } = run((t) => ({ x: 300 * t }), 3);
+    expect(now.tail).toBeLessThan(-1);
+  });
+  it('wobbles the curl on its head after its head turns, then settles', () => {
+    const turn = (t) => ({ headAngle: t > 0.1 ? 20 : 0 });
+    expect(Math.abs(run(turn, 0.25).now.crest)).toBeGreaterThan(1);
+    expect(Math.abs(run(turn, 5).now.crest)).toBeLessThan(0.2);
+  });
+  it('takes no speed from being put somewhere new', () => {
+    const m = owlMotion(() => 0.5);
+    run({ x: 0 }, 1, m);
+    const after = stepOwlMotion(m, { x: 5000 }, 1 / 60);
+    expect(Math.abs(after.legs.front)).toBeLessThan(0.5);
+  });
+  it('tips its head towards the cat, and gives a curious tilt now and then', () => {
+    const below = run({ lookAt: { x: -300, y: 400 } }, 2, owlMotion(() => 0)).now;
+    expect(below.headTurn).toBeGreaterThan(3);
+    const turns = [];
+    const m = owlMotion(() => 0);
+    for (let t = 0; t < 8; t += 1 / 60) turns.push(stepOwlMotion(m, {}, 1 / 60).headTurn);
+    expect(Math.min(...turns)).toBeLessThan(-8);
+  });
+  it('keeps its head steady as its body bobs (the feathery owl)', () => {
+    const motion = { legs: { back: 0, front: 0 }, crest: 0, tail: 0, headTurn: 0, steady: 0.75 };
+    const headY = (bob) => owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), bob }, undefined, 0, null, motion).find((p) => p.key === 'head').y;
+    const bodyY = (bob) => owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), bob }, undefined, 0, null, motion).find((p) => p.key === 'body').y;
+    expect(Math.abs(headY(6) - headY(-6))).toBeLessThan(Math.abs(bodyY(6) - bodyY(-6)) * 0.5);
   });
 });
