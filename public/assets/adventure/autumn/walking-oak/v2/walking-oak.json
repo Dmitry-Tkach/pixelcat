@@ -1,5 +1,5 @@
 {
-  "frameW": 386,
+  "frameW": 370,
   "frameH": 462,
   "footY": 456,
   "anims": {
@@ -9,9 +9,9 @@
       "fps": 5
     },
     "awake": {
-      "frames": 6,
+      "frames": 4,
       "loop": true,
-      "fps": 5
+      "fps": 4
     },
     "fight-idle": {
       "frames": 6,

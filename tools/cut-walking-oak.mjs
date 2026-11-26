@@ -31,11 +31,13 @@ const SRC = process.env.OAK_SRC ?? join(ROOT, 'images', 'sprites', 'walking-oak'
 const OUT = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'walking-oak', 'v2');
 // The moves, as the prompts name them: loop (it repeats) or played once; fps, its speed; spot: played
 // on the spot (every frame lined up by its feet and legs); height: its frames' middle height against
-// the oak standing (OAK.height).
+// the oak standing (OAK.height); use: which drawn frames it plays, in order (1 is the first drawn), when
+// some of them change too much from the others (it's played the calm ones, back and forth).
 const MOVES = {
   run: { loop: true, fps: 10, spot: true, height: 0.95 },
   asleep: { loop: true, fps: 5, spot: true, height: 1 },
-  awake: { loop: true, fps: 5, spot: true, height: 1 },
+  // Its frames 1-3 are drawn a little differently from 4-6 (30% changes from 3 to 4): only 4-6 play.
+  awake: { loop: true, fps: 4, spot: true, height: 1, use: [4, 5, 6, 5] },
   waking: { loop: false, fps: 7, spot: false, height: 1 },
   smash: { loop: false, fps: 10, spot: false, height: 0.95 },
   leap: { loop: false, fps: 9, spot: false, height: 0.85 },
@@ -159,8 +161,10 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const cut = [];
 for (const [name, move] of Object.entries(MOVES)) {
-  const frames = await framesOf(name);
-  if (!frames) continue;
+  const drawn = await framesOf(name);
+  if (!drawn) continue;
+  const frames = move.use ? move.use.map((n) => ({ ...drawn[n - 1] })) : drawn;
+  if (move.use) console.log(`${name}: plays its drawn frames ${move.use.join(', ')}`);
   const tall = median(frames.map((f) => f.y1 - f.y0 + 1));
   const scale = (OAK.height * move.height) / tall;
   // Each frame's feet and legs' middle, where it's lined up: its own (a move on the spot), or the
