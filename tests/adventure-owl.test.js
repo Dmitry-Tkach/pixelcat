@@ -2,7 +2,7 @@
 // (public/assets/adventure/autumn/storm-owl/owl.json, tools/cut-storm-owl.mjs).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { OWL_FACES, OWL_MOVES, owlPose } from '../src/systems/adventure/owlRig.js';
+import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlPose } from '../src/systems/adventure/owlRig.js';
 
 const { parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8'));
 const moments = (m) => Array.from({ length: 24 }, (_, i) => (m.loop * i) / 24);
@@ -60,5 +60,25 @@ describe('the Storm Owl', () => {
 
   it('gives only numbers (no gaps)', () => {
     for (const m of Object.values(OWL_MOVES)) for (const t of moments(m)) for (const p of owlPose(parts, m.pose(t))) for (const v of [p.x, p.y, p.rotation, p.scaleX, p.scaleY]) expect(Number.isFinite(v)).toBe(true);
+  });
+});
+
+describe('the feathery Storm Owl', () => {
+  const feathery = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl-feathery/owl.json', import.meta.url), 'utf8')).parts;
+  it('has a picture for every part its moves and faces use', () => {
+    for (const t of moments(OWL_MOVES.fly)) for (const p of owlFeatheryPose(feathery, OWL_MOVES.fly.pose(t))) expect(feathery[p.key], p.key).toBeDefined();
+    for (const face of OWL_FEATHERY_FACES) for (const p of owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), face })) expect(feathery[p.key], `${face}: ${p.key}`).toBeDefined();
+  });
+  it('changes its face by changing its whole head, each on its bottom middle', () => {
+    const heads = OWL_FEATHERY_FACES.map((face) => owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), face }).find((p) => p.key.startsWith('head-')));
+    expect(new Set(heads.map((h) => h.key)).size).toBe(OWL_FEATHERY_FACES.length);
+    for (const h of heads) expect(h.y).toBeCloseTo(heads[0].y, 5); // every head's bottom in one place
+  });
+  it('lifts its wings on the beat up and lets them hang on the beat down, mirrored either side', () => {
+    const wingAt = (t, i) => owlFeatheryPose(feathery, OWL_MOVES.fly.pose(t)).filter((p) => p.key.startsWith('wing-'))[i];
+    const up = OWL_MOVES.fly.pose(0).wings.front.angle, down = OWL_MOVES.fly.pose(OWL_MOVES.fly.loop * 0.42).wings.front.angle;
+    expect(up).toBeGreaterThan(down);
+    expect(wingAt(0, 1).rotation).toBeLessThan(wingAt(OWL_MOVES.fly.loop * 0.42, 1).rotation); // the near wing turns up (anticlockwise)
+    expect(wingAt(0, 0).scaleX).toBeLessThan(0); // the far wing mirrored
   });
 });

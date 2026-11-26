@@ -148,3 +148,55 @@ export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
   put(face.beak, beakTop, tilt, { x: beak.w / 2, y: 0 }, { scaleX: bs, scaleY: bs });
   return list;
 }
+
+// ----- The feathery version (the owner's owl-failed-parts.png, cut to storm-owl-feathery): six whole
+// heads, each its own face, so its face changes by swapping its head; feathery wings that hang from
+// their shoulder (their top left), flapped up and down from there; fluffy legs with talons under it.
+// The same moves (OWL_MOVES) drive it.
+// - head: which head shows for each face (a face it has no head for shows angry); it sits on its
+//   bottom middle (headBottom: from where the owl's middle is, shares of the angry head's size).
+// - wing: its picture and size; shoulders: where each turns (shares of the angry head's size, from its
+//   middle); hang: its angle as drawn, hanging (degrees); a wing beat's angle (OWL_MOVES' -40 to 35)
+//   turns it from hanging (beat down) to lifted (beat up), by lift degrees in all.
+// - legs: each leg's top (shares, as above), and their size.
+export const OWL_FEATHERY_RIG = {
+  heads: { angry: 'head-angry', shout: 'head-angry', surprised: 'head-shocked', squint: 'head-tired', blink: 'head-asleep', happy: 'head-angry', dizzy: 'head-dizzy', hurt: 'head-hurt', tired: 'head-tired', asleep: 'head-asleep' },
+  headBottom: { x: 0, y: 0.5 },
+  wing: { picture: 'wing-3', size: 0.75 },
+  shoulders: { back: { x: -0.3, y: 0.02 }, front: { x: 0.28, y: 0.05 } },
+  hang: 10, lift: 75,
+  legs: { back: { x: -0.12, y: 0.38 }, front: { x: 0.12, y: 0.4 } }, legSize: 0.65,
+  shade: { back: 0.82 },
+};
+// The faces the feathery owl has (its heads).
+export const OWL_FEATHERY_FACES = ['angry', 'surprised', 'dizzy', 'tired', 'hurt', 'asleep'];
+
+// Where every part of the feathery owl goes for a pose, as owlPose lists them (px from its middle).
+export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG) {
+  const ref = parts['head-angry'];
+  const tilt = rad(pose.tilt ?? 0);
+  const lift = pose.bob ?? 0;
+  // A place by shares of the angry head's size, from the owl's middle, turned with its tilt, bobbing.
+  const at = ({ x, y }) => { const v = turn(x * ref.w, y * ref.h, tilt); return { x: v.x, y: v.y + lift }; };
+  const list = [];
+  const put = (key, place, rotation, pivot, more = {}) => list.push({ key, x: place.x, y: place.y, rotation, scaleX: 1, scaleY: 1, pivot, shade: 1, ...more });
+  // Its wings behind its head: the near one drawn as it is, hanging down from its top left; the far
+  // one mirrored. A beat lifts each from hanging.
+  const lifted = (angle) => rig.hang - ((angle - FLAP.low) / (FLAP.up - FLAP.low)) * rig.lift;
+  const wing = parts[rig.wing.picture];
+  for (const side of ['back', 'front']) {
+    const w = pose.wings[side];
+    const angle = rad(lifted(w.angle));
+    const mirror = side === 'back' ? -1 : 1;
+    put(rig.wing.picture, at(rig.shoulders[side]), tilt + angle * mirror, wing.pivots.shoulder, { scaleX: rig.wing.size * mirror, scaleY: rig.wing.size * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
+  }
+  // Its legs under it, swinging.
+  for (const [side, key] of [['back', 'leg-1'], ['front', 'leg-2']]) {
+    const leg = parts[key];
+    put(key, at(rig.legs[side]), tilt + rad((side === 'back' ? 1 : -1) * (pose.talons ?? 0)), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize, shade: side === 'back' ? rig.shade.back : 1 });
+  }
+  // Its head, for its face, on its bottom middle.
+  const key = rig.heads[pose.face ?? 'angry'] ?? 'head-angry';
+  put(key, at(rig.headBottom), tilt, parts[key].pivots.bottom);
+  return list;
+}

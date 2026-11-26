@@ -6,10 +6,12 @@ import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OWL_MOVES, owlPose } from '../src/systems/adventure/owlRig.js';
+import { OWL_MOVES, owlFeatheryPose, owlPose } from '../src/systems/adventure/owlRig.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
+// OWL_VERSION=feathery draws the feathery version (storm-owl-feathery).
+const FEATHERY = process.env.OWL_VERSION === 'feathery';
+const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', FEATHERY ? 'storm-owl-feathery' : 'storm-owl');
 const CAT = join(ROOT, 'public', 'assets', 'sprites', 'paws-cat', 'idle-1.png');
 const SIZE = Number(process.env.OWL_SIZE ?? 1); // the owl drawn at this share of its pictures' size
 const MOMENTS = 6;
@@ -76,7 +78,8 @@ for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.en
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px.
   const catAt = { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10 - (cat.h * CAT_SCALE * SIZE) / 2 };
-  for (const p of owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE })) {
+  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose) : owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE });
+  for (const p of list) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });
   }
