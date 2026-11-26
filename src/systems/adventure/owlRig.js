@@ -378,7 +378,9 @@ export const OWL_FEATHERY_RIG = {
   hang: 10, lift: 75,
   legs: { back: { picture: 'leg-2', x: -0.1, y: 0.4 }, front: { picture: 'leg-4', x: 0.14, y: 0.42 } }, legSize: 0.6,
   legSwing: { degrees: 4, seconds: 1.4 },
-  tail: { x: -0.02, y: 0.32, size: 0.55 }, // its tail fan under its body, behind its legs
+  // No tail: the sheet's tail fan is drawn from the front, and under an owl turned to the right only a
+  // pale sliver of it showed behind its back claw, like a mistake (the owner saw it).
+  tail: null,
   face: {
     eyes: { back: { x: 152, y: 156 }, front: { x: 237, y: 153 }, size: 70 },
     brows: { up: 0.62, size: 0.95 },

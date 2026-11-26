@@ -75,6 +75,8 @@ const FEATHERY = {
   'brow-7-back': [1412, 390], 'brow-7-front': [1486, 389],
   'beak-shut': [1255, 464], 'beak-wide': [1339, 469], 'beak-tongue-small': [1413, 464], 'beak-tongue': [1487, 472],
   'beak-grimace': [1373, 558], 'beak-half': [1472, 556], 'tongue-1': [1383, 639], 'tongue-2': [1478, 635],
+  // Loose feathers (red and pale), popping off it when it's hurt.
+  'feather-1': [1074, 590], 'feather-2': [1158, 583], 'feather-3': [1233, 588], 'feather-4': [1275, 630],
 };
 // The versions: the sheet, the pieces, the folder, how big they're saved (scale, and eyeScale for
 // the flat one's eyes, shown bigger than the sheet's other face parts, so saved at their drawn size,
