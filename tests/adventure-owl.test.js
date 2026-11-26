@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlPose } from '../src/systems/adventure/owlRig.js';
 
 const { parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8'));
+const feathery = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl-feathery/owl.json', import.meta.url), 'utf8')).parts;
 const moments = (m) => Array.from({ length: 24 }, (_, i) => (m.loop * i) / 24);
 
 describe('the Storm Owl', () => {
@@ -64,7 +65,6 @@ describe('the Storm Owl', () => {
 });
 
 describe('the feathery Storm Owl', () => {
-  const feathery = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl-feathery/owl.json', import.meta.url), 'utf8')).parts;
   it('has a picture for every part its moves and faces use', () => {
     for (const t of moments(OWL_MOVES.fly)) for (const p of owlFeatheryPose(feathery, OWL_MOVES.fly.pose(t))) expect(feathery[p.key], p.key).toBeDefined();
     for (const face of OWL_FEATHERY_FACES) for (const p of owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), face })) expect(feathery[p.key], `${face}: ${p.key}`).toBeDefined();
@@ -101,5 +101,34 @@ describe('the feathery Storm Owl', () => {
     expect(up).toBeGreaterThan(down);
     expect(wingAt(0, 1).rotation).toBeLessThan(wingAt(OWL_MOVES.fly.loop * 0.42, 1).rotation); // the near wing turns up (anticlockwise)
     expect(wingAt(0, 0).scaleX).toBeLessThan(0); // the far wing mirrored
+  });
+});
+
+describe('the Storm Owl\'s emotions', () => {
+  const flat = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8')).parts;
+  const beakAt = (move, t) => owlPose(flat, OWL_MOVES[move].pose(t)).find((p) => p.key.startsWith('beak-')).key;
+  it('moves its mouth as it talks and laughs (the flat owl)', () => {
+    for (const move of ['talk', 'laugh']) {
+      const beaks = new Set(moments(OWL_MOVES[move]).map((t) => beakAt(move, t)));
+      expect(beaks.size, move).toBeGreaterThan(1);
+    }
+  });
+  it('moves its head: it leans in to shout and rears back in shock', () => {
+    expect(Math.max(...moments(OWL_MOVES.shout).map((t) => OWL_MOVES.shout.pose(t).head.angle))).toBeGreaterThan(8);
+    expect(Math.min(...moments(OWL_MOVES.shock).map((t) => OWL_MOVES.shock.pose(t).head.angle))).toBeLessThan(-8);
+    const still = owlPose(flat, OWL_MOVES.fly.pose(0)).find((p) => p.key === 'head');
+    const leaning = owlPose(flat, OWL_MOVES.shout.pose(0.8)).find((p) => p.key === 'head');
+    expect(leaning.rotation).toBeGreaterThan(still.rotation);
+  });
+  it('rolls its pupils round when dizzy, whatever the cat does', () => {
+    const at = (t) => owlPose(flat, OWL_MOVES.dizzy.pose(t), undefined, { x: -900, y: 0 }).find((p) => p.key === 'pupil');
+    const xs = [0, 0.125, 0.25, 0.375].map((t) => at(t).x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(2);
+  });
+  it('moves only the feathery owl\'s head, not its body', () => {
+    const still = owlFeatheryPose(feathery, OWL_MOVES.fly.pose(0));
+    const moved = owlFeatheryPose(feathery, OWL_MOVES.shout.pose(0.8));
+    expect(moved.find((p) => p.key === 'body').x).toBeCloseTo(still.find((p) => p.key === 'body').x, 5);
+    expect(moved.find((p) => p.key.startsWith('head-')).rotation).not.toBeCloseTo(still.find((p) => p.key.startsWith('head-')).rotation, 3);
   });
 });
