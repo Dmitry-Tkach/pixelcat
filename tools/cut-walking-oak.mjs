@@ -70,6 +70,13 @@ const HAZE = 64, SOLID = 192, EDGE = 3, LEGS = 0.25, PAD = 8;
 // the other, or its colour differs by more than CHANGED (red + green + blue). A quiet move (asleep)
 // should change little; a quick one (the run) a lot.
 const CHANGED = 90;
+// A picture whose background was cleared by hand (by colour) can keep two flaws, both fixed here:
+// - the old white background left in closed-in gaps (between an arm and the body): near-white patches
+//   (every channel over WHITE, the channels within GREY of each other) bigger than WHITE_HOLE px are
+//   cleared, and near-white pixels on its edge (DEFRINGE passes); the eggs in the nest are smaller;
+// - hard edges (no soft pixels at all): its edge pixels are softened, each to the share of solid pixels
+//   round it (3 x 3), so it isn't jagged in the game.
+const WHITE = 215, GREY = 30, WHITE_HOLE = 300, DEFRINGE = 2;
 
 // A frame's picture, its haze cleared and only the oak kept: { px, w, h, x0, x1, y0, y1, legs }.
 function keepOak(data, W, x0c, y0c, cw, ch) {
@@ -80,6 +87,7 @@ function keepOak(data, W, x0c, y0c, cw, ch) {
     const a = Math.max(0, Math.min(255, Math.round(((data[from + 3] - HAZE) * 255) / (SOLID - HAZE))));
     px[to + 3] = a; alpha[y * cw + x] = a;
   }
+  cleanHandCut(px, alpha, cw, ch);
   // Only the oak: the solid pixels joined to its biggest piece (a flood fill from it).
   const main = blobs(alpha, cw, ch)[0];
   const oak = new Uint8Array(cw * ch);
@@ -119,6 +127,48 @@ function keepOak(data, W, x0c, y0c, cw, ch) {
   let sum = 0, n = 0;
   for (let y = legsTop; y <= y1; y++) for (let x = x0; x <= x1; x++) if (px[(y * cw + x) * 4 + 3] >= 128) { sum += x; n++; }
   return { px, w: cw, h: ch, x0, x1, y0, y1, legs: n ? sum / n : (x0 + x1) / 2 };
+}
+
+// Fixes a frame whose background was cleared by hand (see WHITE): its leftover white patches and
+// fringe cleared, and, if it has no soft edge pixels at all, its edge softened. px and alpha are changed.
+function cleanHandCut(px, alpha, w, h) {
+  const n = w * h;
+  const whiteish = (i) => alpha[i] > 0 && px[i * 4] > WHITE && px[i * 4 + 1] > WHITE && px[i * 4 + 2] > WHITE
+    && Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) - Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) < GREY;
+  const clear = (i) => { alpha[i] = 0; px[i * 4 + 3] = 0; };
+  // Big near-white patches.
+  const seen = new Uint8Array(n);
+  for (let s0 = 0; s0 < n; s0++) {
+    if (seen[s0] || !whiteish(s0)) continue;
+    const patch = [s0], stack = [s0]; seen[s0] = 1;
+    while (stack.length) {
+      const i = stack.pop(), x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !seen[j] && whiteish(j)) { seen[j] = 1; stack.push(j); patch.push(j); }
+    }
+    if (patch.length > WHITE_HOLE) patch.forEach(clear);
+  }
+  // Near-white fringe: pixels next to the clear background.
+  const edge = (i) => { const x = i % w; return [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w].some((j) => j < 0 || j >= n || alpha[j] === 0); };
+  for (let pass = 0; pass < DEFRINGE; pass++) {
+    const fringe = [];
+    for (let i = 0; i < n; i++) if (whiteish(i) && edge(i)) fringe.push(i);
+    fringe.forEach(clear);
+  }
+  // Hard edges softened, if it has no soft pixels.
+  let soft = 0;
+  for (let i = 0; i < n && !soft; i++) if (alpha[i] > 0 && alpha[i] < 255) soft = 1;
+  if (soft) return;
+  const was = alpha.slice();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (!was[i]) continue;
+    let solid = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < w && yy < h && was[yy * w + xx]) solid++;
+    }
+    if (solid < 9) { alpha[i] = Math.round((255 * solid) / 9); px[i * 4 + 3] = alpha[i]; }
+  }
 }
 
 // A move's picture: under its name or the owner's (NAMES), in v2 or boss-design, with or without a

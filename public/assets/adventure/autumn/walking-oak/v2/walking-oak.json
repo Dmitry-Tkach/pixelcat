@@ -1,7 +1,7 @@
 {
-  "frameW": 370,
-  "frameH": 462,
-  "footY": 456,
+  "frameW": 484,
+  "frameH": 467,
+  "footY": 461,
   "anims": {
     "asleep": {
       "frames": 6,
@@ -12,6 +12,11 @@
       "frames": 4,
       "loop": true,
       "fps": 4
+    },
+    "waking": {
+      "frames": 6,
+      "loop": false,
+      "fps": 7
     },
     "fight-idle": {
       "frames": 6,
