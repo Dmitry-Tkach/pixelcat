@@ -101,6 +101,8 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   // Drawbridges, once down, are bridges.
   // A bridge with no switch is always down.
   for (const bridge of (level.drawbridges ?? []).filter((b) => !bridgesUp || !b.switch)) for (const { col, row } of drawbridgeCells(bridge)) logs.add(key(col, row));
+  // The giant's logs (data/adventure/giant.js): thrown across their gaps as he comes near, bridges.
+  for (const { from, to, row } of level.giant?.bridges ?? []) for (let c = from; c <= to; c++) logs.add(key(c, row));
   const mushrooms = new Set((level.traps ?? []).filter((t) => t.kind === 'mushroom').map((t) => key(t.col, t.row)));
   const bounce = mushroomReach(level.world);
   const floor = (c, r) => inside(c, r) && (tiles[r][c] >= 0 || blocks.has(key(c, r)) || logs.has(key(c, r)) || leaves.has(key(c, r)));

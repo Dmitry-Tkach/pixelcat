@@ -10,6 +10,7 @@ import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/
 import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
 import { adventureHomePictures } from '../ui/adventureHome.js';
 import { adventureRoadmapPictures } from '../ui/adventureRoadmap.js';
+import { GIANT_ART, GIANT_PATH, OAK_FRAMES, giantKey, oakFrameKey } from '../data/adventure/giant.js';
 
 // Loads the adventure's own art and makes its animations: its tiles and pickups, enemies, gunners,
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
@@ -43,6 +44,13 @@ export function loadAdventureArt(scene) {
   scene.load.atlas(EXPLOSION_KEY, `${EXPLOSION_PATH}.png`, `${EXPLOSION_PATH}.json`);
   // The Rootbreaker's parts (data/adventure/rootbreaker.js).
   for (const name of RB_ART) scene.load.image(rbKey(name), rbPath(name));
+  // The giant behind the trees (data/adventure/giant.js): its effects, and the Walking Oak's frames,
+  // whatever moves tools/cut-walking-oak.mjs has cut (its list, then each frame).
+  for (const name of GIANT_ART) scene.load.image(giantKey(name), `${GIANT_PATH}/${name}.png`);
+  scene.load.once('filecomplete-json-oak-frames', (key, type, manifest) => {
+    for (const [move, { frames }] of Object.entries(manifest.anims)) for (let i = 0; i < frames; i++) scene.load.image(oakFrameKey(move, i), `${OAK_FRAMES}/${move}-${i}.png`);
+  });
+  scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
   // The bosses: atlases of several pages, listed in one JSON.
   for (const kind of Object.keys(BOSSES)) {
     scene.load.multiatlas(bossKey(kind), `${bossPath(kind)}.json`, 'assets/adventure/bosses');

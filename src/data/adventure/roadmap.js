@@ -13,7 +13,7 @@ export const ADVENTURE_ROADMAP = [
   // 2. Rustic Village: an autumn wood, the seasons turning.
   { id: 'autumn-1', world: 'Rustic Village', title: 'The Forgotten Village', level: 'autumn-1', kind: 'standard' },
   { id: 'autumn-2', world: 'Rustic Village', title: 'The Hidden Dam', level: 'autumn-2', kind: 'standard' }, // the owner's design: images/levels/autumn/level2.png
-  { id: 'autumn-3', world: 'Rustic Village', title: 'The Hollow Oak', kind: 'boss' },
+  { id: 'autumn-3', world: 'Rustic Village', title: 'The Hollow Oak', level: 'autumn-3', kind: 'boss' }, // its first half: the giant behind the trees
   // 3. Graveyard: night falls.
   { id: 'graveyard-1', world: 'Graveyard', title: 'Moonlit Graves', kind: 'standard' },
   { id: 'graveyard-2', world: 'Graveyard', title: 'The Crypt Steps', kind: 'standard' },

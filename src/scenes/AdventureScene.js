@@ -49,6 +49,7 @@ import { AdventureRocks } from '../systems/adventure/AdventureRocks.js';
 import { AdventureScaffolds } from '../systems/adventure/AdventureScaffolds.js';
 import { AdventureBricks } from '../systems/adventure/AdventureBricks.js';
 import { AdventureFlood } from '../systems/adventure/AdventureFlood.js';
+import { AdventureGiant } from '../systems/adventure/AdventureGiant.js';
 import { SPIKE_SEED, spikePicture, spikesOf } from '../data/adventure/spikes.js';
 import { AdventurePools } from '../systems/adventure/AdventurePools.js';
 import { AdventureSwimming } from '../systems/adventure/AdventureSwimming.js';
@@ -256,6 +257,9 @@ export class AdventureScene extends Phaser.Scene {
       art: this.art, water: this.water, hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet),
     });
     this.poolFish = new AdventurePoolFish(this, level.poolFish ?? [], { art: this.art, hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet) });
+    // The giant behind the trees, if the level has one (data/adventure/giant.js).
+    this.giant = new AdventureGiant(this, level.giant, { art: this.art, groundLayer: this.groundLayer, hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet) });
+    this.giant.addColliders(this.cat, () => !this.climbing && !this.pullingUp);
 
     // Bosses: a test arena's one boss fights at once, and beating him finishes it. A level's own
     // bosses (level.bosses, data/adventure/bossArenas.js) wait in their arenas until the cat walks
@@ -1309,6 +1313,7 @@ export class AdventureScene extends Phaser.Scene {
     this.cat.body.reset(this.respawnAt.x, this.respawnAt.y - 80);
     this.cat.moveVelocity = 0;
     for (const bird of this.birds) bird.sleepAgain(this.respawnAt.x); // none waiting, awake, over him
+    this.giant.respawned();
     this.cameras.main.flash(200, 255, 255, 255);
   }
 
@@ -1467,6 +1472,7 @@ export class AdventureScene extends Phaser.Scene {
     this.poolFish.update(ms, this.cat, this.moves.bullets.getChildren());
     this.scenery.update(ms, this.cat);
     this.traps.update(ms, this.cat);
+    this.giant.update(ms, this.cat, this.moves.bullets.getChildren());
     this.updateLook(ms);
     this.updateWater(ms);
     if (this.cat.body.top > this.worldH + FALL_OUT_BELOW) this.fellOut();
