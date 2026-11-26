@@ -18,14 +18,14 @@
 //   each eyeSize of the bigger socket's height across (big, filling them: the owner's wish); the brow over them (browUp: a share of a
 //   socket's height over their middle); the beak under the eyes, below the front one (the owl is
 //   turned to the right, as the owner's whole owl on the parts sheet): beak.front of the way from the
-//   face's middle to the front eye, beak.down of a socket's height under their middle, beak.size
-//   of its picture.
+//   face's middle to the front eye; its top tucked under the eyes, beak.tuck of an eye's radius up
+//   from their bottom; beak.size: its size against an eye's.
 export const OWL_RIG = {
   head: { x: 0.04, y: -0.3 }, crest: { x: 0.03, y: 0.24 },
   shoulders: { back: { x: -0.32, y: -0.18 }, front: { x: 0.3, y: -0.18 } },
   tail: { x: -0.05, y: 0.4 },
   talons: { back: { x: -0.12, y: 0.45 }, front: { x: 0.14, y: 0.46 } },
-  face: { eyeSize: 1.1, browUp: 0.48, browSize: 1.1, beak: { front: 0.75, down: 0.58, size: 0.8 } },
+  face: { eyeSize: 1.1, browUp: 0.48, browSize: 1.1, beak: { front: 0.5, tuck: 0.4, size: 0.68 } },
   shade: { back: 0.82 }, // the far wing and talon, a little darker
 };
 
@@ -131,7 +131,11 @@ export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
   }
   const brow = parts[face.brow], browSize = (f.browSize * (eyeFront.x - eyeBack.x + socket)) / brow.w;
   put(face.brow, onHead(mid.x, mid.y - (face.browUp ?? f.browUp) * socket), headTurn, brow.pivots.middle, { scaleX: browSize, scaleY: browSize });
+  // The beak, as big against the eyes as on the owner's owl, its top just under them.
   const beak = parts[face.beak];
-  put(face.beak, onHead(mid.x + f.beak.front * (eyeFront.x - mid.x), mid.y + f.beak.down * socket), headTurn, beak.pivots.middle, { scaleX: f.beak.size, scaleY: f.beak.size });
+  const eyeR = (f.eyeSize * socket) / 2;
+  const bs = (f.beak.size * eyeR * 2) / beak.w;
+  const beakTop = mid.y + eyeR * (1 - f.beak.tuck);
+  put(face.beak, onHead(mid.x + f.beak.front * (eyeFront.x - mid.x), beakTop), headTurn, { x: beak.w / 2, y: 0 }, { scaleX: bs, scaleY: bs });
   return list;
 }
