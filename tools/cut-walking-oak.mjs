@@ -54,7 +54,7 @@ const MOVES = {
   defeated: { loop: false, fps: 6, spot: false, height: 0.8 },
 };
 // Other names the owner saves a move under, and the other folder it may be in.
-const NAMES = { asleep: ['sleep'], waking: ['wake'], 'stop-turn': ['stop'] };
+const NAMES = { asleep: ['sleep'], waking: ['wake'], 'stop-turn': ['stop'], 'fight-idle': ['idle'] };
 const DESIGN = join(ROOT, 'images', 'levels', 'autumn', 'boss-design');
 const GRID = { cols: 3, rows: 2 }; // a move's picture: its cells
 // height: px the oak stands (7 tiles of 64 is 448). foot: px of canvas under its feet.
