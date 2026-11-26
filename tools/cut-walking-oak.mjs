@@ -62,6 +62,11 @@ const OAK = { height: 448, foot: 6 };
 // edge kept round the oak's own shape. LEGS: the share of its height, from its feet, whose middle is
 // where it's lined up. PAD: clear px round the canvas.
 const HAZE = 64, SOLID = 192, EDGE = 3, LEGS = 0.25, PAD = 8;
+// How much of the oak changes from each frame to the next, printed for each move, to spot a frame
+// ChatGPT redrew differently (it flickers): a pixel has changed when it's the oak in one frame and not
+// the other, or its colour differs by more than CHANGED (red + green + blue). A quiet move (asleep)
+// should change little; a quick one (the run) a lot.
+const CHANGED = 90;
 
 // A frame's picture, its haze cleared and only the oak kept: { px, w, h, x0, x1, y0, y1, legs }.
 function keepOak(data, W, x0c, y0c, cw, ch) {
@@ -113,10 +118,27 @@ function keepOak(data, W, x0c, y0c, cw, ch) {
   return { px, w: cw, h: ch, x0, x1, y0, y1, legs: n ? sum / n : (x0 + x1) / 2 };
 }
 
+// A move's picture: under its name or the owner's (NAMES), in v2 or boss-design; when the owner has
+// saved new versions (sleep-v1.png, sleep-v2.png...), the newest (the highest number).
+function newest(move) {
+  const names = [move, ...(NAMES[move] ?? [])];
+  let best = null, bestV = -1;
+  for (const dir of [SRC, DESIGN]) {
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir)) for (const n of names) {
+      const m = f.match(new RegExp(`^${n}(?:-v(\\d+))?\\.png$`));
+      const v = m ? Number(m[1] ?? 0) : -1;
+      if (m && v > bestV) { best = join(dir, f); bestV = v; }
+    }
+    if (best) return best;
+  }
+  return best;
+}
+
 // A move's frames, from its picture (a grid) or its folder (one picture a frame), or null.
 async function framesOf(move) {
   const folder = join(SRC, move);
-  const sheet = [SRC, DESIGN].flatMap((dir) => [move, ...(NAMES[move] ?? [])].map((n) => join(dir, `${n}.png`))).find(existsSync);
+  const sheet = newest(move);
   const frames = [];
   if (existsSync(folder) && statSync(folder).isDirectory()) {
     for (const f of readdirSync(folder).filter((n) => n.endsWith('.png')).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
@@ -126,6 +148,7 @@ async function framesOf(move) {
   } else if (sheet) {
     const { data, info } = await sharp(sheet).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const cw = Math.floor(info.width / GRID.cols), ch = Math.floor(info.height / GRID.rows);
+    console.log(`${move}: from ${sheet.slice(ROOT.length + 1)}`);
     for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) frames.push(keepOak(data, info.width, c * cw, r * ch, cw, ch));
   }
   return frames.length ? frames : null;
@@ -175,6 +198,22 @@ for (const { name, move, frames, scale } of cut) {
       .composite([{ input: piece, left: Math.max(0, left0), top: Math.max(0, top0) }])
       .png({ compressionLevel: 9 }).toFile(join(OUT, `${name}-${i}.png`));
   }
+}
+// How much each frame changes from the one before (the first from the last, for a loop).
+for (const { name, move, frames } of cut) {
+  const pics = await Promise.all(frames.map((_, i) => sharp(join(OUT, `${name}-${i}.png`)).raw().toBuffer()));
+  const change = (a, b) => {
+    let oak = 0, changed = 0;
+    for (let k = 0; k < a.length; k += 4) {
+      const sa = a[k + 3] > 128, sb = b[k + 3] > 128;
+      if (!sa && !sb) continue;
+      oak++;
+      if (sa !== sb || Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > CHANGED) changed++;
+    }
+    return Math.round((100 * changed) / oak);
+  };
+  const steps = pics.map((p, i) => (i || move.loop ? `${i ? i : pics.length}>${i + 1}: ${change(pics[(i + pics.length - 1) % pics.length], p)}%` : null)).filter(Boolean);
+  console.log(`${name}, how much changes from frame to frame: ${steps.join(', ')}`);
 }
 writeFileSync(join(OUT, 'walking-oak.json'), JSON.stringify(manifest, null, 2));
 console.log(`Walking Oak: ${cut.map((c) => c.name).join(', ')}; ${canvasW} x ${canvasH} frames, feet at ${manifest.footY}, in ${OUT}`);
