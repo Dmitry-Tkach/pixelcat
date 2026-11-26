@@ -36,6 +36,17 @@ export const OWL_RIG = {
   shade: { back: 0.82 }, // the far wing and talon, a little darker
 };
 
+// The moves' mouths, as the flat owl's beaks: which picture, and how far open (its height against its
+// picture). Talking and laughing open and shut ONE beak drawn from the front (the owner: its beak
+// mustn't seem to turn), so the half-open ones are the wide beak, shorter; the sheet's other open
+// beaks are drawn turned, so they're not used for it.
+const FLAT_BEAKS = {
+  'beak-shut': { picture: 'beak-shut', open: 1 },
+  'beak-talk': { picture: 'beak-wide', open: 0.55 },
+  'beak-open': { picture: 'beak-wide', open: 0.8 },
+  'beak-wide': { picture: 'beak-wide', open: 1 },
+};
+
 // Its faces: which eyes, brow and beak (the cut's names). A face that looks (pupil: its pupils' size,
 // a share of an eye's width) has plain white eyes with the cut's own pupil on them, turned towards
 // what it looks at (the cat): the owner's wish. browUp: its brow lower over the eyes (angrier), or
@@ -180,7 +191,9 @@ function moveHead(list, head, origin, only = () => true) {
   return list.map((p) => {
     if (!only(p)) return p;
     const v = turn((p.x - origin.x) * sx, (p.y - origin.y) * sy, a);
-    return { ...p, x: origin.x + v.x + (head.x ?? 0), y: origin.y + v.y + (head.y ?? 0), rotation: p.rotation + (p.key === 'pupil' ? 0 : a), scaleX: p.scaleX * sx, scaleY: p.scaleY * sy };
+    // Its pupils stay round, and its beak doesn't turn (the owner's wish): they move with the head only.
+    const turns = p.key !== 'pupil' && !p.key.startsWith('beak-');
+    return { ...p, x: origin.x + v.x + (head.x ?? 0), y: origin.y + v.y + (head.y ?? 0), rotation: p.rotation + (turns ? a : 0), scaleX: p.scaleX * sx, scaleY: p.scaleY * sy };
   });
 }
 
@@ -240,11 +253,11 @@ export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
   const browAt = onHead(between.x + f.browForward * (eyeFront.x - between.x), between.y - (face.browUp ?? f.browUp) * socket);
   put(face.brow, browAt, tilt, brow.pivots.middle, { scaleX: browSize, scaleY: browSize * f.browThin });
   // The beak, as big against the eyes as on the owner's owl, its top just under them.
-  const beakKey = pose.beak ?? face.beak;
-  const beak = parts[beakKey];
+  const mouth = pose.beak ? FLAT_BEAKS[pose.beak] : { picture: face.beak, open: 1 };
+  const beak = parts[mouth.picture];
   const bs = (f.beak.size * eyeR * 2) / beak.w;
   const beakTop = onHead(mid.x + f.beak.front * (eyeFront.x - mid.x), mid.y + (eyeR / hs) * (1 - f.beak.tuck));
-  put(beakKey, beakTop, tilt, { x: beak.w / 2, y: 0 }, { scaleX: bs, scaleY: bs });
+  put(mouth.picture, beakTop, tilt, { x: beak.w / 2, y: 0 }, { scaleX: bs, scaleY: bs * mouth.open });
   // Its head's own move: the flat owl is its head, so all of it moves, about its talons' height.
   return moveHead(list, pose.head, at({ x: 0, y: 0.45 }));
 }
@@ -285,11 +298,11 @@ export const OWL_FEATHERY_RIG = {
 // how low they sit (browUp, against the rig's), and its beak when the move doesn't move its mouth.
 // pupil: its pupils' size (a share of an eye's).
 export const OWL_FEATHERY_FACES_SET = {
-  angry: { eyes: 'plain', pupil: 0.36, brows: 'brow-1', browUp: 0.48, beak: 'beak-shut' },
+  angry: { eyes: 'plain', pupil: 0.36, brows: 'brow-1', browUp: 0.48, beak: 'beak-half' },
   shout: { eyes: 'plain', pupil: 0.32, brows: 'brow-1', browUp: 0.5, beak: 'beak-wide' },
   surprised: { eyes: 'plain', pupil: 0.24, brows: 'brow-3', browUp: 0.8, beak: 'beak-half' },
   squint: { eyes: 'side', brows: 'brow-2', beak: 'beak-half' },
-  blink: { eyes: 'sleepy', brows: 'brow-1', browUp: 0.5, beak: 'beak-shut' },
+  blink: { eyes: 'sleepy', brows: 'brow-1', browUp: 0.5, beak: 'beak-half' },
   happy: { eyes: 'sleepy', brows: 'brow-4', beak: 'beak-tongue' },
   dizzy: { eyes: 'dizzy', brows: 'brow-5', browUp: 0.8, beak: 'beak-tongue' },
   hurt: { eyes: 'angry', brows: 'brow-2', beak: 'beak-grimace' },
@@ -299,11 +312,13 @@ export const OWL_FEATHERY_FACES_SET = {
 // The faces the feathery owl has.
 export const OWL_FEATHERY_FACES = Object.keys(OWL_FEATHERY_FACES_SET);
 // The moves' mouths, as the feathery owl's beaks: which picture, and how far open (its height against
-// its picture: a half-open beak is the wide one, shorter).
+// its picture: a half-open beak is the wide one, shorter). All drawn from the front, so its beak never
+// seems to turn as it talks (the owner's wish): shut is the sheet's nearly shut front beak (beak-half),
+// not its shut one drawn from the side.
 const FEATHERY_BEAKS = {
-  'beak-shut': { picture: 'beak-shut', open: 1 },
-  'beak-talk': { picture: 'beak-half', open: 1 },
-  'beak-open': { picture: 'beak-wide', open: 0.75 },
+  'beak-shut': { picture: 'beak-half', open: 1 },
+  'beak-talk': { picture: 'beak-wide', open: 0.55 },
+  'beak-open': { picture: 'beak-wide', open: 0.8 },
   'beak-wide': { picture: 'beak-wide', open: 1 },
 };
 // Faces whose mouth stays its own (a tongue out, gritted teeth), whatever the move's mouth. (Laughing,
