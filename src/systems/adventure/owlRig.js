@@ -29,15 +29,22 @@ export const OWL_RIG = {
   shade: { back: 0.82 }, // the far wing and talon, a little darker
 };
 
-// Its faces: which eyes, brow and beak (the cut's names).
+// Its faces: which eyes, brow and beak (the cut's names). A face that looks (pupil: its pupils' size,
+// a share of an eye's width) has plain white eyes with the cut's own pupil on them, turned towards
+// what it looks at (the cat): the owner's wish. browUp: its brow lower over the eyes (angrier), or
+// higher, than the rig's.
 export const OWL_FACES = {
-  angry: { eyes: 'angry', brow: 'brow-1', beak: 'beak-shut' },
-  shout: { eyes: 'angry', brow: 'brow-1', beak: 'beak-wide' },
+  angry: { eyes: 'blank', pupil: 0.42, brow: 'brow-1', browUp: 0.36, beak: 'beak-shut' },
+  shout: { eyes: 'blank', pupil: 0.36, brow: 'brow-1', browUp: 0.38, beak: 'beak-wide' },
   squint: { eyes: 'squint', brow: 'brow-2', beak: 'beak-talk' },
   blink: { eyes: 'sleepy', brow: 'brow-1', beak: 'beak-shut' },
-  surprised: { eyes: 'wide', brow: 'brow-4', beak: 'beak-open' },
+  surprised: { eyes: 'blank', pupil: 0.28, brow: 'brow-4', browUp: 0.56, beak: 'beak-open' },
   happy: { eyes: 'happy', brow: 'brow-5', beak: 'beak-open' },
 };
+// How far a pupil may go from its eye's middle: to this share of the room it has (the eye's
+// radius less the pupil's), so it never touches the eye's edge. Without anything to look at, it
+// looks forwards and a little down (lookAhead).
+export const OWL_LOOK = { reach: 0.82, lookAhead: { x: 1, y: 0.25 } };
 
 const rad = (deg) => (deg * Math.PI) / 180;
 const turn = (x, y, a) => ({ x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) });
@@ -74,8 +81,9 @@ export const OWL_MOVES = {
 
 // Where every part goes for a pose: a list, back to front, of { key, x, y, rotation, scaleX, scaleY,
 // pivot, shade } (px from its body's middle, radians; draw the picture turned by rotation about its
-// pivot, which is put on (x, y)). parts: owl.json's parts.
-export function owlPose(parts, pose, rig = OWL_RIG) {
+// pivot, which is put on (x, y)). parts: owl.json's parts. lookAt: where what it looks at (the cat)
+// is, in the same px from its body's middle (the game divides by the owl's size), or none.
+export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
   const body = parts.body;
   const bw = body.w, bh = body.h;
   const tilt = rad(pose.tilt ?? 0);
@@ -110,10 +118,19 @@ export function owlPose(parts, pose, rig = OWL_RIG) {
   for (const [side, place] of [['back', eyeBack], ['front', eyeFront]]) {
     const key = `eye-${face.eyes}-${side}`;
     const size = (f.eyeSize * socket) / parts[key].w;
-    put(key, onHead(place.x, place.y), headTurn, parts[key].pivots.middle, { scaleX: size, scaleY: size });
+    const eye = onHead(place.x, place.y);
+    put(key, eye, headTurn, parts[key].pivots.middle, { scaleX: size, scaleY: size });
+    if (!face.pupil) continue;
+    // Its pupil, turned towards what it looks at, as far as the eye lets it.
+    const eyeR = (parts[key].w * size) / 2, pupilR = eyeR * face.pupil;
+    const dx = lookAt ? lookAt.x - eye.x : OWL_LOOK.lookAhead.x, dy = lookAt ? lookAt.y - eye.y : OWL_LOOK.lookAhead.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const room = (eyeR - pupilR) * OWL_LOOK.reach;
+    const pupil = parts.pupil, ps = (pupilR * 2) / pupil.w;
+    put('pupil', { x: eye.x + (dx / d) * room, y: eye.y + (dy / d) * room }, 0, pupil.pivots.middle, { scaleX: ps, scaleY: ps });
   }
   const brow = parts[face.brow], browSize = (f.browSize * (eyeFront.x - eyeBack.x + socket)) / brow.w;
-  put(face.brow, onHead(mid.x, mid.y - f.browUp * socket), headTurn, brow.pivots.middle, { scaleX: browSize, scaleY: browSize });
+  put(face.brow, onHead(mid.x, mid.y - (face.browUp ?? f.browUp) * socket), headTurn, brow.pivots.middle, { scaleX: browSize, scaleY: browSize });
   const beak = parts[face.beak];
   put(face.beak, onHead(mid.x + f.beak.front * (eyeFront.x - mid.x), mid.y + f.beak.down * socket), headTurn, beak.pivots.middle, { scaleX: f.beak.size, scaleY: f.beak.size });
   return list;

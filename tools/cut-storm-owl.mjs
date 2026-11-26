@@ -17,6 +17,7 @@
 //   its two sockets' middles and sizes (eyeBack, eyeFront: x, y, w, h), and their middle (face);
 // - the body: its middle; the tail: its top middle; the talons and feet: their top middle;
 // - the eyes, brows and beaks, feathers and slashes: their middles.
+// It also draws its pupil (PUPIL), to look about with on its plain white eyes.
 // Writes owl.json: each piece's size and pivots.
 // Run: node tools/cut-storm-owl.mjs
 import sharp from 'sharp';
@@ -52,6 +53,8 @@ const NEAR = 70; // px: how far a piece's middle may be from where PIECES says
 const MIN_PIXELS = 800; // smaller blobs are specks
 const HAZE = 64, SOLID = 192; // alpha below HAZE is haze, above SOLID solid, between a soft edge
 const PAD = 3; // clear px kept round each piece
+// The pupil it draws: px across (it's shown smaller), its colour, and its shine's size (a share).
+const PUPIL = { size: 40, color: '#1f0f0a', shine: 0.13 };
 const SHOULDER = 0.12; // a wing's shoulder: this share of its width in from its body's end
 const FACE_DARK = 60; // the head's face mask: pixels this dark (red + green + blue, of 765)
 const MASK_CORE = 4; // px of dark each way that make a pixel the mask's fill, not its outline
@@ -159,6 +162,15 @@ for (const [name, box] of Object.entries(boxes)) {
   pivots.middle = { x: w / 2, y: h / 2 };
   await sharp(px, { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 9 }).toFile(join(OUT, `${name}.png`));
   manifest.parts[name] = { w, h, pivots: Object.fromEntries(Object.entries(pivots).map(([k, v]) => [k, round(v)])) };
+}
+// Its pupil, drawn here (SVG through sharp): the sheet's eyes have their pupils drawn in, so they
+// can't look about. The game puts this on its plain white eyes (eye-blank), where the cat is. The
+// colour of the sheet's pupils and outline, with a small shine, as on the owner's eyes.
+{
+  const { size, color, shine } = PUPIL;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 1}" fill="${color}"/><circle cx="${size * 0.36}" cy="${size * 0.34}" r="${size * shine}" fill="#ffffff"/></svg>`;
+  await sharp(Buffer.from(svg)).png().toFile(join(OUT, 'pupil.png'));
+  manifest.parts.pupil = { w: size, h: size, pivots: { middle: { x: size / 2, y: size / 2 } } };
 }
 writeFileSync(join(OUT, 'owl.json'), JSON.stringify(manifest, null, 2));
 console.log(`Storm Owl: ${Object.keys(manifest.parts).length} parts in ${OUT}`);

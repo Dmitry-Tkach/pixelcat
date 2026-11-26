@@ -40,6 +40,24 @@ describe('the Storm Owl', () => {
     expect(Math.abs(pose(loop - 0.001).wings.front.angle - pose(0).wings.front.angle)).toBeLessThan(2);
   });
 
+  it('looks at the cat: its pupils turn towards him, and stay inside its eyes', () => {
+    const pose = OWL_MOVES.fly.pose(0); // its own face: angry, plain eyes with pupils
+    for (const target of [{ x: -800, y: 300 }, { x: 900, y: -200 }, { x: 0, y: 900 }]) {
+      const list = owlPose(parts, pose, undefined, target);
+      const eyes = list.filter((p) => p.key.startsWith('eye-'));
+      const pupils = list.filter((p) => p.key === 'pupil');
+      expect(pupils).toHaveLength(2);
+      for (const [i, pupil] of pupils.entries()) {
+        const eye = eyes[i];
+        const dx = pupil.x - eye.x, dy = pupil.y - eye.y;
+        expect(Math.sign(dx)).toBe(Math.sign(target.x - eye.x) || Math.sign(dx));
+        expect(Math.sign(dy)).toBe(Math.sign(target.y - eye.y));
+        const eyeR = (parts[eye.key].w * eye.scaleX) / 2, pupilR = (parts.pupil.w * pupil.scaleX) / 2;
+        expect(Math.hypot(dx, dy) + pupilR).toBeLessThan(eyeR);
+      }
+    }
+  });
+
   it('gives only numbers (no gaps)', () => {
     for (const m of Object.values(OWL_MOVES)) for (const t of moments(m)) for (const p of owlPose(parts, m.pose(t))) for (const v of [p.x, p.y, p.rotation, p.scaleX, p.scaleY]) expect(Number.isFinite(v)).toBe(true);
   });

@@ -2,7 +2,7 @@
 // npm run dev, then /owl-preview.html). It plays its moves (systems/adventure/owlRig.js) on the Autumn
 // world's sky, trees and ground, the cat standing beside it at his own size, with its faces, a speed
 // and a size slider, a pause and a frame-by-frame step. It can fly across the screen, as it will
-// beside the cat in the chase.
+// beside the cat in the chase. Its eyes follow the cat.
 import { OWL_FACES, OWL_MOVES, owlPose } from '../systems/adventure/owlRig.js';
 
 const OWL = '/assets/adventure/autumn/storm-owl';
@@ -93,7 +93,9 @@ function draw(now) {
   }
   const pose = OWL_MOVES[move].pose(t % OWL_MOVES[move].loop);
   if (face) pose.face = face;
-  for (const p of owlPose(owl.parts, pose)) {
+  // It looks at the cat (his middle), in its own px.
+  const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
+  for (const p of owlPose(owl.parts, pose, undefined, { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size })) {
     ctx.save();
     ctx.translate(ox + p.x * size, oy + p.y * size);
     ctx.rotate(p.rotation);

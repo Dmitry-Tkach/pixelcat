@@ -27,15 +27,12 @@ const load = async (file) => {
   }
   return pictures[file];
 };
-// A face for every moment drawn (move@seconds:face), or each moment's own.
-let face = null;
 const rows = (asked.length ? asked : Object.keys(OWL_MOVES)).map((arg) => arg.split('+').flatMap((a) => {
-  const [spec, wanted] = a.split(':');
-  if (wanted) face = wanted;
+  const [spec, face = null] = a.split(':'); // a face (move@seconds:face), or the moment's own
   const [move, at] = spec.split('@');
   const m = OWL_MOVES[move];
   if (!m) throw new Error(`No move ${move}`);
-  return at !== undefined ? [[move, Number(at)]] : Array.from({ length: MOMENTS }, (_, i) => [move, (m.loop * i) / MOMENTS]);
+  return at !== undefined ? [[move, Number(at), face]] : Array.from({ length: MOMENTS }, (_, i) => [move, (m.loop * i) / MOMENTS, face]);
 }));
 const cols = Math.max(...rows.map((r) => r.length));
 const W = CELL.w * cols, H = CELL.h * rows.length;
@@ -72,12 +69,14 @@ function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1 }) {
 }
 
 const cat = await load(CAT);
-for (const [r, row] of rows.entries()) for (const [c, [move, t]] of row.entries()) {
+for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.entries()) {
   const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.6 };
   draw(cat, { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10, rotation: 0, scaleX: CAT_SCALE * SIZE, scaleY: CAT_SCALE * SIZE, pivot: { x: cat.w / 2, y: cat.h } });
   const pose = OWL_MOVES[move].pose(t);
   if (face) pose.face = face;
-  for (const p of owlPose(owl.parts, pose)) {
+  // It looks at the cat (his middle), in its own px.
+  const catAt = { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10 - (cat.h * CAT_SCALE * SIZE) / 2 };
+  for (const p of owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE })) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });
   }
