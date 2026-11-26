@@ -70,7 +70,7 @@ function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1 }) {
 
 const cat = await load(CAT);
 for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.entries()) {
-  const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.6 };
+  const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.45 };
   draw(cat, { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10, rotation: 0, scaleX: CAT_SCALE * SIZE, scaleY: CAT_SCALE * SIZE, pivot: { x: cat.w / 2, y: cat.h } });
   const pose = OWL_MOVES[move].pose(t);
   if (face) pose.face = face;
