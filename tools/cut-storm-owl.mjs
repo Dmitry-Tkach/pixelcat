@@ -72,7 +72,7 @@ const FEATHERY = {
 // drawn smaller (its heads 250 px), so they're saved at their drawn size.
 const VERSIONS = [
   { name: 'storm-owl', sheet: 'owl-parts-facing-right.png', pieces: FLAT, scale: 0.5, eyeScale: 1, wingRoot: 'body-end', pupil: true },
-  { name: 'storm-owl-feathery', sheet: 'owl-failed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left' },
+  { name: 'storm-owl-feathery', sheet: 'owl-failed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left', pupil: true, lookingHeads: ['head-angry', 'head-shocked'], redrawn: { 'head-angry': 'head-angry-no-pupils.png' } },
 ];
 const NEAR = 70; // px: how far a piece's middle may be from where PIECES says
 const MIN_PIXELS = 800; // smaller blobs are specks
@@ -83,11 +83,19 @@ const PUPIL = { size: 40, color: '#1f0f0a', shine: 0.13 };
 const SHOULDER = 0.12; // a wing's shoulder: this share of its width in from its body's end
 const FACE_DARK = 60; // the head's face mask: pixels this dark (red + green + blue, of 765)
 const MASK_CORE = 4; // px of dark each way that make a pixel the mask's fill, not its outline
+// A feathery head's eye whites: pixels this light in every colour (of 255), in patches of at least
+// minPx pixels.
+const EYE_WHITE = { min: 218, grey: 28, minPx: 300 };
+// A drawn pupil touching its eye's outline: dark pixels at least PUPIL_CORE px deep (the outline is
+// thinner), within PUPIL_NEAR px of the white, in a spot no bigger than PUPIL_MAX px across.
+// PUPIL_LOW: its middle at least this share down the eye's white (the brow lies over the eye's top).
+const PUPIL_CORE = 3, PUPIL_NEAR = 10, PUPIL_MAX = 34, PUPIL_LOW = 0.25;
+const PUPIL_SHARE = 0.38; // a pupil not drawn: this share of its eye's radius
 const ROOT_BOX = { w: 0.3, h: 0.35 }; // a hanging wing's root: the solid pixels in this top-left share
 
 for (const version of VERSIONS) await cutVersion(version);
 
-async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, pupil }) {
+async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, pupil, lookingHeads = [], redrawn = {} }) {
 const SHEET = join(SHEETS, sheet), DIR = join(OUT, folder);
 if (!existsSync(SHEET)) { console.log(`No ${sheet} yet`); return; }
 rmSync(DIR, { recursive: true, force: true });
@@ -143,6 +151,77 @@ function cut(box) {
   return { px, w, h };
 }
 
+// A head's eyes: its two biggest white patches (EYE_WHITE), left to right, each with its middle, its
+// size, and its pupil's radius (the dark drawn inside the white); and `overlay`, a picture the head's
+// size with those eyes painted plain white (their pupils and shine filled with the white's colour),
+// to lay over the head.
+function whiteEyes(p) {
+  const { w, h, px } = p, n = w * h;
+  const white = (i) => px[i * 4 + 3] > 200 && Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) > EYE_WHITE.min && Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) - Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) < EYE_WHITE.grey;
+  const label = new Int32Array(n).fill(-1), groups = [];
+  for (let s0 = 0; s0 < n; s0++) {
+    if (label[s0] >= 0 || !white(s0)) continue;
+    const g = [s0], st = [s0]; label[s0] = groups.length;
+    while (st.length) { const i = st.pop(), x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && label[j] < 0 && white(j)) { label[j] = groups.length; st.push(j); g.push(j); } }
+    groups.push(g);
+  }
+  const eyes = groups.filter((g) => g.length >= EYE_WHITE.minPx).sort((a, b) => b.length - a.length).slice(0, 2);
+  const overlay = Buffer.alloc(n * 4);
+  const out = eyes.map((g) => {
+    let x0 = w, y0 = h, x1 = 0, y1 = 0, r = 0, gr = 0, b = 0;
+    for (const i of g) { const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); r += px[i * 4]; gr += px[i * 4 + 1]; b += px[i * 4 + 2]; }
+    const colour = [r / g.length, gr / g.length, b / g.length].map(Math.round);
+    // Its holes (the drawn pupil and its shine): in its box, what the outside can't reach without
+    // crossing the white.
+    const bw = x1 - x0 + 3, bh = y1 - y0 + 3, inside = new Uint8Array(bw * bh), outside = new Uint8Array(bw * bh);
+    const own = new Set(g);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const sx = x0 - 1 + x, sy = y0 - 1 + y; inside[y * bw + x] = sx >= 0 && sy >= 0 && sx < w && sy < h && own.has(sy * w + sx) ? 1 : 0; }
+    const st = [0]; outside[0] = 1;
+    while (st.length) { const i = st.pop(), x = i % bw; for (const j of [x > 0 ? i - 1 : -1, x < bw - 1 ? i + 1 : -1, i - bw, i + bw]) if (j >= 0 && j < bw * bh && !outside[j] && !inside[j]) { outside[j] = 1; st.push(j); } }
+    // Its drawn pupil, where it touches the eye's outline (not a hole): a thick round dark spot near
+    // the white (the outline is a thin line): dark pixels at least PUPIL_CORE px deep, grown back by
+    // as much, in clusters no bigger than PUPIL_MAX across.
+    const near = { x0: Math.max(0, x0 - PUPIL_NEAR), y0: Math.max(0, y0 - PUPIL_NEAR), x1: Math.min(w - 1, x1 + PUPIL_NEAR), y1: Math.min(h - 1, y1 + PUPIL_NEAR) };
+    const dark = (x, y) => x >= near.x0 && x <= near.x1 && y >= near.y0 && y <= near.y1 && px[(y * w + x) * 4 + 3] > 200 && px[(y * w + x) * 4] + px[(y * w + x) * 4 + 1] + px[(y * w + x) * 4 + 2] < 200;
+    const deep = (x, y, d) => { for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (!dark(x + dx, y + dy)) return false; return true; };
+    // The deep dark pixels, in spots (joined together), each grown back by PUPIL_CORE px.
+    const deepPx = new Set();
+    for (let y = near.y0; y <= near.y1; y++) for (let x = near.x0; x <= near.x1; x++) if (deep(x, y, PUPIL_CORE)) deepPx.add(y * w + x);
+    const spot = new Set();
+    let px0 = x0, py0 = y0, px1 = x1, py1 = y1;
+    const seenDeep = new Set();
+    for (const s0 of deepPx) {
+      if (seenDeep.has(s0)) continue;
+      const blob = [s0], st2 = [s0]; seenDeep.add(s0);
+      while (st2.length) { const i = st2.pop(), x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (deepPx.has(j) && !seenDeep.has(j)) { seenDeep.add(j); st2.push(j); blob.push(j); } }
+      let bx0 = w, by0 = h, bx1 = 0, by1 = 0, cx = 0, cy = 0;
+      for (const i of blob) { const x = i % w, y = (i / w) | 0; bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); cx += x; cy += y; }
+      cx /= blob.length; cy /= blob.length;
+      // A pupil: round and small (not the brow, a long bar), its middle in the eye's lower part (the
+      // brow lies over its top).
+      const size = Math.max(bx1 - bx0, by1 - by0) + PUPIL_CORE * 2;
+      if (size > PUPIL_MAX || cx < x0 || cx > x1 || cy < y0 + (y1 - y0) * PUPIL_LOW || cy > y1 + PUPIL_CORE) continue;
+      for (const i of blob) { const x = i % w, y = (i / w) | 0; for (let dy = -PUPIL_CORE; dy <= PUPIL_CORE; dy++) for (let dx = -PUPIL_CORE; dx <= PUPIL_CORE; dx++) spot.add((y + dy) * w + x + dx); }
+      px0 = Math.min(px0, bx0 - PUPIL_CORE); px1 = Math.max(px1, bx1 + PUPIL_CORE); py0 = Math.min(py0, by0 - PUPIL_CORE); py1 = Math.max(py1, by1 + PUPIL_CORE);
+    }
+    let holes = 0, sx = 0, sy = 0, cnt = 0;
+    const paint = (fx, fy) => { const o = (fy * w + fx) * 4; overlay[o] = colour[0]; overlay[o + 1] = colour[1]; overlay[o + 2] = colour[2]; overlay[o + 3] = 255; };
+    for (const i of spot) paint(i % w, (i / w) | 0);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const k = y * bw + x; if (outside[k]) continue;
+      const fx = x0 - 1 + x, fy = y0 - 1 + y;
+      if (!inside[k]) holes++;
+      paint(fx, fy);
+      sx += fx; sy += fy; cnt++;
+    }
+    for (const i of spot) { sx += i % w; sy += (i / w) | 0; cnt++; }
+    const pupilArea = holes + spot.size;
+    return { x: sx / cnt, y: sy / cnt, w: Math.max(x1, px1) - Math.min(x0, px0) + 1, h: Math.max(y1, py1) - Math.min(y0, py0) + 1, pupil: Math.sqrt(pupilArea / Math.PI) };
+  }).sort((a, b) => a.x - b.x);
+  out.overlay = overlay;
+  return out;
+}
+
 const middleOf = (p, x0, y0, x1, y1, test = (i) => p.px[i * 4 + 3] >= 128) => {
   let sx = 0, sy = 0, n = 0;
   for (let y = Math.max(0, y0); y <= Math.min(p.h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(p.w - 1, x1); x++) if (test(y * p.w + x)) { sx += x; sy += y; n++; }
@@ -151,8 +230,17 @@ const middleOf = (p, x0, y0, x1, y1, test = (i) => p.px[i * 4 + 3] >= 128) => {
 const round = (v) => Object.fromEntries(Object.entries(v).map(([k, n]) => [k, Math.round(n * 10) / 10]));
 
 const manifest = { scale: SCALE, parts: {} };
+const extra = {}; // pictures made from a piece (a head's eyes), added to the list after it
 for (const [name, box] of Object.entries(boxes)) {
-  const drawn = cut(box);
+  let drawn = cut(box);
+  // A piece the owner redrew on its own (redrawn: a head with plain eyes, no pupils), if it's there:
+  // it takes the sheet's piece's place, at the sheet's piece's size.
+  const own = redrawn[name] && join(SHEETS, redrawn[name]);
+  if (own && existsSync(own)) {
+    const { data: d, info: inf } = await sharp(own).ensureAlpha().resize(drawn.w, drawn.h, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).raw().toBuffer({ resolveWithObject: true });
+    drawn = { px: d, w: inf.width, h: inf.height };
+    console.log(`${name}: the owner's redrawn ${redrawn[name]}`);
+  }
   const scale = name.startsWith('eye-') ? eyeScale : SCALE;
   const w = Math.max(1, Math.round(drawn.w * scale)), h = Math.max(1, Math.round(drawn.h * scale));
   const { data: px } = await sharp(drawn.px, { raw: { width: drawn.w, height: drawn.h, channels: 4 } }).resize(w, h, { kernel: 'lanczos3' }).raw().toBuffer({ resolveWithObject: true });
@@ -193,6 +281,18 @@ for (const [name, box] of Object.entries(boxes)) {
   } else if (name.startsWith('head-')) {
     // A whole head: its bottom middle, so heads of a little different sizes swap with no jump.
     pivots.bottom = { x: middleOf(p, 0, Math.round(h * 0.8), w - 1, h - 1).x, y: h * 0.97 };
+    // A head whose eyes can look about (lookingHeads): its two eyes found, and a picture of them with
+    // their drawn pupils painted out (head-<face>-eyes), laid over the head, so the game's own
+    // pupils can look at the cat.
+    if (lookingHeads.includes(name)) {
+      const eyes = whiteEyes(p);
+      if (eyes.length === 2) {
+        // A pupil not drawn (a head redrawn with plain eyes) is PUPIL_SHARE of the eye's size.
+        [pivots.eyeBack, pivots.eyeFront] = eyes.map(({ x, y, w: ew, h: eh, pupil: pr }) => ({ x, y, w: ew, h: eh, pupil: pr || (Math.min(ew, eh) / 2) * PUPIL_SHARE }));
+        await sharp(eyes.overlay, { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 9 }).toFile(join(DIR, `${name}-eyes.png`));
+        extra[`${name}-eyes`] = { w, h, pivots: {} };
+      } else console.log(`${name}: its two eyes not found (${eyes.length})`);
+    }
   } else if (name === 'tail' || /^(talons|foot|leg|grab)/.test(name)) {
     pivots.top = { x: middleOf(p, 0, 0, w - 1, Math.round(h * 0.2)).x, y: h * 0.1 };
   }
@@ -209,6 +309,7 @@ if (pupil) {
   await sharp(Buffer.from(svg)).png().toFile(join(DIR, 'pupil.png'));
   manifest.parts.pupil = { w: size, h: size, pivots: { middle: { x: size / 2, y: size / 2 } } };
 }
+Object.assign(manifest.parts, extra);
 writeFileSync(join(DIR, 'owl.json'), JSON.stringify(manifest, null, 2));
 console.log(`${folder}: ${Object.keys(manifest.parts).length} parts`);
 }

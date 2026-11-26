@@ -178,8 +178,10 @@ export const OWL_FEATHERY_RIG = {
 export const OWL_FEATHERY_FACES = ['angry', 'surprised', 'dizzy', 'tired', 'hurt', 'asleep'];
 
 // Where every part of the feathery owl goes for a pose, as owlPose lists them (px from its body's
-// middle). t: the moment (seconds), for its legs' slow swing.
-export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0) {
+// middle). t: the moment (seconds), for its legs' slow swing. lookAt: where what it looks at (the cat)
+// is, in the same px, or none: a head whose eyes the cut tool found (and painted their drawn pupils
+// out of, head-<face>-eyes) gets its own pupils, turned towards it (the owner's wish).
+export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, lookAt = null) {
   const body = parts.body;
   const bw = body.w * rig.body.size, bh = body.h * rig.body.size;
   const tilt = rad(pose.tilt ?? 0);
@@ -207,6 +209,24 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0) {
   // Its body, then its head, for its face, on its bottom middle.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size, scaleY: rig.body.size });
   const key = rig.heads[pose.face ?? 'angry'] ?? 'head-angry';
-  put(key, at(rig.headBottom), tilt, parts[key].pivots.bottom);
+  const head = parts[key];
+  const headAt = at(rig.headBottom);
+  put(key, headAt, tilt, head.pivots.bottom);
+  // Its eyes looking: its plain eyes laid over its head, and its pupils on them, towards what it
+  // looks at, as far as each eye lets them.
+  const { eyeBack, eyeFront } = head.pivots;
+  if (parts[`${key}-eyes`] && eyeBack?.pupil && eyeFront?.pupil) {
+    put(`${key}-eyes`, headAt, tilt, head.pivots.bottom);
+    const pupil = parts.pupil;
+    for (const eye of [eyeBack, eyeFront]) {
+      const v = turn(eye.x - head.pivots.bottom.x, eye.y - head.pivots.bottom.y, tilt);
+      const c = { x: headAt.x + v.x, y: headAt.y + v.y };
+      const dx = lookAt ? lookAt.x - c.x : OWL_LOOK.lookAhead.x, dy = lookAt ? lookAt.y - c.y : OWL_LOOK.lookAhead.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const room = (Math.min(eye.w, eye.h) / 2 - eye.pupil) * OWL_LOOK.reach;
+      const ps = (eye.pupil * 2) / pupil.w;
+      put('pupil', { x: c.x + (dx / d) * room, y: c.y + (dy / d) * room }, 0, pupil.pivots.middle, { scaleX: ps, scaleY: ps });
+    }
+  }
   return list;
 }

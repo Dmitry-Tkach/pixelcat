@@ -74,6 +74,15 @@ describe('the feathery Storm Owl', () => {
     expect(new Set(heads.map((h) => h.key)).size).toBe(OWL_FEATHERY_FACES.length);
     for (const h of heads) expect(h.y).toBeCloseTo(heads[0].y, 5); // every head's bottom in one place
   });
+  it('looks at the cat with a head whose pupils could be painted out (the shocked head)', () => {
+    const pose = { ...OWL_MOVES.fly.pose(0), face: 'surprised' };
+    expect(feathery['head-shocked-eyes']).toBeDefined();
+    const left = owlFeatheryPose(feathery, pose, undefined, 0, { x: -900, y: 0 }).filter((p) => p.key === 'pupil');
+    const right = owlFeatheryPose(feathery, pose, undefined, 0, { x: 900, y: 0 }).filter((p) => p.key === 'pupil');
+    expect(left).toHaveLength(2);
+    for (const i of [0, 1]) expect(right[i].x).toBeGreaterThan(left[i].x);
+  });
+
   it('lifts its wings on the beat up and lets them hang on the beat down, mirrored either side', () => {
     const wingAt = (t, i) => owlFeatheryPose(feathery, OWL_MOVES.fly.pose(t)).filter((p) => p.key.startsWith('wing-'))[i];
     const up = OWL_MOVES.fly.pose(0).wings.front.angle, down = OWL_MOVES.fly.pose(OWL_MOVES.fly.loop * 0.42).wings.front.angle;

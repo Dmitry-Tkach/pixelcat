@@ -78,7 +78,7 @@ for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.en
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px.
   const catAt = { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10 - (cat.h * CAT_SCALE * SIZE) / 2 };
-  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t) : owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE });
+  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE }) : owlPose(owl.parts, pose, undefined, { x: (catAt.x - mid.x) / SIZE, y: (catAt.y - mid.y) / SIZE });
   for (const p of list) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });

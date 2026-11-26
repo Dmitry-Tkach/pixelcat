@@ -9,7 +9,7 @@ import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlPose } fr
 // The versions: their folder, their faces, and how each puts its parts together.
 const VERSIONS = {
   flat: { folder: '/assets/adventure/autumn/storm-owl', faces: Object.keys(OWL_FACES), pose: (parts, pose, lookAt) => owlPose(parts, pose, undefined, lookAt) },
-  feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose, lookAt, t) => owlFeatheryPose(parts, pose, undefined, t) },
+  feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose, lookAt, t) => owlFeatheryPose(parts, pose, undefined, t, lookAt) },
 };
 const AUTUMN = '/assets/adventure/autumn';
 const CAT = { frames: [1, 2, 3, 4, 5, 6].map((i) => `/assets/sprites/paws-cat/idle-${i}.png`), scale: 0.8, fps: 8 }; // as in the game (ADVENTURE_HERO)
