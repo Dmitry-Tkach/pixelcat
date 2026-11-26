@@ -1,7 +1,7 @@
 // Draws the Storm Owl's puppet (systems/adventure/owlRig.js) into a picture, with no browser: a move
 // at a few moments, side by side, the cat beside it at his own size, to check its poses (and show the
 // owner) without running the game.
-// Run: node tools/owl-render.mjs out.png [move[@seconds] ...]   (OWL_SIZE=600 draws it bigger)
+// Run: node tools/owl-render.mjs out.png [move[@seconds][:face] ...]   (OWL_SIZE=2 draws it twice as big)
 import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,8 +27,12 @@ const load = async (file) => {
   }
   return pictures[file];
 };
+// A face for every moment drawn (move@seconds:face), or each moment's own.
+let face = null;
 const rows = (asked.length ? asked : Object.keys(OWL_MOVES)).map((arg) => arg.split('+').flatMap((a) => {
-  const [move, at] = a.split('@');
+  const [spec, wanted] = a.split(':');
+  if (wanted) face = wanted;
+  const [move, at] = spec.split('@');
   const m = OWL_MOVES[move];
   if (!m) throw new Error(`No move ${move}`);
   return at !== undefined ? [[move, Number(at)]] : Array.from({ length: MOMENTS }, (_, i) => [move, (m.loop * i) / MOMENTS]);
@@ -71,7 +75,9 @@ const cat = await load(CAT);
 for (const [r, row] of rows.entries()) for (const [c, [move, t]] of row.entries()) {
   const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.6 };
   draw(cat, { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10, rotation: 0, scaleX: CAT_SCALE * SIZE, scaleY: CAT_SCALE * SIZE, pivot: { x: cat.w / 2, y: cat.h } });
-  for (const p of owlPose(owl.parts, OWL_MOVES[move].pose(t))) {
+  const pose = OWL_MOVES[move].pose(t);
+  if (face) pose.face = face;
+  for (const p of owlPose(owl.parts, pose)) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });
   }

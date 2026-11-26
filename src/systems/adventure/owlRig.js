@@ -16,13 +16,16 @@
 // - tail: its top, under the body; talons: each foot's top (back, front).
 // - face: the eyes in the head's two sockets (tools/cut-storm-owl.mjs finds them in its dark mask),
 //   each eyeSize of the bigger socket's height across; the brow over them (browUp: a share of a
-//   socket's height over their middle); the beak between and under them (beakDown, the same way).
+//   socket's height over their middle); the beak under the eyes, below the front one (the owl is
+//   turned to the right, as the owner's whole owl on the parts sheet): beak.front of the way from the
+//   face's middle to the front eye, beak.down of a socket's height under their middle, beak.size
+//   of its picture.
 export const OWL_RIG = {
   head: { x: 0.04, y: -0.3 }, crest: { x: 0.03, y: 0.24 },
   shoulders: { back: { x: -0.32, y: -0.18 }, front: { x: 0.3, y: -0.18 } },
   tail: { x: -0.05, y: 0.4 },
   talons: { back: { x: -0.12, y: 0.45 }, front: { x: 0.14, y: 0.46 } },
-  face: { eyeSize: 0.85, browUp: 0.48, beakDown: 0.42, browSize: 1.1 },
+  face: { eyeSize: 0.85, browUp: 0.48, browSize: 1.1, beak: { front: 0.75, down: 0.58, size: 0.8 } },
   shade: { back: 0.82 }, // the far wing and talon, a little darker
 };
 
@@ -111,6 +114,7 @@ export function owlPose(parts, pose, rig = OWL_RIG) {
   }
   const brow = parts[face.brow], browSize = (f.browSize * (eyeFront.x - eyeBack.x + socket)) / brow.w;
   put(face.brow, onHead(mid.x, mid.y - f.browUp * socket), headTurn, brow.pivots.middle, { scaleX: browSize, scaleY: browSize });
-  put(face.beak, onHead(mid.x, mid.y + f.beakDown * socket), headTurn, parts[face.beak].pivots.middle);
+  const beak = parts[face.beak];
+  put(face.beak, onHead(mid.x + f.beak.front * (eyeFront.x - mid.x), mid.y + f.beak.down * socket), headTurn, beak.pivots.middle, { scaleX: f.beak.size, scaleY: f.beak.size });
   return list;
 }
