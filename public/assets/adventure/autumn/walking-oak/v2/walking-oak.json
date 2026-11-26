@@ -1,0 +1,12 @@
+{
+  "frameW": 356,
+  "frameH": 462,
+  "footY": 456,
+  "anims": {
+    "asleep": {
+      "frames": 6,
+      "loop": true,
+      "fps": 5
+    }
+  }
+}

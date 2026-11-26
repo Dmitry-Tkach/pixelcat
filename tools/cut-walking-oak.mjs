@@ -3,8 +3,9 @@
 // public/assets/adventure/autumn/walking-oak/v2. Each move is cut as soon as it's drawn, so it can be
 // tried on the preview page (oak-preview.html) one by one.
 // A move is either:
-// - one picture, images/sprites/walking-oak/v2/<move>.png: a grid of cells (3 x 2, one frame in each,
-//   left to right, top row first); or
+// - one picture, images/sprites/walking-oak/v2/<move>.png (or in images/levels/autumn/boss-design, where
+//   the owner draws, under its name or another the owner uses, NAMES): a grid of cells (3 x 2, one
+//   frame in each, left to right, top row first); or
 // - a folder, images/sprites/walking-oak/v2/<move>/, of one picture per frame, in name order.
 // For every frame:
 // - ChatGPT's faint haze is cleared (as tools/sheetPieces.mjs does), and only the oak is kept: the
@@ -51,6 +52,9 @@ const MOVES = {
   hurt: { loop: false, fps: 10, spot: false, height: 0.95 },
   defeated: { loop: false, fps: 6, spot: false, height: 0.8 },
 };
+// Other names the owner saves a move under, and the other folder it may be in.
+const NAMES = { asleep: ['sleep'], waking: ['wake'], 'stop-turn': ['stop'] };
+const DESIGN = join(ROOT, 'images', 'levels', 'autumn', 'boss-design');
 const GRID = { cols: 3, rows: 2 }; // a move's picture: its cells
 // height: px the oak stands (7 tiles of 64 is 448). foot: px of canvas under its feet.
 const OAK = { height: 448, foot: 6 };
@@ -111,14 +115,15 @@ function keepOak(data, W, x0c, y0c, cw, ch) {
 
 // A move's frames, from its picture (a grid) or its folder (one picture a frame), or null.
 async function framesOf(move) {
-  const folder = join(SRC, move), sheet = join(SRC, `${move}.png`);
+  const folder = join(SRC, move);
+  const sheet = [SRC, DESIGN].flatMap((dir) => [move, ...(NAMES[move] ?? [])].map((n) => join(dir, `${n}.png`))).find(existsSync);
   const frames = [];
   if (existsSync(folder) && statSync(folder).isDirectory()) {
     for (const f of readdirSync(folder).filter((n) => n.endsWith('.png')).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
       const { data, info } = await sharp(join(folder, f)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       frames.push(keepOak(data, info.width, 0, 0, info.width, info.height));
     }
-  } else if (existsSync(sheet)) {
+  } else if (sheet) {
     const { data, info } = await sharp(sheet).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const cw = Math.floor(info.width / GRID.cols), ch = Math.floor(info.height / GRID.rows);
     for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) frames.push(keepOak(data, info.width, c * cw, r * ch, cw, ch));

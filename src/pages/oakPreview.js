@@ -2,7 +2,8 @@
 // development: npm run dev, then /oak-preview.html). Each move shows here as soon as it's drawn and cut
 // (tools/cut-walking-oak.mjs). It plays at the game's size, on the Autumn world's sky, trees and
 // ground, the cat standing beside it at his own size, with a speed slider, a pause, a frame-by-frame
-// step, and every frame side by side under it (to spot a frame that changes too much).
+// step, every frame side by side under it (to spot a frame that changes too much), and the other way
+// to play a quiet move: one drawing, breathing moved by the game.
 const OAK = '/assets/adventure/autumn/walking-oak/v2';
 const AUTUMN = '/assets/adventure/autumn';
 const CAT = { frames: [1, 2, 3, 4, 5, 6].map((i) => `/assets/sprites/paws-cat/idle-${i}.png`), scale: 0.8, fps: 8 }; // as in the game (ADVENTURE_HERO)
@@ -12,6 +13,10 @@ const GROUND_Y = H - 3 * TILE; // the ground's top, three rows of earth under it
 const OAK_X = 800, CAT_X = 340; // where they stand
 const HOLD_MS = 700; // a move played once is held on its last frame this long, then played again
 const STRIP_H = 150; // px tall the frames are drawn side by side under it
+// The other way to play a quiet move: ONE drawing (the frame showing), breathing moved by the game:
+// a little taller and narrower from its feet, and a slow sway. How much (a share of its size, degrees)
+// and how long one breath and one sway take (ms).
+const BREATHE = { stretch: 0.012, sway: 0.5, breathMs: 3200, swayMs: 5200 };
 
 const load = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
 const bar = (id) => document.getElementById(id);
@@ -79,10 +84,11 @@ function drawStrip() {
 let last = performance.now(), catMs = 0, catFrame = 0;
 function draw(now) {
   const dt = Math.min(100, now - last); last = now;
-  if (!paused) advance(dt);
+  const still = bar('still').checked;
+  if (!paused && !still) advance(dt);
   catMs += dt; if (catMs >= 1000 / CAT.fps) { catMs = 0; catFrame = (catFrame + 1) % cat.length; }
   bar('fpsText').textContent = `${bar('fps').value} frames a second`;
-  bar('status').textContent = `${move}: frame ${frame + 1} of ${frames[move].length}`;
+  bar('status').textContent = `${move}: frame ${frame + 1} of ${frames[move].length}${still ? ', one drawing, breathing by the game' : ''}`;
   // The sky and the far trees, filling the view; the ground's grassy top and its earth.
   ctx.drawImage(sky, 0, 0, W, H);
   ctx.drawImage(middle, 0, H - middle.height * (W / middle.width), W, middle.height * (W / middle.width));
@@ -94,7 +100,16 @@ function draw(now) {
   const c = cat[catFrame];
   ctx.drawImage(c, CAT_X - (c.width * CAT.scale) / 2, GROUND_Y - catFeet * CAT.scale, c.width * CAT.scale, c.height * CAT.scale);
   const ox = OAK_X - manifest.frameW / 2, oy = GROUND_Y - manifest.footY;
-  ctx.drawImage(frames[move][frame], ox, oy);
+  if (still) {
+    // One drawing, breathing and swaying from its feet.
+    const breath = Math.sin((now / BREATHE.breathMs) * Math.PI * 2), sway = Math.sin((now / BREATHE.swayMs) * Math.PI * 2);
+    ctx.save();
+    ctx.translate(OAK_X, GROUND_Y);
+    ctx.rotate((sway * BREATHE.sway * Math.PI) / 180);
+    ctx.scale(1 - breath * BREATHE.stretch * 0.5, 1 + breath * BREATHE.stretch);
+    ctx.drawImage(frames[move][frame], -manifest.frameW / 2, -manifest.footY);
+    ctx.restore();
+  } else ctx.drawImage(frames[move][frame], ox, oy);
   if (bar('box').checked) { ctx.strokeStyle = '#6cf'; ctx.lineWidth = 2; ctx.strokeRect(ox, oy, manifest.frameW, manifest.frameH); }
   requestAnimationFrame(draw);
 }
