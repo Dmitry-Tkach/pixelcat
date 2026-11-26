@@ -267,6 +267,18 @@ export const OWL_FEATHERY_RIG = {
   // eyes laid over them (the sheet's own, their pupils painted out: eye-wide-*-blank), and the game's
   // pupils on them, under an angry lid drawn over each (lid.png), slanting towards the beak. Each in
   // the head's own px: the eye's middle and size, its lid's middle, size and slant (degrees).
+  // Its moving mouth, on a head the owner redrew without its beak (head-<face>-nobeak): the sheet's
+  // own beaks put where the drawn one was, for each of the moves' mouths: which picture, and how far
+  // open (its height against its picture: a half-open beak is the wide one, shorter).
+  beaks: {
+    'beak-shut': { picture: 'beak-shut', open: 1 },
+    'beak-talk': { picture: 'beak-wide', open: 0.6 },
+    'beak-open': { picture: 'beak-wide', open: 0.8 },
+    'beak-wide': { picture: 'beak-wide', open: 1 },
+    'beak-tongue': { picture: 'beak-tongue', open: 1 },
+  },
+  // Faces whose mouth hangs open with its tongue out, whatever the move says.
+  tongueOut: ['dizzy', 'tired', 'happy'],
   eyesOver: {
     'head-angry': {
       back: { x: 138, y: 144, w: 80, h: 64, lid: { x: 138, y: 117, w: 96, h: 30, angle: 16 } },
@@ -313,9 +325,17 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
   const head = parts[key];
   const headAt = at(rig.headBottom);
   const bodyParts = list.length; // what comes after is its head's: moved by its head's own move
-  put(key, headAt, tilt, head.pivots.bottom);
+  // Its mouth moving: the head without its beak, and the sheet's beak for this moment where it was.
+  const beakless = pose.beak && parts[`${key}-nobeak`] && head.pivots.beak;
+  put(beakless ? `${key}-nobeak` : key, headAt, tilt, head.pivots.bottom);
   // A place on the head's own picture (px), turned with its tilt.
   const onHead = (x, y) => { const v = turn(x - head.pivots.bottom.x, y - head.pivots.bottom.y, tilt); return { x: headAt.x + v.x, y: headAt.y + v.y }; };
+  if (beakless) {
+    const mouth = rig.beaks[rig.tongueOut.includes(pose.face) ? 'beak-tongue' : pose.beak] ?? rig.beaks['beak-shut'];
+    const pic = parts[mouth.picture], drawn = head.pivots.beak;
+    const size = drawn.w / pic.w;
+    put(mouth.picture, onHead(drawn.x, drawn.y), tilt, { x: pic.w / 2, y: 0 }, { scaleX: size, scaleY: size * mouth.open });
+  }
   // A pupil at an eye's middle, towards what it looks at, as far as the eye lets it.
   const look = (c, eyeR, pupilR) => {
     const dir = pose.lookDir ?? (lookAt ? { x: lookAt.x - c.x, y: lookAt.y - c.y } : OWL_LOOK.lookAhead);

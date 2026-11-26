@@ -65,6 +65,9 @@ const FEATHERY = {
   'star-1': [1305, 626], 'star-2': [1381, 605], 'star-3': [1465, 643],
   // Its round eyes (row 4), their pupils painted out (blankEyes), to lay over a head's own eyes.
   'eye-wide-back': [188, 695], 'eye-wide-front': [246, 696],
+  // Its beaks (row 4), to put on a head redrawn without its beak (beakless): shut, wide open, open
+  // with its tongue out, and a tongue on its own.
+  'beak-shut': [698, 700], 'beak-wide': [773, 699], 'beak-tongue': [855, 697], tongue: [942, 675],
 };
 // The versions: the sheet, the pieces, the folder, how big they're saved (scale, and eyeScale for
 // the flat one's eyes, shown bigger than the sheet's other face parts, so saved at their drawn size,
@@ -74,7 +77,7 @@ const FEATHERY = {
 // drawn smaller (its heads 250 px), so they're saved at their drawn size.
 const VERSIONS = [
   { name: 'storm-owl', sheet: 'owl-parts-facing-right.png', pieces: FLAT, scale: 0.5, eyeScale: 1, wingRoot: 'body-end', pupil: true },
-  { name: 'storm-owl-feathery', sheet: 'owl-failed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left', pupil: true, lookingHeads: ['head-angry', 'head-shocked'], redrawn: { 'head-angry': 'head-angry-no-pupils.png' }, blankEyes: ['eye-wide-back', 'eye-wide-front'], lid: true },
+  { name: 'storm-owl-feathery', sheet: 'owl-failed-parts.png', pieces: FEATHERY, scale: 1, wingRoot: 'top-left', pupil: true, lookingHeads: ['head-angry', 'head-shocked'], redrawn: { 'head-angry': 'head-angry-no-pupils.png' }, blankEyes: ['eye-wide-back', 'eye-wide-front'], lid: true, beakless: true },
 ];
 const NEAR = 70; // px: how far a piece's middle may be from where PIECES says
 const MIN_PIXELS = 800; // smaller blobs are specks
@@ -94,12 +97,14 @@ const EYE_WHITE = { min: 218, grey: 28, minPx: 300 };
 const PUPIL_CORE = 3, PUPIL_NEAR = 10, PUPIL_MAX = 34, PUPIL_LOW = 0.25;
 // The angry lid it draws: px wide and tall (it's scaled to each eye), and its colour.
 const LID = { w: 120, h: 40, color: '#24100b' };
+// A head's drawn beak: at least BEAK_MIN yellow pixels.
+const BEAK_MIN = 400;
 const PUPIL_SHARE = 0.38; // a pupil not drawn: this share of its eye's radius
 const ROOT_BOX = { w: 0.3, h: 0.35 }; // a hanging wing's root: the solid pixels in this top-left share
 
 for (const version of VERSIONS) await cutVersion(version);
 
-async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, pupil, lookingHeads = [], redrawn = {}, blankEyes = [], lid }) {
+async function cutVersion({ name: folder, sheet, pieces, scale: SCALE, eyeScale = SCALE, wingRoot, pupil, lookingHeads = [], redrawn = {}, blankEyes = [], lid, beakless }) {
 const SHEET = join(SHEETS, sheet), DIR = join(OUT, folder);
 if (!existsSync(SHEET)) { console.log(`No ${sheet} yet`); return; }
 rmSync(DIR, { recursive: true, force: true });
@@ -226,6 +231,25 @@ function whiteEyes(p) {
   return out;
 }
 
+// Where a head's drawn beak is: its biggest patch of yellow (BEAK_YELLOW) in its lower part: the top
+// middle of it, and its size. Or null.
+function beakOf(p) {
+  const { w, h, px } = p, n = w * h;
+  const yellow = (i) => px[i * 4 + 3] > 128 && px[i * 4] > 200 && px[i * 4 + 1] > 130 && px[i * 4 + 2] < 110 && px[i * 4] - px[i * 4 + 2] > 120;
+  const seen = new Uint8Array(n);
+  let beak = [];
+  for (let s0 = Math.floor(n * 0.3); s0 < n; s0++) {
+    if (seen[s0] || !yellow(s0)) continue;
+    const g = [s0], st = [s0]; seen[s0] = 1;
+    while (st.length) { const i = st.pop(), x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !seen[j] && yellow(j)) { seen[j] = 1; st.push(j); g.push(j); } }
+    if (g.length > beak.length) beak = g;
+  }
+  if (beak.length < BEAK_MIN) return null;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (const i of beak) { const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { x: (x0 + x1) / 2, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
 const middleOf = (p, x0, y0, x1, y1, test = (i) => p.px[i * 4 + 3] >= 128) => {
   let sx = 0, sy = 0, n = 0;
   for (let y = Math.max(0, y0); y <= Math.min(p.h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(p.w - 1, x1); x++) if (test(y * p.w + x)) { sx += x; sy += y; n++; }
@@ -285,6 +309,18 @@ for (const [name, box] of Object.entries(boxes)) {
   } else if (name.startsWith('head-')) {
     // A whole head: its bottom middle, so heads of a little different sizes swap with no jump.
     pivots.bottom = { x: middleOf(p, 0, Math.round(h * 0.8), w - 1, h - 1).x, y: h * 0.97 };
+    // Its beak: where the drawn one is, and the head redrawn without it by the owner, if it's there
+    // (beakless: head-<face>-no-beak.png), so the game can put its own beaks there and move its mouth.
+    if (beakless) {
+      pivots.beak = beakOf(p);
+      const own = join(SHEETS, `${name}-no-beak.png`);
+      if (pivots.beak && existsSync(own)) {
+        const { data: d } = await sharp(own).ensureAlpha().resize(w, h, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).raw().toBuffer({ resolveWithObject: true });
+        await sharp(d, { raw: { width: w, height: h, channels: 4 } }).png({ compressionLevel: 9 }).toFile(join(DIR, `${name}-nobeak.png`));
+        extra[`${name}-nobeak`] = { w, h, pivots: {} };
+        console.log(`${name}: the owner's beakless head`);
+      }
+    }
     // A head whose eyes can look about (lookingHeads): its two eyes found, and a picture of them with
     // their drawn pupils painted out (head-<face>-eyes), laid over the head, so the game's own
     // pupils can look at the cat.

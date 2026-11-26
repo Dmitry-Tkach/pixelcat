@@ -132,3 +132,21 @@ describe('the Storm Owl\'s emotions', () => {
     expect(moved.find((p) => p.key.startsWith('head-')).rotation).not.toBeCloseTo(still.find((p) => p.key.startsWith('head-')).rotation, 3);
   });
 });
+
+describe('the feathery Storm Owl\'s moving mouth', () => {
+  // As if the owner had redrawn its angry head without its beak (head-angry-nobeak).
+  const withBeakless = { ...feathery, 'head-angry-nobeak': { ...feathery['head-angry'], pivots: {} } };
+  it('found where each head\'s drawn beak is', () => {
+    for (const face of ['angry', 'shocked', 'dizzy', 'tired', 'hurt', 'asleep']) expect(feathery[`head-${face}`].pivots.beak, face).toBeTruthy();
+  });
+  it('puts the sheet\'s beaks on a beakless head as it talks, opening and shutting them', () => {
+    const at = (t) => owlFeatheryPose(withBeakless, OWL_MOVES.talk.pose(t)).filter((p) => p.key.startsWith('beak-') || p.key.startsWith('head-'));
+    expect(at(0).some((p) => p.key === 'head-angry-nobeak')).toBe(true);
+    const opens = new Set(moments(OWL_MOVES.talk).map((t) => { const b = at(t).find((p) => p.key.startsWith('beak-')); return `${b.key}@${b.scaleY.toFixed(3)}`; }));
+    expect(opens.size).toBeGreaterThan(1);
+  });
+  it('keeps its drawn head and beak while it only flies, and without a beakless head', () => {
+    expect(owlFeatheryPose(withBeakless, OWL_MOVES.fly.pose(0)).some((p) => p.key.startsWith('beak-'))).toBe(false);
+    expect(owlFeatheryPose(feathery, OWL_MOVES.talk.pose(0)).some((p) => p.key.startsWith('beak-'))).toBe(false);
+  });
+});
