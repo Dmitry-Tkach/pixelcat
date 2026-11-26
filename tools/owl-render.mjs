@@ -43,7 +43,7 @@ for (let i = 0; i < W * H; i++) { canvas[i * 4] = BACKDROP[0]; canvas[i * 4 + 1]
 
 // Draws a picture turned by `rotation` about its pivot, scaled, its pivot at (x, y): each canvas
 // pixel in its reach sampled from the picture (bilinear), times `shade`.
-function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1 }) {
+function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1, alpha: seen = 1 }) {
   const c = Math.cos(rotation), s = Math.sin(rotation);
   const corners = [[0, 0], [pic.w, 0], [0, pic.h], [pic.w, pic.h]].map(([u, v]) => {
     const lx = (u - pivot.x) * scaleX, ly = (v - pivot.y) * scaleY;
@@ -63,10 +63,11 @@ function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1 }) {
       r += pic.data[i] * pa; g += pic.data[i + 1] * pa; b += pic.data[i + 2] * pa; a += pa;
     }
     if (a <= 0) continue;
+    const k = a * seen;
     const o = (py * W + px) * 4;
-    canvas[o] = canvas[o] * (1 - a) + (r / a) * shade * a;
-    canvas[o + 1] = canvas[o + 1] * (1 - a) + (g / a) * shade * a;
-    canvas[o + 2] = canvas[o + 2] * (1 - a) + (b / a) * shade * a;
+    canvas[o] = canvas[o] * (1 - k) + (r / a) * shade * k;
+    canvas[o + 1] = canvas[o + 1] * (1 - k) + (g / a) * shade * k;
+    canvas[o + 2] = canvas[o + 2] * (1 - k) + (b / a) * shade * k;
   }
 }
 
@@ -82,8 +83,8 @@ for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.en
   // Its body's life, played from the move's start to this moment (it hovers on the spot).
   const motion = owlMotion(() => 0.5);
   let now = stepOwlMotion(motion, { lookAt }, 0);
-  for (let s = 0; s <= t; s += 1 / 60) { const p = OWL_MOVES[move].pose(s); now = stepOwlMotion(motion, { bob: p.bob, headAngle: p.head?.angle ?? 0, lookAt }, 1 / 60); }
-  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t, lookAt, now) : owlPose(owl.parts, pose, undefined, lookAt, now);
+  for (let s = 0; s <= t; s += 1 / 60) { const p = OWL_MOVES[move].pose(s); now = stepOwlMotion(motion, { bob: p.bob, headAngle: p.head?.angle ?? 0, lookAt, head: p.head, burst: p.burst }, 1 / 60); }
+  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t, lookAt, now) : owlPose(owl.parts, pose, undefined, lookAt, now, t);
   for (const p of list) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });

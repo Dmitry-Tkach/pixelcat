@@ -2,7 +2,7 @@
 // (public/assets/adventure/autumn/storm-owl/owl.json, tools/cut-storm-owl.mjs).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { OWL_FACES, OWL_FEATHERY_FACES, OWL_FEATHERY_RIG, OWL_MOVES, owlFeatheryPose, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
+import { CLAWS, FLAP, OWL_FACES, OWL_FEATHERY_FACES, OWL_FEATHERY_RIG, OWL_MOVES, owlFeatheryPose, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
 
 const { parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8'));
 const feathery = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl-feathery/owl.json', import.meta.url), 'utf8')).parts;
@@ -167,5 +167,55 @@ describe('the Storm Owl\'s body life: follow-through and a steady head', () => {
     const headY = (bob) => owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), bob }, undefined, 0, null, motion).find((p) => p.key === 'head').y;
     const bodyY = (bob) => owlFeatheryPose(feathery, { ...OWL_MOVES.fly.pose(0), bob }, undefined, 0, null, motion).find((p) => p.key === 'body').y;
     expect(Math.abs(headY(6) - headY(-6))).toBeLessThan(Math.abs(bodyY(6) - bodyY(-6)) * 0.5);
+  });
+});
+
+describe('the Storm Owl\'s body and claws showing its feelings', () => {
+  const flatParts = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8')).parts;
+  it('has a picture for every claw it holds, in both owls', () => {
+    for (const style of Object.values(CLAWS)) {
+      for (const p of style.flat.pictures) expect(flatParts[p], p).toBeDefined();
+      for (const p of style.feathery.pictures) expect(feathery[p], p).toBeDefined();
+    }
+  });
+  it('puffs up to shout and shrinks when hurt, its body bigger or smaller', () => {
+    const bodyScale = (move, t) => owlFeatheryPose(feathery, OWL_MOVES[move].pose(t)).find((p) => p.key === 'body').scaleY;
+    const calm = bodyScale('fly', 0.07);
+    expect(bodyScale('shout', 0.8)).toBeGreaterThan(calm * 1.05);
+    expect(bodyScale('hurt', 0.06)).toBeLessThan(calm * 0.95);
+  });
+  it('holds its talons as it feels: spread in shock, reaching to search, clenched to shout', () => {
+    const legs = (move, t) => owlFeatheryPose(feathery, OWL_MOVES[move].pose(t)).filter((p) => /^(leg|grab)/.test(p.key)).map((p) => p.key);
+    expect(legs('shock', 0.5)).toEqual(['grab-4', 'grab-4']);
+    expect(legs('search', 1)).toEqual(['leg-1', 'leg-3']);
+    const clenched = owlFeatheryPose(feathery, OWL_MOVES.shout.pose(0.8)).filter((p) => p.key.startsWith('leg'));
+    expect(clenched[0].scaleY).toBeLessThan(OWL_FEATHERY_RIG.legSize);
+  });
+  it('breathes with its wings: taller as they beat down', () => {
+    const breaths = Array.from({ length: 16 }, (_, i) => OWL_MOVES.fly.pose((FLAP.loop * i) / 16).breath);
+    expect(Math.max(...breaths)).toBeGreaterThan(0.02);
+    expect(Math.min(...breaths)).toBeLessThan(-0.01);
+  });
+  it('drops a few loose feathers when hurt, which fall and fade', () => {
+    const m = owlMotion(() => 0.5);
+    let now;
+    for (let t = 0; t < 0.3; t += 1 / 60) now = stepOwlMotion(m, { burst: t < 0.06 }, 1 / 60);
+    expect(now.feathers.length).toBeGreaterThan(1);
+    const y = now.feathers[0].y;
+    for (let t = 0; t < 0.6; t += 1 / 60) now = stepOwlMotion(m, {}, 1 / 60);
+    expect(now.feathers[0].y).toBeGreaterThan(y);
+    for (let t = 0; t < 2; t += 1 / 60) now = stepOwlMotion(m, {}, 1 / 60);
+    expect(now.feathers).toHaveLength(0);
+  });
+  it('leans into its flight, and its head\'s moves overshoot a little and settle', () => {
+    const m = owlMotion(() => 0.5);
+    let now;
+    for (let t = 0; t < 2; t += 1 / 60) now = stepOwlMotion(m, { x: 300 * t }, 1 / 60);
+    expect(now.lean).toBeGreaterThan(5);
+    const h = owlMotion(() => 0.5);
+    const angles = [];
+    for (let t = 0; t < 1; t += 1 / 60) angles.push(stepOwlMotion(h, { head: { angle: 20, x: 0, y: 0, squash: 1 } }, 1 / 60).head.angle);
+    expect(Math.max(...angles)).toBeGreaterThan(20); // overshoots
+    expect(angles.at(-1)).toBeCloseTo(20, 0); // and settles
   });
 });

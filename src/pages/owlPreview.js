@@ -8,7 +8,7 @@ import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlMotion, o
 
 // The versions: their folder, their faces, and how each puts its parts together.
 const VERSIONS = {
-  flat: { folder: '/assets/adventure/autumn/storm-owl', faces: Object.keys(OWL_FACES), pose: (parts, pose, lookAt, t, motion) => owlPose(parts, pose, undefined, lookAt, motion) },
+  flat: { folder: '/assets/adventure/autumn/storm-owl', faces: Object.keys(OWL_FACES), pose: (parts, pose, lookAt, t, motion) => owlPose(parts, pose, undefined, lookAt, motion, t) },
   feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose, lookAt, t, motion) => owlFeatheryPose(parts, pose, undefined, t, lookAt, motion) },
 };
 const AUTUMN = '/assets/adventure/autumn';
@@ -117,9 +117,10 @@ function draw(now) {
   // It looks at the cat (his middle), in its own px.
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
   const lookAt = { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size };
-  const life = stepOwlMotion(motion, { bob: pose.bob, x: ox / size, y: oy / size, headAngle: pose.head?.angle ?? 0, lookAt }, lastDt);
+  const life = stepOwlMotion(motion, { bob: pose.bob, x: ox / size, y: oy / size, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst }, lastDt);
   for (const p of version.pose(version.owl.parts, pose, lookAt, t, life)) {
     ctx.save();
+    ctx.globalAlpha = p.alpha ?? 1;
     ctx.translate(ox + p.x * size, oy + p.y * size);
     ctx.rotate(p.rotation);
     ctx.scale(size * p.scaleX, size * p.scaleY);
