@@ -1,0 +1,82 @@
+// Draws the Storm Owl's puppet (systems/adventure/owlRig.js) into a picture, with no browser: a move
+// at a few moments, side by side, the cat beside it at his own size, to check its poses (and show the
+// owner) without running the game.
+// Run: node tools/owl-render.mjs out.png [move[@seconds] ...]   (OWL_SIZE=600 draws it bigger)
+import sharp from 'sharp';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { OWL_MOVES, owlPose } from '../src/systems/adventure/owlRig.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
+const CAT = join(ROOT, 'public', 'assets', 'sprites', 'paws-cat', 'idle-1.png');
+const SIZE = Number(process.env.OWL_SIZE ?? 1); // the owl drawn at this share of its pictures' size
+const MOMENTS = 6;
+const CELL = { w: Math.round(560 * SIZE), h: Math.round(480 * SIZE) };
+const BACKDROP = [246, 214, 170];
+const CAT_SCALE = 0.8;
+
+const [out = 'owl.png', ...asked] = process.argv.slice(2);
+const owl = JSON.parse(readFileSync(join(DIR, 'owl.json'), 'utf8'));
+const pictures = {};
+const load = async (file) => {
+  if (!pictures[file]) {
+    const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    pictures[file] = { data, w: info.width, h: info.height };
+  }
+  return pictures[file];
+};
+const rows = (asked.length ? asked : Object.keys(OWL_MOVES)).map((arg) => arg.split('+').flatMap((a) => {
+  const [move, at] = a.split('@');
+  const m = OWL_MOVES[move];
+  if (!m) throw new Error(`No move ${move}`);
+  return at !== undefined ? [[move, Number(at)]] : Array.from({ length: MOMENTS }, (_, i) => [move, (m.loop * i) / MOMENTS]);
+}));
+const cols = Math.max(...rows.map((r) => r.length));
+const W = CELL.w * cols, H = CELL.h * rows.length;
+const canvas = new Float32Array(W * H * 4);
+for (let i = 0; i < W * H; i++) { canvas[i * 4] = BACKDROP[0]; canvas[i * 4 + 1] = BACKDROP[1]; canvas[i * 4 + 2] = BACKDROP[2]; canvas[i * 4 + 3] = 255; }
+
+// Draws a picture turned by `rotation` about its pivot, scaled, its pivot at (x, y): each canvas
+// pixel in its reach sampled from the picture (bilinear), times `shade`.
+function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1 }) {
+  const c = Math.cos(rotation), s = Math.sin(rotation);
+  const corners = [[0, 0], [pic.w, 0], [0, pic.h], [pic.w, pic.h]].map(([u, v]) => {
+    const lx = (u - pivot.x) * scaleX, ly = (v - pivot.y) * scaleY;
+    return [x + lx * c - ly * s, y + lx * s + ly * c];
+  });
+  const x0 = Math.max(0, Math.floor(Math.min(...corners.map((p) => p[0])))), x1 = Math.min(W - 1, Math.ceil(Math.max(...corners.map((p) => p[0]))));
+  const y0 = Math.max(0, Math.floor(Math.min(...corners.map((p) => p[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...corners.map((p) => p[1]))));
+  for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
+    const dx = px + 0.5 - x, dy = py + 0.5 - y;
+    const u = (dx * c + dy * s) / scaleX + pivot.x - 0.5, v = (-dx * s + dy * c) / scaleY + pivot.y - 0.5;
+    const ux = Math.floor(u), vy = Math.floor(v), fx = u - ux, fy = v - vy;
+    let r = 0, g = 0, b = 0, a = 0;
+    for (const [ox, oy, wt] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
+      const sx = ux + ox, sy = vy + oy;
+      if (sx < 0 || sy < 0 || sx >= pic.w || sy >= pic.h) continue;
+      const i = (sy * pic.w + sx) * 4, pa = (pic.data[i + 3] / 255) * wt;
+      r += pic.data[i] * pa; g += pic.data[i + 1] * pa; b += pic.data[i + 2] * pa; a += pa;
+    }
+    if (a <= 0) continue;
+    const o = (py * W + px) * 4;
+    canvas[o] = canvas[o] * (1 - a) + (r / a) * shade * a;
+    canvas[o + 1] = canvas[o + 1] * (1 - a) + (g / a) * shade * a;
+    canvas[o + 2] = canvas[o + 2] * (1 - a) + (b / a) * shade * a;
+  }
+}
+
+const cat = await load(CAT);
+for (const [r, row] of rows.entries()) for (const [c, [move, t]] of row.entries()) {
+  const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.6 };
+  draw(cat, { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10, rotation: 0, scaleX: CAT_SCALE * SIZE, scaleY: CAT_SCALE * SIZE, pivot: { x: cat.w / 2, y: cat.h } });
+  for (const p of owlPose(owl.parts, OWL_MOVES[move].pose(t))) {
+    const pic = await load(join(DIR, `${p.key}.png`));
+    draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });
+  }
+}
+const bytes = Buffer.alloc(W * H * 4);
+for (let i = 0; i < bytes.length; i++) bytes[i] = Math.round(canvas[i]);
+await sharp(bytes, { raw: { width: W, height: H, channels: 4 } }).png().toFile(out);
+console.log(`${out}: ${rows.length} moves`);

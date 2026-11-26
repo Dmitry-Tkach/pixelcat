@@ -1,0 +1,513 @@
+{
+  "scale": 0.5,
+  "parts": {
+    "head": {
+      "w": 211,
+      "h": 218,
+      "pivots": {
+        "neck": {
+          "x": 107.5,
+          "y": 200.6
+        },
+        "eyeBack": {
+          "x": 124.5,
+          "y": 127.5,
+          "w": 66,
+          "h": 63
+        },
+        "eyeFront": {
+          "x": 176.2,
+          "y": 128.5,
+          "w": 37,
+          "h": 49
+        },
+        "face": {
+          "x": 141.5,
+          "y": 128
+        },
+        "middle": {
+          "x": 105.5,
+          "y": 109
+        }
+      }
+    },
+    "crest": {
+      "w": 87,
+      "h": 51,
+      "pivots": {
+        "middle": {
+          "x": 43.5,
+          "y": 25.5
+        }
+      }
+    },
+    "body": {
+      "w": 228,
+      "h": 181,
+      "pivots": {
+        "middle": {
+          "x": 114,
+          "y": 90.5
+        }
+      }
+    },
+    "tail": {
+      "w": 187,
+      "h": 87,
+      "pivots": {
+        "top": {
+          "x": 90.9,
+          "y": 8.7
+        },
+        "middle": {
+          "x": 93.5,
+          "y": 43.5
+        }
+      }
+    },
+    "wing-big-left": {
+      "w": 233,
+      "h": 142,
+      "pivots": {
+        "shoulder": {
+          "x": 204,
+          "y": 64.8
+        },
+        "middle": {
+          "x": 116.5,
+          "y": 71
+        }
+      }
+    },
+    "wing-mid-left": {
+      "w": 174,
+      "h": 107,
+      "pivots": {
+        "shoulder": {
+          "x": 152,
+          "y": 51.2
+        },
+        "middle": {
+          "x": 87,
+          "y": 53.5
+        }
+      }
+    },
+    "wing-small-left": {
+      "w": 119,
+      "h": 94,
+      "pivots": {
+        "shoulder": {
+          "x": 104,
+          "y": 35.8
+        },
+        "middle": {
+          "x": 59.5,
+          "y": 47
+        }
+      }
+    },
+    "wing-big-right": {
+      "w": 238,
+      "h": 136,
+      "pivots": {
+        "shoulder": {
+          "x": 29,
+          "y": 62.8
+        },
+        "middle": {
+          "x": 119,
+          "y": 68
+        }
+      }
+    },
+    "wing-mid-right": {
+      "w": 169,
+      "h": 97,
+      "pivots": {
+        "shoulder": {
+          "x": 20,
+          "y": 42.8
+        },
+        "middle": {
+          "x": 84.5,
+          "y": 48.5
+        }
+      }
+    },
+    "wing-small-right": {
+      "w": 103,
+      "h": 72,
+      "pivots": {
+        "shoulder": {
+          "x": 12,
+          "y": 24.5
+        },
+        "middle": {
+          "x": 51.5,
+          "y": 36
+        }
+      }
+    },
+    "brow-1": {
+      "w": 98,
+      "h": 40,
+      "pivots": {
+        "middle": {
+          "x": 49,
+          "y": 20
+        }
+      }
+    },
+    "brow-2": {
+      "w": 79,
+      "h": 32,
+      "pivots": {
+        "middle": {
+          "x": 39.5,
+          "y": 16
+        }
+      }
+    },
+    "brow-3": {
+      "w": 69,
+      "h": 32,
+      "pivots": {
+        "middle": {
+          "x": 34.5,
+          "y": 16
+        }
+      }
+    },
+    "brow-4": {
+      "w": 98,
+      "h": 30,
+      "pivots": {
+        "middle": {
+          "x": 49,
+          "y": 15
+        }
+      }
+    },
+    "brow-5": {
+      "w": 80,
+      "h": 31,
+      "pivots": {
+        "middle": {
+          "x": 40,
+          "y": 15.5
+        }
+      }
+    },
+    "brow-6": {
+      "w": 71,
+      "h": 33,
+      "pivots": {
+        "middle": {
+          "x": 35.5,
+          "y": 16.5
+        }
+      }
+    },
+    "eye-angry-back": {
+      "w": 42,
+      "h": 39,
+      "pivots": {
+        "middle": {
+          "x": 21,
+          "y": 19.5
+        }
+      }
+    },
+    "eye-angry-front": {
+      "w": 42,
+      "h": 39,
+      "pivots": {
+        "middle": {
+          "x": 21,
+          "y": 19.5
+        }
+      }
+    },
+    "eye-squint-back": {
+      "w": 42,
+      "h": 39,
+      "pivots": {
+        "middle": {
+          "x": 21,
+          "y": 19.5
+        }
+      }
+    },
+    "eye-squint-front": {
+      "w": 39,
+      "h": 39,
+      "pivots": {
+        "middle": {
+          "x": 19.5,
+          "y": 19.5
+        }
+      }
+    },
+    "eye-sleepy-back": {
+      "w": 38,
+      "h": 33,
+      "pivots": {
+        "middle": {
+          "x": 19,
+          "y": 16.5
+        }
+      }
+    },
+    "eye-sleepy-front": {
+      "w": 37,
+      "h": 33,
+      "pivots": {
+        "middle": {
+          "x": 18.5,
+          "y": 16.5
+        }
+      }
+    },
+    "eye-wide-back": {
+      "w": 42,
+      "h": 40,
+      "pivots": {
+        "middle": {
+          "x": 21,
+          "y": 20
+        }
+      }
+    },
+    "eye-wide-front": {
+      "w": 42,
+      "h": 40,
+      "pivots": {
+        "middle": {
+          "x": 21,
+          "y": 20
+        }
+      }
+    },
+    "eye-happy-back": {
+      "w": 41,
+      "h": 40,
+      "pivots": {
+        "middle": {
+          "x": 20.5,
+          "y": 20
+        }
+      }
+    },
+    "eye-happy-front": {
+      "w": 40,
+      "h": 40,
+      "pivots": {
+        "middle": {
+          "x": 20,
+          "y": 20
+        }
+      }
+    },
+    "eye-blank-back": {
+      "w": 38,
+      "h": 38,
+      "pivots": {
+        "middle": {
+          "x": 19,
+          "y": 19
+        }
+      }
+    },
+    "eye-blank-front": {
+      "w": 38,
+      "h": 38,
+      "pivots": {
+        "middle": {
+          "x": 19,
+          "y": 19
+        }
+      }
+    },
+    "beak-shut": {
+      "w": 61,
+      "h": 53,
+      "pivots": {
+        "middle": {
+          "x": 30.5,
+          "y": 26.5
+        }
+      }
+    },
+    "beak-open": {
+      "w": 59,
+      "h": 56,
+      "pivots": {
+        "middle": {
+          "x": 29.5,
+          "y": 28
+        }
+      }
+    },
+    "beak-wide": {
+      "w": 59,
+      "h": 65,
+      "pivots": {
+        "middle": {
+          "x": 29.5,
+          "y": 32.5
+        }
+      }
+    },
+    "beak-talk": {
+      "w": 62,
+      "h": 56,
+      "pivots": {
+        "middle": {
+          "x": 31,
+          "y": 28
+        }
+      }
+    },
+    "feather-1": {
+      "w": 53,
+      "h": 49,
+      "pivots": {
+        "middle": {
+          "x": 26.5,
+          "y": 24.5
+        }
+      }
+    },
+    "feather-2": {
+      "w": 61,
+      "h": 37,
+      "pivots": {
+        "middle": {
+          "x": 30.5,
+          "y": 18.5
+        }
+      }
+    },
+    "feather-3": {
+      "w": 60,
+      "h": 45,
+      "pivots": {
+        "middle": {
+          "x": 30,
+          "y": 22.5
+        }
+      }
+    },
+    "feather-4": {
+      "w": 68,
+      "h": 61,
+      "pivots": {
+        "middle": {
+          "x": 34,
+          "y": 30.5
+        }
+      }
+    },
+    "foot-1": {
+      "w": 81,
+      "h": 42,
+      "pivots": {
+        "top": {
+          "x": 47.5,
+          "y": 4.2
+        },
+        "middle": {
+          "x": 40.5,
+          "y": 21
+        }
+      }
+    },
+    "foot-2": {
+      "w": 78,
+      "h": 44,
+      "pivots": {
+        "top": {
+          "x": 36.1,
+          "y": 4.4
+        },
+        "middle": {
+          "x": 39,
+          "y": 22
+        }
+      }
+    },
+    "talons-1": {
+      "w": 56,
+      "h": 36,
+      "pivots": {
+        "top": {
+          "x": 27.5,
+          "y": 3.6
+        },
+        "middle": {
+          "x": 28,
+          "y": 18
+        }
+      }
+    },
+    "talons-2": {
+      "w": 50,
+      "h": 37,
+      "pivots": {
+        "top": {
+          "x": 25.4,
+          "y": 3.7
+        },
+        "middle": {
+          "x": 25,
+          "y": 18.5
+        }
+      }
+    },
+    "talons-3": {
+      "w": 63,
+      "h": 41,
+      "pivots": {
+        "top": {
+          "x": 27.4,
+          "y": 4.1
+        },
+        "middle": {
+          "x": 31.5,
+          "y": 20.5
+        }
+      }
+    },
+    "slash-1": {
+      "w": 58,
+      "h": 74,
+      "pivots": {
+        "middle": {
+          "x": 29,
+          "y": 37
+        }
+      }
+    },
+    "slash-2": {
+      "w": 63,
+      "h": 70,
+      "pivots": {
+        "middle": {
+          "x": 31.5,
+          "y": 35
+        }
+      }
+    },
+    "slash-3": {
+      "w": 57,
+      "h": 70,
+      "pivots": {
+        "middle": {
+          "x": 28.5,
+          "y": 35
+        }
+      }
+    }
+  }
+}

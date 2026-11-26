@@ -1,0 +1,46 @@
+// The Storm Owl's puppet (systems/adventure/owlRig.js), with its real cut parts
+// (public/assets/adventure/autumn/storm-owl/owl.json, tools/cut-storm-owl.mjs).
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { OWL_FACES, OWL_MOVES, owlPose } from '../src/systems/adventure/owlRig.js';
+
+const { parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8'));
+const moments = (m) => Array.from({ length: 24 }, (_, i) => (m.loop * i) / 24);
+
+describe('the Storm Owl', () => {
+  it('has a picture for every part its moves and faces use', () => {
+    for (const [name, m] of Object.entries(OWL_MOVES)) for (const t of moments(m)) for (const p of owlPose(parts, m.pose(t))) expect(parts[p.key], `${name}: ${p.key}`).toBeDefined();
+    for (const face of Object.keys(OWL_FACES)) for (const p of owlPose(parts, { ...OWL_MOVES.fly.pose(0), face })) expect(parts[p.key], `${face}: ${p.key}`).toBeDefined();
+  });
+
+  it('found both eye sockets in its head\'s mask, side by side', () => {
+    const { eyeBack, eyeFront } = parts.head.pivots;
+    expect(eyeFront.x).toBeGreaterThan(eyeBack.x);
+    expect(Math.abs(eyeFront.y - eyeBack.y)).toBeLessThan(parts.head.h * 0.15);
+  });
+
+  it('keeps its eyes on its head', () => {
+    const pose = owlPose(parts, OWL_MOVES.fly.pose(0));
+    const head = pose.find((p) => p.key === 'head');
+    for (const eye of pose.filter((p) => p.key.startsWith('eye-'))) {
+      expect(Math.hypot(eye.x - head.x, eye.y - head.y)).toBeLessThan(parts.head.h);
+    }
+  });
+
+  it('flaps: its wings go up and down, and the whole owl rises as they beat down', () => {
+    const angles = moments(OWL_MOVES.fly).map((t) => OWL_MOVES.fly.pose(t).wings.front.angle);
+    expect(Math.max(...angles)).toBeGreaterThan(30);
+    expect(Math.min(...angles)).toBeLessThan(-30);
+    const bobs = moments(OWL_MOVES.fly).map((t) => OWL_MOVES.fly.pose(t).bob);
+    expect(Math.max(...bobs) - Math.min(...bobs)).toBeGreaterThan(6);
+  });
+
+  it('loops smoothly: its last moment leads into its first', () => {
+    const { loop, pose } = OWL_MOVES.fly;
+    expect(Math.abs(pose(loop - 0.001).wings.front.angle - pose(0).wings.front.angle)).toBeLessThan(2);
+  });
+
+  it('gives only numbers (no gaps)', () => {
+    for (const m of Object.values(OWL_MOVES)) for (const t of moments(m)) for (const p of owlPose(parts, m.pose(t))) for (const v of [p.x, p.y, p.rotation, p.scaleX, p.scaleY]) expect(Number.isFinite(v)).toBe(true);
+  });
+});
