@@ -15,8 +15,15 @@ const HOLD_MS = 700; // a move played once is held on its last frame this long, 
 const STRIP_H = 150; // px tall the frames are drawn side by side under it
 // The other way to play a quiet move: ONE drawing (the frame showing), breathing moved by the game:
 // a little taller and narrower from its feet, and a slow sway. How much (a share of its size, degrees)
-// and how long one breath and one sway take (ms).
-const BREATHE = { stretch: 0.012, sway: 0.5, breathMs: 3200, swayMs: 5200 };
+// and how long one breath and one sway take (ms). The page's sliders change them, to find the right
+// amount; the owner found the first values (1.2%, half a degree) too much.
+const BREATHE = { stretch: 0.005, sway: 0.15, breathMs: 4000, swayMs: 6000 };
+// Its sliders: [key, label, min, max, step, shown as].
+const BREATHE_SLIDERS = [
+  ['stretch', 'Breathing', 0, 0.015, 0.001, (v) => `${(v * 100).toFixed(1)}%`],
+  ['sway', 'Sway', 0, 1, 0.05, (v) => `${v} degrees`],
+  ['breathMs', 'One breath', 2000, 7000, 250, (v) => `${(v / 1000).toFixed(1)} s`],
+];
 
 const load = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
 const bar = (id) => document.getElementById(id);
@@ -53,6 +60,15 @@ const play = (name) => {
 };
 for (const name of Object.keys(frames)) bar('moves').insertAdjacentHTML('beforeend', `<button data-play="${name}">${name}${manifest.anims[name].loop ? '' : ' (once)'}</button>`);
 bar('moves').addEventListener('click', (e) => { if (e.target.dataset.play) play(e.target.dataset.play); });
+for (const [key, label, min, max, step, show] of BREATHE_SLIDERS) {
+  bar('breathe').insertAdjacentHTML('beforeend', `<label>${label} <input data-key="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${BREATHE[key]}"> <span data-show="${key}">${show(BREATHE[key])}</span></label>`);
+}
+bar('breathe').addEventListener('input', (e) => {
+  const k = e.target.dataset.key;
+  if (!k) return;
+  BREATHE[k] = Number(e.target.value);
+  bar('breathe').querySelector(`[data-show="${k}"]`).textContent = BREATHE_SLIDERS.find((s) => s[0] === k)[5](BREATHE[k]);
+});
 bar('pause').onclick = (e) => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; };
 bar('step').onclick = () => { paused = true; bar('pause').textContent = 'Play'; frame = (frame + 1) % frames[move].length; drawStrip(); };
 
