@@ -2,15 +2,10 @@
 // npm run dev, then /owl-preview.html). It plays its moves (systems/adventure/owlRig.js) on the Autumn
 // world's sky, trees and ground, the cat standing beside it at his own size, with its faces, a speed
 // and a size slider, a pause and a frame-by-frame step. It can fly across the screen, as it will
-// beside the cat in the chase. Its eyes follow the cat. Two versions, from the owner's two sheets:
-// the flat one and the feathery one, both built from parts.
-import { OWL_FACES, OWL_FEATHERY_FACES, OWL_MOVES, owlFeatheryPose, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
+// beside the cat in the chase. Its eyes follow the cat; its body lives between its moves.
+import { OWL_FACES, OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
 
-// The versions: their folder, their faces, and how each puts its parts together.
-const VERSIONS = {
-  flat: { folder: '/assets/adventure/autumn/storm-owl', faces: Object.keys(OWL_FACES), pose: (parts, pose, lookAt, t, motion) => owlPose(parts, pose, undefined, lookAt, motion, t) },
-  feathery: { folder: '/assets/adventure/autumn/storm-owl-feathery', faces: OWL_FEATHERY_FACES, pose: (parts, pose, lookAt, t, motion) => owlFeatheryPose(parts, pose, undefined, t, lookAt, motion) },
-};
+const OWL = '/assets/adventure/autumn/storm-owl';
 const AUTUMN = '/assets/adventure/autumn';
 const CAT = { frames: [1, 2, 3, 4, 5, 6].map((i) => `/assets/sprites/paws-cat/idle-${i}.png`), scale: 0.8, fps: 8 }; // as in the game (ADVENTURE_HERO)
 const TILE = 64;
@@ -25,22 +20,18 @@ const STEP = 1 / 60;
 const load = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
 const bar = (id) => document.getElementById(id);
 const canvas = bar('view'), ctx = canvas.getContext('2d');
-// Each version's parts and pictures.
-for (const v of Object.values(VERSIONS)) {
-  v.owl = await (await fetch(`${v.folder}/owl.json`)).json();
-  v.pictures = Object.fromEntries(await Promise.all(Object.keys(v.owl.parts).map(async (k) => [k, await load(`${v.folder}/${k}.png`)])));
-}
-let version = VERSIONS.flat;
+const owl = await (await fetch(`${OWL}/owl.json`)).json();
+const pictures = Object.fromEntries(await Promise.all(Object.keys(owl.parts).map(async (k) => [k, await load(`${OWL}/${k}.png`)])));
 const [sky, middle, groundTop, soil] = await Promise.all(['layer-sky', 'layer-middle', 'ground-top', 'soil'].map((n) => load(`${AUTUMN}/${n}.png`)));
 const cat = await Promise.all(CAT.frames.map(load));
 
 // A picture darker (its far wing and talon): made once, then kept.
 const tinted = new Map();
 const tint = (key, shade) => {
-  if (shade === 1) return version.pictures[key];
-  const id = `${version.folder}/${key}@${shade}`;
+  if (shade === 1) return pictures[key];
+  const id = `${key}@${shade}`;
   if (!tinted.has(id)) {
-    const img = version.pictures[key], c = document.createElement('canvas');
+    const img = pictures[key], c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     const g = c.getContext('2d');
     g.filter = `brightness(${shade})`;
@@ -55,25 +46,17 @@ let move = 'fly', face = null, t = 0, paused = false, acrossT = 0;
 const motion = owlMotion();
 let lastDt = 0;
 for (const name of Object.keys(OWL_MOVES)) bar('moves').insertAdjacentHTML('beforeend', `<button data-move="${name}">${name}</button>`);
-for (const name of Object.keys(VERSIONS)) bar('versions').insertAdjacentHTML('beforeend', `<button data-version="${name}">${name}</button>`);
-// The face buttons: the version's own faces.
-const faceButtons = () => {
-  bar('faces').innerHTML = '<button data-face="">its own</button>';
-  for (const name of version.faces) bar('faces').insertAdjacentHTML('beforeend', `<button data-face="${name}">${name}</button>`);
-};
-faceButtons();
+bar('faces').insertAdjacentHTML('beforeend', '<button data-face="">its own</button>');
+for (const name of Object.keys(OWL_FACES)) bar('faces').insertAdjacentHTML('beforeend', `<button data-face="${name}">${name}</button>`);
 document.body.addEventListener('click', (e) => {
-  const { move: m, face: f, version: v } = e.target.dataset;
+  const { move: m, face: f } = e.target.dataset;
   if (m) { move = m; t = 0; }
-  if (v) { version = VERSIONS[v]; face = null; faceButtons(); }
-  for (const b of document.querySelectorAll('[data-version]')) b.classList.toggle('on', VERSIONS[b.dataset.version] === version);
   if (f !== undefined) face = f || null;
   for (const b of document.querySelectorAll('[data-move]')) b.classList.toggle('on', b.dataset.move === move);
   for (const b of document.querySelectorAll('[data-face]')) b.classList.toggle('on', (b.dataset.face || null) === face);
 });
 document.querySelector('[data-move="fly"]').classList.add('on');
 document.querySelector('[data-face=""]').classList.add('on');
-document.querySelector('[data-version="flat"]').classList.add('on');
 bar('pause').onclick = (e) => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; };
 bar('step').onclick = () => { paused = true; bar('pause').textContent = 'Play'; t += STEP; acrossT += STEP; lastDt = STEP; };
 
@@ -118,7 +101,7 @@ function draw(now) {
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
   const lookAt = { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size };
   const life = stepOwlMotion(motion, { bob: pose.bob, x: ox / size, y: oy / size, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst }, lastDt);
-  for (const p of version.pose(version.owl.parts, pose, lookAt, t, life)) {
+  for (const p of owlPose(owl.parts, pose, undefined, t, lookAt, life)) {
     ctx.save();
     ctx.globalAlpha = p.alpha ?? 1;
     ctx.translate(ox + p.x * size, oy + p.y * size);

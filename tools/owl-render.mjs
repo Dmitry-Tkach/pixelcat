@@ -6,12 +6,10 @@ import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OWL_MOVES, owlFeatheryPose, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
+import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-// OWL_VERSION=feathery draws the feathery version (storm-owl-feathery).
-const FEATHERY = process.env.OWL_VERSION === 'feathery';
-const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', FEATHERY ? 'storm-owl-feathery' : 'storm-owl');
+const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
 const CAT = join(ROOT, 'public', 'assets', 'sprites', 'paws-cat', 'idle-1.png');
 const SIZE = Number(process.env.OWL_SIZE ?? 1); // the owl drawn at this share of its pictures' size
 const MOMENTS = 6;
@@ -73,7 +71,7 @@ function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1, alpha: se
 
 const cat = await load(CAT);
 for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.entries()) {
-  const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * (FEATHERY ? 0.58 : 0.45) };
+  const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.58 };
   draw(cat, { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10, rotation: 0, scaleX: CAT_SCALE * SIZE, scaleY: CAT_SCALE * SIZE, pivot: { x: cat.w / 2, y: cat.h } });
   const pose = OWL_MOVES[move].pose(t);
   if (face) pose.face = face;
@@ -84,7 +82,7 @@ for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.en
   const motion = owlMotion(() => 0.5);
   let now = stepOwlMotion(motion, { lookAt }, 0);
   for (let s = 0; s <= t; s += 1 / 60) { const p = OWL_MOVES[move].pose(s); now = stepOwlMotion(motion, { bob: p.bob, headAngle: p.head?.angle ?? 0, lookAt, head: p.head, burst: p.burst }, 1 / 60); }
-  const list = FEATHERY ? owlFeatheryPose(owl.parts, pose, undefined, t, lookAt, now) : owlPose(owl.parts, pose, undefined, lookAt, now, t);
+  const list = owlPose(owl.parts, pose, undefined, t, lookAt, now);
   for (const p of list) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });

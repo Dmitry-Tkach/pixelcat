@@ -1,86 +1,86 @@
-// The Storm Owl as a cut-out puppet (the owner's boss, images/levels/autumn/boss-design/owl): one drawing
-// of each of its parts (tools/cut-storm-owl.mjs cuts them and measures their joints), moved every
-// screen frame. The owner's look (2026-11-26): no body, its big round head is the whole owl, with
-// small wings beating fast at its sides and its talons hanging under it. Nothing bends, so its parts
-// join with no cut showing: its wings turn at the shoulder behind its head, its face (eyes, brows,
-// beak) is put on its head and changes with its mood.
+// The Storm Owl as a cut-out puppet (the owner's boss, images/levels/autumn/boss-design/owl, its parts
+// sheet owl-detailed-parts.png): one drawing of each of its parts (tools/cut-storm-owl.mjs cuts them and
+// measures their joints), moved every screen frame. Its round feathery body; its head with no face on
+// it, and its face put on that head: its eyes (plain, with the game's pupils looking at the cat, or the
+// sheet's own: dizzy, sleepy, glancing), its brows, its beak (its mouth moving with the moves). Its
+// feathery wings hang from their shoulder (top left) behind its body, flapped up and down from there;
+// its fluffy legs with talons hang under it. Nothing bends, so its parts join with no cut showing.
 // Plain code, no Phaser: owlPose works out where every part goes at a moment of a move; the game and
-// the preview page (src/pages/owlPreview.js) draw them.
+// the preview page (src/pages/owlPreview.js) draw them. Between the moves its body lives on its own
+// (owlMotion / stepOwlMotion): its loose parts on springs, its steady head, its lean.
 //
 // Its moves: fly (the chase: flapping, bobbing), and its emotions (talk, shout, laugh, shock, dizzy,
-// hurt, search: its head moving, the flat owl's mouth moving). More to come from the owner's fight design
-// (storm_owl_boss_combat_system.pdf): the dive, the wing gust, the ground slam, the talon grab...
+// hurt, search). More to come from the owner's fight design (storm_owl_boss_combat_system.pdf): the
+// dive, the wing gust, the ground slam, the talon grab...
 
-// Where the parts sit, against its head (shares of the head's width and height, from its middle;
-// x forwards, the way it faces, y down), and how big each is.
-// - headSize: its head against its picture (the owl is its head, so bigger than the sheet drew it on
-//   the body: still smaller than it was drawn, as its pictures are cut at half size).
-// - wing: the wings' picture (small) and their size against it; shoulders: where each turns
-//   (back: the far wing, drawn on the sheet's left; front: the near); talons: each foot's top;
-//   talonSize: theirs; crest: the curl on its head, from the head's top middle.
-// - face: the eyes in the head's two sockets (tools/cut-storm-owl.mjs finds them in its dark mask),
-//   each eyeSize of the bigger socket's height across (big, filling them: the owner's wish); the brow
-//   over them, as on the owner's whole owl: its point between the eyes (browForward of the way from
-//   their middle towards the front eye), browUp of a socket's height over them, across both eyes
-//   (browSize) and thinner than drawn (browThin); the beak under the eyes,
-//   towards the front one (the owl is turned to the right, as the owner's whole owl on the parts
-//   sheet): beak.front of the way from the face's middle to the front eye; its top tucked under the
-//   eyes, beak.tuck of an eye's radius up from their bottom; beak.size: its size against an eye's.
+// Where the parts sit: shares of its body's size (as shown), from its body's middle (x forwards, the
+// way it faces; y down), except its face's, which are in its head's own px.
+// - body: its size against its picture; headBottom: where its head's bottom middle sits on its body.
+// - wing: its picture and size; shoulders: where each turns (back: the far wing, mirrored; front: the
+//   near); hang: its angle as drawn, hanging (degrees); a wing beat's angle (FLAP: -40 to 35) turns it
+//   from hanging (beat down) to lifted (beat up), by lift degrees in all.
+// - legs: each leg's top, and their size; legSwing: how far they swing on their own (degrees), how
+//   long one swing takes (seconds). Which picture each leg shows, and how it's turned, is its claws'
+//   (CLAWS): reaching, ready to grab, unless its feeling says otherwise (the owner's choice).
+// - face: where its eyes sit (eyes.back, eyes.front: their middles), how wide each eye's white is
+//   (eyes.size px); its brows over them (brows.up: a share of an eye's size above its middle; size:
+//   against their picture); its beak (beak: the middle of its top, and its size against an eye's).
+// - shade: how dark its far wing and leg are.
 export const OWL_RIG = {
-  headSize: 1.6,
-  wing: { picture: 'small', size: 1.2 },
-  shoulders: { back: { x: -0.36, y: 0.12 }, front: { x: 0.4, y: 0.14 } },
-  talons: { back: { x: -0.1, y: 0.44 }, front: { x: 0.16, y: 0.45 } }, talonSize: 1.5,
-  crest: { x: 0.03, y: 0.24 },
-  face: { eyeSize: 1.1, browUp: 0.48, browSize: 1, browThin: 0.72, browForward: 0.1, beak: { front: 0.5, tuck: 0.4, size: 0.68 } },
-  shade: { back: 0.82 }, // the far wing and talon, a little darker
+  body: { size: 0.8 },
+  headBottom: { x: 0.06, y: -0.12 },
+  wing: { picture: 'wing-1', size: 0.75 },
+  shoulders: { back: { x: -0.38, y: -0.06 }, front: { x: 0.34, y: -0.04 } },
+  hang: 10, lift: 75,
+  legs: { back: { x: -0.1, y: 0.4 }, front: { x: 0.14, y: 0.42 } }, legSize: 0.6,
+  legSwing: { degrees: 4, seconds: 1.4 },
+  claws: 'reach',
+  face: {
+    eyes: { back: { x: 152, y: 156 }, front: { x: 237, y: 153 }, size: 70 },
+    brows: { up: 0.62, size: 0.95 },
+    beak: { x: 197, y: 158, size: 0.9 },
+  },
+  shade: { back: 0.82 },
 };
 
-// The moves' mouths, as the flat owl's beaks: which picture, and how far open (its height against its
-// picture). Talking and laughing open and shut ONE beak drawn from the front (the owner: its beak
-// mustn't seem to turn), so the half-open ones are the wide beak, shorter; the sheet's other open
-// beaks are drawn turned, so they're not used for it.
-const FLAT_BEAKS = {
-  'beak-shut': { picture: 'beak-shut', open: 1 },
+// Its faces: which eyes (plain: the game's pupils on them; or the sheet's own), which brows (a pair),
+// how low they sit (browUp, against the rig's), and its beak when the move doesn't move its mouth.
+// pupil: its pupils' size (a share of an eye's).
+export const OWL_FACES = {
+  angry: { eyes: 'plain', pupil: 0.36, brows: 'brow-1', browUp: 0.48, beak: 'beak-half' },
+  shout: { eyes: 'plain', pupil: 0.32, brows: 'brow-1', browUp: 0.5, beak: 'beak-wide' },
+  surprised: { eyes: 'plain', pupil: 0.24, brows: 'brow-3', browUp: 0.8, beak: 'beak-half' },
+  squint: { eyes: 'side', brows: 'brow-2', beak: 'beak-half' },
+  blink: { eyes: 'sleepy', brows: 'brow-1', browUp: 0.5, beak: 'beak-half' },
+  happy: { eyes: 'happy', brows: 'brow-4', browUp: 0.7, beak: 'beak-tongue' }, // ^ ^ eyes, from the owner's other owl sheet
+  dizzy: { eyes: 'dizzy', brows: 'brow-5', browUp: 0.8, beak: 'beak-tongue' },
+  hurt: { eyes: 'angry', brows: 'brow-2', beak: 'beak-grimace' },
+  tired: { eyes: 'sleepy', brows: 'brow-6', beak: 'beak-tongue-small' },
+  asleep: { eyes: 'sleepy', brows: 'brow-7', beak: 'beak-shut' },
+};
+// The moves' mouths, as its beaks: which picture, and how far open (its height against its picture: a
+// half-open beak is the wide one, shorter). All drawn from the front, so its beak never seems to turn
+// as it talks (the owner's wish): shut is the sheet's nearly shut front beak (beak-half), not its shut
+// one drawn from the side.
+const BEAKS = {
+  'beak-shut': { picture: 'beak-half', open: 1 },
   'beak-talk': { picture: 'beak-wide', open: 0.55 },
   'beak-open': { picture: 'beak-wide', open: 0.8 },
   'beak-wide': { picture: 'beak-wide', open: 1 },
 };
-
-// Its faces: which eyes, brow and beak (the cut's names). A face that looks (pupil: its pupils' size,
-// a share of an eye's width) has plain white eyes with the cut's own pupil on them, turned towards
-// what it looks at (the cat): the owner's wish. browUp: its brow lower over the eyes (angrier), or
-// higher, than the rig's.
-export const OWL_FACES = {
-  angry: { eyes: 'blank', pupil: 0.42, brow: 'brow-1', browUp: 0.26, beak: 'beak-shut' },
-  shout: { eyes: 'blank', pupil: 0.36, brow: 'brow-1', browUp: 0.3, beak: 'beak-wide' },
-  squint: { eyes: 'squint', brow: 'brow-2', beak: 'beak-talk' },
-  blink: { eyes: 'sleepy', brow: 'brow-1', beak: 'beak-shut' },
-  surprised: { eyes: 'blank', pupil: 0.28, brow: 'brow-4', browUp: 0.56, beak: 'beak-open' },
-  happy: { eyes: 'happy', brow: 'brow-5', beak: 'beak-open' },
-  dizzy: { eyes: 'blank', pupil: 0.3, brow: 'brow-4', browUp: 0.56, beak: 'beak-talk' },
-  hurt: { eyes: 'squint', brow: 'brow-2', beak: 'beak-talk' },
-};
-// How far a pupil may go from its eye's middle: to this share of the room it has (the eye's
-// radius less the pupil's), so it never touches the eye's edge. Without anything to look at, it
-// looks forwards and a little down (lookAhead).
+// Faces whose mouth stays its own (a tongue out, gritted teeth), whatever the move's mouth. (Laughing,
+// its mouth moves.)
+const OWN_MOUTH = ['dizzy', 'hurt', 'tired'];
+// How far a pupil may go from its eye's middle: to this share of the room it has (the eye's radius
+// less the pupil's), so it never touches the eye's edge. Without anything to look at, it looks
+// forwards and a little down (lookAhead).
 export const OWL_LOOK = { reach: 0.82, lookAhead: { x: 1, y: 0.25 } };
 
 const rad = (deg) => (deg * Math.PI) / 180;
 const turn = (x, y, a) => ({ x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) });
 const wave = (t, period, phase = 0) => Math.sin(((t / period) + phase) * Math.PI * 2);
-
-// Its moves: a pose at a moment (seconds), and how long one loop takes. A pose:
-// - wings: { back, front }: each wing's angle up (degrees: positive lifts its tip), and how much it's
-//   squashed along its feathers' depth (foreshortening, 1 none);
-// - bob: px up (negative) or down; tilt: the whole owl tipped forward (degrees); talons: their swing
-//   (degrees); face: a name in OWL_FACES.
-// FLY: its small wings beat fast (the owner's wish): FLAP.loop seconds a beat, the beat down quicker
-// than the beat up (FLAP.down of it), as a bird's; up FLAP.up degrees, down FLAP.low; it rises as they
-// beat down, by FLAP.bob px; its body stretches as they beat down (stretch) and squashes as they come
-// up (squash).
-export const FLAP = { loop: 0.16, down: 0.42, up: 35, low: -40, bob: 4, stretch: 0.03, squash: 0.02 };
 const ease = (x) => x * x * (3 - 2 * x);
+
 // A value through keys ([[second, value], ...]), eased between them; held past the last.
 export function keyed(keys, t) {
   if (t <= keys[0][0]) return keys[0][1];
@@ -93,8 +93,18 @@ export function keyed(keys, t) {
 // What steps at a moment from a list ([[second, thing], ...]): the last whose second has come.
 const stepAt = (steps, t) => steps.reduce((now, [at, thing]) => (t >= at ? thing : now), steps[0][1]);
 
-// Its flight: the wings beating, the bob, the talons swinging, a blink now and then. Its body
-// breathes with its wings (breath): stretched a little as they beat down, squashed as they come up.
+// Its moves: a pose at a moment (seconds), and how long one loop takes. A pose:
+// - wings: { back, front }: each wing's angle up (degrees: positive lifts its tip), and how much it's
+//   squashed along its feathers' depth (foreshortening, 1 none);
+// - bob: px up (negative) or down; breath: its body stretched (taller) or squashed; tilt: the whole owl
+//   tipped forward (degrees); face: a name in OWL_FACES.
+// FLY: its wings beat fast (the owner's wish): FLAP.loop seconds a beat, the beat down quicker than the
+// beat up (FLAP.down of it), as a bird's; up FLAP.up degrees, down FLAP.low; it rises as they beat
+// down, by FLAP.bob px; its body stretches as they beat down (stretch) and squashes as they come up
+// (squash).
+export const FLAP = { loop: 0.16, down: 0.42, up: 35, low: -40, bob: 4, stretch: 0.03, squash: 0.02 };
+
+// Its flight: the wings beating, the bob, its body breathing with its wings, a blink now and then.
 function flyPose(t) {
   const k = (t % FLAP.loop) / FLAP.loop;
   const down = k < FLAP.down;
@@ -106,7 +116,7 @@ function flyPose(t) {
   const breath = Math.sin(s * Math.PI) * (down ? FLAP.stretch : -FLAP.squash);
   return {
     wings: { back: { angle, squash }, front: { angle, squash } },
-    bob, breath, tilt: 4, talons: wave(t, FLAP.loop * 2, 0.15) * 6,
+    bob, breath, tilt: 4,
     face: (t % 3.2) > 3.05 ? 'blink' : 'angry',
   };
 }
@@ -115,14 +125,12 @@ function flyPose(t) {
 // feeling too): each flies as it shows its feeling, with a small wind-up before its big moves.
 // A pose may add:
 // - head: { angle (degrees, forwards positive), x, y (px), squash (taller over 1, squashed under) }:
-//   its head's own move (the flat owl, whose head is all of it, moves whole);
+//   its head's own move;
 // - beak: its mouth at that moment (shut, talk, open, wide);
 // - lookDir: { x, y }, where its pupils look (a direction), instead of at the cat (scanning, rolling);
 // - puff: its body bigger (puffed up with rage) or smaller (shrinking from a blow) than usual;
-// - claws: how it holds its talons (CLAWS: clench, spread, reach, curl, kick, dangle), and kick: how
-//   far they kick out (degrees), for a kick;
+// - claws: how it holds its talons (CLAWS), and kick: how far they kick out (degrees), for a kick;
 // - burst: its loose feathers pop off (when it's hurt): on at the moment they do.
-// face: a face both owls have (the flat one's OWL_FACES, the feathery one's OWL_FEATHERY_FACES_SET).
 // Mouths moving: a beat of MOUTH seconds for each beak.
 const MOUTH = 0.11;
 // Its laugh: how long it lasts (seconds); its head thrown back: how far it tips (degrees), how far
@@ -216,7 +224,7 @@ export const OWL_MOVES = {
         squash: keyed([[0, 1], [0.06, 0.84], [0.25, 1.06], [0.5, 1]], t) } }),
   },
   // Searching: its head turning slowly one way and the other, its eyes scanning the ground, its
-  // talons reaching, ready to grab.
+  // talons reaching, ready to grab (as always).
   search: {
     loop: 2.8,
     pose: (t) => {
@@ -227,48 +235,47 @@ export const OWL_MOVES = {
   },
 };
 
-// How it holds its talons for each feeling: for each owl, which picture each foot shows (back,
-// front), how far it's turned (degrees: positive swings it forwards), and how squashed (drawn up). A
-// kick swings them by the pose's kick, each the other way; dangling swings them far and slowly (DANGLE).
+// How it holds its talons: which picture each foot shows (back, front), how far it's turned (degrees:
+// positive swings it forwards), and how squashed (drawn up). Reaching, ready to grab, is how it holds
+// them unless its feeling says otherwise (OWL_RIG.claws, the owner's choice). A kick swings them by the
+// pose's kick, each the other way; dangling swings them far and slowly (DANGLE).
 export const CLAWS = {
-  clench: { flat: { pictures: ['talons-2', 'talons-2'], angle: [-16, -12], squash: 0.85 }, feathery: { pictures: ['leg-2', 'leg-4'], angle: [-16, -12], squash: 0.85 } },
-  spread: { flat: { pictures: ['talons-3', 'talons-3'], angle: [8, 14], squash: 1.05 }, feathery: { pictures: ['grab-4', 'grab-4'], angle: [-6, 6], squash: 1 } },
-  reach: { flat: { pictures: ['talons-3', 'talons-3'], angle: [18, 24], squash: 1 }, feathery: { pictures: ['leg-1', 'leg-3'], angle: [0, 6], squash: 1 } },
-  curl: { flat: { pictures: ['talons-2', 'talons-2'], angle: [-32, -28], squash: 0.78 }, feathery: { pictures: ['leg-2', 'leg-4'], angle: [-34, -28], squash: 0.78 } },
-  kick: { flat: { pictures: ['talons-1', 'talons-1'], angle: [0, 0], squash: 1 }, feathery: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 } },
-  dangle: { flat: { pictures: ['talons-1', 'talons-1'], angle: [0, 0], squash: 1 }, feathery: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 } },
+  reach: { pictures: ['leg-1', 'leg-3'], angle: [0, 6], squash: 1 },
+  clench: { pictures: ['leg-2', 'leg-4'], angle: [-16, -12], squash: 0.85 },
+  spread: { pictures: ['grab-4', 'grab-4'], angle: [-6, 6], squash: 1 },
+  curl: { pictures: ['leg-2', 'leg-4'], angle: [-34, -28], squash: 0.78 },
+  kick: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 },
+  dangle: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 },
 };
 const DANGLE = { degrees: 18, seconds: 1.3 };
-// A foot's look for the pose: its picture, its turn (degrees) and squash; `own`: the owl's usual.
-function clawOf(pose, owl, side, own, t) {
-  const style = pose.claws && CLAWS[pose.claws]?.[owl];
+// A foot's look for the pose: its picture, its turn (degrees) and squash.
+function clawOf(pose, side, t, rig = OWL_RIG) {
+  const name = pose.claws ?? rig.claws;
+  const style = CLAWS[name];
   const i = side === 'back' ? 0 : 1, sign = side === 'back' ? 1 : -1;
-  if (!style) return { picture: own, angle: 0, squash: 1 };
   let angle = style.angle[i];
-  if (pose.claws === 'kick') angle += (pose.kick ?? 0) * sign;
-  if (pose.claws === 'dangle') angle += wave(t, DANGLE.seconds, side === 'back' ? 0 : 0.35) * DANGLE.degrees;
+  if (name === 'kick') angle += (pose.kick ?? 0) * sign;
+  if (name === 'dangle') angle += wave(t, DANGLE.seconds, side === 'back' ? 0 : 0.35) * DANGLE.degrees;
   return { picture: style.pictures[i], angle, squash: style.squash };
 }
 
 // ----- Its body's life between the moves (the owner's wish: its parts interacting naturally):
-// - FOLLOW-THROUGH: its loose parts (legs and talons, the curl on its head, its tail) hang on springs:
-//   they move a moment after its body, overshoot a little and settle. When it speeds up or slows down
-//   its legs swing back or forwards; when it bobs or jolts they flick; when its head turns its curl
-//   wobbles; its tail trails behind as it flies.
+// - FOLLOW-THROUGH: its legs and talons hang on springs: they move a moment after its body, overshoot
+//   a little and settle. When it speeds up or slows down they swing back or forwards; when it bobs or
+//   jolts they flick.
 // - A STEADY HEAD, as real owls keep: its body bobs with its wing beats under its head, which stays
 //   still (steady: the share of the bob its head doesn't take). Its head tips a little towards the cat
 //   (look), and now and then it gives the curious owl head tilt (curious).
-// stepOwlMotion(motion, sense, seconds) every frame, then owlPose / owlFeatheryPose take the motion.
-// sense: its bob (px), its place on the screen (x, y, px), its head's own turn (degrees), and where
-// the cat is from it (lookAt, px), if anywhere.
+// - It leans into its flight, its head's moves overshoot a touch and settle, and its loose feathers
+//   drift down when they pop off.
+// stepOwlMotion(motion, sense, seconds) every frame, then owlPose takes the motion. sense: its bob
+// (px), its place on the screen (x, y, px), its head's own turn (headAngle, degrees) and move (head),
+// where the cat is from it (lookAt, px) if anywhere, and whether its feathers are bursting (burst).
 export const OWL_MOTION = {
-  // Each spring: how stiff (higher swings back sooner) and how quickly it settles (higher stops
-  // wobbling sooner); and what moves it: its legs by the owl's speeding up (across, a degree for each
-  // `across` px a second each second) and its bobbing (up/down speed); its curl by its head turning
-  // and its bobbing; its tail by its speed across (trailing) and its bobbing.
+  // Its legs' springs: how stiff (higher swings back sooner) and how quickly they settle (higher stops
+  // wobbling sooner); what moves them: its speeding up (a degree for each `across` px a second each
+  // second) and its bobbing (up/down speed); the back leg a little less (back).
   legs: { stiff: 38, damp: 5, across: 900, bob: 0.9, back: 0.85 },
-  crest: { stiff: 70, damp: 6, turn: 0.6, bob: 0.6 },
-  tail: { stiff: 45, damp: 5.5, trail: 60, bob: 0.5, most: 14 },
   steady: 0.75,
   // Leaning into its flight: a degree for each `per` px a second it flies, at most `most`, on a spring.
   lean: { per: 30, most: 12, stiff: 20, damp: 6 },
@@ -292,16 +299,15 @@ export const OWL_MOTION = {
 export function owlMotion(random = Math.random) {
   const spring = () => ({ angle: 0, speed: 0 });
   return {
-    legs: { back: spring(), front: spring() }, crest: spring(), tail: spring(), lean: spring(),
+    legs: { back: spring(), front: spring() }, lean: spring(),
     head: { angle: spring(), x: spring(), y: spring(), squash: { angle: 1, speed: 0 } },
     feathers: [], bursting: false, look: 0, time: 0, nextCurious: OWL_MOTION.curious.every * random(), random, last: null,
   };
 }
 
-// Moves its springs on by `seconds`; returns how its parts are now: { legs: { back, front }, crest,
-// tail, headTurn, lean } (degrees), steady, head (its head's move, sprung), and feathers (its loose
-// feathers flying: { key, x, y, rotation, alpha }, px from it). sense also takes its pose's head move
-// (head) and whether its feathers are bursting (burst).
+// Moves its springs on by `seconds`; returns how its parts are now: { legs: { back, front }, headTurn,
+// lean } (degrees), steady, head (its head's move, sprung), and feathers (its loose feathers flying:
+// { key, x, y, rotation, alpha }, px from it).
 export function stepOwlMotion(m, { bob = 0, x = 0, y = 0, headAngle = 0, lookAt = null, head = null, burst = false }, seconds, cfg = OWL_MOTION) {
   const dt = Math.min(seconds, 1 / 30);
   m.time += seconds;
@@ -309,14 +315,11 @@ export function stepOwlMotion(m, { bob = 0, x = 0, y = 0, headAngle = 0, lookAt 
     // A jump in its place (it was moved somewhere new, not flown there) isn't a speed.
     const moved = m.last && Math.hypot(x - m.last.x, y - m.last.y) > cfg.teleport;
     const last = m.last && !moved ? m.last : { bob, x, y, headAngle, vx: 0 };
-    const vx = (x - last.x) / dt, vBob = (bob - last.bob + (y - last.y)) / dt, ax = (vx - last.vx) / dt, turnSpeed = (headAngle - last.headAngle) / dt;
+    const vx = (x - last.x) / dt, vBob = (bob - last.bob + (y - last.y)) / dt, ax = (vx - last.vx) / dt;
     const spring = (s, push, { stiff, damp }, target = 0) => { s.speed += ((target - s.angle) * stiff - s.speed * damp + push) * dt; s.angle += s.speed * dt; };
     const L = cfg.legs;
     spring(m.legs.front, -ax / L.across * 60 - vBob * L.bob, L);
     spring(m.legs.back, (-ax / L.across * 60 - vBob * L.bob) * L.back, L);
-    spring(m.crest, -turnSpeed * cfg.crest.turn * 10 - vBob * cfg.crest.bob, cfg.crest);
-    const T = cfg.tail;
-    spring(m.tail, -vBob * T.bob, T, Math.max(-T.most, Math.min(T.most, -vx / T.trail)));
     // Leaning into its flight.
     spring(m.lean, 0, cfg.lean, Math.max(-cfg.lean.most, Math.min(cfg.lean.most, vx / cfg.lean.per)));
     // Its head's move, sprung.
@@ -346,7 +349,7 @@ export function stepOwlMotion(m, { bob = 0, x = 0, y = 0, headAngle = 0, lookAt 
   const curious = into > 0 && into < 1 ? Math.sin(into * Math.PI) * C.angle : 0;
   const F = cfg.feathers;
   return {
-    legs: { back: m.legs.back.angle, front: m.legs.front.angle }, crest: m.crest.angle, tail: m.tail.angle, headTurn: m.look + curious,
+    legs: { back: m.legs.back.angle, front: m.legs.front.angle }, headTurn: m.look + curious,
     lean: m.lean.angle, steady: cfg.steady,
     head: m.last ? { angle: m.head.angle.angle, x: m.head.x.angle, y: m.head.y.angle, squash: m.head.squash.angle } : head,
     feathers: m.feathers.map((f) => ({ key: f.key, x: f.x, y: f.y, rotation: Math.sin(f.age * f.spin) * rad(F.flutter), alpha: Math.min(1, (F.lifeS - f.age) / 0.4) })),
@@ -354,26 +357,20 @@ export function stepOwlMotion(m, { bob = 0, x = 0, y = 0, headAngle = 0, lookAt 
 }
 
 // A pose's head move with the motion's head turn added (its head tipping towards the cat, its curious
-// tilt).
-// (Its head's move is the motion's sprung one, if it has one: overshooting a touch and settling.)
+// tilt). Its head's move is the motion's sprung one, if it has one: overshooting a touch and settling.
 const withTurn = (head, motion) => {
   const own = motion?.head ?? head;
   return motion?.headTurn ? { x: 0, y: 0, squash: 1, ...own, angle: (own?.angle ?? 0) + motion.headTurn } : own;
 };
 
-// Scales parts of a pose about `origin`: its body puffing up or shrinking (sx, sy), and breathing.
-function scaleParts(list, origin, sx, sy, only = () => true) {
-  if (sx === 1 && sy === 1) return list;
-  return list.map((p) => (only(p) ? { ...p, x: origin.x + (p.x - origin.x) * sx, y: origin.y + (p.y - origin.y) * sy, scaleX: p.scaleX * sx, scaleY: p.scaleY * sy } : p));
-}
-
 // Its loose feathers, flying, as pictures to draw (in front of it).
 const feathersOf = (motion, parts, size) => (motion?.feathers ?? []).filter((f) => parts[f.key]).map((f) => ({
   key: f.key, x: f.x, y: f.y, rotation: f.rotation, scaleX: size, scaleY: size, pivot: parts[f.key].pivots.middle, shade: 1, alpha: f.alpha,
 }));
+const FEATHER_SIZE = 0.55; // its loose feathers against their pictures
 
-// Moves the parts of a pose that belong to its head (or all, for the flat owl) by its own head move:
-// turned by angle about `origin`, shifted, squashed (taller or wider, its size kept).
+// Moves the parts of a pose that belong to its head by its own head move: turned by angle about
+// `origin`, shifted, squashed (taller or wider, its size kept).
 function moveHead(list, head, origin, only = () => true) {
   if (!head) return list;
   const a = rad(head.angle ?? 0), sy = head.squash ?? 1, sx = 1 / Math.sqrt(sy);
@@ -387,149 +384,11 @@ function moveHead(list, head, origin, only = () => true) {
 }
 
 // Where every part goes for a pose: a list, back to front, of { key, x, y, rotation, scaleX, scaleY,
-// pivot, shade } (px from its head's middle, radians; draw the picture turned by rotation about its
-// pivot, which is put on (x, y)). parts: owl.json's parts. lookAt: where what it looks at (the cat)
-// is, in the same px from its head's middle (the game divides by the owl's size), or none. motion: its
-// body's life (stepOwlMotion), or none.
-export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null, motion = null, t = 0) {
-  const head = parts.head;
-  const hs = rig.headSize;
-  const tilt = rad((pose.tilt ?? 0) + (motion?.lean ?? 0));
-  const bob = pose.bob ?? 0;
-  // Its head steady as its wings and talons bob (it's all head, so they bob round it).
-  const headLift = bob * (1 - (motion?.steady ?? 0));
-  // A place on its head's picture (px), turned with its tilt, raised by its (head's) bob.
-  const onHead = (px, py, lift = headLift) => { const v = turn((px - head.pivots.middle.x) * hs, (py - head.pivots.middle.y) * hs, tilt); return { x: v.x, y: v.y + lift }; };
-  // A place by shares of its head's size, from its middle: its head's (steady), or its body's (bobbing).
-  const at = ({ x, y }, lift = headLift) => onHead(head.pivots.middle.x + x * head.w, head.pivots.middle.y + y * head.h, lift);
-  const list = [];
-  const put = (key, place, rotation, pivot, more = {}) => list.push({ key, x: place.x, y: place.y, rotation, scaleX: 1, scaleY: 1, pivot, shade: 1, ...more });
-  // Its wings behind its head: the far one (drawn reaching left) lifts its tip by turning clockwise,
-  // the near one the other way.
-  for (const side of ['back', 'front']) {
-    const w = pose.wings[side];
-    const key = `wing-${rig.wing.picture}-${side === 'back' ? 'left' : 'right'}`;
-    const angle = side === 'back' ? rad(w.angle) : -rad(w.angle);
-    put(key, at(rig.shoulders[side], bob), tilt + angle, parts[key].pivots.shoulder, { scaleX: rig.wing.size, scaleY: rig.wing.size * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
-  }
-  // Its talons under it, swinging, hanging on their springs, held as its feeling says (CLAWS).
-  for (const side of ['back', 'front']) {
-    const claw = clawOf(pose, 'flat', side, 'talons-1', t);
-    const swing = (side === 'back' ? 1 : -1) * (pose.talons ?? 0) + claw.angle + (motion?.legs[side] ?? 0);
-    put(claw.picture, at(rig.talons[side], bob), tilt + rad(swing), parts[claw.picture].pivots.top, { scaleX: rig.talonSize, scaleY: rig.talonSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
-  }
-  // Its head, the curl on it, its face.
-  put('head', onHead(head.pivots.middle.x, head.pivots.middle.y), tilt, head.pivots.middle, { scaleX: hs, scaleY: hs });
-  const crest = parts.crest;
-  put('crest', onHead(head.w / 2 + rig.crest.x * head.w, rig.crest.y * head.h), tilt + rad(motion?.crest ?? 0), { x: crest.w / 2, y: crest.h * 0.85 }, { scaleX: hs, scaleY: hs });
-  const face = OWL_FACES[pose.face ?? 'angry'];
-  const f = rig.face, { eyeBack, eyeFront, face: mid } = head.pivots;
-  const socket = Math.max(eyeBack.h, eyeFront.h);
-  const eyeR = (f.eyeSize * socket * hs) / 2;
-  for (const [side, place] of [['back', eyeBack], ['front', eyeFront]]) {
-    const key = `eye-${face.eyes}-${side}`;
-    const size = (eyeR * 2) / parts[key].w;
-    const eye = onHead(place.x, place.y);
-    put(key, eye, tilt, parts[key].pivots.middle, { scaleX: size, scaleY: size });
-    if (!face.pupil) continue;
-    // Its pupil, turned towards what it looks at, as far as the eye lets it.
-    const pupilR = eyeR * face.pupil;
-    const dir = pose.lookDir ?? (lookAt ? { x: lookAt.x - eye.x, y: lookAt.y - eye.y } : OWL_LOOK.lookAhead);
-    const dx = dir.x, dy = dir.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const room = (eyeR - pupilR) * OWL_LOOK.reach;
-    const pupil = parts.pupil, ps = (pupilR * 2) / pupil.w;
-    put('pupil', { x: eye.x + (dx / d) * room, y: eye.y + (dy / d) * room }, 0, pupil.pivots.middle, { scaleX: ps, scaleY: ps });
-  }
-  // Its brow: its point between the eyes, a little towards the front one; across both eyes; thinner.
-  const brow = parts[face.brow], browSize = (f.browSize * (eyeFront.x - eyeBack.x + socket) * hs) / brow.w;
-  const between = { x: (eyeBack.x + eyeFront.x) / 2, y: (eyeBack.y + eyeFront.y) / 2 };
-  const browAt = onHead(between.x + f.browForward * (eyeFront.x - between.x), between.y - (face.browUp ?? f.browUp) * socket);
-  put(face.brow, browAt, tilt, brow.pivots.middle, { scaleX: browSize, scaleY: browSize * f.browThin });
-  // The beak, as big against the eyes as on the owner's owl, its top just under them.
-  const mouth = pose.beak ? FLAT_BEAKS[pose.beak] : { picture: face.beak, open: 1 };
-  const beak = parts[mouth.picture];
-  const bs = (f.beak.size * eyeR * 2) / beak.w;
-  const beakTop = onHead(mid.x + f.beak.front * (eyeFront.x - mid.x), mid.y + (eyeR / hs) * (1 - f.beak.tuck));
-  put(mouth.picture, beakTop, tilt, { x: beak.w / 2, y: 0 }, { scaleX: bs, scaleY: bs * mouth.open });
-  // Its body breathing with its wings and puffing up or shrinking with its feeling (it's all head,
-  // so all of it), about its talons' height; then its head's own move, the same way.
-  const base = at({ x: 0, y: 0.45 });
-  const puff = pose.puff ?? 1, breath = pose.breath ?? 0;
-  const moved = moveHead(scaleParts(list, base, puff * (1 - breath / 2), puff * (1 + breath)), withTurn(pose.head, motion), base);
-  return [...moved, ...feathersOf(motion, parts, hs * 0.5)];
-}
-
-// ----- The feathery version (the owner's owl-detailed-parts.png, cut to storm-owl-feathery): built
-// from parts as the flat one is: its round feathery body, its head with no face on it, and the face
-// put on that head: its eyes (plain, with the game's pupils looking at the cat, or the sheet's own:
-// dizzy, sleepy, glancing), its brows, its beak (its mouth moving with the moves). Its feathery wings
-// hang from their shoulder (top left) behind its body, flapped up and down from there; its fluffy legs
-// with talons hang under it, swinging slowly (the owner: not as fast as its wings).
-// Places are shares of its body's size (as shown), from its body's middle, except its face's, which
-// are in its head's own px.
-// - body: its size against its picture; headBottom: where its head's bottom middle sits on its body.
-// - wing: its picture and size; shoulders: where each turns; hang: its angle as drawn, hanging
-//   (degrees); a wing beat's angle (FLAP: -40 to 35) turns it from hanging (beat down) to lifted (beat
-//   up), by lift degrees in all.
-// - legs: each leg's picture and top, their size; legSwing: how far they swing (degrees), how long one
-//   swing takes (seconds).
-// - face: where its eyes sit (eyes.back, eyes.front: their middles), how wide each eye's white is
-//   (eyes.size px); its brows over them (brows.up: a share of an eye's size above its middle; size:
-//   against their picture); its beak (beak: the middle of its top, and its size against an eye's).
-export const OWL_FEATHERY_RIG = {
-  body: { size: 0.8 },
-  headBottom: { x: 0.06, y: -0.12 },
-  wing: { picture: 'wing-1', size: 0.75 },
-  shoulders: { back: { x: -0.38, y: -0.06 }, front: { x: 0.34, y: -0.04 } },
-  hang: 10, lift: 75,
-  legs: { back: { picture: 'leg-2', x: -0.1, y: 0.4 }, front: { picture: 'leg-4', x: 0.14, y: 0.42 } }, legSize: 0.6,
-  legSwing: { degrees: 4, seconds: 1.4 },
-  // No tail: the sheet's tail fan is drawn from the front, and under an owl turned to the right only a
-  // pale sliver of it showed behind its back claw, like a mistake (the owner saw it).
-  tail: null,
-  face: {
-    eyes: { back: { x: 152, y: 156 }, front: { x: 237, y: 153 }, size: 70 },
-    brows: { up: 0.62, size: 0.95 },
-    beak: { x: 197, y: 158, size: 0.9 },
-  },
-  shade: { back: 0.82 },
-};
-// Its faces: which eyes (plain: the game's pupils on them; or the sheet's own), which brows (a pair),
-// how low they sit (browUp, against the rig's), and its beak when the move doesn't move its mouth.
-// pupil: its pupils' size (a share of an eye's).
-export const OWL_FEATHERY_FACES_SET = {
-  angry: { eyes: 'plain', pupil: 0.36, brows: 'brow-1', browUp: 0.48, beak: 'beak-half' },
-  shout: { eyes: 'plain', pupil: 0.32, brows: 'brow-1', browUp: 0.5, beak: 'beak-wide' },
-  surprised: { eyes: 'plain', pupil: 0.24, brows: 'brow-3', browUp: 0.8, beak: 'beak-half' },
-  squint: { eyes: 'side', brows: 'brow-2', beak: 'beak-half' },
-  blink: { eyes: 'sleepy', brows: 'brow-1', browUp: 0.5, beak: 'beak-half' },
-  happy: { eyes: 'happy', brows: 'brow-4', browUp: 0.7, beak: 'beak-tongue' }, // the flat owl's ^ ^ eyes (the owner's choice)
-  dizzy: { eyes: 'dizzy', brows: 'brow-5', browUp: 0.8, beak: 'beak-tongue' },
-  hurt: { eyes: 'angry', brows: 'brow-2', beak: 'beak-grimace' },
-  tired: { eyes: 'sleepy', brows: 'brow-6', beak: 'beak-tongue-small' },
-  asleep: { eyes: 'sleepy', brows: 'brow-7', beak: 'beak-shut' },
-};
-// The faces the feathery owl has.
-export const OWL_FEATHERY_FACES = Object.keys(OWL_FEATHERY_FACES_SET);
-// The moves' mouths, as the feathery owl's beaks: which picture, and how far open (its height against
-// its picture: a half-open beak is the wide one, shorter). All drawn from the front, so its beak never
-// seems to turn as it talks (the owner's wish): shut is the sheet's nearly shut front beak (beak-half),
-// not its shut one drawn from the side.
-const FEATHERY_BEAKS = {
-  'beak-shut': { picture: 'beak-half', open: 1 },
-  'beak-talk': { picture: 'beak-wide', open: 0.55 },
-  'beak-open': { picture: 'beak-wide', open: 0.8 },
-  'beak-wide': { picture: 'beak-wide', open: 1 },
-};
-// Faces whose mouth stays its own (a tongue out, gritted teeth), whatever the move's mouth. (Laughing,
-// its mouth moves.)
-const OWN_MOUTH = ['dizzy', 'hurt', 'tired'];
-
-// Where every part of the feathery owl goes for a pose, as owlPose lists them (px from its body's
-// middle). t: the moment (seconds), for its legs' slow swing. lookAt: where what it looks at (the cat)
-// is, in the same px, or none.
-export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, lookAt = null, motion = null) {
+// pivot, shade, alpha? } (px from its body's middle, radians; draw the picture turned by rotation
+// about its pivot, which is put on (x, y)). parts: owl.json's parts. t: the moment (seconds), for its
+// legs' slow swing. lookAt: where what it looks at (the cat) is, in the same px (the game divides by
+// the owl's size), or none. motion: its body's life (stepOwlMotion), or none.
+export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion = null) {
   const body = parts.body;
   const puff = pose.puff ?? 1, breath = pose.breath ?? 0;
   // Its body: its size, puffed up or shrunk with its feeling.
@@ -550,16 +409,13 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
     const mirror = side === 'back' ? -1 : 1;
     put(rig.wing.picture, at(rig.shoulders[side]), tilt + angle * mirror, wing.pivots.shoulder, { scaleX: rig.wing.size * puff * mirror, scaleY: rig.wing.size * puff * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
   }
-  // Its tail under its body, trailing on its spring.
-  if (rig.tail) put('tail', at(rig.tail), tilt + rad(motion?.tail ?? 0), parts.tail.pivots.top, { scaleX: rig.tail.size, scaleY: rig.tail.size, shade: rig.shade.back });
   // Its legs under it, swinging slowly, each the other way, hanging on their springs, held as its
   // feeling says (CLAWS).
   const swing = wave(t, rig.legSwing.seconds) * rig.legSwing.degrees;
   for (const side of ['back', 'front']) {
-    const l = rig.legs[side];
-    const claw = clawOf(pose, 'feathery', side, l.picture, t);
+    const claw = clawOf(pose, side, t, rig);
     const leg = parts[claw.picture];
-    put(claw.picture, at(l), tilt + rad((side === 'back' ? swing : -swing) + claw.angle + (motion?.legs[side] ?? 0)), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
+    put(claw.picture, at(rig.legs[side]), tilt + rad((side === 'back' ? swing : -swing) + claw.angle + (motion?.legs[side] ?? 0)), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
   }
   // Its body, breathing with its wings: a little taller as they beat down, a little wider as they rise.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size * puff * (1 - breath / 2), scaleY: rig.body.size * puff * (1 + breath) });
@@ -573,7 +429,7 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
   put('head', headAt, tilt, bottom);
   const onHead = (x, y) => { const v = turn(x - bottom.x, y - bottom.y, tilt); return { x: headAt.x + v.x, y: headAt.y + v.y }; };
   const name = pose.face ?? 'angry';
-  const face = OWL_FEATHERY_FACES_SET[name] ?? OWL_FEATHERY_FACES_SET.angry;
+  const face = OWL_FACES[name] ?? OWL_FACES.angry;
   const f = rig.face;
   for (const side of ['back', 'front']) {
     const key = face.eyes === 'plain' ? `eye-plain-${side}-blank` : `eye-${face.eyes}-${side}`;
@@ -597,9 +453,9 @@ export function owlFeatheryPose(parts, pose, rig = OWL_FEATHERY_RIG, t = 0, look
     put(key, onHead(e.x, e.y - (face.browUp ?? f.brows.up) * f.eyes.size), tilt, pic.pivots.middle, { scaleX: f.brows.size, scaleY: f.brows.size });
   }
   // Its beak: the move's mouth, unless the face has its own (a tongue out, gritted teeth).
-  const mouth = !OWN_MOUTH.includes(name) && pose.beak ? FEATHERY_BEAKS[pose.beak] : { picture: face.beak, open: 1 };
+  const mouth = !OWN_MOUTH.includes(name) && pose.beak ? BEAKS[pose.beak] : { picture: face.beak, open: 1 };
   const beak = parts[mouth.picture];
   const bs = (f.beak.size * f.eyes.size) / beak.w;
   put(mouth.picture, onHead(f.beak.x, f.beak.y), tilt, { x: beak.w / 2, y: beak.h * 0.12 }, { scaleX: bs, scaleY: bs * mouth.open });
-  return [...moveHead(list, withTurn(pose.head, motion), headAt, (p) => list.indexOf(p) >= bodyParts), ...feathersOf(motion, parts, 0.55)];
+  return [...moveHead(list, withTurn(pose.head, motion), headAt, (p) => list.indexOf(p) >= bodyParts), ...feathersOf(motion, parts, FEATHER_SIZE)];
 }
