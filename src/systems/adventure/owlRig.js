@@ -19,7 +19,9 @@
 //   talonSize: theirs; crest: the curl on its head, from the head's top middle.
 // - face: the eyes in the head's two sockets (tools/cut-storm-owl.mjs finds them in its dark mask),
 //   each eyeSize of the bigger socket's height across (big, filling them: the owner's wish); the brow
-//   over them (browUp: a share of a socket's height over their middle); the beak under the eyes,
+//   over them, as on the owner's whole owl: its point between the eyes (browForward of the way from
+//   their middle towards the front eye), browUp of a socket's height over them, across both eyes
+//   (browSize) and thinner than drawn (browThin); the beak under the eyes,
 //   towards the front one (the owl is turned to the right, as the owner's whole owl on the parts
 //   sheet): beak.front of the way from the face's middle to the front eye; its top tucked under the
 //   eyes, beak.tuck of an eye's radius up from their bottom; beak.size: its size against an eye's.
@@ -29,7 +31,7 @@ export const OWL_RIG = {
   shoulders: { back: { x: -0.36, y: 0.12 }, front: { x: 0.4, y: 0.14 } },
   talons: { back: { x: -0.1, y: 0.44 }, front: { x: 0.16, y: 0.45 } }, talonSize: 1.5,
   crest: { x: 0.03, y: 0.24 },
-  face: { eyeSize: 1.1, browUp: 0.48, browSize: 1.1, beak: { front: 0.5, tuck: 0.4, size: 0.68 } },
+  face: { eyeSize: 1.1, browUp: 0.48, browSize: 1, browThin: 0.72, browForward: 0.1, beak: { front: 0.5, tuck: 0.4, size: 0.68 } },
   shade: { back: 0.82 }, // the far wing and talon, a little darker
 };
 
@@ -38,8 +40,8 @@ export const OWL_RIG = {
 // what it looks at (the cat): the owner's wish. browUp: its brow lower over the eyes (angrier), or
 // higher, than the rig's.
 export const OWL_FACES = {
-  angry: { eyes: 'blank', pupil: 0.42, brow: 'brow-1', browUp: 0.36, beak: 'beak-shut' },
-  shout: { eyes: 'blank', pupil: 0.36, brow: 'brow-1', browUp: 0.38, beak: 'beak-wide' },
+  angry: { eyes: 'blank', pupil: 0.42, brow: 'brow-1', browUp: 0.26, beak: 'beak-shut' },
+  shout: { eyes: 'blank', pupil: 0.36, brow: 'brow-1', browUp: 0.3, beak: 'beak-wide' },
   squint: { eyes: 'squint', brow: 'brow-2', beak: 'beak-talk' },
   blink: { eyes: 'sleepy', brow: 'brow-1', beak: 'beak-shut' },
   surprised: { eyes: 'blank', pupil: 0.28, brow: 'brow-4', browUp: 0.56, beak: 'beak-open' },
@@ -134,8 +136,11 @@ export function owlPose(parts, pose, rig = OWL_RIG, lookAt = null) {
     const pupil = parts.pupil, ps = (pupilR * 2) / pupil.w;
     put('pupil', { x: eye.x + (dx / d) * room, y: eye.y + (dy / d) * room }, 0, pupil.pivots.middle, { scaleX: ps, scaleY: ps });
   }
+  // Its brow: its point between the eyes, a little towards the front one; across both eyes; thinner.
   const brow = parts[face.brow], browSize = (f.browSize * (eyeFront.x - eyeBack.x + socket) * hs) / brow.w;
-  put(face.brow, onHead(mid.x, mid.y - (face.browUp ?? f.browUp) * socket), tilt, brow.pivots.middle, { scaleX: browSize, scaleY: browSize });
+  const between = { x: (eyeBack.x + eyeFront.x) / 2, y: (eyeBack.y + eyeFront.y) / 2 };
+  const browAt = onHead(between.x + f.browForward * (eyeFront.x - between.x), between.y - (face.browUp ?? f.browUp) * socket);
+  put(face.brow, browAt, tilt, brow.pivots.middle, { scaleX: browSize, scaleY: browSize * f.browThin });
   // The beak, as big against the eyes as on the owner's owl, its top just under them.
   const beak = parts[face.beak];
   const bs = (f.beak.size * eyeR * 2) / beak.w;
