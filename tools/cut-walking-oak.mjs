@@ -1,7 +1,6 @@
 // Cuts the Walking Oak's animation strips (the owner's ChatGPT pictures in its approved look, boss-v2.png;
 // prompts in prompts/autumn-level/hollow-oak/sprites-v2) into frames for the game, in
-// public/assets/adventure/autumn/walking-oak/v2. Each move is cut as soon as it's drawn, so it can be
-// tried on the preview page (oak-preview.html) one by one.
+// public/assets/adventure/autumn/walking-oak/v2. Each move is cut as soon as it's drawn.
 // A move is either:
 // - one picture, images/sprites/walking-oak/v2/<move>.png (or in images/levels/autumn/boss-design, where
 //   the owner draws, under its name or another the owner uses, NAMES; the one saved last): a grid of cells (3 x 2, one
