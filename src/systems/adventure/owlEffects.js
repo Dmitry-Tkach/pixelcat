@@ -66,12 +66,13 @@ export const OWL_FX = {
   dizzy: { head: { forward: 45, up: 215 }, halo: 0.6, star: 0.42, wide: 85, high: 22, roundS: 1.1 },
   hurt: { flash: 0.7 },
   // Its guns: the draw's sparkle (size), a shot's flash (size, seconds) and the spark with it; a
-  // rocket's flame (its size, how fast it flickers, how far behind its middle: a share of its reach)
+  // rocket's engine flame (the owner's wish: yellow, like a rocket's fire; its size, how fast it
+  // flickers, how far behind its middle its tail is: a share of its reach; the glow at its base)
   // and smoke (how often, its pictures, size, how long it lasts, how fast it rises); a burst (its flash's
   // size, dust's, pebbles, the shake); the smoke it blows (how many puffs, their size).
   guns: {
     draw: 0.5, flash: 0.32, flashS: 0.12, spark: 0.5,
-    flame: 0.42, flickerS: 0.06, behind: 1.05,
+    flame: 0.55, flickerS: 0.06, behind: 1.0, glow: 0.45,
     smokeEveryS: 0.035, smoke: ['puff-4', 'puff-1'], smokeSize: 0.38, smokeS: 0.55, smokeRise: 40,
     boom: 0.5, boomDust: 0.45, boomPebbles: 3, boomShake: 5,
     blowPuffs: 3, blowSize: 0.4,
@@ -307,10 +308,15 @@ export class OwlEffects {
       this.add({ key: this.pick(G.smoke), x: s.x - Math.cos(s.angle) * back + (r() - 0.5) * 8, y: s.y - Math.sin(s.angle) * back + (r() - 0.5) * 8, vy: -G.smokeRise, size: G.smokeSize * scale * (0.7 + 0.5 * r()), grow: 1.4, alpha: 0.7, life: G.smokeS });
     }
     this.flames = f.shots.filter((s) => s.kind === 'rocket').map((s, i) => {
-      // ...and a flickering flame at each one's tail.
-      const G = X.guns, back = s.reach * G.behind, flicker = 0.75 + 0.25 * Math.sin((this.time / G.flickerS + i) * Math.PI * 2);
-      return { key: 'impact', x: s.x - Math.cos(s.angle) * back, y: s.y - Math.sin(s.angle) * back, rotation: s.angle - Math.PI / 2, scaleX: G.flame * scale * flicker, scaleY: G.flame * scale * (0.8 + 0.4 * flicker), alpha: 1, add: true, layer: 'front' };
-    });
+      // ...and a flickering engine flame streaming from each one's tail, a glow where it leaves it.
+      const G = X.guns, back = s.reach * G.behind, flicker = 0.8 + 0.2 * Math.sin((this.time / G.flickerS + i * 1.7) * Math.PI * 2);
+      const long = G.flame * scale * (0.75 + 0.35 * flicker), half = (170 * long) / 2; // the flame picture is 170 px long
+      const tail = { x: s.x - Math.cos(s.angle) * back, y: s.y - Math.sin(s.angle) * back };
+      return [
+        { key: 'flame', x: tail.x - Math.cos(s.angle) * half, y: tail.y - Math.sin(s.angle) * half, rotation: s.angle + Math.PI / 2, scaleX: G.flame * scale * flicker, scaleY: long, alpha: 1, add: false, layer: 'front' },
+        { key: 'glint', x: tail.x, y: tail.y, rotation: this.time * 6, scaleX: G.glow * scale * flicker, scaleY: G.glow * scale * flicker, alpha: 0.9, add: true, layer: 'front' },
+      ];
+    }).flat();
     this.glints = f.shots.filter((s) => !s.stuck && s.kind !== 'rocket').map((s, i) => {
       const twinkle = 0.7 + 0.3 * Math.sin(((this.time / Sh.twinkleS) + i * 0.37) * Math.PI * 2);
       return { key: 'glint', x: s.x + Math.cos(s.angle) * reach * 0.6, y: s.y + Math.sin(s.angle) * reach * 0.6, rotation: (this.time * Sh.spin + i * 40) * DEG, scaleX: Sh.size * scale * twinkle, scaleY: Sh.size * scale * twinkle, alpha: s.alpha, add: true, layer: 'front' };

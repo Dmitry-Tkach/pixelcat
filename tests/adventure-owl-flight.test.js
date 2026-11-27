@@ -65,7 +65,7 @@ describe('the Storm Owl\'s flight', () => {
   });
   it('lands on its branch, sits there taunting, then flies on', () => {
     const branch = { x: 1050, y: 300 };
-    const sitting = fly(40, { branch }).filter((f) => f.move === 'perch' || f.move === 'perchLaugh');
+    const sitting = fly(55, { branch }).filter((f) => f.move === 'perch' || f.move === 'perchLaugh');
     expect(sitting.length).toBeGreaterThan(60);
     for (const f of sitting) expect(Math.hypot(f.x - branch.x, f.y - branch.y)).toBeLessThan(1);
     expect(sitting.some((f) => f.move === 'perchLaugh')).toBe(true);
@@ -117,7 +117,7 @@ describe('the Storm Owl\'s weak moments', () => {
     return frames;
   };
   it('gets its talons stuck in the ground after every other swoop: open, harmless, its feet on the ground', () => {
-    const frames = run(60);
+    const frames = run(80);
     const crashes = frames.filter((f) => f.events.some((e) => e.type === 'crash' && e.into === 'ground'));
     const swoops = frames.filter((f, i) => f.move === 'swoopTuck' && frames[i - 1]?.move !== 'swoopTuck');
     expect(swoops.length).toBeGreaterThanOrEqual(2);

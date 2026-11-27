@@ -134,7 +134,7 @@ export const FLIGHT = {
   // px a second, speeding up (`accel`) to `top`; drawn at `scale` of the owl's size (bigger than its
   // thrown feathers); their tip `reach` px from their middle; launched from `barrel` px out from its
   // middle towards the cat, one wing `spread` px above the other; gone after lifeS.
-  guns: { drawS: 0.7, count: 6, everyS: 0.32, blowS: 0.9, launch: 260, accel: 900, top: 720, scale: 1.3, reach: 75, barrel: 190, spread: 18, lifeS: 3, picture: 'feather-3', tip: -46 },
+  guns: { drawS: 0.7, count: 6, everyS: 0.5, blowS: 0.9, launch: 260, accel: 900, top: 720, scale: 1.17, reach: 68, barrel: 190, spread: 18, lifeS: 3, picture: 'feather-3', tip: -46 },
   // Hit while open: how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 1.1, back: 160, up: 120 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },

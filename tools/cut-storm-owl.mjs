@@ -21,7 +21,7 @@
 // Its effects (FX: the owner's effect art from their owl sheets: wind, air swooshes, dust, puffs,
 // leaves, an impact flash, cracks, the dizzy halo and stars, rocks) are cut the same way into its fx
 // folder, for systems/adventure/owlEffects.js, with two drawn here: a soft shadow and a glint (a
-// four-pointed sparkle, for its shining feathers).
+// four-pointed sparkle, for its shining feathers) and a rocket's engine flame.
 // Writes owl.json: each piece's size and pivots; fx/fx.json: each effect's size.
 // Run: node tools/cut-storm-owl.mjs
 import sharp from 'sharp';
@@ -86,6 +86,10 @@ const FX_MIN_PIXELS = 300; // effects are smaller: smaller blobs than this are s
 // colours: its middle and its glow).
 const SHADOW = { w: 220, h: 50, dark: 0.55 };
 const GLINT = { size: 160, core: '#ffffff', glow: '#fff3b0' }; // drawn big: it's only ever shown smaller
+// The rocket feathers' engine flame (the owner's wish: yellow, like a rocket's fire): a teardrop,
+// its round base at the top (where it leaves the rocket), its point at the bottom; px across and long;
+// its colours from the middle out: white-hot, yellow, orange, its edge red and fading.
+const FLAME = { w: 70, h: 170, colours: ['#fffbe0', '#ffe14a', '#ffa21f', '#ff5a1a'] };
 const DIR = join(OUT, 'storm-owl');
 const MIN_PIXELS = 500; // smaller blobs are specks
 const BLANK_EYES = ['eye-plain-back', 'eye-plain-front']; // its plain eyes, cleaned for the game's pupils
@@ -245,6 +249,15 @@ async function cutFx() {
   const glint = `<svg xmlns="http://www.w3.org/2000/svg" width="${g.size}" height="${g.size}"><defs><radialGradient id="h"><stop offset="0" stop-color="${g.glow}" stop-opacity="0.9"/><stop offset="1" stop-color="${g.glow}" stop-opacity="0"/></radialGradient></defs><circle cx="${c}" cy="${c}" r="${c * 0.55}" fill="url(#h)"/><path d="${star(c - 1, c * 0.12)}" fill="${g.glow}"/><path d="${star(c * 0.7, c * 0.07)}" fill="${g.core}"/></svg>`;
   await sharp(Buffer.from(glint)).png().toFile(join(dir, 'glint.png'));
   manifest.parts.glint = { w: g.size, h: g.size };
+  // The engine flame: an outer teardrop of each colour, each inside the last, smaller and nearer its base.
+  const fl = FLAME, drop = (k) => {
+    const w = (fl.w / 2) * k, top = fl.w / 2, len = (fl.h - fl.w / 2) * k, cx = fl.w / 2;
+    return `M${cx - w} ${top} A${w} ${w} 0 0 1 ${cx + w} ${top} Q${cx + w * 0.6} ${top + len * 0.6} ${cx} ${top + len} Q${cx - w * 0.6} ${top + len * 0.6} ${cx - w} ${top} Z`;
+  };
+  const layers = [...fl.colours].reverse().map((c, i, all) => `<path d="${drop(1 - (i / all.length) * 0.75)}" fill="${c}" opacity="${i === 0 ? 0.85 : 1}"/>`).join('');
+  const flame = `<svg xmlns="http://www.w3.org/2000/svg" width="${fl.w}" height="${fl.h}"><defs><filter id="b"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g filter="url(#b)">${layers}</g></svg>`;
+  await sharp(Buffer.from(flame)).png().toFile(join(dir, 'flame.png'));
+  manifest.parts.flame = { w: fl.w, h: fl.h };
   writeFileSync(join(dir, 'fx.json'), JSON.stringify(manifest, null, 2));
   console.log(`Storm Owl effects: ${Object.keys(manifest.parts).length}`);
 }
