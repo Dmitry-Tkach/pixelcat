@@ -84,10 +84,11 @@ export const FLIGHT = {
   // (the owner's wish), so the cat can see them coming and dodge between them; size: their size, a
   // share of their drawn size (never bigger than drawn). Before it shoots it backs off far from the cat
   // (the owner's wish: room to dodge): away, how far (a share of the screen), high (a share of its
-  // height), taking at most backS seconds. Where they hit the ground they stick in it (tipReach: px from
+  // height), taking at most backS seconds; ahead of him never past `edge` (a share of the view's width:
+  // nearer him then, still in front of him and on the screen). Where they hit the ground they stick in it (tipReach: px from
   // a feather's middle to its tip; sink: how deep its tip goes), stay stuckS seconds and fade; off the
   // screen (by offscreen px) they're gone.
-  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, tipReach: 55, sink: 12, stuckS: 1.4, fadeS: 0.4, offscreen: 120, away: 0.55, high: 0.2, backS: 1.2, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
+  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, tipReach: 55, sink: 12, stuckS: 1.4, fadeS: 0.4, offscreen: 120, away: 0.55, high: 0.2, backS: 1.2, edge: 0.9, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
@@ -430,12 +431,13 @@ export class OwlFlight {
       this.x = st.from.x + Math.sin(k * Math.PI * 2) * w * 0.08;
       if (st.s >= D.s) { this.depth = 1; this.next(); }
     } else if (st.name === 'feathers') {
-      // First it backs off, far from the cat (on whichever side has room); then, puffed up, wings
-      // raised wide, glaring at him, it throws the fan of feathers.
+      // First it backs off, far from the cat (on whichever side has room; in a chase always ahead of
+      // him, the way he runs: the owner's wish, so its feathers come at him from the front); then,
+      // puffed up, wings raised wide, glaring at him, it throws the fan of feathers.
       const F = st.tune;
       if (!st.ready) {
-        const side = catX + F.away * w <= w * 0.92 ? 1 : -1;
-        const spot = { x: catX + side * F.away * w, y: h * F.high };
+        const side = this.chase || catX + F.away * w <= w * 0.92 ? 1 : -1;
+        const spot = { x: side > 0 ? Math.min(w * F.edge, catX + F.away * w) : catX - F.away * w, y: h * F.high };
         const d = Math.hypot(spot.x - this.x, spot.y - this.y);
         if (Math.abs(spot.x - this.x) > 40) this.face(spot.x < this.x ? -1 : 1);
         this.x += (spot.x - this.x) * Math.min(1, 3 * dt);

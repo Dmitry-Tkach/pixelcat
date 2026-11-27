@@ -353,3 +353,20 @@ describe('the Storm Owl stays in view', () => {
     }
   });
 });
+
+describe('the Storm Owl\'s feathers in a chase', () => {
+  it('always come at him from the front: it throws them from ahead of him', () => {
+    for (const catX of [200, 500, 800, 1000]) {
+      const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: 528, mistakes: false, chase: true, start: { x: -200, y: 170 } });
+      let thrown = null;
+      for (let t = 0; t < 40 && !thrown; t += 1 / 60) {
+        const now = f.update(1 / 60, { catX, catY: 488 });
+        if (now.events.some((e) => e.type === 'feathers')) thrown = now;
+      }
+      expect(thrown, `cat at ${catX}`).not.toBeNull();
+      expect(thrown.x, `cat at ${catX}`).toBeGreaterThan(catX + 100);
+      expect(thrown.x).toBeLessThanOrEqual(VIEW.w * FLIGHT.feathers.edge + 1);
+      expect(thrown.facing).toBe(-1); // facing back at him
+    }
+  });
+});
