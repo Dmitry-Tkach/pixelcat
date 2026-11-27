@@ -5,7 +5,7 @@
 // beside the cat in the chase, or freely through its flying behaviours and attacks (owlFlight.js),
 // with its effects (owlEffects.js). Its eyes follow the cat; its body lives between its moves.
 import { OWL_FACES, OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
-import { FLIGHT, OwlFlight, facingParts, rollParts } from '../systems/adventure/owlFlight.js';
+import { FLIGHT, OwlFlight, aimGuns, facingParts, rollParts } from '../systems/adventure/owlFlight.js';
 import { OwlEffects } from '../systems/adventure/owlEffects.js';
 import { OwlSounds } from '../systems/adventure/owlSounds.js';
 import { AdventureVoices } from '../systems/adventure/AdventureVoices.js';
@@ -200,7 +200,7 @@ function draw(now) {
     ({ x: ox, y: oy, facing, wide, tall, burst, roll } = f);
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
-    pose = m.pose(f.moveS % m.loop);
+    pose = aimGuns(m.pose(f.moveS % m.loop), f);
     bar('status').textContent = `${f.state}: ${f.move}${f.harmful ? ' (harmful)' : ''}${f.open ? ' (weak: hit it!)' : ''} · it hit the cat ${catHits} times`;
   } else {
     if (mode === 'across') {

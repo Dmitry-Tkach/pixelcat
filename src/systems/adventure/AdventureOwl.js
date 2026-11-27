@@ -1,6 +1,6 @@
 import { TILE } from '../adventureMap.js';
 import { OWL_CHASE, owlFxKey, owlPartKey } from '../../data/adventure/owl.js';
-import { OwlFlight, facingParts, rollParts } from './owlFlight.js';
+import { OwlFlight, aimGuns, facingParts, rollParts } from './owlFlight.js';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from './owlRig.js';
 import { OwlEffects } from './owlEffects.js';
 import { OwlSounds } from './owlSounds.js';
@@ -122,7 +122,7 @@ export class AdventureOwl {
   // Draws it: its body's parts, its feathers, its effects behind and in front.
   draw(f, v, cat, s) {
     const size = OWL_CHASE.size, drawSize = size * f.size, D = OWL_CHASE.depth;
-    const m = OWL_MOVES[f.move], pose = m.pose(f.moveS % m.loop);
+    const m = OWL_MOVES[f.move], pose = aimGuns(m.pose(f.moveS % m.loop), f); // its guns pointing where it'll shoot
     const way = f.facing < 0 ? -1 : 1;
     const lookAt = { x: ((cat.x - v.x - f.x) / drawSize) * way, y: (cat.body.center.y - v.y - f.y) / drawSize };
     const life = stepOwlMotion(this.motion, { bob: pose.bob, x: (f.x / drawSize) * way, y: f.y / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || f.burst }, s);

@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
-import { FLIGHT, OwlFlight, facingParts, rollParts } from '../src/systems/adventure/owlFlight.js';
+import { FLIGHT, OwlFlight, aimGuns, facingParts, rollParts } from '../src/systems/adventure/owlFlight.js';
 import { OwlEffects } from '../src/systems/adventure/owlEffects.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -103,7 +103,7 @@ async function drawFlight(cx, cy, t) {
     }
     effects.update(1 / 60, f, { ground: SCREEN.ground, scale: 0.6 });
     const m = OWL_MOVES[f.move];
-    pose = m.pose(f.moveS % m.loop);
+    pose = aimGuns(m.pose(f.moveS % m.loop), f);
     const way = f.facing < 0 ? -1 : 1;
     now = stepOwlMotion(motion, { bob: pose.bob, x: (f.x / f.size) * way, y: f.y / f.size, head: pose.head, burst: pose.burst || f.burst, lookAt: { x: (SCREEN.cat - f.x) * way, y: SCREEN.ground - 40 - f.y } }, 1 / 60);
   }

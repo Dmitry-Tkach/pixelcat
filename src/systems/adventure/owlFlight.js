@@ -136,10 +136,11 @@ export const FLIGHT = {
   // thrown feathers); their tip `reach` px from their middle; launched from `barrel` px out from its
   // middle towards the cat; gone after lifeS. A gun in each wing, both aimed forwards at the cat (the
   // owner's wish): the far wing's from `backBarrel` px out (its shoulder further back), `backLower` px
-  // lower. Every rocket steers towards the cat (at most `steer` degrees a second) for its first `homeS`
-  // seconds, then flies straight on: it can still be dodged.
+  // lower. Its rockets fly straight (the owner's wish: so the cat can dodge them): it aims at where he
+  // was as it drew, each shot turned by the next of `pattern` (degrees: below 0 over him, above 0
+  // short of him), its guns pointing that way first so he can read where it'll go.
   guns: { drawS: 0.7, count: 6, everyS: 0.75, blowS: 0.9, launch: 150, accel: 220, top: 340, scale: 1.17, reach: 68, barrel: 190, lifeS: 7, picture: 'feather-3', tip: -46,
-    backBarrel: 150, backLower: 24, steer: 400, homeS: 1.1 },
+    backBarrel: 150, backLower: 24, pattern: [-9, 7, -3, 12, -13, 4] },
   // Hit while open: how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 1.1, back: 160, up: 120 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
@@ -334,6 +335,14 @@ export class OwlFlight {
     }
   }
 
+  // Its guns' aim for shot `n` (radians): at where the cat was as it drew, turned by its pattern (down
+  // for its positive degrees, whichever way it faces).
+  shotAim(st, n) {
+    const G = FLIGHT.guns, target = st.target ?? { x: this.x + this.facing * 400, y: this.y + 200 };
+    const at = Math.atan2(target.y - this.y, target.x - this.x);
+    return at + this.facing * ((G.pattern[n % G.pattern.length] * Math.PI) / 180);
+  }
+
   // The cat hits it: counted only while it's open (stuck or dizzy). Says whether it counted.
   hit() {
     if (!this.open) return false;
@@ -354,7 +363,8 @@ export class OwlFlight {
   // height, 1 still), burst (a few feathers puff off it: the moment it turns), haze (0 clear to 1
   // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
   // harmful (touching it hurts: it's diving or charging), open (it can be hit: stuck or dizzy),
-  // roll (radians: its whole body turned, in its loop-the-loop; rollParts),
+  // roll (radians: its whole body turned, in its loop-the-loop; rollParts), gunAim (where its guns point,
+  // radians, while it draws and fires them; aimGuns),
   // events (what just happened: { type: 'react' (mood: 'laugh' or 'fume'), 'found' (spying, it found
   // him), 'crash' (into: 'ground' or
   // 'tree'), 'free', 'hurt',
@@ -371,7 +381,7 @@ export class OwlFlight {
     this.puff = false;
     const events = this.pending;
     this.pending = [];
-    let harmful = false, open = false;
+    let harmful = false, open = false, gunAim = null;
     // Its feathers fly on, straight, until they're old, or stick in the ground (their tip in it) and,
     // a moment later, fade.
     const F = FLIGHT.feathers;
@@ -382,17 +392,6 @@ export class OwlFlight {
         // A rocket: speeding up, straight on; it bursts where its tip reaches the ground.
         const G = FLIGHT.guns;
         f.speed = Math.min(G.top, f.speed + G.accel * dt);
-        if (f.age < G.homeS && !f.passed) {
-          // Steering towards the cat, a little at a time.
-          let turn = Math.atan2(catY - f.y, catX - f.x) - f.angle;
-          turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-          const most = (G.steer * Math.PI / 180) * dt;
-          // Pointing far from him (a rocket fired backwards), it turns the way it was given (over the
-          // top), never dithering between the two ways round; near his way, the shorter way.
-          // The cat behind it means it's missed him: it flies straight on, never turning back.
-          if (Math.abs(turn) > Math.PI / 2) f.passed = true;
-          else f.angle += Math.max(-most, Math.min(most, turn));
-        }
         f.x += Math.cos(f.angle) * f.speed * dt; f.y += Math.sin(f.angle) * f.speed * dt;
         const tip = { x: f.x + Math.cos(f.angle) * G.reach, y: f.y + Math.sin(f.angle) * G.reach };
         const floor = this.groundAt(tip.x);
@@ -409,9 +408,7 @@ export class OwlFlight {
     }
     // Gone once they're old, or off the screen.
     const off = (f) => f.x < -F.offscreen || f.x > this.view.w + F.offscreen || f.y < -F.offscreen || f.y > this.view.h + F.offscreen;
-    // (A rocket still turning round to him isn't gone, even off the view a moment.)
-    const turning = (f) => f.kind === 'rocket' && f.age < FLIGHT.guns.homeS;
-    this.shots = this.shots.filter((f) => !f.dead && (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < (f.kind === 'rocket' ? FLIGHT.guns.lifeS : F.lifeS) && (turning(f) || !off(f))));
+    this.shots = this.shots.filter((f) => !f.dead && (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < (f.kind === 'rocket' ? FLIGHT.guns.lifeS : F.lifeS) && !off(f)));
     // Its feathers all landed or gone, none of them hurting the cat: it fumes.
     if (['feathers', 'guns'].includes(this.attack?.name) && this.attack.thrown && !this.attack.loading && !this.shots.some((f) => !f.stuck)) this.settle();
     // A feeling to show: as soon as it's calmly flying on the screen.
@@ -516,19 +513,22 @@ export class OwlFlight {
         if (Math.hypot(spot.x - this.x, spot.y - this.y) < 20 || st.s >= F.backS) { st.phase = 'draw'; st.s = 0; st.fired = 0; events.push({ type: 'draw', x: this.x, y: this.y }); if (this.attack) this.attack.loading = true; }
       } else if (st.phase === 'draw') {
         this.face(catX < this.x ? -1 : 1);
+        st.target = { x: catX, y: catY }; // where he is as it draws: where it aims
+        gunAim = this.shotAim(st, 0);
         move = 'gunsDraw'; moveS = st.s;
         if (st.s >= G.drawS) { st.phase = 'fire'; st.s = 0; }
       } else if (st.phase === 'fire') {
         this.face(catX < this.x ? -1 : 1);
         move = 'gunsFire'; moveS = st.s;
-        // Its next shot, when its time comes: from the wing whose turn it is, at the cat.
+        // Its guns pointing where its next shot will go (a moment after a shot, they swing on to it).
+        gunAim = this.shotAim(st, Math.min(G.count - 1, st.fired - (st.s - (st.fired - 1) * G.everyS < G.everyS * 0.35 ? 1 : 0)));
+        // Its next shot, when its time comes: from the wing whose turn it is, straight along its aim.
         if (st.fired < G.count && st.s >= st.fired * G.everyS) {
-          // From the wing whose turn it is, both aimed at him (the far one's further back and lower).
           const side = st.fired % 2 ? 'front' : 'back';
-          const aim = Math.atan2(catY - this.y, catX - this.x);
+          const aim = this.shotAim(st, st.fired);
           const reach = (side === 'front' ? G.barrel : G.backBarrel) * this.depth, lower = side === 'back' ? G.backLower * this.depth : 0;
           const at = { x: this.x + Math.cos(aim) * reach, y: this.y + Math.sin(aim) * reach + lower };
-          this.shots.push({ key: G.picture, kind: 'rocket', x: at.x, y: at.y, angle: Math.atan2(catY - at.y, catX - at.x), speed: G.launch, age: 0 });
+          this.shots.push({ key: G.picture, kind: 'rocket', x: at.x, y: at.y, angle: aim, speed: G.launch, age: 0 });
           events.push({ type: 'fire', x: at.x, y: at.y, angle: aim, side });
           st.fired++;
           if (this.attack) this.attack.thrown = true;
@@ -759,7 +759,7 @@ export class OwlFlight {
     this.y = Math.max(this.y, this.lowestTop());
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
-      roll: this.roll ?? 0, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
+      roll: this.roll ?? 0, gunAim, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
         if (f.kind === 'rocket') {
           const G = FLIGHT.guns;
           return { key: f.key, kind: 'rocket', x: f.x, y: f.y, angle: f.angle, rotation: f.angle - (G.tip * Math.PI) / 180, stuck: false, harmful: true, alpha: 1, scale: G.scale, reach: G.reach, speed: f.speed };
@@ -770,6 +770,14 @@ export class OwlFlight {
       }),
     };
   }
+}
+
+// Its guns aimed where its flight says its next shot goes (gunAim, radians on the screen), in its own
+// degrees (forwards 0, down positive, as it faces): its pose with both wings' aim set.
+export function aimGuns(pose, f) {
+  if (f.gunAim == null || !pose.guns) return pose;
+  const way = f.facing < 0 ? -1 : 1, aim = (Math.atan2(Math.sin(f.gunAim), Math.cos(f.gunAim) * way) * 180) / Math.PI;
+  return { ...pose, guns: { back: { ...pose.guns.back, aim }, front: { ...pose.guns.front, aim } } };
 }
 
 // A pose's parts turned round its middle by `roll` (radians: its loop-the-loop), after facing.

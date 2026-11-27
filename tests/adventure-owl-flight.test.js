@@ -373,23 +373,27 @@ describe('the Storm Owl\'s feathers in a chase', () => {
 });
 
 describe('the Storm Owl\'s guns: one in each wing, both forwards', () => {
-  it('fires from both wings in turn, both forwards at the cat, every rocket bursting on the ground', () => {
+  it('fires from both wings in turn, towards the cat, every rocket bursting on the ground or flying off the view', () => {
     for (const catX of [260, 600]) {
       const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: 528 });
       const fires = [], booms = [];
-      let gone = 0, prev = [];
-      for (let t = 0; t < 18; t += 1 / 60) {
+      let gone = 0, flewOff = 0, prev = [];
+      for (let t = 0; t < 25; t += 1 / 60) {
         const now = f.update(1 / 60, { catX, catY: 488 });
         for (const e of now.events) { if (e.type === 'fire') fires.push(e); if (e.type === 'boom') booms.push(e); }
         const rockets = f.shots.filter((s) => s.kind === 'rocket');
-        gone += prev.filter((p) => !rockets.includes(p) && !p.dead).length;
+        const lost = prev.filter((p) => !rockets.includes(p) && !p.dead);
+        const offView = (p) => p.x < 0 || p.x > VIEW.w || p.y < 0 || p.y > VIEW.h;
+        flewOff += lost.filter(offView).length;
+        gone += lost.filter((p) => !offView(p)).length;
         prev = rockets;
       }
       expect(fires.map((e) => e.side)).toEqual(['back', 'front', 'back', 'front', 'back', 'front']);
       // Both wings fire towards the cat.
       for (const e of fires) expect(Math.sign(Math.cos(e.angle))).toBe(Math.sign(catX - e.x));
-      // Every rocket ends bursting on the ground (none turns back and flies off).
-      expect(booms).toHaveLength(6);
+      // Every rocket ends bursting on the ground, or flies on over him off the view (never vanishing).
+      expect(booms.length + flewOff).toBe(6);
+      expect(booms.length).toBeGreaterThanOrEqual(3);
       expect(gone).toBe(0);
     }
   });
@@ -408,5 +412,26 @@ describe('the Storm Owl\'s rockets: slow, exploding', () => {
     const boom = now.events.find((e) => e.type === 'boom');
     expect(boom).toMatchObject({ on: 'cat' });
     expect(now.shots.includes(rocket)).toBe(false);
+  });
+});
+
+describe('the Storm Owl\'s rockets: dodgeable', () => {
+  it('fly straight, aimed in a pattern round where the cat was (some over him, some short), its guns pointing there first', () => {
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: 528 });
+    const aims = [], pointed = [];
+    let rocket = null, angle = null;
+    for (let t = 0; t < 25; t += 1 / 60) {
+      const now = f.update(1 / 60, { catX: 300 + t * 20, catY: 488 }); // he moves: it doesn't follow him
+      for (const e of now.events) if (e.type === 'fire') { aims.push(e.angle); pointed.push(now.gunAim); }
+      if (!rocket) { rocket = f.shots.find((s) => s.kind === 'rocket'); angle = rocket?.angle; }
+    }
+    expect(aims).toHaveLength(6);
+    // Its shots go different ways: the pattern, not all at him.
+    const spread = (Math.max(...aims) - Math.min(...aims)) * 180 / Math.PI;
+    expect(spread).toBeGreaterThan(20);
+    // Each rocket flies straight.
+    expect(rocket.angle).toBe(angle);
+    // Its guns point where each shot goes.
+    pointed.forEach((p, i) => expect(p).toBeCloseTo(aims[i], 5));
   });
 });
