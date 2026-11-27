@@ -15,7 +15,7 @@ const fly = (seconds, options = {}, cat = 300) => {
 describe('the Storm Owl\'s flight', () => {
   it('goes through its behaviours: hover, glide, pass, depth, and perch where there is a branch', () => {
     const states = new Set(fly(40, { branch: { x: 1050, y: 300 } }).map((f) => f.state));
-    expect([...states].sort()).toEqual(['depth', 'feathers', 'glide', 'hover', 'pass', 'perch', 'ram', 'react', 'swoop']);
+    expect([...states].sort()).toEqual(['depth', 'feathers', 'glide', 'guns', 'hover', 'pass', 'perch', 'ram', 'react', 'swoop']);
     expect(new Set(fly(40).map((f) => f.state)).has('perch')).toBe(false); // no branch, no perch
   });
   it('plays a move its body has, and gives only numbers', () => {
@@ -25,7 +25,7 @@ describe('the Storm Owl\'s flight', () => {
     }
   });
   it('passes: leaves the screen on one side and comes back from the other, turned round', () => {
-    const frames = fly(20);
+    const frames = fly(30);
     const gone = frames.findIndex((f) => f.state === 'pass' && (f.x < 0 || f.x > VIEW.w));
     expect(gone).toBeGreaterThan(0);
     const back = frames.slice(gone).find((f) => f.state === 'pass' && f.x > 0 && f.x < VIEW.w);
@@ -39,14 +39,15 @@ describe('the Storm Owl\'s flight', () => {
   });
   it('flips round at once with a bounce and a puff of feathers, and never twitches', () => {
     const frames = fly(40);
-    const turns = frames.map((f, i) => i > 0 && f.facing !== frames[i - 1].facing && f.x > 0 && f.x < VIEW.w ? i : -1).filter((i) => i > 0);
+    const settle = Math.ceil(FLIGHT.turn.s * 60) + 1; // frames its bounce takes
+    const turns = frames.map((f, i) => i > 0 && i + settle < frames.length && f.facing !== frames[i - 1].facing && f.x > 0 && f.x < VIEW.w ? i : -1).filter((i) => i > 0);
     expect(turns.length).toBeGreaterThan(1);
     for (const i of turns) {
       expect(frames[i].burst).toBe(true);
       expect(frames[i].wide).toBeGreaterThan(1.1); // wide and short first
       expect(frames[i].tall).toBeLessThan(0.9);
       expect(Math.min(...frames.slice(i, i + 20).map((f) => f.wide))).toBeLessThan(1); // then tall and thin
-      expect(frames[i + Math.ceil(FLIGHT.turn.s * 60) + 1].wide).toBe(1); // and still again
+      expect(frames[i + settle].wide).toBe(1); // and still again
     }
     // Watching the cat, it waits before turning again.
     const hoverTurns = turns.filter((i) => frames[i].state === 'hover' || frames[i].state === 'perch');
@@ -187,17 +188,17 @@ describe('the Storm Owl\'s reactions in the chase', () => {
   it('is enraged after missing again and again: quicker wind-ups, more feathers; calm again after a hit', () => {
     const frames = chase(80, false);
     const second = frames.findIndex((f) => f.enraged);
-    // Enraged as its second miss is over (its feeling about that one still to show).
-    expect(reactions(frames.slice(0, second + 1))).toHaveLength(FLIGHT.mood.rageAfter - 1);
+    // Enraged as its second miss is over (its feeling about that one shown then, or soon after).
+    expect(reactions(frames.slice(0, second))).toHaveLength(FLIGHT.mood.rageAfter - 1);
     // Its feathers thrown enraged: more of them.
     const throws = frames.flatMap((f) => f.events.filter((e) => e.type === 'feathers').map((e) => ({ count: e.count, enraged: f.enraged })));
     expect(throws.find((t) => t.enraged).count).toBe(FLIGHT.mood.rage.feathers);
     expect(throws.find((t) => !t.enraged).count).toBe(FLIGHT.feathers.count);
-    // Its wind-ups quicker: count a swoop's tuck, calm and enraged.
+    // Its wind-ups quicker: count its feathers' wind-up, calm and enraged.
     const tucks = [];
     let run = 0;
     frames.forEach((f, i) => {
-      if (f.move === 'swoopTuck') run++;
+      if (f.move === 'featherWindup') run++;
       else if (run) { tucks.push({ s: run / 60, enraged: frames[i - 1].enraged }); run = 0; }
     });
     expect(tucks.find((t) => t.enraged).s).toBeLessThan(tucks.find((t) => !t.enraged).s * 0.8);
@@ -233,8 +234,8 @@ describe('the Storm Owl\'s reactions in the chase', () => {
       const now = f.update(1 / 60, { catX: CAT_X, catY: GROUND - 40 });
       for (const e of now.events) if (e.type === 'react') moods.push({ mood: e.mood, at: t });
     }
-    // Its feathers (fume), then its stuck swoop (none) and its dizzy ram (none).
-    expect(moods.map((m) => m.mood)).toEqual(['fume']);
+    // Its feathers and its guns (fume), then its stuck swoop (none) and its dizzy ram (none).
+    expect(moods.map((m) => m.mood)).toEqual(['fume', 'fume']);
   });
 });
 

@@ -26,6 +26,7 @@
 //   (eyes.size px); its brows over them (brows.up: a share of an eye's size above its middle; size:
 //   against their picture); its beak (beak: the middle of its top, and its size against an eye's).
 // - shade: how dark its far wing and leg are.
+import { FLIGHT } from './owlFlight.js';
 export const OWL_RIG = {
   body: { size: 0.8 },
   headBottom: { x: 0.06, y: -0.12 },
@@ -155,6 +156,16 @@ const FUME = { length: 1.8, hunchS: 0.15, hmphS: 1.15, shakeS: 0.16, angle: 9, s
 // (degrees), how much it shrinks, how far its head turns away (degrees, down), when it blinks
 // (seconds). (Its sigh is an effect: owlEffects.js.)
 const SHY = { length: 2.2, flap: 0.7, droop: 14, shrink: 0.06, turn: 10, blinkS: 1.3 };
+// Its wings as guns (the owner's idea: a cowboy, shooting rocket feathers one by one): each wing held
+// straight out (turned `forward` degrees from hanging: its tip, measured on the picture, at `tip`, is
+// then level in front of its shoulder), aimed at the cat (`aim` degrees down at most `aimMax`, up at
+// most `aimMin`), a big feather in its tip as its gun: `picture`, held by its quill (`grip`, px on the
+// picture), its tip `featherTip` degrees up from its quill as drawn, `size` (in its own px: shown at
+// most at its drawn size in the game, at 0.6). Each shot kicks its wing up (`kick` degrees, for
+// `kickS` seconds). Its draw twirls its guns round `twirls` times. Its far wing reaches out from
+// further forwards behind its body (`farShoulder`, shares of its body), so its gun shows clearly in
+// front of it, a little under the near one: a pair of pistols.
+const GUNS = { farShoulder: { x: 0.16, y: 0.16 }, forward: -83, tip: { x: 50, y: 178 }, aimMin: -25, aimMax: 45, picture: 'feather-3', grip: { x: 14, y: 125 }, featherTip: -46, size: 0.95, kick: 22, kickS: 0.14, twirls: 2 };
 // Stuck in the ground: how long each heave takes (seconds), how fast its wings beat (times its flight),
 // how far each heave lifts its body (px) and stretches its legs (a share).
 const STUCK = { heaveS: 0.55, flap: 1.6, pull: 10, stretch: 0.16 };
@@ -372,6 +383,37 @@ export const OWL_MOVES = {
         head: { angle: away * SHY.turn, x: -away * 6, y: away * 5, squash: 1 - away * 0.03 } };
     },
   },
+  // Its guns (systems/adventure/owlFlight.js, its attack 'guns'): DRAWING them, its wings swinging up
+  // to aim and the feathers twirling in its wing tips with a grin; FIRING, one wing then the other,
+  // each shot kicking its wing up, yelling; BLOWING the smoke off their tips, smug, wings raised.
+  gunsDraw: {
+    loop: FLIGHT.guns.drawS,
+    pose: (t) => {
+      const k = Math.min(1, t / (FLIGHT.guns.drawS * 0.6));
+      const twirl = Math.max(0, 1 - t / FLIGHT.guns.drawS) * GUNS.twirls * Math.PI * 2;
+      return { ...flyPose(0), bob: 0, tilt: -2, face: 'angry', beak: 'beak-shut', claws: 'clench', puff: 1 + 0.05 * k,
+        guns: { back: { raise: k, kick: 0, twirl }, front: { raise: k, kick: 0, twirl } } };
+    },
+  },
+  gunsFire: {
+    loop: FLIGHT.guns.everyS * 2,
+    pose: (t) => {
+      const E = FLIGHT.guns.everyS, since = t % E, side = Math.floor(t / E) % 2 ? 'front' : 'back';
+      const kick = Math.max(0, 1 - since / GUNS.kickS) * GUNS.kick;
+      const guns = { back: { raise: 1, kick: side === 'back' ? kick : 0 }, front: { raise: 1, kick: side === 'front' ? kick : 0 } };
+      return { ...flyPose(0), bob: -kick * 0.15, tilt: -2 - kick * 0.15, face: 'shout', beak: since < 0.12 ? 'beak-wide' : 'beak-grit', claws: 'clench', puff: 1.05, guns,
+        head: { angle: -kick * 0.2, x: -kick * 0.2, y: 0, squash: 1 } };
+    },
+  },
+  gunsBlow: {
+    loop: FLIGHT.guns.blowS,
+    pose: (t) => {
+      const up = Math.min(1, t / 0.25);
+      return { ...flyPose(0), bob: 0, tilt: -4, face: 'squint', beak: t > 0.25 && t < 0.7 ? 'beak-talk' : 'beak-shut', claws: 'clench',
+        guns: { back: { raise: 1, kick: 0, aim: -40 * up }, front: { raise: 1, kick: 0, aim: -40 * up } },
+        head: { angle: -4 * up, x: 0, y: 0, squash: 1 } };
+    },
+  },
   // Its weak moments (systems/adventure/owlFlight.js), when the cat can hit it:
   // Stuck: its talons caught in the ground after a missed swoop. It heaves to pull free: wings
   // beating hard and wide, leaning back, teeth gritted, legs stretched taut on each pull, wincing.
@@ -579,9 +621,29 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   // Its wings behind its body: the near one drawn as it is, hanging down from its top left; the far
   // one mirrored. A beat lifts each from hanging.
   const lifted = (angle) => rig.hang - ((angle - FLAP.low) / (FLAP.up - FLAP.low)) * rig.lift;
+  const inFront = []; // parts drawn over its body (its near wing, held out as a gun)
   const wing = parts[rig.wing.picture];
   for (const side of ['back', 'front']) {
     const w = pose.wings[side];
+    const gun = pose.guns?.[side];
+    if (gun) {
+      // A wing as a gun: held out unmirrored (raise: from hanging to aiming), aimed at the cat (or at
+      // the pose's own aim), kicking up as it fires; the big feather in its tip, pointing where it does.
+      const toCat = lookAt ? Math.atan2(lookAt.y, Math.max(1, lookAt.x)) * (180 / Math.PI) : 10;
+      const aim = Math.max(GUNS.aimMin, Math.min(GUNS.aimMax, gun.aim ?? toCat));
+      const turnDeg = lifted(w.angle) + ((GUNS.forward + aim - gun.kick) - lifted(w.angle)) * gun.raise;
+      const rotation = tilt + rad(turnDeg);
+      const sx = rig.wing.size * puff, sy = rig.wing.size * puff;
+      const shoulder = at(side === 'back' ? GUNS.farShoulder : rig.shoulders[side]);
+      const tip = turn((GUNS.tip.x - wing.pivots.shoulder.x) * sx, (GUNS.tip.y - wing.pivots.shoulder.y) * sy, rotation);
+      const barrel = rotation - rad(GUNS.forward) + rad(-GUNS.featherTip) + (gun.twirl ?? 0);
+      const shade = side === 'back' ? rig.shade.back : 1;
+      // Its far wing behind its body; its near wing reaches out in front of it, like an arm.
+      const into = side === 'front' ? inFront : list;
+      into.push({ key: rig.wing.picture, x: shoulder.x, y: shoulder.y, rotation, scaleX: sx, scaleY: sy, pivot: wing.pivots.shoulder, shade });
+      if (gun.raise > 0.2) into.push({ key: GUNS.picture, x: shoulder.x + tip.x, y: shoulder.y + tip.y, rotation: barrel, scaleX: GUNS.size, scaleY: GUNS.size, pivot: GUNS.grip, shade });
+      continue;
+    }
     const angle = rad(lifted(w.angle));
     const mirror = side === 'back' ? -1 : 1;
     put(rig.wing.picture, at(rig.shoulders[side]), tilt + angle * mirror, wing.pivots.shoulder, { scaleX: rig.wing.size * puff * mirror, scaleY: rig.wing.size * puff * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
@@ -600,6 +662,7 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   }
   // Its body, breathing with its wings: a little taller as they beat down, a little wider as they rise.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size * puff * (1 - breath / 2), scaleY: rig.body.size * puff * (1 + breath) });
+  list.push(...inFront); // a wing held out as a gun, over its body
   // Its head on its body, and its face on its head (all moved by its head's own move).
   const bodyParts = list.length;
   const head = parts.head;

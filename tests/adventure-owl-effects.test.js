@@ -19,7 +19,7 @@ const play = (seconds) => {
   }
   return frames;
 };
-const frames = play(40);
+const frames = play(60);
 const during = (test) => frames.filter(({ f }) => test(f)).flatMap(({ fx }) => fx.map((e) => e.key));
 
 describe('the Storm Owl\'s effects', () => {
@@ -49,9 +49,10 @@ describe('the Storm Owl\'s effects', () => {
     expect(Math.min(...waves)).toBeGreaterThan(0); // in front of it
   });
   it('makes its flying feathers shine, a glint on each, and flashes as it throws them', () => {
-    const flying = frames.filter(({ f }) => f.shots.some((s) => !s.stuck));
-    for (const { f, fx } of flying) expect(fx.filter((e) => e.key === 'glint' && e.add).length).toBeGreaterThanOrEqual(f.shots.filter((s) => !s.stuck).length);
-    expect(during((f) => f.shots.some((s) => !s.stuck)).some((k) => OWL_FX.trail.pictures.includes(k))).toBe(true);
+    const feathers = (f) => f.shots.filter((s) => !s.stuck && s.kind === 'feather');
+    const flying = frames.filter(({ f }) => feathers(f).length);
+    for (const { f, fx } of flying) expect(fx.filter((e) => e.key === 'glint' && e.add).length).toBeGreaterThanOrEqual(feathers(f).length);
+    expect(during((f) => feathers(f).length > 0).some((k) => OWL_FX.trail.pictures.includes(k))).toBe(true);
   });
   it('shakes leaves and dust off its branch as it lands', () => {
     const landed = frames.findIndex(({ f }) => f.events.some((e) => e.type === 'land'));
@@ -101,5 +102,19 @@ describe('the Storm Owl\'s weak moments\' effects', () => {
       expect(list.filter((e) => e.key.startsWith('star-'))).toHaveLength(3);
       expect(list.find((e) => e.key === 'halo').y).toBeLessThan(f.y - 80); // above its head
     }
+  });
+});
+
+describe('the Storm Owl\'s guns\' effects', () => {
+  it('flashes at each shot, gives each rocket a flame and smoke, and bursts where one hits the ground', () => {
+    const fires = frames.filter(({ f }) => f.events.some((e) => e.type === 'fire'));
+    expect(fires.length % 6).toBe(0); // six shots each time it draws
+    expect(fires.length).toBeGreaterThanOrEqual(6);
+    for (const { fx } of fires) expect(fx.some((e) => e.key === 'impact' && e.add)).toBe(true);
+    const flying = frames.filter(({ f }) => f.shots.some((s) => s.kind === 'rocket'));
+    for (const { f, fx } of flying) expect(fx.filter((e) => e.key === 'impact' && e.add).length).toBeGreaterThanOrEqual(f.shots.filter((s) => s.kind === 'rocket').length);
+    expect(flying.flatMap(({ fx }) => fx.map((e) => e.key)).some((k) => OWL_FX.guns.smoke.includes(k))).toBe(true);
+    const booms = frames.filter(({ f }) => f.events.some((e) => e.type === 'boom'));
+    expect(booms.length).toBeGreaterThan(0);
   });
 });

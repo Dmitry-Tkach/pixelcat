@@ -98,7 +98,7 @@ export class AdventureOwl {
     // Does it hurt the cat? Its body as it dives or charges, or a flying feather's tip in his box.
     const b = cat.body, box = { left: b.left - v.x, right: b.right - v.x, top: b.top - v.y, bottom: b.bottom - v.y };
     const inCat = (x, y, pad) => x > box.left - pad && x < box.right + pad && y > box.top - pad && y < box.bottom + pad;
-    const shot = f.shots.findIndex((sh) => sh.harmful && inCat(sh.x + Math.cos(sh.angle) * 55 * size, sh.y + Math.sin(sh.angle) * 55 * size, OWL_CHASE.feather));
+    const shot = f.shots.findIndex((sh) => sh.harmful && inCat(sh.x + Math.cos(sh.angle) * sh.reach, sh.y + Math.sin(sh.angle) * sh.reach, OWL_CHASE.feather));
     const body = f.harmful && inCat(f.x, f.y, (OWL_CHASE.body / 2) * size * f.size);
     if ((shot >= 0 || body) && this.hurt(v.x + f.x)) {
       if (shot >= 0) this.flight.takeShot(shot);
@@ -120,7 +120,7 @@ export class AdventureOwl {
         origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: p.alpha ?? 1, tint: shaded(p.shade ?? 1) };
     });
     const fx = this.effects.list().map((e) => ({ texture: owlFxKey(e.key), x: e.x, y: e.y, rotation: e.rotation, scaleX: e.scaleX, scaleY: e.scaleY, alpha: e.alpha, add: e.add, layer: e.layer }));
-    const shots = f.shots.map((sh) => ({ texture: owlPartKey(sh.key), x: sh.x, y: sh.y, rotation: sh.rotation, scaleX: size * 0.8, scaleY: size * 0.8, alpha: sh.alpha }));
+    const shots = f.shots.map((sh) => ({ texture: owlPartKey(sh.key), x: sh.x, y: sh.y, rotation: sh.rotation, scaleX: size * sh.scale, scaleY: size * sh.scale, alpha: sh.alpha }));
     // Far away, it and its effects are in the background, behind the level.
     const far = f.far;
     this.put('back', fx.filter((e) => e.layer === 'back'), far ? D.far - 0.02 : D.back, v);

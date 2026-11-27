@@ -19,6 +19,10 @@
 // Its attacks are flying moves too (the owner's ideas), each with a clear wind-up first:
 // 7. FEATHERS: it backs off far from the cat, then puffs up and raises its wings wide, glaring (the wind-up), then snaps them forward
 //    and fires a fan of sharp feathers at the cat (shots: they fly on their own, straight).
+// 7b. GUNS (the owner's idea): it backs off, then draws its wings like a cowboy's pistols, a big
+//    feather in each wing tip twirling, and fires rocket feathers one by one, one wing then the
+//    other, each speeding up with a flame and smoke behind it and bursting where it hits the ground;
+//    then it blows the smoke off its guns.
 // 8. SWOOP: it rises and tucks its wings tight (the wind-up), then dives in a curve down to the cat's
 //    height, talons spread, and climbs away on the other side (harmful: touching it hurts).
 // 9. RAM: from the side of the screen, at the cat's height, it shakes and shouts (the wind-up), then
@@ -76,7 +80,7 @@ const STUCK_SWOOP = { stuck: [true, false], miss: 0.14, missS: 1, feet: 95, stuc
 const DIZZY_RAM = { crash: [true, false], reach: 80, slide: 70, dizzyS: 2.8, shakeS: 0.6 };
 
 export const FLIGHT = {
-  order: ['hover', 'feathers', 'glide', 'hover', 'swoop', 'hover', 'pass', 'hover', 'ram', 'hover', 'depth', 'perch'],
+  order: ['hover', 'feathers', 'glide', 'hover', 'guns', 'hover', 'swoop', 'hover', 'pass', 'hover', 'ram', 'hover', 'depth', 'perch'],
   // Its attacks: the wind-up (windS), then the attack. feathers: how many in the fan, how wide it is
   // (degrees), how fast they fly (px a second), how long they last; swoop: how high it rises first
   // (px), how long its dive takes, how far past the cat it goes (a share of the screen); ram: where it
@@ -103,7 +107,7 @@ export const FLIGHT = {
   chase: {
     far: 0.6, behind: 0.3, height: 0.24, follow: 1.4,
     trailS: [2, 4], ahead: 0.32, overtakeS: 2.6,
-    comeS: 0.9, restS: 1.4, attackEveryS: [5, 8], attacks: ['feathers', 'ram'], nearAt: 0.85, // no swoop from above in a chase (the owner's wish): its fight's
+    comeS: 0.9, restS: 1.4, attackEveryS: [5, 8], attacks: ['feathers', 'guns', 'ram'], nearAt: 0.85, // no swoop from above in a chase (the owner's wish): its fight's
     // Its acts, by weight, and after a hit or a miss which it favours (times as likely).
     acts: { overtake: 1, zoom: 1, loop: 1, taunt: 1, spy: 1 },
     moods: { laugh: { zoom: 2.5, loop: 2.5 }, fume: { taunt: 2.5 }, embarrassed: { spy: 3 } },
@@ -124,6 +128,13 @@ export const FLIGHT = {
   // cat: its wind-ups this much shorter, its dives and rams this much faster, more feathers in a wider
   // fan (still with gaps to dodge through); every embarrassEvery misses in a row it's embarrassed.
   mood: { rageAfter: 2, embarrassEvery: 3, rage: { windup: 0.7, speed: 1.2, feathers: 7, fan: 92 } },
+  // Its guns (the owner's idea: its wings as a cowboy's pistols, shooting rocket feathers one by one):
+  // it backs off (as for its feathers), draws (drawS seconds), fires `count` shots, one wing then the
+  // other, every `everyS` seconds, then blows the smoke off (blowS). Its rockets: launched at `launch`
+  // px a second, speeding up (`accel`) to `top`; drawn at `scale` of the owl's size (bigger than its
+  // thrown feathers); their tip `reach` px from their middle; launched from `barrel` px out from its
+  // middle towards the cat, one wing `spread` px above the other; gone after lifeS.
+  guns: { drawS: 0.7, count: 6, everyS: 0.32, blowS: 0.9, launch: 260, accel: 900, top: 720, scale: 1.3, reach: 75, barrel: 190, spread: 18, lifeS: 3, picture: 'feather-3', tip: -46 },
   // Hit while open: how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 1.1, back: 160, up: 120 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
@@ -209,7 +220,7 @@ export class OwlFlight {
     this.roll = 0;
     let name = 'trail';
     if (was === 'come') name = C.attacks[this.attackTurn++ % C.attacks.length];
-    else if (['feathers', 'swoop', 'ram'].includes(was)) name = 'rest';
+    else if (['feathers', 'guns', 'swoop', 'ram'].includes(was)) name = 'rest';
     else if (was === 'rest' || was === 'react') name = 'retreat';
     else if (this.allowed && this.untilAttack <= 0) name = 'come';
     else if (was === 'trail') name = this.pickAct();
@@ -233,9 +244,9 @@ export class OwlFlight {
 
   // Getting an attack under way (if `name` is one).
   beginAttack(name) {
-    if (name === 'feathers' || name === 'swoop') this.state.from = { x: this.x, y: this.y };
+    if (name === 'feathers' || name === 'swoop' || name === 'guns') this.state.from = { x: this.x, y: this.y };
     if (name === 'ram') this.state.phase = 'get';
-    if (!['feathers', 'swoop', 'ram'].includes(name)) return;
+    if (!['feathers', 'guns', 'swoop', 'ram'].includes(name)) return;
     // Does this one go wrong? Its pattern says.
     const times = this.times[name] = (this.times[name] ?? 0) + 1;
     const pattern = name === 'swoop' ? FLIGHT.swoop.stuck : name === 'ram' ? FLIGHT.ram.crash : null;
@@ -274,7 +285,7 @@ export class OwlFlight {
   scored() {
     if (!this.attack) return false;
     this.attack.scored = true;
-    if (this.attack.name === 'feathers' && this.attack.thrown) this.settle();
+    if (['feathers', 'guns'].includes(this.attack.name) && this.attack.thrown) this.settle();
     return true;
   }
 
@@ -357,6 +368,16 @@ export class OwlFlight {
     for (const f of this.shots) {
       f.age += dt;
       if (f.stuck) continue;
+      if (f.kind === 'rocket') {
+        // A rocket: speeding up, straight on; it bursts where its tip reaches the ground.
+        const G = FLIGHT.guns;
+        f.speed = Math.min(G.top, f.speed + G.accel * dt);
+        f.x += Math.cos(f.angle) * f.speed * dt; f.y += Math.sin(f.angle) * f.speed * dt;
+        const tip = { x: f.x + Math.cos(f.angle) * G.reach, y: f.y + Math.sin(f.angle) * G.reach };
+        const floor = this.groundAt(tip.x);
+        if (floor != null && tip.y >= floor) { f.dead = true; events.push({ type: 'boom', x: tip.x, y: floor }); }
+        continue;
+      }
       f.x += f.vx * dt; f.y += f.vy * dt;
       const a = Math.atan2(f.vy, f.vx), tipY = f.y + Math.sin(a) * F.tipReach;
       const floor = this.groundAt(f.x + Math.cos(a) * F.tipReach);
@@ -367,9 +388,9 @@ export class OwlFlight {
     }
     // Gone once they're old, or off the screen.
     const off = (f) => f.x < -F.offscreen || f.x > this.view.w + F.offscreen || f.y < -F.offscreen || f.y > this.view.h + F.offscreen;
-    this.shots = this.shots.filter((f) => (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < F.lifeS && !off(f)));
+    this.shots = this.shots.filter((f) => !f.dead && (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < (f.kind === 'rocket' ? FLIGHT.guns.lifeS : F.lifeS) && !off(f)));
     // Its feathers all landed or gone, none of them hurting the cat: it fumes.
-    if (this.attack?.name === 'feathers' && this.attack.thrown && !this.shots.some((f) => !f.stuck)) this.settle();
+    if (['feathers', 'guns'].includes(this.attack?.name) && this.attack.thrown && !this.attack.loading && !this.shots.some((f) => !f.stuck)) this.settle();
     // A feeling to show: as soon as it's calmly flying on the screen.
     if (this.reaction && ['hover', 'glide', 'rest', 'trail'].includes(this.state.name) && this.x > this.view.w * 0.04 && this.x < this.view.w * 0.96) {
       this.state = { name: 'react', s: 0, mood: this.reaction };
@@ -459,6 +480,40 @@ export class OwlFlight {
         events.push({ type: 'feathers', count: F.count });
       }
       if (st.ready && st.s >= F.windS + F.throwS) this.next();
+    } else if (st.name === 'guns') {
+      // Backing off (as for its feathers: in a chase ahead of him), drawing its guns, firing one wing
+      // then the other, blowing the smoke off.
+      const F = FLIGHT.feathers, G = FLIGHT.guns;
+      if (!st.phase) {
+        const side = this.chase || catX + F.away * w <= w * 0.92 ? 1 : -1;
+        const spot = { x: side > 0 ? Math.min(w * F.edge, catX + F.away * w) : catX - F.away * w, y: h * F.high };
+        if (Math.abs(spot.x - this.x) > 40) this.face(spot.x < this.x ? -1 : 1);
+        this.x += (spot.x - this.x) * Math.min(1, 3 * dt);
+        this.y += (spot.y - this.y) * Math.min(1, 3 * dt);
+        if (Math.hypot(spot.x - this.x, spot.y - this.y) < 20 || st.s >= F.backS) { st.phase = 'draw'; st.s = 0; st.fired = 0; events.push({ type: 'draw', x: this.x, y: this.y }); if (this.attack) this.attack.loading = true; }
+      } else if (st.phase === 'draw') {
+        this.face(catX < this.x ? -1 : 1);
+        move = 'gunsDraw'; moveS = st.s;
+        if (st.s >= G.drawS) { st.phase = 'fire'; st.s = 0; }
+      } else if (st.phase === 'fire') {
+        this.face(catX < this.x ? -1 : 1);
+        move = 'gunsFire'; moveS = st.s;
+        // Its next shot, when its time comes: from the wing whose turn it is, at the cat.
+        if (st.fired < G.count && st.s >= st.fired * G.everyS) {
+          const side = st.fired % 2 ? 'front' : 'back';
+          const aim = Math.atan2(catY - this.y, catX - this.x);
+          const lift = (side === 'back' ? -1 : 1) * G.spread * this.depth;
+          const at = { x: this.x + Math.cos(aim) * G.barrel * this.depth, y: this.y + Math.sin(aim) * G.barrel * this.depth + lift };
+          this.shots.push({ key: G.picture, kind: 'rocket', x: at.x, y: at.y, angle: Math.atan2(catY - at.y, catX - at.x), speed: G.launch, age: 0 });
+          events.push({ type: 'fire', x: at.x, y: at.y, angle: aim, side });
+          st.fired++;
+          if (this.attack) this.attack.thrown = true;
+        }
+        if (st.s >= G.count * G.everyS + 0.25) { st.phase = 'blow'; st.s = 0; events.push({ type: 'blow', x: this.x, y: this.y, facing: this.facing }); }
+      } else {
+        move = 'gunsBlow'; moveS = st.s;
+        if (st.s >= G.blowS) { if (this.attack) this.attack.loading = false; this.next(); }
+      }
     } else if (st.name === 'swoop') {
       // It rises and tucks its wings (its wind-up), then dives in a curve to the cat's height and
       // climbs away on the far side.
@@ -681,9 +736,13 @@ export class OwlFlight {
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
       roll: this.roll ?? 0, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
+        if (f.kind === 'rocket') {
+          const G = FLIGHT.guns;
+          return { key: f.key, kind: 'rocket', x: f.x, y: f.y, angle: f.angle, rotation: f.angle - (G.tip * Math.PI) / 180, stuck: false, harmful: true, alpha: 1, scale: G.scale, reach: G.reach, speed: f.speed };
+        }
         const angle = f.stuck ? f.angle : Math.atan2(f.vy, f.vx);
         const alpha = f.stuck ? Math.min(1, Math.max(0, 1 - (f.age - F.stuckS) / F.fadeS)) : 1;
-        return { key: f.key, x: f.x, y: f.y, angle, rotation: angle - (F.tips[f.key] * Math.PI) / 180, stuck: !!f.stuck, harmful: !f.stuck, alpha };
+        return { key: f.key, kind: 'feather', x: f.x, y: f.y, angle, rotation: angle - (F.tips[f.key] * Math.PI) / 180, stuck: !!f.stuck, harmful: !f.stuck, alpha, scale: F.size, reach: F.tipReach };
       }),
     };
   }

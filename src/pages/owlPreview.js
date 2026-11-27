@@ -168,7 +168,7 @@ function draw(now) {
     // Its feathers in flight, point first (fading once stuck in the ground).
     for (const shot of f.shots) {
       const pic = owl.parts[shot.key], img = tint(shot.key, 1);
-      ctx.save(); ctx.globalAlpha = shot.alpha; ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FLIGHT.feathers.size, size * FLIGHT.feathers.size);
+      ctx.save(); ctx.globalAlpha = shot.alpha; ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * shot.scale, size * shot.scale);
       ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
     }
     ({ x: ox, y: oy, facing, wide, tall, burst, roll } = f);

@@ -14,6 +14,9 @@
 //   flying, the screen shaking), dust at its feet on each heave as it's STUCK, a burst of dirt as it
 //   pulls FREE; crashing into a TREE (a flash on the trunk, leaves raining down, a shake); DIZZY, the
 //   halo and stars circling its head; HURT, a flash where it's hit;
+// - its GUNS: a sparkle as it draws them, a muzzle flash at each shot, each rocket feather with a
+//   flickering flame at its tail and a trail of smoke, a burst (a flash, dust, pebbles, a little shake)
+//   where one hits the ground, and smoke as it blows on its guns;
 // - FUMING when the cat gets away: steam puffing from its head; ENRAGED (missed again and again), a
 //   puff of steam now and then as it flies; EMBARRASSED, a little sigh.
 // Plain code, no Phaser: update() is given its flight (OwlFlight's update) each frame and makes the
@@ -62,6 +65,17 @@ export const OWL_FX = {
   tree: { leaves: 7, above: 220, shake: 9 },
   dizzy: { head: { forward: 45, up: 215 }, halo: 0.6, star: 0.42, wide: 85, high: 22, roundS: 1.1 },
   hurt: { flash: 0.7 },
+  // Its guns: the draw's sparkle (size), a shot's flash (size, seconds) and the spark with it; a
+  // rocket's flame (its size, how fast it flickers, how far behind its middle: a share of its reach)
+  // and smoke (how often, its pictures, size, how long it lasts, how fast it rises); a burst (its flash's
+  // size, dust's, pebbles, the shake); the smoke it blows (how many puffs, their size).
+  guns: {
+    draw: 0.5, flash: 0.32, flashS: 0.12, spark: 0.5,
+    flame: 0.42, flickerS: 0.06, behind: 1.05,
+    smokeEveryS: 0.035, smoke: ['puff-4', 'puff-1'], smokeSize: 0.38, smokeS: 0.55, smokeRise: 40,
+    boom: 0.5, boomDust: 0.45, boomPebbles: 3, boomShake: 5,
+    blowPuffs: 3, blowSize: 0.4,
+  },
   // Fuming: steam puffing up from its head (how often, how big, how fast it rises), while it shakes
   // its head (from and to, seconds into its fume).
   steam: { everyS: 0.11, size: 0.6, rise: 150, fromS: 0.15, toS: 1.45, ragingS: 0.45 }, // ragingS: how often, enraged
@@ -205,6 +219,29 @@ export class OwlEffects {
         for (let i = 0; i < T.leaves; i++) this.leaf(e.x + (r() - 0.5) * 200 * k, e.y - T.above * k * (0.5 + r()), { vx: (r() - 0.5) * 80, vy: 30 * r(), size: 0.6 * k, life: 2.2, layer: r() < 0.6 ? 'front' : 'back' });
         this.shake(T.shake, X.crash.shakeS);
       }
+      if (e.type === 'draw') {
+        // Drawing its guns: a sparkle off each wing.
+        for (const side of [-1, 1]) this.add({ key: 'glint', x: f.x + way * 120 * k, y: f.y + side * 30 * k, size: X.guns.draw * k, grow: -X.guns.draw * k * 1.5, spin: 6, add: true, layer: 'front', life: 0.4 });
+      }
+      if (e.type === 'fire') {
+        // A shot: a flash at its muzzle, pointing the way it fires, a spark, a puff.
+        const G = X.guns;
+        this.add({ key: 'impact', x: e.x, y: e.y, rotation: e.angle + Math.PI / 2, size: G.flash * k, grow: 1, add: true, layer: 'front', life: G.flashS });
+        this.add({ key: 'glint', x: e.x, y: e.y, size: G.spark * k, grow: -G.spark * k * 5, add: true, layer: 'front', life: G.flashS });
+        this.add({ key: 'puff-4', x: e.x, y: e.y, vx: Math.cos(e.angle) * 60, vy: -30, size: G.smokeSize * k, grow: 1.2, alpha: 0.7, life: 0.4, layer: 'front' });
+      }
+      if (e.type === 'boom') {
+        // A rocket into the ground: a burst, dust, pebbles, a little shake.
+        const G = X.guns;
+        this.add({ key: 'impact', x: e.x, y: e.y - 141 * G.boom * scale * 0.45, size: G.boom * scale, grow: 0.8, add: true, layer: 'front', life: 0.3 });
+        for (const side of [-1, 1]) this.add({ key: side < 0 ? 'cloud-1' : 'cloud-2', x: e.x + side * 30 * scale, y: e.y - 30 * scale, vx: side * 90, vy: -25, size: G.boomDust * scale, grow: 0.6, flipX: side < 0, alpha: 0.85, life: 0.6, layer: 'front' });
+        this.rocks(e.x, e.y, 0, G.boomPebbles, 380, scale);
+        this.shake(G.boomShake, 0.18);
+      }
+      if (e.type === 'blow') {
+        // Blowing the smoke off its guns: a few slow puffs rising from them.
+        for (let i = 0; i < X.guns.blowPuffs; i++) this.add({ key: 'puff-4', x: e.x + way * (150 + i * 12) * k, y: e.y - (110 + i * 18) * k, vx: way * 20, vy: -50, size: X.guns.blowSize * k, grow: 1, alpha: 0.75, life: 0.9, layer: 'front' });
+      }
       if (e.type === 'hurt') {
         this.add({ key: 'glint', x: e.x, y: e.y - 40 * k, size: X.hurt.flash * k, grow: -X.hurt.flash * k * 3, spin: 4, add: true, layer: 'front', life: 0.25 });
         this.add({ key: 'impact', x: e.x, y: e.y, rotation: r() * Math.PI * 2, size: 0.45 * k, grow: 0.8, add: true, layer: 'front', life: 0.2 });
@@ -257,13 +294,24 @@ export class OwlEffects {
     } else this.offset = { x: 0, y: 0 };
     // Its feathers: each with a little wind trail behind it.
     if (this.every('trail', X.trail.everyS, dt)) for (const s of f.shots) {
-      if (s.stuck) continue;
+      if (s.stuck || s.kind === 'rocket') continue;
       const T = X.trail;
       this.line(this.pick(T.pictures), s.x - Math.cos(s.angle) * T.behind * scale, s.y - Math.sin(s.angle) * T.behind * scale, s.angle, { size: T.size * scale, alpha: T.alpha, life: T.lifeS });
     }
     // ...and shining: a twinkling glint at its tip, fading with it.
     const Sh = X.shine, reach = 55 * scale;
-    this.glints = f.shots.filter((s) => !s.stuck).map((s, i) => {
+    // Its rockets: smoke streaming from their tails.
+    if (this.every('smoke', X.guns.smokeEveryS, dt)) for (const s of f.shots) {
+      if (s.kind !== 'rocket') continue;
+      const G = X.guns, back = s.reach * G.behind;
+      this.add({ key: this.pick(G.smoke), x: s.x - Math.cos(s.angle) * back + (r() - 0.5) * 8, y: s.y - Math.sin(s.angle) * back + (r() - 0.5) * 8, vy: -G.smokeRise, size: G.smokeSize * scale * (0.7 + 0.5 * r()), grow: 1.4, alpha: 0.7, life: G.smokeS });
+    }
+    this.flames = f.shots.filter((s) => s.kind === 'rocket').map((s, i) => {
+      // ...and a flickering flame at each one's tail.
+      const G = X.guns, back = s.reach * G.behind, flicker = 0.75 + 0.25 * Math.sin((this.time / G.flickerS + i) * Math.PI * 2);
+      return { key: 'impact', x: s.x - Math.cos(s.angle) * back, y: s.y - Math.sin(s.angle) * back, rotation: s.angle - Math.PI / 2, scaleX: G.flame * scale * flicker, scaleY: G.flame * scale * (0.8 + 0.4 * flicker), alpha: 1, add: true, layer: 'front' };
+    });
+    this.glints = f.shots.filter((s) => !s.stuck && s.kind !== 'rocket').map((s, i) => {
       const twinkle = 0.7 + 0.3 * Math.sin(((this.time / Sh.twinkleS) + i * 0.37) * Math.PI * 2);
       return { key: 'glint', x: s.x + Math.cos(s.angle) * reach * 0.6, y: s.y + Math.sin(s.angle) * reach * 0.6, rotation: (this.time * Sh.spin + i * 40) * DEG, scaleX: Sh.size * scale * twinkle, scaleY: Sh.size * scale * twinkle, alpha: s.alpha, add: true, layer: 'front' };
     });
@@ -306,6 +354,6 @@ export class OwlEffects {
       const left = 1 - b.age / b.life, alpha = b.alpha * Math.min(1, left * 3, b.age / 0.05 + 0.3);
       out.push({ key: b.key, x: b.x, y: b.y, rotation: b.rotation, scaleX: b.size * (b.flipX ? -1 : 1), scaleY: b.size * (b.flipY ? -1 : 1), alpha, add: b.add, layer: b.layer });
     }
-    return out.concat(this.glints, this.stars);
+    return out.concat(this.glints, this.flames ?? [], this.stars);
   }
 }

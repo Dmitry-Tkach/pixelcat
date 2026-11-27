@@ -117,7 +117,7 @@ async function drawFlight(cx, cy, t) {
   await drawFx('back');
   for (const shot of f.shots) {
     const pic = await load(join(DIR, `${shot.key}.png`));
-    draw(pic, { alpha: shot.alpha, x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: FLIGHT.feathers.size * k, scaleY: FLIGHT.feathers.size * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
+    draw(pic, { alpha: shot.alpha, x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: shot.scale * 0.6 * k, scaleY: shot.scale * 0.6 * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
   }
   for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.facing < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall), f.roll)) {
     const pic = await load(join(DIR, `${p.key}.png`));
