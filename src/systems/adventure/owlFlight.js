@@ -37,6 +37,12 @@
 // attack of its hurts the cat (scored()): then it LAUGHS at him; if he got away, it FUMES (shaking its
 // head, teeth gritted, steaming). Its feathers count as soon as one hits (or once they've all landed);
 // a swoop when its dive is done; a ram when it's back on the screen. It reacts hovering, facing him.
+// In a level's CHASE (chase: true; the owner's wish, after Rayman Legends) it's mostly a threat in the
+// background: it TRAILS behind the cat, far away (small, misty, behind the level), now and then
+// OVERTAKES him (still far) and looks back, then drops behind again. Only where the level lets it
+// (update's `attacks`), and not too often, it COMES forward (growing to its full size), makes one
+// attack (its feathers, a swoop or a ram, in turn), RESTS a moment (showing how that went), and
+// RETREATS into the background.
 // Its MOOD builds: missing again and again enrages it (its attacks quicker and fiercer), and every
 // third miss in a row it's EMBARRASSED instead of fuming (looking away, a sheepish blink); a hit calms
 // it down.
@@ -81,6 +87,17 @@ export const FLIGHT = {
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
   swoop: { windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
   ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
+  // Its chase (chase: true): its size far away (its depth), how far behind the cat it trails (a share of
+  // the view's width) and how high (a share of its height), how quickly it follows; how long it trails
+  // (seconds, at least and at most), how often it then overtakes him, how far ahead (a share) and for
+  // how long; how long it takes to come forward and to retreat; how long it rests after an attack; the
+  // seconds between its attacks (where they're allowed), and its attacks in turn. Under nearAt (its
+  // depth) it's behind the level.
+  chase: {
+    far: 0.6, behind: 0.3, height: 0.24, follow: 1.4,
+    trailS: [4, 7], overtakeChance: 0.35, ahead: 0.32, overtakeS: 2.6,
+    comeS: 0.9, restS: 1.4, attackEveryS: [10, 15], attacks: ['feathers', 'swoop', 'ram'], nearAt: 0.85,
+  },
   // Its reactions: how long it laughs, fumes and is embarrassed (seconds: its moves' lengths, OWL_MOVES
   // laugh, fume and embarrassed).
   react: { laugh: 2.3, fume: 1.8, embarrassed: 2.2 },
@@ -110,7 +127,11 @@ export class OwlFlight {
   // trees: where tree trunks stand (screen px, x), for its rams to crash into; the level updates them as
   // its camera moves.
   // mistakes: whether its attacks can go wrong (its weak moments): its boss fight, not its chase.
-  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], mistakes = true } = {}) {
+  // chase: a level's chase (see above), not its free flight.
+  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], mistakes = true, chase = false } = {}) {
+    this.chase = chase;
+    this.allowed = false; // in a chase: may it attack here (the level says, each update)
+    this.attackTurn = 0;
     this.mistakes = mistakes;
     this.attack = null; // the attack it's in: { name, scored }, till it's over
     this.reaction = null; // its feeling about its last attack, to show: 'laugh', 'fume' or 'embarrassed'
@@ -126,7 +147,8 @@ export class OwlFlight {
     this.facing = 1; // 1: facing right; -1: left
     this.turning = null; // its bounce after a turn: { s }
     this.sinceTurn = Infinity;
-    this.depth = 1;
+    this.depth = chase ? FLIGHT.chase.far : 1;
+    this.untilAttack = chase ? this.between(FLIGHT.chase.attackEveryS) : 0;
     this.step = -1;
     this.time = 0;
     this.shots = []; // its feathers in flight: { key, x, y, vx, vy, age }
@@ -137,7 +159,11 @@ export class OwlFlight {
   }
 
   // On to its next behaviour.
+  // A time between `[least, most]` seconds.
+  between([least, most]) { return least + (most - least) * this.random(); }
+
   next() {
+    if (this.chase) { this.nextInChase(); return; }
     const { order } = FLIGHT;
     do this.step = (this.step + 1) % order.length; while (order[this.step] === 'perch' && !this.branch);
     const name = order[this.step];
@@ -151,16 +177,36 @@ export class OwlFlight {
     }
     if (name === 'depth') this.state.from = { x: this.x, y: this.y };
     if (name === 'perch') this.state.phase = 'to';
+    this.beginAttack(name);
+  }
+
+  // Its next behaviour in a chase: trailing (and now and then overtaking) until it may attack; then
+  // forwards, one attack, a rest, and back.
+  nextInChase() {
+    const C = FLIGHT.chase, was = this.state?.name;
+    let name = 'trail';
+    if (was === 'come') name = C.attacks[this.attackTurn++ % C.attacks.length];
+    else if (['feathers', 'swoop', 'ram'].includes(was)) name = 'rest';
+    else if (was === 'rest' || was === 'react') name = 'retreat';
+    else if (this.allowed && this.untilAttack <= 0) name = 'come';
+    else if (was === 'trail' && this.random() < C.overtakeChance) name = 'overtake';
+    this.state = { name, s: 0, from: { x: this.x, y: this.y }, depthFrom: this.depth };
+    if (name === 'trail') this.state.forS = this.between(C.trailS);
+    if (name === 'come') this.untilAttack = this.between(C.attackEveryS);
+    this.beginAttack(name);
+  }
+
+  // Getting an attack under way (if `name` is one).
+  beginAttack(name) {
     if (name === 'feathers' || name === 'swoop') this.state.from = { x: this.x, y: this.y };
     if (name === 'ram') this.state.phase = 'get';
+    if (!['feathers', 'swoop', 'ram'].includes(name)) return;
     // Does this one go wrong? Its pattern says.
     const times = this.times[name] = (this.times[name] ?? 0) + 1;
     const pattern = name === 'swoop' ? FLIGHT.swoop.stuck : name === 'ram' ? FLIGHT.ram.crash : null;
     if (pattern && this.mistakes) this.state.mistake = pattern[(times - 1) % pattern.length];
-    if (['feathers', 'swoop', 'ram'].includes(name)) {
-      this.attack = { name, scored: false };
-      this.state.tune = this.tuned(name);
-    }
+    this.attack = { name, scored: false };
+    this.state.tune = this.tuned(name);
   }
 
   // Turns it round (to face `dir`), banking through thin.
@@ -252,9 +298,12 @@ export class OwlFlight {
   // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
   // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
   // harmful (flying: stuck ones don't hurt), alpha }) }.
-  update(seconds, { catX = this.view.w * 0.3, catY = this.view.h * 0.7 } = {}) {
+  // attacks: in a chase, whether it may attack here (the level's say).
+  update(seconds, { catX = this.view.w * 0.3, catY = this.view.h * 0.7, attacks = true } = {}) {
     const dt = Math.min(seconds, 0.1);
     this.time += dt;
+    this.allowed = attacks;
+    if (this.chase && attacks) this.untilAttack -= dt;
     this.sinceTurn += dt;
     this.puff = false;
     const events = this.pending;
@@ -280,7 +329,7 @@ export class OwlFlight {
     // Its feathers all landed or gone, none of them hurting the cat: it fumes.
     if (this.attack?.name === 'feathers' && this.attack.thrown && !this.shots.some((f) => !f.stuck)) this.settle();
     // A feeling to show: as soon as it's calmly flying on the screen.
-    if (this.reaction && ['hover', 'glide'].includes(this.state.name) && this.x > this.view.w * 0.08 && this.x < this.view.w * 0.92) {
+    if (this.reaction && ['hover', 'glide', 'rest', 'trail'].includes(this.state.name) && this.x > this.view.w * 0.08 && this.x < this.view.w * 0.92) {
       this.state = { name: 'react', s: 0, mood: this.reaction };
       events.push({ type: 'react', mood: this.reaction, x: this.x, y: this.y });
       this.reaction = null;
@@ -458,6 +507,31 @@ export class OwlFlight {
           this.next();
         }
       }
+    } else if (st.name === 'trail' || st.name === 'overtake') {
+      // Far behind the cat (or, overtaking, ahead of him), small and misty, keeping up, facing him.
+      const C = FLIGHT.chase, ahead = st.name === 'overtake';
+      const spot = { x: Math.max(w * 0.06, Math.min(w * 0.94, catX + (ahead ? C.ahead : -C.behind) * w)), y: h * C.height + Math.sin(this.time * 1.5) * H.bob };
+      const k = Math.min(1, C.follow * (ahead ? 1.8 : 1) * dt);
+      this.x += (spot.x - this.x) * k; this.y += (spot.y - this.y) * k;
+      this.depth += (C.far - this.depth) * Math.min(1, 2 * dt);
+      this.faceCat(catX);
+      if (st.s >= (ahead ? C.overtakeS : st.forS)) this.next();
+      // Called to attack: it goes at once, from trailing.
+      else if (!ahead && this.allowed && this.untilAttack <= 0) this.next();
+    } else if (st.name === 'come' || st.name === 'retreat') {
+      // Forwards out of the background (growing to its full size), or back into it.
+      const C = FLIGHT.chase, k = ease(clamp01(st.s / C.comeS)), coming = st.name === 'come';
+      const to = coming ? { x: Math.min(w * 0.85, catX + w * 0.18), y: h * 0.3 } : { x: Math.max(w * 0.06, catX - C.behind * w), y: h * C.height };
+      this.x = st.from.x + (to.x - st.from.x) * k; this.y = st.from.y + (to.y - st.from.y) * k;
+      this.depth = st.depthFrom + ((coming ? 1 : C.far) - st.depthFrom) * k;
+      this.faceCat(catX);
+      if (st.s >= C.comeS) this.next();
+    } else if (st.name === 'rest') {
+      // A moment after its attack, near, facing the cat (where it shows how that went).
+      const spot = { x: Math.max(w * 0.12, Math.min(w * 0.88, catX + w * 0.2)), y: h * 0.3 + Math.sin(this.time * 1.7) * H.bob };
+      this.x += (spot.x - this.x) * Math.min(1, 2 * dt); this.y += (spot.y - this.y) * Math.min(1, 2 * dt);
+      this.faceCat(catX);
+      if (st.s >= FLIGHT.chase.restS) this.next();
     } else if (st.name === 'react') {
       // Its feeling about its last attack, hovering where it is, facing the cat.
       const R = FLIGHT.react, m = st.mood;
@@ -504,7 +578,7 @@ export class OwlFlight {
     this.open = open;
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
-      harmful, open, enraged: this.enraged, events, shots: this.shots.map((f) => {
+      harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
         const angle = f.stuck ? f.angle : Math.atan2(f.vy, f.vx);
         const alpha = f.stuck ? Math.min(1, Math.max(0, 1 - (f.age - F.stuckS) / F.fadeS)) : 1;
         return { key: f.key, x: f.x, y: f.y, angle, rotation: angle - (F.tips[f.key] * Math.PI) / 180, stuck: !!f.stuck, harmful: !f.stuck, alpha };

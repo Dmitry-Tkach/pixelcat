@@ -139,7 +139,7 @@ export class OwlEffects {
 
     // Its shadow.
     this.shadow = null;
-    if (under != null) {
+    if (under != null && !f.far) { // far away in the background, it casts none on the level's ground
       const near = clamp01(1 - (under - f.y) / X.shadow.height);
       if (near > 0) this.shadow = { key: 'shadow', x: f.x, y: under, rotation: 0, scaleX: X.shadow.size * k * (0.45 + 0.55 * near), scaleY: X.shadow.size * k * (0.45 + 0.55 * near), alpha: X.shadow.alpha * near * see, add: false, layer: 'back' };
     }

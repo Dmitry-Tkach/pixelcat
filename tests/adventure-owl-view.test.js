@@ -60,10 +60,10 @@ describe('the Storm Owl in a level', () => {
     expect(images.every((img) => img.texture?.startsWith('owl-'))).toBe(true);
   });
   it('hurts a cat who stands still in its chase, and laughs at him; fumes at one it can\'t hurt', () => {
-    const standing = play({ seconds: 25, speed: 0, startCol: 30 });
+    const standing = play({ seconds: 45, speed: 0, startCol: 30 });
     expect(standing.hurts()).toBeGreaterThan(0);
     expect(standing.owl.moods).toContain('laugh');
-    const safe = play({ seconds: 25, speed: 0, startCol: 30, hurtCat: false });
+    const safe = play({ seconds: 45, speed: 0, startCol: 30, hurtCat: false });
     expect(safe.hurts()).toBe(0);
     expect(safe.owl.moods).toContain('fume');
     expect(safe.owl.moods).not.toContain('laugh');

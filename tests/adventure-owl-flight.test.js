@@ -237,3 +237,47 @@ describe('the Storm Owl\'s reactions in the chase', () => {
     expect(moods.map((m) => m.mood)).toEqual(['fume']);
   });
 });
+
+describe('the Storm Owl chasing in a level', () => {
+  const CAT_X = 500;
+  const chase = (seconds, attacks = () => true, random = () => 0.5) => {
+    const f = new OwlFlight({ view: VIEW, random, ground: 528, mistakes: false, chase: true, start: { x: -200, y: 170 } });
+    const frames = [];
+    for (let t = 0; t < seconds; t += 1 / 60) frames.push(f.update(1 / 60, { catX: CAT_X, catY: 488, attacks: attacks(t) }));
+    return frames;
+  };
+  it('spends most of its time far away in the background, behind the cat', () => {
+    const frames = chase(90);
+    const far = frames.filter((f) => f.far);
+    expect(far.length / frames.length).toBeGreaterThan(0.6);
+    const trailing = frames.filter((f) => f.state === 'trail');
+    expect(trailing.filter((f) => f.x < CAT_X).length / trailing.length).toBeGreaterThan(0.9);
+  });
+  it('overtakes him now and then, still far away, then drops back', () => {
+    let n = 0;
+    const frames = chase(90, () => false, () => ((n = (n * 9301 + 49297) % 233280) / 233280));
+    const ahead = frames.filter((f) => f.state === 'overtake');
+    expect(ahead.length).toBeGreaterThan(0);
+    expect(ahead.at(-1).x).toBeGreaterThan(CAT_X);
+    expect(ahead.every((f) => f.harmful === false)).toBe(true);
+    expect(frames.at(-1).state === 'trail' || frames.at(-1).state === 'overtake').toBe(true);
+  });
+  it('never attacks where the level says not to', () => {
+    const frames = chase(60, () => false);
+    expect(frames.some((f) => ['come', 'feathers', 'swoop', 'ram'].includes(f.state))).toBe(false);
+    expect(frames.every((f) => f.far)).toBe(true);
+  });
+  it('comes forward to its full size to attack, once, then retreats into the background', () => {
+    const frames = chase(40);
+    const states = frames.map((f) => f.state).filter((s, i, all) => s !== all[i - 1]);
+    const come = states.indexOf('come');
+    expect(come).toBeGreaterThan(-1);
+    expect(['feathers', 'swoop', 'ram']).toContain(states[come + 1]);
+    expect(states.slice(come + 2, come + 5)).toContain('retreat');
+    const attacking = frames.filter((f) => ['feathers', 'swoop', 'ram'].includes(f.state));
+    expect(attacking.every((f) => f.size === 1 && !f.far)).toBe(true);
+    // Its attacks in turn, not one after another: trailing between them.
+    const attacks = states.filter((s) => ['feathers', 'swoop', 'ram'].includes(s));
+    expect(attacks.slice(0, 3)).toEqual(['feathers', 'swoop', 'ram']);
+  });
+});

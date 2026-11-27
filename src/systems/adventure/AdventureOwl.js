@@ -12,7 +12,9 @@ import { OwlEffects } from './owlEffects.js';
 // It flies along with the camera: its flight works in the camera's view (px from its top left, at the
 // world's scale), and this puts it in the world where the view is. Its feathers and effects stay put
 // in the world as the view moves (pan). It chases between the level's `from` and `to` columns: it
-// flies in as the cat passes `from`, and off as he passes `to`.
+// flies in from behind him as he passes `from`, and off as he passes `to`. Mostly it trails him far
+// away in the background (drawn behind the level); it comes forward to attack only in the level's
+// `attacks` stretches.
 
 // Its leaving: how fast it flies off (px a second, across and up).
 const LEAVE = { x: 700, y: -260 };
@@ -57,10 +59,10 @@ export class AdventureOwl {
     return null;
   }
 
-  // In it comes, from off the right of the view, high.
+  // In it comes, from behind him (off the left of the view), far away.
   start() {
     const v = this.view;
-    this.flight = new OwlFlight({ view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: false, start: { x: v.width + 200, y: v.height * 0.2 } });
+    this.flight = new OwlFlight({ view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: false, chase: true, start: { x: -200, y: v.height * 0.22 } });
     this.effects = new OwlEffects();
     this.motion = owlMotion();
     this.last = { x: v.x, y: v.y };
@@ -86,7 +88,10 @@ export class AdventureOwl {
     if (this.leaving) {
       f = { ...this.lastFlight, x: this.lastFlight.x + LEAVE.x * s, y: this.lastFlight.y + LEAVE.y * s, harmful: false, events: [], shots: [], move: 'fly', moveS: this.lastFlight.moveS + s, facing: 1 };
       if (f.x > v.width + 400) { this.respawned(); this.wait = Infinity; return; }
-    } else f = this.flight.update(s, { catX, catY });
+    } else {
+      const attacks = !this.def.attacks || this.def.attacks.some(([a, b]) => col >= a && col <= b);
+      f = this.flight.update(s, { catX, catY, attacks });
+    }
     this.lastFlight = f;
     this.effects.update(s, f, { ground: (x) => this.groundAt(x), scale: size });
 
@@ -117,18 +122,20 @@ export class AdventureOwl {
     });
     const fx = this.effects.list().map((e) => ({ texture: owlFxKey(e.key), x: e.x, y: e.y, rotation: e.rotation, scaleX: e.scaleX, scaleY: e.scaleY, alpha: e.alpha, add: e.add, layer: e.layer }));
     const shots = f.shots.map((sh) => ({ texture: owlPartKey(sh.key), x: sh.x, y: sh.y, rotation: sh.rotation, scaleX: size * 0.8, scaleY: size * 0.8, alpha: sh.alpha }));
-    this.put('back', fx.filter((e) => e.layer === 'back'), D.back, v);
-    this.put('owl', owl, D.owl, v);
+    // Far away, it and its effects are in the background, behind the level.
+    const far = f.far;
+    this.put('back', fx.filter((e) => e.layer === 'back'), far ? D.far - 0.02 : D.back, v);
+    this.put('owl', owl, far ? D.far : D.owl, v);
     this.put('shots', shots, D.shots, v);
-    this.put('front', fx.filter((e) => e.layer === 'front'), D.front, v);
+    this.put('front', fx.filter((e) => e.layer === 'front'), far ? D.far + 0.02 : D.front, v);
   }
 
   // Shows a list of pictures (in the view's px) with a pool of images, reused frame to frame.
   put(name, list, depth, v) {
     const pool = this.pools[name];
     list.forEach((it, i) => {
-      const img = pool[i] ?? (pool[i] = this.scene.add.image(0, 0, it.texture).setDepth(depth));
-      img.setTexture(it.texture).setPosition(v.x + it.x, v.y + it.y).setRotation(it.rotation).setScale(it.scaleX, it.scaleY)
+      const img = pool[i] ?? (pool[i] = this.scene.add.image(0, 0, it.texture));
+      img.setDepth(depth).setTexture(it.texture).setPosition(v.x + it.x, v.y + it.y).setRotation(it.rotation).setScale(it.scaleX, it.scaleY)
         .setOrigin(it.origin?.x ?? 0.5, it.origin?.y ?? 0.5).setAlpha(it.alpha).setBlendMode(it.add ? 'ADD' : 'NORMAL').setVisible(true);
       if (it.tint != null && it.tint !== 0xffffff) img.setTint(it.tint); else img.clearTint();
     });
