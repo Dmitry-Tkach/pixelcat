@@ -340,3 +340,16 @@ describe('the Storm Owl\'s acts in the background', () => {
     expect(share('embarrassed', ['spy'])).toBeGreaterThan(0.35);
   });
 });
+
+describe('the Storm Owl stays in view', () => {
+  it('never flies so high that its crest is cut off by the top of the view', () => {
+    const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const chase of [false, true]) for (const seed of [1, 2, 3]) {
+      const f = new OwlFlight({ view: VIEW, random: seeded(seed), ground: 528, branch: chase ? null : { x: 1050, y: 300 }, mistakes: false, chase });
+      for (let t = 0; t < 90; t += 1 / 60) {
+        const now = f.update(1 / 60, { catX: 400, catY: 488 });
+        expect(now.y - FLIGHT.room.above * now.size, `${chase ? 'chase' : 'free'} ${now.state} at ${t.toFixed(2)}`).toBeGreaterThanOrEqual(FLIGHT.room.margin - 0.01);
+      }
+    }
+  });
+});

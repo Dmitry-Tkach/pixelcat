@@ -132,6 +132,9 @@ export const FLIGHT = {
   turn: { s: 0.4, bounce: 0.14, wobbles: 1.5, dead: 140, restS: 1.2 },
   perch: { speed: 420, sitS: 3.2, tauntS: 2.3, takeOff: 120 },
   margin: 260, // px off the screen's edge it goes, unseen, on a pass
+  // Room it needs above its middle (px, at its size in the game: its crest, even with its head thrown
+  // back laughing) and a little more: it never flies off the top of the view (the owner saw it cut off).
+  room: { above: 210, margin: 20 },
 };
 
 const ease = (t) => t * t * (3 - 2 * t);
@@ -247,6 +250,11 @@ export class OwlFlight {
     this.turning = { s: 0 };
     this.sinceTurn = 0;
     this.puff = true;
+  }
+
+  // The highest its middle may be (px from the view's top) for all of it to show, at its size now.
+  lowestTop() {
+    return FLIGHT.room.above * this.depth + FLIGHT.room.margin;
   }
 
   // Where the ground is under x (screen px), or none.
@@ -581,8 +589,9 @@ export class OwlFlight {
       // A loop-the-loop where it is, cackling: round a circle, its body turning with it.
       const L = FLIGHT.chase.loop, r = (L.size / 2) * this.depth, k = clamp01(st.s / L.s), phi = ease(k) * Math.PI * 2;
       st.dir = st.dir ?? this.facing;
+      st.base = st.base ?? Math.max(st.from.y, this.lowestTop() + 2 * r); // low enough for its loop's top to show
       this.x = st.from.x + Math.sin(phi) * r * st.dir;
-      this.y = st.from.y - r + Math.cos(phi) * r;
+      this.y = st.base - r + Math.cos(phi) * r;
       this.roll = -phi * st.dir;
       move = 'cackle'; moveS = st.s;
       if (k >= 1) { this.roll = 0; this.next(); }
@@ -665,6 +674,8 @@ export class OwlFlight {
     }
     const facing = this.facing;
     this.open = open;
+    // Never off the top of the view.
+    this.y = Math.max(this.y, this.lowestTop());
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
       roll: this.roll ?? 0, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
