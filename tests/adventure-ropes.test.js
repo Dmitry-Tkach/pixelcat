@@ -7,6 +7,8 @@ import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { TILE, checkAdventureLevel, readAdventureMap } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
+import { BATTLE_CATS, ROPE_GRIP } from '../src/data/adventure/heroes.js';
+import { existsSync } from 'node:fs';
 
 describe('a rope\'s shape', () => {
   const span = ropeSpan({ from: [10, 14], to: [20, 14] }, 'autumn');
@@ -183,5 +185,19 @@ describe('the Hollow Oak\'s rope', () => {
   });
   it('names a place to start at its rope, in development', () => {
     expect(AUTUMN_OAK_LEVEL.places.owlRope).toBeDefined();
+  });
+});
+
+describe('the cat on a rope', () => {
+  it('has his own rope moves in both looks, and a body for hanging that starts under the rope', () => {
+    for (const look of ['pawsCat', 'pawsCatArmed']) {
+      const { anims, hitboxes, folder } = BATTLE_CATS[look];
+      for (const role of ['ropeGrab', 'ropeHang', 'ropeMove']) {
+        const { file, frames } = anims[role];
+        for (let i = 1; i <= frames; i++) expect(existsSync(`public/assets/sprites/${folder}/${file}-${i}.png`)).toBe(true);
+      }
+      expect(hitboxes.hang.y).toBeGreaterThan(ROPE_GRIP);
+      expect(hitboxes.hang.w).toBe(hitboxes.run.w); // as wide, so his middle stays put as he catches it
+    }
   });
 });

@@ -12,7 +12,7 @@ import sharp from 'sharp';
 import { mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAWS_FRAME } from '../src/data/adventure/heroes.js';
+import { PAWS_FRAME, ROPE_GRIP } from '../src/data/adventure/heroes.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOLDER = join(ROOT, 'images', 'sprites', 'paws-cat');
@@ -29,8 +29,17 @@ const SPECK = 30; // loose dots smaller than this many pixels, not touching the 
 const FOOT_ROWS = 10;
 const VALLEY = 70; // how far from a cell's edge `byValleys` looks for the emptiest column
 const GAP = 12; // empty columns narrower than this are inside a drawing, for `byGaps`
+// The rope strips: hang and grab shrunk so his head, ear tip to chin, is the idle cat's (about 72 px
+// in his frame); the move strip was drawn about 7% smaller, so it's shrunk that much less.
+const ROPE_SCALE = 0.5;
+const ROPE_MOVE_SCALE = 0.535;
 const HEAD_ROWS = 40; // how far down from the top of his head it's measured, for `steadyHead` (his ears and brow) // how far up from his lowest row his feet are measured, for `planted`
 const SKY = '#9fd3f0'; // the review pictures' background
+// Hanging from a rope: how far down from the top of his paws the rope runs, in his frame's px (about
+// the middle of his closed paws), and how far down his paws reach, in the strip's px, for finding
+// their middle across (both paws, even one reaching a little lower).
+const GRIP_BELOW_PAW_TOP = 12;
+const PAW_ROWS = 60;
 
 // Each strip: its file, its frame count, and how to fit it to the idle cat. scale: how much to
 // shrink it so he's the same size as in the idle strip. ground: the row of the strip his feet
@@ -44,7 +53,9 @@ const SKY = '#9fd3f0'; // the review pictures' background
 // byGaps: cut at the empty columns between the drawings, not into equal cells (when ChatGPT draws
 // one over the edge of its cell). byValleys: where the drawings touch, cut at the emptiest column
 // near each cell's edge. eachOnFeet: each frame's lowest point is put on the feet line (the
-// pull-up, which the game lifts itself). folder: where its frames go, if not `frames` (the minigun look's own
+// pull-up, which the game lifts itself). onRope: hanging from a rope, each frame placed by its paws:
+// their top GRIP_BELOW_PAW_TOP over his frame's rope row (ROPE_GRIP, data/adventure/heroes.js), their
+// middle on his frame's middle, so the rope runs through them in every frame. folder: where its frames go, if not `frames` (the minigun look's own
 // moves go in `frames-minigun`, by the same names). ms: how long each frame shows in the review GIF.
 const STRIPS = [
   { name: 'Idle', file: 'cat_idle_spriteshe.png', frames: 6, scale: 1, ground: 243, ms: 160 },
@@ -72,6 +83,10 @@ const STRIPS = [
   // idle cat's (about 159 px).
   { name: 'Dance', file: 'dance.png', frames: 6, scale: 0.505, ground: 576, steadyHead: true, byGaps: true, ms: 120 },
   { name: 'ShowOff', file: 'showing-off.png', frames: 12, rows: 2, scale: 0.6, ground: 341, planted: true, ms: 160 },
+  // On a rope (the owner's strips, 2026-11-27; prompts/paws-cat/17-19), lined up by his paws.
+  { name: 'RopeHang', file: 'rope-hang.png', frames: 4, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 180 },
+  { name: 'RopeMove', file: 'rope-move.png', frames: 6, scale: ROPE_MOVE_SCALE, onRope: true, byGaps: true, ms: 100 },
+  { name: 'RopeGrab', file: 'rope-grab.png', frames: 3, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 120 },
   // With the minigun.
   { name: 'Idle', folder: 'frames-minigun', file: 'minigun.png', frames: 6, scale: 0.66, ground: 500, planted: true, byGaps: true, ms: 160 },
   { name: 'Shoot', folder: 'frames-minigun', file: 'firing_minigun.png', frames: 6, scale: 0.66, ground: 495, planted: true, byGaps: true, ms: 60 },
@@ -96,7 +111,7 @@ for (const strip of STRIPS) {
 // Splits a strip into equal cells, clears the faint haze, shrinks each one and stands it on the
 // feet line (or lines it up with the other frames in the air), its middle on the frame's middle.
 // rows: a strip drawn in more than one row, read row by row, left to right (its ground in each row).
-async function cutStrip({ file, frames, rows = 1, scale, ground, air = [], planted, steadyHead, byGaps, byValleys, eachOnFeet }) {
+async function cutStrip({ file, frames, rows = 1, scale, ground, air = [], planted, steadyHead, byGaps, byValleys, eachOnFeet, onRope }) {
   const sheet = await sharp(join(FOLDER, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   for (let i = 3; i < sheet.data.length; i += 4) if (sheet.data[i] < FAINT) sheet.data[i - 3] = sheet.data[i - 2] = sheet.data[i - 1] = sheet.data[i] = 0;
   const shrink = scale * HERO;
@@ -130,9 +145,30 @@ async function cutStrip({ file, frames, rows = 1, scale, ground, air = [], plant
     if (steadyHead) x = Math.round(headMiddle(idle) - headMiddle(pixels));
     let y = air.includes(c + 1) ? headRow - head : Math.round(FEET - ground * shrink);
     if (eachOnFeet) y = FEET - (feet + 1);
+    if (onRope) {
+      const paws = pawsOf(pixels, Math.round(PAW_ROWS * shrink));
+      x = Math.round(MIDDLE - paws.middle);
+      y = ROPE_GRIP - GRIP_BELOW_PAW_TOP - paws.top;
+    }
     cells.push(await clearSpecks(await placeInFrame(small, width, height, x, y)));
   }
   return cells;
+}
+
+// The top of his paws, hanging from a rope (his highest solid row), and their middle, left to right:
+// the solid pixels in the `rows` rows down from there.
+function pawsOf({ data, info }, rows) {
+  let top = -1, sum = 0, count = 0;
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      if (data[(y * info.width + x) * 4 + 3] <= 128) continue;
+      if (top < 0) top = y;
+      if (y - top > rows) return { top, middle: sum / count };
+      sum += x;
+      count += 1;
+    }
+  }
+  return { top: Math.max(0, top), middle: count ? sum / count : info.width / 2 };
 }
 
 // The middle, left to right, of his feet: the solid pixels in the FOOT_ROWS rows up from `bottom`.

@@ -99,6 +99,7 @@ export class AdventureRopes {
     this.rope = rope;
     this.left = null;
     cat.endSlide();
+    cat.useHitbox('hang'); // his body where it hangs
     cat.body.setAllowGravity(false);
     cat.setVelocity(0, 0);
     cat.moveVelocity = 0;
@@ -161,6 +162,7 @@ export class AdventureRopes {
     this.rope = null;
     this.left = rope;
     this.lastGrip = null;
+    cat.useHitbox('run');
     cat.body.setAllowGravity(true);
     cat.setVelocity(0, 0);
     cat.moveVelocity = 0;

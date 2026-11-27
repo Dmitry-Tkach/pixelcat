@@ -41,7 +41,7 @@ export const ROPE_KNOT_HEIGHT = 43;
 // How he hangs and moves.
 export const HANG = {
   speed: 220, // px a second along the rope, hand over hand (his run is 420)
-  stepMs: 260, // one hand over the other: how long a step takes, for the rope's bob
+  stepMs: 270, // one hand over the other: how long a step takes, for the rope's bob (3 frames at 11 a second)
   endInset: 30, // px: he stops this far from a post
   // He catches the rope when his paws cross it, give or take this many px.
   catchMargin: 10,
@@ -51,7 +51,7 @@ export const HANG = {
   // way he's steering. He has his double jump after it: catching a rope gives it back, as landing does.
   hopShare: 0.7,
   hopCarry: 0.8,
-  grabMs: 180, // the catch: how long its pose shows before he hangs
+  grabMs: 214, // the catch: how long its pose shows before he hangs (its 3 frames at 14 a second)
 };
 
 // The route checker's share of what he can really do, as for its jumps (systems/adventureRoutes.js),
