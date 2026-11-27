@@ -371,3 +371,31 @@ describe('the Storm Owl\'s feathers in a chase', () => {
     }
   });
 });
+
+describe('the Storm Owl\'s guns: one in each hand', () => {
+  it('fires from both sides in turn: forwards at the cat, and backwards, the rocket turning round over the top to him', () => {
+    for (const catX of [260, 600]) {
+      const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: 528 });
+      const fires = [], booms = [];
+      let back = null, highest = Infinity, gone = 0, prev = [];
+      for (let t = 0; t < 18; t += 1 / 60) {
+        const now = f.update(1 / 60, { catX, catY: 488 });
+        for (const e of now.events) { if (e.type === 'fire') fires.push(e); if (e.type === 'boom') booms.push(e); }
+        back = back ?? f.shots.find((s) => s.kind === 'rocket' && s.over);
+        if (back && f.shots.includes(back)) highest = Math.min(highest, back.y);
+        const rockets = f.shots.filter((s) => s.kind === 'rocket');
+        gone += prev.filter((p) => !rockets.includes(p) && !p.dead).length;
+        prev = rockets;
+      }
+      expect(fires.map((e) => e.side)).toEqual(['back', 'front', 'back', 'front', 'back', 'front']);
+      const owl = fires.find((e) => e.side === 'front');
+      // A backwards rocket leaves away from the cat, and goes up over the owl before it comes down at him.
+      const first = fires[0];
+      expect(Math.sign(Math.cos(first.angle))).toBe(-Math.sign(catX - owl.x));
+      expect(highest).toBeLessThan(first.y);
+      // Every rocket ends bursting on the ground (none turns back and flies off).
+      expect(booms).toHaveLength(6);
+      expect(gone).toBe(0);
+    }
+  });
+});
