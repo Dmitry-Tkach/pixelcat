@@ -11,10 +11,10 @@ export const VOICE_SOURCE = 'images/levels/autumn/boss-design/owl/sounds';
 
 export const VOICES = {
   owl: {
-    // Cackling like crazy, showing off in the background.
-    cackle: ['Firefly_audio_The_cartoon_rird_laugh_variation2.wav', 'Firefly_audio_The_cartoon_rird_laugh_variation3.wav'],
-    // Its big laugh when it hits the cat.
-    laugh: ['Firefly_audio_A_big_cartoon_owl_bursting_into_a_loud_triumphant__variation2.wav', 'Firefly_audio_A_big_cartoon_owl_bursting_into_a_loud_triumphant__variation3.wav', 'laughing.wav'],
+    // Cackling like crazy, showing off in the background, and its big laugh when it hits the cat: one
+    // laugh for both (the owner's choice).
+    cackle: ['laughing.wav'],
+    laugh: ['laughing.wav'],
     // Its battle cry before an attack, and at the cat as it taunts him.
     shout: ['Firefly_audio_use_varint_2_as_a_reference._Create_an_angry_carto_variation1.wav'],
     // Grumbling when the cat gets away, ending "hmph!".

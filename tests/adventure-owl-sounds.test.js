@@ -84,7 +84,7 @@ describe('the bosses\' voices, played', () => {
     voices.load = () => {}; // already loaded
     voices.play('owl', 'laugh', { random: () => 0.99 });
     expect(played).toHaveLength(1);
-    expect(played[0].buffer.take).toBe('laugh2');
+    expect(played[0].buffer.take).toBe(`laugh${VOICES.owl.laugh.length - 1}`); // its last take, by that random
     expect(played[0].playbackRate.value).toBeGreaterThan(1);
     voices.play('owl', 'fume', { random: () => 0 });
     expect(played[0].stopped).toBe(true); // cut short
