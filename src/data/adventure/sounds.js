@@ -141,8 +141,17 @@ export const ADVENTURE_SOUNDS = {
     { kind: 'noise', filter: 'highpass', cutoff: 2400, sweepTo: 5200, duration: 0.55, gain: 0.241, attack: 0.3 },
     { wave: 'triangle', from: 260, to: 520, duration: 0.5, gain: 0.086, attack: 0.2 },
   ],
-  // The fan of feathers thrown: three quick swishes.
-  owlFeathersThrow: [0, 0.05, 0.1].map((at) => ({ kind: 'noise', filter: 'bandpass', at, cutoff: 3400, sweepTo: 1300, q: 2, duration: 0.09, gain: 0.944 })),
+  // The fan of feathers thrown (the owner asked for a new one): a "whoomp" of air as it snaps its wings
+  // forwards, five whistling darts in a quick ripple (one a feather, each a little lower, like a volley
+  // of arrows), and a shimmer for their shine.
+  owlFeathersThrow: [
+    { kind: 'noise', filter: 'lowpass', cutoff: 1100, sweepTo: 260, duration: 0.22, gain: 0.5, attack: 0.012 },
+    { wave: 'sine', from: 150, to: 70, duration: 0.16, gain: 0.22, attack: 0.008 },
+    ...[0, 1, 2, 3, 4].map((i) => ({ kind: 'noise', filter: 'bandpass', at: 0.04 + i * 0.035, cutoff: 5200 - i * 450, sweepTo: 1700 - i * 150, q: 6, duration: 0.16, gain: 0.95, attack: 0.006 })),
+    ...[0, 1, 2, 3, 4].map((i) => ({ wave: 'sine', at: 0.04 + i * 0.035, from: 2600 - i * 180, to: 1500 - i * 120, duration: 0.12, gain: 0.04, attack: 0.006 })),
+    { wave: 'triangle', at: 0.12, from: 2093, duration: 0.25, gain: 0.03, attack: 0.02 },
+    { wave: 'triangle', at: 0.17, from: 3136, duration: 0.22, gain: 0.02, attack: 0.02 },
+  ],
   // A feather stabbing into the ground: a short dull thunk, a little wobble.
   owlFeatherStick: [
     { wave: 'sine', from: 230, to: 95, duration: 0.09, gain: 0.3 },
