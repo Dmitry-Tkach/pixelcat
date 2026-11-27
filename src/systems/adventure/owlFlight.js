@@ -47,8 +47,8 @@
 //   - TAUNT: ahead of him, it turns and shouts at him, then cackles;
 //   - SPY: it sinks low into the distance, its eyes searching for him, then pops up: "found you!".
 // Only where the level lets it (update's `attacks`), and not too often, it CALLS OUT (stops, stares at
-// him and shouts), COMES forward (growing to its full size), makes one attack (its feathers, a swoop
-// or a ram, in turn), RESTS a moment (showing how that went), and RETREATS into the background.
+// him and shouts), COMES forward (growing to its full size), makes one attack (its feathers or a ram,
+// in turn: no swoop from above in a chase, the owner's wish), RESTS a moment (showing how that went), and RETREATS into the background.
 // Its MOOD builds: missing again and again enrages it (its attacks quicker and fiercer), and every
 // third miss in a row it's EMBARRASSED instead of fuming (looking away, a sheepish blink); a hit calms
 // it down.
@@ -102,7 +102,7 @@ export const FLIGHT = {
   chase: {
     far: 0.6, behind: 0.3, height: 0.24, follow: 1.4,
     trailS: [2, 4], ahead: 0.32, overtakeS: 2.6,
-    comeS: 0.9, restS: 1.4, attackEveryS: [5, 8], attacks: ['feathers', 'swoop', 'ram'], nearAt: 0.85,
+    comeS: 0.9, restS: 1.4, attackEveryS: [5, 8], attacks: ['feathers', 'ram'], nearAt: 0.85, // no swoop from above in a chase (the owner's wish): its fight's
     // Its acts, by weight, and after a hit or a miss which it favours (times as likely).
     acts: { overtake: 1, zoom: 1, loop: 1, taunt: 1, spy: 1 },
     moods: { laugh: { zoom: 2.5, loop: 2.5 }, fume: { taunt: 2.5 }, embarrassed: { spy: 3 } },

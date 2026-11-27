@@ -1,5 +1,5 @@
 // The Storm Owl in a level (the owner's boss for the Autumn world's level 3, 2026-11-27): in the
-// chase it flies along with the cat, attacking (its feathers, swoop and ram), laughing when it hits
+// chase it flies along with the cat, attacking (its feathers and its charge), laughing when it hits
 // him and fuming when he gets away (systems/adventure/owlFlight.js decides, owlRig.js poses it,
 // owlEffects.js adds its effects; systems/adventure/AdventureOwl.js shows it in the level).
 // A level turns it on with `owl: { from, to, attacks }` (data/adventure/autumn3.js): the columns

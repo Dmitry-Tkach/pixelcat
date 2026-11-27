@@ -290,7 +290,8 @@ describe('the Storm Owl chasing in a level', () => {
     expect(attacking.every((f) => f.size === 1 && !f.far)).toBe(true);
     // Its attacks in turn, not one after another: trailing between them.
     const attacks = states.filter((s) => ['feathers', 'swoop', 'ram'].includes(s));
-    expect(attacks.slice(0, 3)).toEqual(['feathers', 'swoop', 'ram']);
+    expect(attacks.slice(0, 3)).toEqual(['feathers', 'ram', 'feathers']); // no swoop in a chase
+    expect(frames.some((f) => f.state === 'swoop')).toBe(false);
   });
 });
 

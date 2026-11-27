@@ -3,14 +3,14 @@
 // Rayman Legends' chases go: mostly it's a threat in the background, flying behind him (now and then
 // overtaking and looking back), while he runs and jumps through the forest's obstacles. Only in the
 // open stretches between them (owl.attacks) does it come forward and attack: a fan of feathers (run
-// out of it, or slip between them), a swoop (jump it), a charge at his height (jump it). It laughs
+// out of it, or slip between them), or a charge at his height (jump it); no dives from above. It laughs
 // when it hits him and fumes when he gets away; missing again and again enrages it, and every third
 // miss in a row it's embarrassed. In the chase it makes no mistakes: its weak moments are its fight's.
 //
 // The run, faster and harder as it goes (each obstacle met alone first, then mixed):
 //   1. The edge of the wood: the start, the minigun. The owl flies in behind him.
 //   2. Spike pits to jump, a pumpkin to stomp, a mushroom to bounce up for coins.
-//   3. OPEN GROUND, its first attacks: low islands to jump onto over its swoops.
+//   3. OPEN GROUND, its first attacks: low islands to jump onto over its charges.
 //   4. The crumbling canopy: a long drop crossed on crumbling leaves and two islands. Don't stop.
 //   5. The boar run: a charging boar, spikes to hop, a mole popping up.
 //   6. OPEN GROUND: its attacks again, islands up to a crystal.
@@ -57,7 +57,7 @@ level.trap('mushroom', 45, 19).coins(45, 45, 15).coins(45, 45, 14); // a bounce 
 spikePit(48, 51).arc(47, 52, 16, 2);
 level.put(58, 19, 'C');
 
-// ----- 3. Open ground: the owl's first attacks. Low islands to jump onto over its swoops.
+// ----- 3. Open ground: the owl's first attacks. Low islands to jump onto over its charges.
 level.coins(62, 65, 19)
   .island(67, 69, LOW).coins(67, 69, LOW - 1)
   .coins(72, 75, 19)
@@ -129,7 +129,7 @@ export const AUTUMN_OAK_LEVEL = {
   hint: 'The Hollow Oak\nSomething is hunting you...',
   hintsAt: [
     { col: 14, text: 'The owl is after you: keep running!' },
-    { col: 61, text: 'Its feathers: run out of the fan,\nor slip between them!' },
+    { col: 61, text: 'Its feathers: run out of the fan,\nor slip between them!\nIts charge: jump it!' },
     { col: 91, text: 'The leaves crumble: don\'t stop!' },
     { col: 196, text: 'Time the crushers' },
   ],
