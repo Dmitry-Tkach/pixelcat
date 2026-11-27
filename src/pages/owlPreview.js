@@ -70,8 +70,15 @@ const tint = (key, shade) => {
 let move = 'fly', face = null, t = 0, paused = false, acrossT = 0;
 // Its body's life: its loose parts on springs, its steady head (systems/adventure/owlRig.js).
 const motion = owlMotion();
-const flight = new OwlFlight({ view: { w: W, h: H }, branch: PERCH, ground: GROUND_Y, trees: [TREE.x] });
-const effects = new OwlEffects();
+// Its flight: in the chase (no mistakes) or its fight (its weak moments); made again on a change.
+const newFlight = (fight) => new OwlFlight({ view: { w: W, h: H }, branch: PERCH, ground: GROUND_Y, trees: [TREE.x], mistakes: fight });
+let flight = newFlight(false), flown = 'chase';
+let effects = new OwlEffects();
+// The cat getting hit: his box (px from his feet's middle: half his width, his height), how big the
+// owl's body is that hurts (px across its middle, at its pictures' size), and how long he blinks
+// after a hit (seconds: he can't be hit again meanwhile).
+const CAT_BOX = { half: 32, high: 80 }, OWL_BODY = 190, BLINK_S = 1.2;
+let blink = 0, catHits = 0;
 let fx = [];
 // How far under its body's middle its feet are, perched (its own px): where the branch goes.
 const feetBelow = Math.max(...owlPose(owl.parts, OWL_MOVES.perch.pose(0)).filter((p) => /^(leg|grab)/.test(p.key))
@@ -112,7 +119,11 @@ function draw(now) {
   catMs += dt * 1000; if (catMs >= 1000 / CAT.fps) { catMs = 0; catFrame = (catFrame + 1) % cat.length; }
   bar('speedText').textContent = `${Math.round(speed * 100)}%`;
   bar('sizeText').textContent = `${Math.round(size * 100)}% of its pictures`;
-  const mode = bar('mode').value;
+  let mode = bar('mode').value;
+  if ((mode === 'chase' || mode === 'fight') && mode !== flown) { flight = newFlight(mode === 'fight'); effects = new OwlEffects(); flown = mode; }
+  if (mode === 'fight') mode = 'free';
+  if (mode === 'chase') mode = 'free';
+  blink = Math.max(0, blink - lastDt);
   // The sky and the far trees, filling the view; the ground's grassy top and its earth.
   // The screen shakes with its crashes.
   ctx.save();
@@ -124,7 +135,9 @@ function draw(now) {
     for (let y = GROUND_Y + TILE; y < H; y += TILE) ctx.drawImage(soil, x, y, TILE, TILE);
   }
   const c = cat[catFrame];
+  ctx.globalAlpha = blink > 0 && Math.floor(blink * 12) % 2 ? 0.35 : 1; // blinking after a hit
   ctx.drawImage(c, CAT_X - (c.width * CAT.scale) / 2, GROUND_Y - catFeet * CAT.scale, c.width * CAT.scale, c.height * CAT.scale);
+  ctx.globalAlpha = 1;
   // The owl: free (flying through its behaviours by itself), across the screen, or on the spot.
   let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, wide = 1, tall = 1, burst = false, haze = 0, pose;
   if (mode === 'free') {
@@ -135,6 +148,19 @@ function draw(now) {
     const bw = BRANCH.width, bh = branch.height * (bw / branch.width);
     ctx.drawImage(branch, PERCH.x - bw * 0.45, PERCH.y + feetBelow * size - bh * 0.3, bw, bh);
     const f = flight.update(lastDt, { catX: CAT_X, catY: GROUND_Y - (catFeet * CAT.scale) / 2 });
+    // Does it hurt the cat? Its body while it's harmful, or a flying feather, in his box (unless he
+    // dodges everything, or is still blinking from a hit).
+    if (bar('cat').value === 'hit' && blink === 0) {
+      const inCat = (x, y, pad = 0) => Math.abs(x - CAT_X) < CAT_BOX.half + pad && y > GROUND_Y - CAT_BOX.high - pad && y < GROUND_Y + pad;
+      const shot = f.shots.findIndex((s) => s.harmful && inCat(s.x, s.y, 10));
+      const body = f.harmful && inCat(f.x, f.y, (OWL_BODY / 2) * size * f.size);
+      if (shot >= 0 || body) {
+        if (shot >= 0) flight.takeShot(shot);
+        flight.scored();
+        blink = BLINK_S;
+        catHits++;
+      }
+    }
     effects.update(lastDt, f, { ground: GROUND_Y, scale: size });
     fx = effects.list();
     drawEffects(fx, 'back');
@@ -148,7 +174,7 @@ function draw(now) {
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);
-    bar('status').textContent = `${f.state}: ${f.move}${f.harmful ? ' (harmful)' : ''}${f.open ? ' (weak: hit it!)' : ''}`;
+    bar('status').textContent = `${f.state}: ${f.move}${f.harmful ? ' (harmful)' : ''}${f.open ? ' (weak: hit it!)' : ''} · it hit the cat ${catHits} times`;
   } else {
     if (mode === 'across') {
       const k = (acrossT % ACROSS.seconds) / ACROSS.seconds;

@@ -15,7 +15,7 @@ const fly = (seconds, options = {}, cat = 300) => {
 describe('the Storm Owl\'s flight', () => {
   it('goes through its behaviours: hover, glide, pass, depth, and perch where there is a branch', () => {
     const states = new Set(fly(40, { branch: { x: 1050, y: 300 } }).map((f) => f.state));
-    expect([...states].sort()).toEqual(['depth', 'feathers', 'glide', 'hover', 'pass', 'perch', 'ram', 'swoop']);
+    expect([...states].sort()).toEqual(['depth', 'feathers', 'glide', 'hover', 'pass', 'perch', 'ram', 'react', 'swoop']);
     expect(new Set(fly(40).map((f) => f.state)).has('perch')).toBe(false); // no branch, no perch
   });
   it('plays a move its body has, and gives only numbers', () => {
@@ -149,5 +149,71 @@ describe('the Storm Owl\'s weak moments', () => {
     const hurt = frames.findIndex((f) => f.events.some((e) => e.type === 'hurt'));
     expect(frames[hurt].move).toBe('hurt');
     expect(frames[hurt].open).toBe(false); // one hit a weak moment: it's not open while hurt
+  });
+});
+
+describe('the Storm Owl\'s reactions in the chase', () => {
+  const GROUND = 528, CAT_X = 260;
+  // Its chase: no mistakes. hits: whether its attacks hurt the cat (as the game would tell it).
+  const chase = (seconds, hits) => {
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: GROUND, trees: [90], mistakes: false });
+    const frames = [];
+    let wait = 0;
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      const now = f.update(1 / 60, { catX: CAT_X, catY: GROUND - 40 });
+      wait = Math.max(0, wait - 1 / 60);
+      const inCat = (x, y, pad) => Math.abs(x - CAT_X) < 32 + pad && y > GROUND - 80 - pad && y < GROUND + pad;
+      const shot = now.shots.findIndex((s) => s.harmful && inCat(s.x, s.y, 10));
+      if (hits && wait === 0 && (shot >= 0 || (now.harmful && inCat(now.x, now.y, 57)))) {
+        if (shot >= 0) f.takeShot(shot);
+        f.scored(); wait = 1.2;
+      }
+      frames.push(now);
+    }
+    return frames;
+  };
+  const reactions = (frames) => frames.flatMap((f) => f.events.filter((e) => e.type === 'react').map((e) => e.mood));
+  it('makes no mistakes in the chase: never stuck, never dizzy', () => {
+    expect(chase(60, false).some((f) => f.move === 'stuck' || f.move === 'dizzy')).toBe(false);
+  });
+  it('fumes after every attack the cat gets away from', () => {
+    const frames = chase(40, false);
+    const moods = reactions(frames);
+    expect(moods.length).toBeGreaterThanOrEqual(3); // its feathers, swoop and ram, at least
+    expect(new Set(moods)).toEqual(new Set(['fume']));
+    expect(frames.some((f) => f.move === 'fume')).toBe(true);
+  });
+  it('laughs after every attack that hurts him', () => {
+    const moods = reactions(chase(40, true));
+    expect(moods.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(moods)).toEqual(new Set(['laugh']));
+  });
+  it('laughs as soon as a feather hits him, and the feather is gone', () => {
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: GROUND, mistakes: false });
+    let now;
+    do now = f.update(1 / 60, { catX: CAT_X, catY: GROUND - 40 }); while (!now.events.some((e) => e.type === 'feathers'));
+    const before = now.shots.length;
+    f.takeShot(0);
+    expect(f.scored()).toBe(true);
+    now = f.update(1 / 60, { catX: CAT_X, catY: GROUND - 40 });
+    expect(now.shots).toHaveLength(before - 1);
+    // It laughs as soon as its throw is done, its other feathers still flying.
+    let laughed = null;
+    for (let i = 0; i < 60 && !laughed; i++) {
+      now = f.update(1 / 60, { catX: CAT_X, catY: GROUND - 40 });
+      if (now.events.some((e) => e.type === 'react' && e.mood === 'laugh')) laughed = now;
+    }
+    expect(laughed).not.toBeNull();
+    expect(laughed.shots.some((s) => !s.stuck)).toBe(true);
+  });
+  it('has no feelings about an attack that went wrong (its fight)', () => {
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: GROUND, trees: [90] });
+    const moods = [];
+    for (let t = 0; t < 40; t += 1 / 60) {
+      const now = f.update(1 / 60, { catX: CAT_X, catY: GROUND - 40 });
+      for (const e of now.events) if (e.type === 'react') moods.push({ mood: e.mood, at: t });
+    }
+    // Its feathers (fume), then its stuck swoop (none) and its dizzy ram (none).
+    expect(moods.map((m) => m.mood)).toEqual(['fume']);
   });
 });

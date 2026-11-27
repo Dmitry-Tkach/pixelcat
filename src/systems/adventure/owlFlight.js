@@ -31,6 +31,12 @@
 // 11. DIZZY: a ram into a tree (if there's one in its way): it crashes into the trunk, slides down it
 //     dazed, its eyes spinning (open), then shakes it off and flies up.
 // 12. HURT: hit while it's open (hit()): it flinches, loses feathers, and flies off angry.
+// Its weak moments are for its boss fight: in the chase it makes no mistakes (mistakes: false).
+//
+// Its REACTIONS (the owner's wish): after each attack it shows how it went. The game tells it when an
+// attack of its hurts the cat (scored()): then it LAUGHS at him; if he got away, it FUMES (shaking its
+// head, teeth gritted, steaming). Its feathers count as soon as one hits (or once they've all landed);
+// a swoop when its dive is done; a ram when it's back on the screen. It reacts hovering, facing him.
 
 // Its behaviours' numbers (seconds, px a second, shares of the screen):
 // - order: the behaviours it goes through, round and round (a perch is skipped where there's no branch);
@@ -64,13 +70,16 @@ export const FLIGHT = {
   // share of their drawn size (never bigger than drawn). Before it shoots it backs off far from the cat
   // (the owner's wish: room to dodge): away, how far (a share of the screen), high (a share of its
   // height), taking at most backS seconds. Where they hit the ground they stick in it (tipReach: px from
-  // a feather's middle to its tip; sink: how deep its tip goes), stay stuckS seconds and fade.
-  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, tipReach: 55, sink: 12, stuckS: 1.4, fadeS: 0.4, away: 0.55, high: 0.2, backS: 1.2, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
+  // a feather's middle to its tip; sink: how deep its tip goes), stay stuckS seconds and fade; off the
+  // screen (by offscreen px) they're gone.
+  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, tipReach: 55, sink: 12, stuckS: 1.4, fadeS: 0.4, offscreen: 120, away: 0.55, high: 0.2, backS: 1.2, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
   swoop: { windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
   ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
+  // Its reactions: how long it laughs, and fumes (seconds: its moves' lengths, OWL_MOVES laugh and fume).
+  react: { laugh: 2.3, fume: 1.8 },
   // Hit while open: how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 1.1, back: 160, up: 120 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
@@ -91,7 +100,11 @@ export class OwlFlight {
   // ground: where the ground is (screen px, y), for its feathers to stick in; none, they fly on.
   // trees: where tree trunks stand (screen px, x), for its rams to crash into; the level updates them as
   // its camera moves.
-  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [] } = {}) {
+  // mistakes: whether its attacks can go wrong (its weak moments): its boss fight, not its chase.
+  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], mistakes = true } = {}) {
+    this.mistakes = mistakes;
+    this.attack = null; // the attack it's in: { name, scored }, till it's over
+    this.reaction = null; // its feeling about its last attack, to show: 'laugh' or 'fume'
     this.ground = ground;
     this.trees = trees;
     this.view = view;
@@ -132,7 +145,8 @@ export class OwlFlight {
     // Does this one go wrong? Its pattern says.
     const times = this.times[name] = (this.times[name] ?? 0) + 1;
     const pattern = name === 'swoop' ? FLIGHT.swoop.stuck : name === 'ram' ? FLIGHT.ram.crash : null;
-    if (pattern) this.state.mistake = pattern[(times - 1) % pattern.length];
+    if (pattern && this.mistakes) this.state.mistake = pattern[(times - 1) % pattern.length];
+    if (['feathers', 'swoop', 'ram'].includes(name)) this.attack = { name, scored: false };
   }
 
   // Turns it round (to face `dir`), banking through thin.
@@ -142,6 +156,27 @@ export class OwlFlight {
     this.turning = { s: 0 };
     this.sinceTurn = 0;
     this.puff = true;
+  }
+
+  // The game says an attack of its hurt the cat. Its feathers have done their job at once: it laughs
+  // as soon as it can. Says whether it was in an attack.
+  scored() {
+    if (!this.attack) return false;
+    this.attack.scored = true;
+    if (this.attack.name === 'feathers' && this.attack.thrown) this.settle();
+    return true;
+  }
+
+  // Its attack is over: how did it go? (An attack that went wrong has its own feelings: none here.)
+  settle() {
+    if (!this.attack) return;
+    if (!this.state.mistake) this.reaction = this.attack.scored ? 'laugh' : 'fume';
+    this.attack = null;
+  }
+
+  // One of its feathers hit the cat: it's gone (the game says which: its place in shots).
+  takeShot(index) {
+    this.shots.splice(index, 1);
   }
 
   // The cat hits it: counted only while it's open (stuck or dizzy). Says whether it counted.
@@ -164,7 +199,8 @@ export class OwlFlight {
   // height, 1 still), burst (a few feathers puff off it: the moment it turns), haze (0 clear to 1
   // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
   // harmful (touching it hurts: it's diving or charging), open (it can be hit: stuck or dizzy),
-  // events (what just happened: { type: 'crash' (into: 'ground' or 'tree'), 'free', 'hurt',
+  // events (what just happened: { type: 'react' (mood: 'laugh' or 'fume'), 'crash' (into: 'ground' or
+  // 'tree'), 'free', 'hurt',
   // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
   // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
   // harmful (flying: stuck ones don't hurt), alpha }) }.
@@ -189,7 +225,17 @@ export class OwlFlight {
         events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: this.ground });
       }
     }
-    this.shots = this.shots.filter((f) => (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < F.lifeS));
+    // Gone once they're old, or off the screen.
+    const off = (f) => f.x < -F.offscreen || f.x > this.view.w + F.offscreen || f.y < -F.offscreen || f.y > this.view.h + F.offscreen;
+    this.shots = this.shots.filter((f) => (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < F.lifeS && !off(f)));
+    // Its feathers all landed or gone, none of them hurting the cat: it fumes.
+    if (this.attack?.name === 'feathers' && this.attack.thrown && !this.shots.some((f) => !f.stuck)) this.settle();
+    // A feeling to show: as soon as it's calmly flying on the screen.
+    if (this.reaction && ['hover', 'glide'].includes(this.state.name) && this.x > this.view.w * 0.08 && this.x < this.view.w * 0.92) {
+      this.state = { name: 'react', s: 0, mood: this.reaction };
+      events.push({ type: 'react', mood: this.reaction, x: this.x, y: this.y });
+      this.reaction = null;
+    }
     const st = this.state;
     st.s += dt;
     const { w, h } = this.view;
@@ -262,6 +308,7 @@ export class OwlFlight {
       }
       if (st.ready && !st.fired && st.s >= F.windS) {
         st.fired = true;
+        if (this.attack) this.attack.thrown = true;
         const aim = Math.atan2(catY - this.y, catX - this.x);
         for (let i = 0; i < F.count; i++) {
           const a = aim + ((i / (F.count - 1) - 0.5) * F.fan * Math.PI) / 180;
@@ -301,7 +348,7 @@ export class OwlFlight {
         // Out with a pop, and up.
         this.y = st.at.y - 260 * ease(clamp01(st.s / S.freeS));
         move = 'free'; moveS = st.s;
-        if (st.s >= S.freeS) this.next();
+        if (st.s >= S.freeS) { this.settle(); this.next(); }
       } else {
         const k = clamp01((st.s - S.windS) / S.diveS);
         const endX = catX + st.dir * w * S.past, low = h * S.catHeight;
@@ -309,7 +356,7 @@ export class OwlFlight {
         this.y = st.top.y + (low - st.top.y) * Math.sin(k * Math.PI) - (k > 0.5 ? (k - 0.5) * 2 * 40 : 0);
         harmful = k > 0.25 && k < 0.8;
         move = 'swoopDive'; moveS = st.s - S.windS;
-        if (k >= 1) this.next();
+        if (k >= 1) { this.settle(); this.next(); }
       }
     } else if (st.name === 'ram') {
       // To the side of the screen behind it, at the cat's height; a shake and a shout; then across.
@@ -344,7 +391,7 @@ export class OwlFlight {
         this.face(catX < this.x ? -1 : 1);
         this.y -= 200 * dt;
         move = 'shock'; moveS = st.s;
-        if (st.s >= R.shakeS) this.next();
+        if (st.s >= R.shakeS) { this.settle(); this.next(); }
       } else {
         this.x += R.speed * st.dir * dt;
         if (st.tree != null && (st.tree - this.x) * st.dir <= R.reach) {
@@ -358,9 +405,17 @@ export class OwlFlight {
           // Off the screen: it comes back in from the side it charged to, turned round.
           this.facing = -st.dir; this.turning = null;
           this.y = h * FLIGHT.hover.height;
+          this.settle(); // it'll show its feeling once it's back on the screen
           this.next();
         }
       }
+    } else if (st.name === 'react') {
+      // Its feeling about its last attack, hovering where it is, facing the cat.
+      const R = FLIGHT.react, m = st.mood === 'laugh' ? 'laugh' : 'fume';
+      this.faceCat(catX);
+      this.y += Math.sin(this.time * 1.7) * H.bob * dt;
+      move = m; moveS = st.s;
+      if (st.s >= R[st.mood]) this.next();
     } else if (st.name === 'hurt') {
       // Hit: knocked back and up, flinching, then on with its flight.
       const U = FLIGHT.hurt, k = ease(clamp01(st.s / U.s));

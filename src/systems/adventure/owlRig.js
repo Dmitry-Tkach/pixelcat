@@ -147,6 +147,10 @@ const LAUGH = {
 // Its attacks' poses: its wings raised high (the feathers' wind-up), swept back (diving and ramming),
 // and how far it leans into a dive or a ram (degrees).
 const ATTACK = { raised: 55, swept: -55, lean: 24, strikeS: 0.25 }; // strikeS: into its dive, its talons thrust out
+// Fuming: how long it lasts, its hunch (seconds), its "hmph!" (at seconds), each head shake (seconds),
+// how far its head turns (degrees) and sways (px) as it shakes, and how fast its wings beat (times its
+// flight).
+const FUME = { length: 1.8, hunchS: 0.15, hmphS: 1.15, shakeS: 0.16, angle: 9, sway: 6, flap: 1.3 };
 // Stuck in the ground: how long each heave takes (seconds), how fast its wings beat (times its flight),
 // how far each heave lifts its body (px) and stretches its legs (a share).
 const STUCK = { heaveS: 0.55, flap: 1.6, pull: 10, stretch: 0.16 };
@@ -315,6 +319,26 @@ export const OWL_MOVES = {
       const wing = { angle: ATTACK.swept + wave(t, 0.06) * 6, squash: 0.85 };
       return { ...flyPose(0), wings: { back: wing, front: wing }, bob: wave(t, 0.12) * 2, tilt: ATTACK.lean, face: 'shout',
         beak: 'beak-wide', claws: 'curl', puff: 1.04, head: { angle: 10, x: 12, y: 2, squash: 0.96 } };
+    },
+  },
+  // Fuming (the owner's wish: its reaction when the cat gets away from an attack): a little hunch
+  // first, then it shakes its head "no!" hard, teeth gritted, puffed up with rage, talons clenched,
+  // its wings beating harder; then a short angry "hmph!" and it settles.
+  fume: {
+    loop: FUME.length,
+    pose: (t) => {
+      const shaking = t > FUME.hunchS && t < FUME.hmphS;
+      return { ...flyPose(t * FUME.flap), face: 'angry', claws: t > FUME.hunchS ? 'clench' : null,
+        beak: stepAt([[0, 'beak-grit'], [FUME.hmphS, 'beak-open'], [FUME.hmphS + 0.3, 'beak-shut']], t),
+        puff: keyed([[0, 1], [FUME.hunchS, 0.96], [FUME.hunchS + 0.15, 1.08], [FUME.hmphS + 0.3, 1.06], [FUME.length, 1]], t),
+        tilt: 6 + (shaking ? wave(t, FUME.shakeS * 2) * 2 : 0),
+        head: {
+          angle: shaking ? wave(t, FUME.shakeS) * FUME.angle : keyed([[0, 0], [FUME.hunchS, 6], [FUME.hmphS, 0], [FUME.hmphS + 0.1, 10], [FUME.length, 0]], t),
+          x: shaking ? wave(t, FUME.shakeS, 0.25) * FUME.sway : keyed([[FUME.hmphS, 0], [FUME.hmphS + 0.1, 8], [FUME.length, 0]], t),
+          y: keyed([[0, 0], [FUME.hunchS, 5], [FUME.hunchS + 0.15, 0]], t),
+          squash: keyed([[0, 1], [FUME.hunchS, 0.95], [FUME.hunchS + 0.15, 1.03], [FUME.length, 1]], t),
+        },
+      };
     },
   },
   // Its weak moments (systems/adventure/owlFlight.js), when the cat can hit it:

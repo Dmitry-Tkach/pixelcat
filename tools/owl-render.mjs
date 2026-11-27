@@ -2,6 +2,8 @@
 // at a few moments, side by side, the cat beside it at his own size, to check its poses (and show the
 // owner) without running the game.
 // Run: node tools/owl-render.mjs out.png [move[@seconds][:face] ...]   (OWL_SIZE=2 draws it twice as big)
+//   OWL_MODE=fight gives it its weak moments (the chase has none); OWL_CAT=hit lets its attacks hurt
+//   the cat (so it laughs), as the preview page does.
 //   flight@seconds draws its free flight (systems/adventure/owlFlight.js) at that moment: the whole
 //   screen, small, the cat on the left, its perch on the right (a dot).
 import sharp from 'sharp';
@@ -83,13 +85,20 @@ async function drawFlight(cx, cy, t) {
   const tree = await load(join(ROOT, 'public/assets/adventure/autumn/tree-2.png'));
   draw(tree, { x: cx + SCREEN.tree * k, y: cy + (SCREEN.ground + 6) * k, rotation: 0, scaleX: k, scaleY: k, pivot: { x: tree.w / 2, y: tree.h } });
   draw(cat, { x: cx + SCREEN.cat * k, y: cy + SCREEN.ground * k, rotation: 0, scaleX: CAT_SCALE * k, scaleY: CAT_SCALE * k, pivot: { x: cat.w / 2, y: cat.h } });
-  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5, ground: SCREEN.ground, trees: [SCREEN.tree] });
+  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5, ground: SCREEN.ground, trees: [SCREEN.tree], mistakes: process.env.OWL_MODE === 'fight' });
+  let blink = 0;
   let seed = 7;
   const effects = new OwlEffects({ random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
   const motion = owlMotion(() => 0.5);
   let f, now, pose;
   for (let s = 0; s <= t; s += 1 / 60) {
     f = flight.update(1 / 60, { catX: SCREEN.cat, catY: SCREEN.ground - 40 });
+    blink = Math.max(0, blink - 1 / 60);
+    if (process.env.OWL_CAT === 'hit' && blink === 0) {
+      const inCat = (x, y, pad = 0) => Math.abs(x - SCREEN.cat) < 32 + pad && y > SCREEN.ground - 80 - pad && y < SCREEN.ground + pad;
+      const shot = f.shots.findIndex((sh) => sh.harmful && inCat(sh.x, sh.y, 10));
+      if (shot >= 0 || (f.harmful && inCat(f.x, f.y, 95 * 0.6 * f.size))) { if (shot >= 0) flight.takeShot(shot); flight.scored(); blink = 1.2; }
+    }
     effects.update(1 / 60, f, { ground: SCREEN.ground, scale: 0.6 });
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);

@@ -13,7 +13,8 @@
 // - its weak moments: CRASHING into the ground (a flash, cracks under it, dust clouds both ways, rocks
 //   flying, the screen shaking), dust at its feet on each heave as it's STUCK, a burst of dirt as it
 //   pulls FREE; crashing into a TREE (a flash on the trunk, leaves raining down, a shake); DIZZY, the
-//   halo and stars circling its head; HURT, a flash where it's hit.
+//   halo and stars circling its head; HURT, a flash where it's hit;
+// - FUMING when the cat gets away: steam puffing from its head.
 // Plain code, no Phaser: update() is given its flight (OwlFlight's update) each frame and makes the
 // effects; list() says what to draw: { key (a picture in fx/), x, y, rotation, scaleX, scaleY, alpha,
 // add (drawn glowing, its light added), layer ('back': behind the owl, 'front': in front) }.
@@ -60,6 +61,9 @@ export const OWL_FX = {
   tree: { leaves: 7, above: 220, shake: 9 },
   dizzy: { head: { forward: 45, up: 215 }, halo: 0.6, star: 0.42, wide: 85, high: 22, roundS: 1.1 },
   hurt: { flash: 0.7 },
+  // Fuming: steam puffing up from its head (how often, how big, how fast it rises), while it shakes
+  // its head (from and to, seconds into its fume).
+  steam: { everyS: 0.11, size: 0.6, rise: 150, fromS: 0.15, toS: 1.45 },
   leaves: ['leaf', 'red-feather-1', 'red-feather-2'],
   gravity: 700, // px a second, a second: for what falls (pebbles, leaves fall slower: leafFall)
   leafFall: 0.35,
@@ -207,6 +211,11 @@ export class OwlEffects {
     if (f.move === 'stuck' && ground != null && this.every('heave', X.heave.everyS, dt)) {
       this.add({ key: 'puff-1', x: f.x + (r() - 0.5) * 60 * k, y: ground - 12, vy: -50, size: 0.5 * k, grow: 0.9, alpha: 0.8, life: 0.5, layer: 'front' });
       this.rocks(f.x, ground, 0, 1, 260, k);
+    }
+    // Fuming: steam puffing up from its head, either side.
+    if (f.move === 'fume' && f.moveS > X.steam.fromS && f.moveS < X.steam.toS && this.every('steam', X.steam.everyS, dt)) {
+      const St = X.steam, side = r() < 0.5 ? -1 : 1, D = X.dizzy;
+      this.add({ key: 'puff-1', x: f.x + way * D.head.forward * k + side * 70 * k, y: f.y - (D.head.up - 40) * k, vx: side * 50, vy: -St.rise, size: St.size * k, grow: 1.2, alpha: 0.85 * see, life: 0.5, layer: 'front' });
     }
     // Dizzy: the halo and stars circling its head (in front of it as they come round, behind as they go).
     this.stars = [];
