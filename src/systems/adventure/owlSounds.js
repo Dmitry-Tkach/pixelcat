@@ -7,9 +7,10 @@
 // Its voice: a shout before every attack and at the cat as it taunts him; cackling as it shows off
 // (zooming, looping, taunting); its laugh, fume or embarrassment after an attack; "found you!" when it
 // spies him; a hoot now and then as it trails far behind.
-// Its effects: wing beats while it hovers near, a ruffle as it flips round, a whoosh as it zooms or
-// comes forward, its loop's whirl; its feathers' wind-up, throw and thunk into the ground; its guns'
-// draw, each rocket's launch and burst, the smoke it blows; its charge's growl and rush.
+// Its effects: wing beats while it hovers near (its flips round are silent: the owner's choice), a
+// whoosh as it zooms or comes forward, its loop's whirl; its feathers' wind-up, throw and thunk into
+// the ground; its guns' draw, each rocket's launch and burst, the smoke it blows; its charge's growl
+// and rush.
 
 // Its sounds' numbers: how much quieter far away (a share); its hoot (seconds between, at least and
 // at most); its wing beats near (seconds between); how loud some are (a share: the many small ones
@@ -18,7 +19,7 @@ export const OWL_SOUNDS = {
   far: 0.5,
   hootS: [9, 15],
   flapS: 0.55,
-  volume: { flap: 0.5, turn: 0.7, stick: 0.7, boom: 0.85, hoot: 0.75 },
+  volume: { flap: 0.5, stick: 0.7, boom: 0.85, hoot: 0.75 },
 };
 
 // Its voices for its feelings after an attack.
@@ -50,7 +51,6 @@ export class OwlSounds {
       if (e.type === 'found') play({ voice: 'foundYou' });
       if (EVENTS[e.type]) play({ sfx: EVENTS[e.type] }, e.type === 'stick' ? V.stick : e.type === 'boom' ? V.boom : 1);
     }
-    if (f.burst) play({ sfx: 'owlTurn' }, V.turn);
     // A new move, a new behaviour (a cackle once as its show begins, not on every loop of it).
     if (f.move !== this.last.move && MOVES[f.move]) play(MOVES[f.move]);
     if (f.state !== this.last.state && WHOOSH[f.state]) play({ sfx: WHOOSH[f.state] });

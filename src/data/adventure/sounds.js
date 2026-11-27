@@ -119,17 +119,12 @@ export const ADVENTURE_SOUNDS = {
   // ----- The Storm Owl's (systems/adventure/owlSounds.js says when): soft, feathery, cartoon; its voice is
   // recorded (data/adventure/voices.js). Their loudness measured (RMS over their sounding part) and set
   // by their part: its big moments (shot, burst) about -21 dB, its attacks' tells and whooshes -24 to
-  // -26, its small touches (flaps, ruffle, breath) -28 to -30, never peaking past -2 dB; the game's own
+  // -26, its small touches (flaps, breath) -28 to -30, never peaking past -2 dB; the game's own
   // sounds are -16 to -28, its voices -19.
   // A wing beat: a soft whoomp of air through feathers.
   owlFlap: [
     { kind: 'noise', filter: 'lowpass', cutoff: 900, sweepTo: 280, duration: 0.14, gain: 0.424, attack: 0.025 },
     { wave: 'sine', from: 120, to: 80, duration: 0.1, gain: 0.154, attack: 0.02 },
-  ],
-  // A quick ruffle as it flips round.
-  owlTurn: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 2600, sweepTo: 4200, q: 1.5, duration: 0.12, gain: 0.518, attack: 0.01 },
-    { kind: 'noise', filter: 'bandpass', at: 0.07, cutoff: 3200, sweepTo: 2200, q: 1.5, duration: 0.1, gain: 0.388 },
   ],
   // Zooming past, or swooping forwards out of the background: a feathery whoosh rising and falling.
   owlWhoosh: [
