@@ -1,0 +1,197 @@
+// The Storm Owl's effects (the owner's choice): small touches that make its flight and attacks feel
+// alive, from the owner's own effect art (cut by tools/cut-storm-owl.mjs into storm-owl/fx). No warning
+// signs in the chase (the owner's wish): its body's wind-ups are its warnings. What it shows:
+// - its SHADOW on the ground, bigger and darker as it comes low;
+// - a small AIR PUFF under its wings now and then as it hovers, and thin WIND LINES as it glides;
+// - SPEED LINES (air swooshes) behind it when it flies fast: a pass, a dive, a ram;
+// - its FEATHERS: a flash of light and air as it throws them; each one SHINING (a twinkling glint at
+//   its tip) with a little WIND TRAIL; where one sticks in the ground, a puff of dust, a pebble or two
+//   and a last glint;
+// - its SWOOP, skimming low: dust trailing along the ground and leaves kicked up;
+// - its RAM: a bow wave of wind in front of it;
+// - LANDING on its branch and TAKING OFF: a puff and a few leaves shaken down.
+// Plain code, no Phaser: update() is given its flight (OwlFlight's update) each frame and makes the
+// effects; list() says what to draw: { key (a picture in fx/), x, y, rotation, scaleX, scaleY, alpha,
+// add (drawn glowing, its light added), layer ('back': behind the owl, 'front': in front) }.
+// The game and the preview page (src/pages/owlPreview.js) draw them.
+
+// Its effects' numbers. Sizes are shares of the pictures' drawn size (never bigger than drawn), times
+// the owl's own size; seconds; px a second; alpha.
+// - shadow: its size right under it, how high above the ground it's still seen (px), how dark;
+// - puff: how often under its wings (seconds), its pictures, size, life, how fast it sinks;
+// - glide: how often a wind line, its pictures, size, life, alpha;
+// - speed: how fast it must fly for its lines (px a second), how often, its pictures, size, life,
+//   alpha, how far behind it (px) and how far either side they scatter;
+// - shine: its glint's size, how quickly it twinkles (seconds a twinkle), how fast it spins (degrees a
+//   second); trail: how often a feather leaves a wind line, its picture, size, life, alpha;
+// - throw: its flash's size and life, and its air swooshes' size, speed and life;
+// - stick: its dust's size and life, how many pebbles hop, their size, its last glint's size;
+// - skim: how low it must be for its swoop to raise dust and leaves (px), how often, the dust's
+//   pictures and size, how many leaves, and how hard they fly up;
+// - ram: how often a bow wave, its pictures, size, how far ahead of it (px), life;
+// - perch: its dust's size, how many leaves fall and their size, and where its feet are.
+export const OWL_FX = {
+  shadow: { size: 1.1, height: 560, alpha: 0.9 },
+  puff: { everyS: 0.75, pictures: ['puff-4', 'puff-1'], size: 0.7, lifeS: 0.6, sink: 50, alpha: 0.55 },
+  glide: { everyS: 0.2, pictures: ['curl-4', 'swoosh-3'], size: 0.7, lifeS: 0.5, alpha: 0.5 },
+  speed: { min: 480, everyS: 0.05, pictures: ['swoosh-1', 'swoosh-3', 'curl-2'], size: 0.95, lifeS: 0.3, alpha: 0.8, behind: 170, scatter: 70 },
+  shine: { size: 0.32, twinkleS: 0.3, spin: 90 },
+  trail: { everyS: 0.06, pictures: ['curl-4', 'swoosh-3'], size: 0.4, lifeS: 0.3, alpha: 0.6, behind: 70 },
+  throw: { flash: 0.95, flashS: 0.25, swoosh: 0.45, speed: 260, lifeS: 0.3 },
+  stick: { dust: 0.5, dustS: 0.55, pebbles: 2, pebble: 0.45, glint: 0.4 },
+  skim: { height: 190, everyS: 0.07, pictures: ['dust-trail-2', 'puff-1', 'puff-2'], size: 0.9, leaves: 1, kick: 380 },
+  ram: { everyS: 0.1, pictures: ['wind-3', 'wind-2'], size: 1, ahead: 280, lifeS: 0.2, alpha: 0.85 },
+  perch: { dust: 1, leaves: 4, leaf: 0.75, feet: 150 }, // feet: how far under its middle its feet are (px)
+  leaves: ['leaf', 'red-feather-1', 'red-feather-2'],
+  gravity: 700, // px a second, a second: for what falls (pebbles, leaves fall slower: leafFall)
+  leafFall: 0.35,
+  teleport: 200, // px: a jump this big in a frame is it being put somewhere new, not flying
+};
+
+const DEG = Math.PI / 180;
+const clamp01 = (t) => Math.max(0, Math.min(1, t));
+
+export class OwlEffects {
+  constructor({ random = Math.random } = {}) {
+    this.random = random;
+    this.bits = []; // { key, x, y, vx, vy, fall, rotation, spin, size, grow, flipX, flipY, alpha, add, layer, age, life }
+    this.timers = {};
+    this.last = null;
+    this.time = 0;
+    this.shadow = null;
+    this.glints = [];
+  }
+
+  // A timer: true once every `seconds` (its first at once).
+  every(name, seconds, dt) {
+    this.timers[name] = (this.timers[name] ?? seconds) + dt;
+    if (this.timers[name] < seconds) return false;
+    this.timers[name] = 0;
+    return true;
+  }
+
+  pick(list) { return list[Math.floor(this.random() * list.length) % list.length]; }
+
+  add(bit) { this.bits.push({ vx: 0, vy: 0, fall: 0, rotation: 0, spin: 0, grow: 0, flipX: false, flipY: false, alpha: 1, add: false, layer: 'back', age: 0, ...bit }); }
+
+  // A line of air along a direction (angle, radians): its picture points right, so it's turned that
+  // way, and flipped upside down when going left, so its curl stays below.
+  line(key, x, y, angle, more) {
+    this.add({ key, x, y, rotation: angle, flipY: Math.cos(angle) < 0, ...more });
+  }
+
+  // On by `seconds`. f: the flight's update. ground: where the ground is (screen px, y); scale: how big
+  // the owl is drawn (its size, as the pictures').
+  update(seconds, f, { ground = null, scale = 1 } = {}) {
+    const dt = Math.min(seconds, 0.1);
+    this.time += dt;
+    const X = OWL_FX, r = () => this.random();
+    const k = scale * f.size, see = 1 - 0.5 * f.haze; // far away: smaller and fainter
+    // Its speed, from where it was.
+    let vx = 0, vy = 0;
+    if (this.last && dt > 0) {
+      const dx = f.x - this.last.x, dy = f.y - this.last.y;
+      if (Math.hypot(dx, dy) < X.teleport) { vx = dx / dt; vy = dy / dt; }
+    }
+    this.last = { x: f.x, y: f.y };
+    const speed = Math.hypot(vx, vy), heading = Math.atan2(vy, vx);
+    const way = f.facing < 0 ? -1 : 1;
+
+    // Its shadow.
+    this.shadow = null;
+    if (ground != null) {
+      const near = clamp01(1 - (ground - f.y) / X.shadow.height);
+      if (near > 0) this.shadow = { key: 'shadow', x: f.x, y: ground, rotation: 0, scaleX: X.shadow.size * k * (0.45 + 0.55 * near), scaleY: X.shadow.size * k * (0.45 + 0.55 * near), alpha: X.shadow.alpha * near * see, add: false, layer: 'back' };
+    }
+    // Hovering: a little puff under its wings now and then.
+    if (f.move === 'fly' && f.state === 'hover' && this.every('puff', X.puff.everyS, dt)) {
+      const P = X.puff;
+      this.add({ key: this.pick(P.pictures), x: f.x + (r() - 0.5) * 90 * k, y: f.y + 60 * k, vy: P.sink, size: P.size * k, grow: 0.8, alpha: P.alpha * see, life: P.lifeS });
+    }
+    // Gliding: thin wind lines streaming off it.
+    if (f.move === 'glide' && this.every('glide', X.glide.everyS, dt)) {
+      const G = X.glide, back = Math.PI * (way < 0 ? 0 : 1); // behind it
+      this.line(this.pick(G.pictures), f.x + Math.cos(back) * 70 * k, f.y + (r() - 0.5) * 70 * k, way > 0 ? 0 : Math.PI, { size: G.size * k, alpha: G.alpha * see, life: G.lifeS });
+    }
+    // Flying fast: speed lines behind it.
+    if (speed > X.speed.min && this.every('speed', X.speed.everyS, dt)) {
+      const S = X.speed, side = (r() - 0.5) * 2 * S.scatter * k;
+      const bx = f.x - Math.cos(heading) * S.behind * k - Math.sin(heading) * side, by = f.y - Math.sin(heading) * S.behind * k + Math.cos(heading) * side;
+      this.line(this.pick(S.pictures), bx, by, heading, { size: S.size * k * (0.7 + 0.3 * r()), alpha: S.alpha * see, life: S.lifeS });
+    }
+    // Its swoop skimming the ground: dust along it and leaves kicked up.
+    if (ground != null && f.move === 'swoopDive' && ground - f.y < X.skim.height && this.every('skim', X.skim.everyS, dt)) {
+      const K = X.skim;
+      this.add({ key: this.pick(K.pictures), x: f.x - Math.sign(vx || way) * 30 * k, y: ground - 18 * k, vx: vx * 0.15, vy: -20, size: K.size * k, grow: 0.6, flipX: vx < 0, alpha: 0.85 * see, life: 0.55 });
+      for (let i = 0; i < K.leaves; i++) this.leaf(f.x, ground - 8, { vx: vx * 0.35 + (r() - 0.5) * 120, vy: -K.kick * (0.6 + 0.4 * r()), size: 0.7 * k, layer: r() < 0.5 ? 'front' : 'back' });
+    }
+    // Its ram: a bow wave of wind in front of it.
+    if (f.move === 'ram' && this.every('ram', X.ram.everyS, dt)) {
+      const R = X.ram;
+      this.add({ key: this.pick(R.pictures), x: f.x + way * R.ahead * k, y: f.y + (r() - 0.5) * 40 * k, vx, size: R.size * k, flipX: way < 0, alpha: R.alpha * see, life: R.lifeS, layer: 'front' });
+    }
+    for (const e of f.events) {
+      if (e.type === 'feathers') {
+        // Its throw: a flash of light, and air swooshing out along each feather.
+        const T = X.throw;
+        this.add({ key: 'glint', x: f.x, y: f.y, size: T.flash * k, grow: -T.flash * k * 2, add: true, layer: 'front', life: T.flashS, spin: 180 * DEG });
+        for (const s of f.shots.filter((s) => !s.stuck)) this.line('curl-1', f.x, f.y, s.angle, { vx: Math.cos(s.angle) * T.speed, vy: Math.sin(s.angle) * T.speed, size: T.swoosh * k, alpha: 0.7, life: T.lifeS, layer: 'front' });
+      }
+      if (e.type === 'stick') {
+        // A feather into the ground: a puff of dust, a pebble or two hopping, a last glint.
+        const S = X.stick;
+        this.add({ key: 'puff-1', x: e.x, y: e.y - 8, vy: -30, size: S.dust * scale, grow: 1.2, alpha: 0.8, life: S.dustS });
+        for (let i = 0; i < S.pebbles; i++) this.add({ key: 'pebble', x: e.x, y: e.y - 4, vx: (r() - 0.5) * 220, vy: -160 - r() * 120, fall: X.gravity, spin: (r() - 0.5) * 12, size: S.pebble * scale, life: 0.6 });
+        this.add({ key: 'glint', x: e.x, y: e.y - 10, size: S.glint * scale, grow: -S.glint * scale * 2.5, add: true, layer: 'front', life: 0.35 });
+      }
+      if (e.type === 'land' || e.type === 'takeoff') {
+        // On its branch: a puff and a few leaves shaken down.
+        const P = X.perch;
+        this.add({ key: 'puff-2', x: e.x, y: e.y + P.feet * k, vy: -20, size: P.dust * k, grow: 0.8, alpha: 0.8, life: 0.6, layer: 'front' });
+        for (let i = 0; i < P.leaves; i++) this.leaf(e.x + (r() - 0.5) * 220 * k, e.y + P.feet * k, { vx: (r() - 0.5) * 60, vy: -60 * r(), size: P.leaf * k, layer: 'front' });
+      }
+    }
+    // Its feathers: each with a little wind trail behind it.
+    if (this.every('trail', X.trail.everyS, dt)) for (const s of f.shots) {
+      if (s.stuck) continue;
+      const T = X.trail;
+      this.line(this.pick(T.pictures), s.x - Math.cos(s.angle) * T.behind * scale, s.y - Math.sin(s.angle) * T.behind * scale, s.angle, { size: T.size * scale, alpha: T.alpha, life: T.lifeS });
+    }
+    // ...and shining: a twinkling glint at its tip, fading with it.
+    const Sh = X.shine, reach = 55 * scale;
+    this.glints = f.shots.filter((s) => !s.stuck).map((s, i) => {
+      const twinkle = 0.7 + 0.3 * Math.sin(((this.time / Sh.twinkleS) + i * 0.37) * Math.PI * 2);
+      return { key: 'glint', x: s.x + Math.cos(s.angle) * reach * 0.6, y: s.y + Math.sin(s.angle) * reach * 0.6, rotation: (this.time * Sh.spin + i * 40) * DEG, scaleX: Sh.size * scale * twinkle, scaleY: Sh.size * scale * twinkle, alpha: s.alpha, add: true, layer: 'front' };
+    });
+
+    // Everything moves on, falls, grows, spins, and goes when its life is over.
+    for (const b of this.bits) {
+      b.age += dt;
+      b.vy += b.fall * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      b.rotation += b.spin * dt;
+      // Growing, never past its drawn size (the owner's rule: art is never shown bigger than drawn).
+      b.size = Math.min(1, Math.max(0, b.size + b.grow * dt * (b.grow > 0 ? b.size : 1)));
+      if (b.sway) b.x += Math.sin((b.age + b.sway) * 3) * 40 * dt;
+    }
+    this.bits = this.bits.filter((b) => b.age < b.life && b.size > 0);
+  }
+
+  // A leaf (or loose feather) fluttering down: slow, swaying, spinning.
+  leaf(x, y, more) {
+    const r = this.random;
+    this.add({ key: this.pick(OWL_FX.leaves), x, y, fall: OWL_FX.gravity * OWL_FX.leafFall, spin: (r() - 0.5) * 6, sway: r() * 3, rotation: r() * Math.PI * 2, life: 1.6, ...more });
+  }
+
+  // What to draw now, in the order to draw it.
+  list() {
+    const out = [];
+    if (this.shadow) out.push(this.shadow);
+    for (const b of this.bits) {
+      // Fading out over the last third of its life (a quick fade in, for what pops).
+      const left = 1 - b.age / b.life, alpha = b.alpha * Math.min(1, left * 3, b.age / 0.05 + 0.3);
+      out.push({ key: b.key, x: b.x, y: b.y, rotation: b.rotation, scaleX: b.size * (b.flipX ? -1 : 1), scaleY: b.size * (b.flipY ? -1 : 1), alpha, add: b.add, layer: b.layer });
+    }
+    return out.concat(this.glints);
+  }
+}

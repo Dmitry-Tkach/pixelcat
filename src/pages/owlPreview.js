@@ -2,10 +2,11 @@
 // npm run dev, then /owl-preview.html). It plays its moves (systems/adventure/owlRig.js) on the Autumn
 // world's sky, trees and ground, the cat standing beside it at his own size, with its faces, a speed
 // and a size slider, a pause and a frame-by-frame step. It can fly across the screen, as it will
-// beside the cat in the chase, or freely through its six flying behaviours (owlFlight.js). Its eyes
-// follow the cat; its body lives between its moves.
+// beside the cat in the chase, or freely through its flying behaviours and attacks (owlFlight.js),
+// with its effects (owlEffects.js). Its eyes follow the cat; its body lives between its moves.
 import { OWL_FACES, OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
 import { FLIGHT, OwlFlight, facingParts } from '../systems/adventure/owlFlight.js';
+import { OwlEffects } from '../systems/adventure/owlEffects.js';
 
 const OWL = '/assets/adventure/autumn/storm-owl';
 const AUTUMN = '/assets/adventure/autumn';
@@ -31,6 +32,21 @@ const pictures = Object.fromEntries(await Promise.all(Object.keys(owl.parts).map
 const [sky, middle, groundTop, soil] = await Promise.all(['layer-sky', 'layer-middle', 'ground-top', 'soil'].map((n) => load(`${AUTUMN}/${n}.png`)));
 const cat = await Promise.all(CAT.frames.map(load));
 const branch = await load(BRANCH.picture);
+const fxList = await (await fetch(`${OWL}/fx/fx.json`)).json();
+const fxPictures = Object.fromEntries(await Promise.all(Object.keys(fxList.parts).map(async (k) => [k, await load(`${OWL}/fx/${k}.png`)])));
+// Its effects of one layer ('back': behind it, 'front': in front), each about its middle.
+const drawEffects = (list, layer) => {
+  for (const e of list) {
+    if (e.layer !== layer) continue;
+    const img = fxPictures[e.key];
+    ctx.save();
+    ctx.globalAlpha = e.alpha;
+    if (e.add) ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(e.x, e.y); ctx.rotate(e.rotation); ctx.scale(e.scaleX, e.scaleY);
+    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    ctx.restore();
+  }
+};
 
 // A picture darker (its far wing and talon): made once, then kept.
 const tinted = new Map();
@@ -51,7 +67,9 @@ const tint = (key, shade) => {
 let move = 'fly', face = null, t = 0, paused = false, acrossT = 0;
 // Its body's life: its loose parts on springs, its steady head (systems/adventure/owlRig.js).
 const motion = owlMotion();
-const flight = new OwlFlight({ view: { w: W, h: H }, branch: PERCH });
+const flight = new OwlFlight({ view: { w: W, h: H }, branch: PERCH, ground: GROUND_Y });
+const effects = new OwlEffects();
+let fx = [];
 // How far under its body's middle its feet are, perched (its own px): where the branch goes.
 const feetBelow = Math.max(...owlPose(owl.parts, OWL_MOVES.perch.pose(0)).filter((p) => /^(leg|grab)/.test(p.key))
   .map((p) => p.y + (owl.parts[p.key].h - p.pivot.y) * p.scaleY * 0.85));
@@ -106,10 +124,13 @@ function draw(now) {
     const bw = BRANCH.width, bh = branch.height * (bw / branch.width);
     ctx.drawImage(branch, PERCH.x - bw * 0.45, PERCH.y + feetBelow * size - bh * 0.3, bw, bh);
     const f = flight.update(lastDt, { catX: CAT_X, catY: GROUND_Y - (catFeet * CAT.scale) / 2 });
-    // Its feathers in flight, point first.
+    effects.update(lastDt, f, { ground: GROUND_Y, scale: size });
+    fx = effects.list();
+    drawEffects(fx, 'back');
+    // Its feathers in flight, point first (fading once stuck in the ground).
     for (const shot of f.shots) {
       const pic = owl.parts[shot.key], img = tint(shot.key, 1);
-      ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FLIGHT.feathers.size, size * FLIGHT.feathers.size);
+      ctx.save(); ctx.globalAlpha = shot.alpha; ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FLIGHT.feathers.size, size * FLIGHT.feathers.size);
       ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
     }
     ({ x: ox, y: oy, facing, wide, tall, burst, haze } = f);
@@ -125,6 +146,7 @@ function draw(now) {
     }
     pose = OWL_MOVES[move].pose(t % OWL_MOVES[move].loop);
     bar('status').textContent = `${move}: ${(t % OWL_MOVES[move].loop).toFixed(2)} s`;
+    fx = [];
   }
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px (mirrored when it faces left).
@@ -144,6 +166,7 @@ function draw(now) {
     ctx.restore();
   }
   ctx.filter = 'none';
+  drawEffects(fx, 'front');
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);

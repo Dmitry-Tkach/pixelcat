@@ -18,7 +18,11 @@
 // their white's middle and size, and its pupil is drawn here (PUPIL), for the game to put on them,
 // looking at the cat. Its happy eyes (^ ^) are borrowed from the owner's other owl sheet (BORROW): this
 // sheet has none.
-// Writes owl.json: each piece's size and pivots.
+// Its effects (FX: the owner's effect art from their owl sheets: wind, air swooshes, dust, puffs,
+// leaves, an impact flash, cracks, the dizzy halo and stars, rocks) are cut the same way into its fx
+// folder, for systems/adventure/owlEffects.js, with two drawn here: a soft shadow and a glint (a
+// four-pointed sparkle, for its shining feathers).
+// Writes owl.json: each piece's size and pivots; fx/fx.json: each effect's size.
 // Run: node tools/cut-storm-owl.mjs
 import sharp from 'sharp';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -56,6 +60,32 @@ const PIECES = {
   'feather-1': [1074, 590], 'feather-2': [1158, 583], 'feather-3': [1233, 588], 'feather-4': [1275, 630],
 };
 const SHEET = 'owl-detailed-parts.png';
+// Its effects: from which sheet, each piece's middle (px, on that sheet).
+// - owl-detailed-parts.png, its bottom row: blue wind arcs (big, big, small); dust trails (big, small);
+//   puffs (small, middling, big, tiny); the impact flash; cracks; the dizzy halo and three stars; rocks
+//   (big, middling, small) and a pebble;
+// - deep-attack.png: air swooshes (an arc, a small one, a long streak), each pointing right (the way
+//   it's going: its thick end in front, its thin tail behind);
+// - wind-attak.png: dust clouds (two), wind curls (four, pointing right like the swooshes), the big
+//   gust, two loose red feathers and a red leaf.
+const FX = {
+  'owl-detailed-parts.png': {
+    'wind-1': [168, 903], 'wind-2': [101, 932], 'wind-3': [60, 960], 'dust-trail-1': [545, 885], 'dust-trail-2': [457, 924],
+    'puff-1': [702, 872], 'puff-2': [839, 852], 'puff-3': [993, 866], 'puff-4': [769, 869],
+    impact: [786, 940], cracks: [1068, 972], halo: [1189, 860], 'star-1': [1336, 845], 'star-2': [1403, 851], 'star-3': [1474, 846],
+    'rock-1': [1466, 947], 'rock-2': [1353, 941], 'rock-3': [1255, 972], pebble: [1204, 926],
+  },
+  'deep-attack.png': { 'swoosh-1': [1238, 856], 'swoosh-2': [1213, 936], 'swoosh-3': [1368, 954] },
+  'wind-attak.png': {
+    'cloud-1': [173, 929], 'cloud-2': [540, 920], 'curl-1': [739, 835], 'curl-2': [858, 824], 'curl-3': [827, 929], 'curl-4': [898, 981],
+    gust: [1191, 830], 'red-feather-1': [1092, 650], 'red-feather-2': [1100, 735], leaf: [1273, 734],
+  },
+};
+const FX_MIN_PIXELS = 300; // effects are smaller: smaller blobs than this are specks
+// Drawn effects: the shadow (px across and high, how dark at its middle), the glint (px across, its
+// colours: its middle and its glow).
+const SHADOW = { w: 220, h: 50, dark: 0.55 };
+const GLINT = { size: 160, core: '#ffffff', glow: '#fff3b0' }; // drawn big: it's only ever shown smaller
 const DIR = join(OUT, 'storm-owl');
 const MIN_PIXELS = 500; // smaller blobs are specks
 const BLANK_EYES = ['eye-plain-back', 'eye-plain-front']; // its plain eyes, cleaned for the game's pupils
@@ -101,34 +131,9 @@ async function cut() {
     boxes[name] = best;
   }
 
-  // A piece cut from the sheet: its box, its haze cleared, only its biggest joined group of pixels
-  // kept, so a neighbour's edge or a speck in its box goes.
-  const cutBox = (box) => {
-    const x0 = Math.max(0, box.x0 - PAD), y0 = Math.max(0, box.y0 - PAD);
-    const w = Math.min(W, box.x1 + PAD + 1) - x0, h = Math.min(H, box.y1 + PAD + 1) - y0;
-    const px = Buffer.alloc(w * h * 4), a = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const from = ((y0 + y) * W + x0 + x) * 4, to = (y * w + x) * 4;
-      data.copy(px, to, from, from + 4);
-      a[y * w + x] = Math.max(0, Math.min(255, Math.round(((data[from + 3] - HAZE) * 255) / (SOLID - HAZE))));
-    }
-    const regions = [];
-    const seen = new Uint8Array(w * h);
-    for (let s = 0; s < w * h; s++) {
-      if (seen[s] || a[s] === 0) continue;
-      const region = [s], st = [s]; seen[s] = 1;
-      while (st.length) {
-        const i = st.pop(), x = i % w;
-        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !seen[j] && a[j] > 0) { seen[j] = 1; st.push(j); region.push(j); }
-      }
-      regions.push(region);
-    }
-    const main = regions.reduce((m, r) => (r.length > m.length ? r : m), []);
-    const inMain = new Uint8Array(w * h);
-    for (const i of main) inMain[i] = 1;
-    for (let i = 0; i < w * h; i++) px[i * 4 + 3] = inMain[i] ? a[i] : 0;
-    return { px, w, h };
-  };
+  // A piece cut from the sheet (cleanCut).
+  const cutBox = (box) => cleanCut(data, W, H, box);
+  await cutFx();
 
   const manifest = { parts: {} };
   for (const [name, box] of Object.entries(boxes)) {
@@ -182,6 +187,66 @@ async function cut() {
   manifest.parts.pupil = { w: size, h: size, pivots: { middle: { x: size / 2, y: size / 2 } } };
   writeFileSync(join(DIR, 'owl.json'), JSON.stringify(manifest, null, 2));
   console.log(`Storm Owl: ${Object.keys(manifest.parts).length} parts`);
+}
+
+// A piece cut from a sheet's pixels (data, W x H): its box, its haze cleared, only its biggest joined
+// group of pixels kept, so a neighbour's edge or a speck in its box goes.
+function cleanCut(data, W, H, box) {
+  const x0 = Math.max(0, box.x0 - PAD), y0 = Math.max(0, box.y0 - PAD);
+  const w = Math.min(W, box.x1 + PAD + 1) - x0, h = Math.min(H, box.y1 + PAD + 1) - y0;
+  const px = Buffer.alloc(w * h * 4), a = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const from = ((y0 + y) * W + x0 + x) * 4, to = (y * w + x) * 4;
+    data.copy(px, to, from, from + 4);
+    a[y * w + x] = Math.max(0, Math.min(255, Math.round(((data[from + 3] - HAZE) * 255) / (SOLID - HAZE))));
+  }
+  const seen = new Uint8Array(w * h);
+  let main = [];
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || a[s] === 0) continue;
+    const region = [s], st = [s]; seen[s] = 1;
+    while (st.length) {
+      const i = st.pop(), x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !seen[j] && a[j] > 0) { seen[j] = 1; st.push(j); region.push(j); }
+    }
+    if (region.length > main.length) main = region;
+  }
+  const inMain = new Uint8Array(w * h);
+  for (const i of main) inMain[i] = 1;
+  for (let i = 0; i < w * h; i++) px[i * 4 + 3] = inMain[i] ? a[i] : 0;
+  return { px, w, h };
+}
+
+// Its effects: each sheet's listed pieces cut into fx/, and the shadow and glint drawn; fx/fx.json.
+async function cutFx() {
+  const dir = join(DIR, 'fx');
+  mkdirSync(dir, { recursive: true });
+  const manifest = { parts: {} };
+  for (const [sheet, pieces] of Object.entries(FX)) {
+    const { data, info } = await sharp(join(SHEETS, sheet)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const a = new Uint8Array(info.width * info.height);
+    for (let i = 0; i < a.length; i++) a[i] = data[i * 4 + 3];
+    const found = blobs(a, info.width, info.height).filter((b) => b.n >= FX_MIN_PIXELS).map((b) => ({ ...b, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 }));
+    for (const [name, [x, y]] of Object.entries(pieces)) {
+      const box = found.reduce((best, b) => (Math.hypot(b.cx - x, b.cy - y) < Math.hypot(best.cx - x, best.cy - y) ? b : best));
+      if (Math.hypot(box.cx - x, box.cy - y) > NEAR) throw new Error(`${sheet}: no effect near ${name} (${x}, ${y})`);
+      const { px, w, h } = cleanCut(data, info.width, info.height, box);
+      await save(px, w, h, join(dir, `${name}.png`));
+      manifest.parts[name] = { w, h };
+    }
+  }
+  // The shadow: a soft dark oval, darkest in its middle.
+  const sh = SHADOW;
+  const shadow = `<svg xmlns="http://www.w3.org/2000/svg" width="${sh.w}" height="${sh.h}"><defs><radialGradient id="g"><stop offset="0" stop-color="#2a1608" stop-opacity="${sh.dark}"/><stop offset="0.6" stop-color="#2a1608" stop-opacity="${sh.dark * 0.6}"/><stop offset="1" stop-color="#2a1608" stop-opacity="0"/></radialGradient></defs><ellipse cx="${sh.w / 2}" cy="${sh.h / 2}" rx="${sh.w / 2}" ry="${sh.h / 2}" fill="url(#g)"/></svg>`;
+  await sharp(Buffer.from(shadow)).png().toFile(join(dir, 'shadow.png'));
+  manifest.parts.shadow = { w: sh.w, h: sh.h };
+  // The glint: a four-pointed sparkle (long thin points), white in the middle, in a warm glow.
+  const g = GLINT, c = g.size / 2, star = (r, t) => `M${c} ${c - r} Q${c + t} ${c - t} ${c + r} ${c} Q${c + t} ${c + t} ${c} ${c + r} Q${c - t} ${c + t} ${c - r} ${c} Q${c - t} ${c - t} ${c} ${c - r}Z`;
+  const glint = `<svg xmlns="http://www.w3.org/2000/svg" width="${g.size}" height="${g.size}"><defs><radialGradient id="h"><stop offset="0" stop-color="${g.glow}" stop-opacity="0.9"/><stop offset="1" stop-color="${g.glow}" stop-opacity="0"/></radialGradient></defs><circle cx="${c}" cy="${c}" r="${c * 0.55}" fill="url(#h)"/><path d="${star(c - 1, c * 0.12)}" fill="${g.glow}"/><path d="${star(c * 0.7, c * 0.07)}" fill="${g.core}"/></svg>`;
+  await sharp(Buffer.from(glint)).png().toFile(join(dir, 'glint.png'));
+  manifest.parts.glint = { w: g.size, h: g.size };
+  writeFileSync(join(dir, 'fx.json'), JSON.stringify(manifest, null, 2));
+  console.log(`Storm Owl effects: ${Object.keys(manifest.parts).length}`);
 }
 
 function save(px, w, h, file) {

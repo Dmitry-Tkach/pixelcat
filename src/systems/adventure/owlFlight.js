@@ -46,8 +46,9 @@ export const FLIGHT = {
   // (the owner's wish), so the cat can see them coming and dodge between them; size: their size, a
   // share of their drawn size (never bigger than drawn). Before it shoots it backs off far from the cat
   // (the owner's wish: room to dodge): away, how far (a share of the screen), high (a share of its
-  // height), taking at most backS seconds.
-  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, away: 0.55, high: 0.2, backS: 1.2, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
+  // height), taking at most backS seconds. Where they hit the ground they stick in it (tipReach: px from
+  // a feather's middle to its tip; sink: how deep its tip goes), stay stuckS seconds and fade.
+  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, tipReach: 55, sink: 12, stuckS: 1.4, fadeS: 0.4, away: 0.55, high: 0.2, backS: 1.2, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
@@ -68,7 +69,9 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t));
 export class OwlFlight {
   // view: the screen's size ({ w, h }); branch: where its perch is ({ x, y }, screen px), or none.
   // random: picks (tests pass their own).
-  constructor({ view, branch = null, random = Math.random, start = null } = {}) {
+  // ground: where the ground is (screen px, y), for its feathers to stick in; none, they fly on.
+  constructor({ view, branch = null, random = Math.random, start = null, ground = null } = {}) {
+    this.ground = ground;
     this.view = view;
     this.branch = branch;
     this.random = random;
@@ -123,7 +126,9 @@ export class OwlFlight {
   // height, 1 still), burst (a few feathers puff off it: the moment it turns), haze (0 clear to 1
   // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
   // harmful (touching it hurts: it's diving or charging), events (what just happened: { type:
-  // 'feathers' }), shots (its feathers in flight: { key, x, y, rotation (to draw it tip first) }) }.
+  // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
+  // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
+  // harmful (flying: stuck ones don't hurt), alpha }) }.
   update(seconds, { catX = this.view.w * 0.3, catY = this.view.h * 0.7 } = {}) {
     const dt = Math.min(seconds, 0.1);
     this.time += dt;
@@ -131,9 +136,20 @@ export class OwlFlight {
     this.puff = false;
     const events = [];
     let harmful = false;
-    // Its feathers fly on, straight, until they're old.
-    for (const f of this.shots) { f.age += dt; f.x += f.vx * dt; f.y += f.vy * dt; }
-    this.shots = this.shots.filter((f) => f.age < FLIGHT.feathers.lifeS);
+    // Its feathers fly on, straight, until they're old, or stick in the ground (their tip in it) and,
+    // a moment later, fade.
+    const F = FLIGHT.feathers;
+    for (const f of this.shots) {
+      f.age += dt;
+      if (f.stuck) continue;
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      const a = Math.atan2(f.vy, f.vx), tipY = f.y + Math.sin(a) * F.tipReach;
+      if (this.ground != null && tipY >= this.ground + F.sink) {
+        f.stuck = true; f.angle = a; f.age = 0;
+        events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: this.ground });
+      }
+    }
+    this.shots = this.shots.filter((f) => (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < F.lifeS));
     const st = this.state;
     st.s += dt;
     const { w, h } = this.view;
@@ -267,7 +283,7 @@ export class OwlFlight {
         // Flying to its branch, landing on it.
         const dx = b.x - this.x, dy = b.y - this.y, d = Math.hypot(dx, dy);
         this.face(dx < 0 ? -1 : 1);
-        if (d < 6) { this.x = b.x; this.y = b.y; st.phase = 'sit'; st.s = 0; } else {
+        if (d < 6) { this.x = b.x; this.y = b.y; st.phase = 'sit'; st.s = 0; events.push({ type: 'land', x: b.x, y: b.y }); } else {
           const go = Math.min(d, R.speed * dt * Math.max(0.3, Math.min(1, d / 200)));
           this.x += (dx / d) * go; this.y += (dy / d) * go;
         }
@@ -275,7 +291,7 @@ export class OwlFlight {
         // Sitting: it faces the cat and taunts him, then rests.
         this.faceCat(catX);
         move = st.s < R.tauntS ? 'perchLaugh' : 'perch'; moveS = st.s;
-        if (st.s >= R.sitS) { st.phase = 'off'; st.s = 0; }
+        if (st.s >= R.sitS) { st.phase = 'off'; st.s = 0; events.push({ type: 'takeoff', x: this.x, y: this.y }); }
       } else {
         // Taking off: up from the branch.
         this.y -= R.takeOff * dt * 2;
@@ -292,7 +308,11 @@ export class OwlFlight {
     const facing = this.facing;
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
-      harmful, events, shots: this.shots.map((f) => ({ key: f.key, x: f.x, y: f.y, rotation: Math.atan2(f.vy, f.vx) - (FLIGHT.feathers.tips[f.key] * Math.PI) / 180 })),
+      harmful, events, shots: this.shots.map((f) => {
+        const angle = f.stuck ? f.angle : Math.atan2(f.vy, f.vx);
+        const alpha = f.stuck ? Math.min(1, Math.max(0, 1 - (f.age - F.stuckS) / F.fadeS)) : 1;
+        return { key: f.key, x: f.x, y: f.y, angle, rotation: angle - (F.tips[f.key] * Math.PI) / 180, stuck: !!f.stuck, harmful: !f.stuck, alpha };
+      }),
     };
   }
 }

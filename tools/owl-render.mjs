@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
 import { FLIGHT, OwlFlight, facingParts } from '../src/systems/adventure/owlFlight.js';
+import { OwlEffects } from '../src/systems/adventure/owlEffects.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
@@ -80,25 +81,36 @@ async function drawFlight(cx, cy, t) {
   const k = CELL.w / SCREEN.w;
   for (let y = Math.round(cy + SCREEN.ground * k); y < cy + CELL.h; y++) for (let x = cx; x < cx + CELL.w; x++) { const o = (y * W + x) * 4; canvas[o] = 120; canvas[o + 1] = 86; canvas[o + 2] = 54; }
   draw(cat, { x: cx + SCREEN.cat * k, y: cy + SCREEN.ground * k, rotation: 0, scaleX: CAT_SCALE * k, scaleY: CAT_SCALE * k, pivot: { x: cat.w / 2, y: cat.h } });
-  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5 });
+  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5, ground: SCREEN.ground });
+  let seed = 7;
+  const effects = new OwlEffects({ random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
   const motion = owlMotion(() => 0.5);
   let f, now, pose;
   for (let s = 0; s <= t; s += 1 / 60) {
     f = flight.update(1 / 60, { catX: SCREEN.cat, catY: SCREEN.ground - 40 });
+    effects.update(1 / 60, f, { ground: SCREEN.ground, scale: 0.6 });
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);
     const way = f.facing < 0 ? -1 : 1;
     now = stepOwlMotion(motion, { bob: pose.bob, x: (f.x / f.size) * way, y: f.y / f.size, head: pose.head, burst: pose.burst || f.burst, lookAt: { x: (SCREEN.cat - f.x) * way, y: SCREEN.ground - 40 - f.y } }, 1 / 60);
   }
   const size = 0.6 * f.size * k;
+  // Its effects (the glowing ones drawn plainly), behind it, then in front.
+  const fx = effects.list();
+  const drawFx = async (layer) => { for (const e of fx.filter((e) => e.layer === layer)) {
+    const pic = await load(join(DIR, 'fx', `${e.key}.png`));
+    draw(pic, { x: cx + e.x * k, y: cy + e.y * k, rotation: e.rotation, scaleX: e.scaleX * k, scaleY: e.scaleY * k, pivot: { x: pic.w / 2, y: pic.h / 2 }, alpha: e.alpha });
+  } };
+  await drawFx('back');
   for (const shot of f.shots) {
     const pic = await load(join(DIR, `${shot.key}.png`));
-    draw(pic, { x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: FLIGHT.feathers.size * k, scaleY: FLIGHT.feathers.size * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
+    draw(pic, { alpha: shot.alpha, x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: FLIGHT.feathers.size * k, scaleY: FLIGHT.feathers.size * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
   }
   for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.facing < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall)) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: cx + f.x * k + p.x * size, y: cy + f.y * k + p.y * size, scaleX: p.scaleX * size, scaleY: p.scaleY * size });
   }
+  await drawFx('front');
   console.log(`flight@${t}: ${f.state} (${f.move}), at ${Math.round(f.x)},${Math.round(f.y)}, size ${f.size.toFixed(2)}, facing ${f.facing.toFixed(2)}`);
 }
 
