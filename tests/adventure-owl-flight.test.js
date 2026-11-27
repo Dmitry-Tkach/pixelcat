@@ -32,7 +32,7 @@ describe('the Storm Owl\'s flight', () => {
     expect(Math.sign(back.facing)).toBe(-Math.sign(frames[gone].facing));
   });
   it('grows towards the camera and shrinks into the distance, misty there', () => {
-    const depth = fly(30).filter((f) => f.state === 'depth');
+    const depth = fly(45).filter((f) => f.state === 'depth');
     expect(Math.max(...depth.map((f) => f.size))).toBeCloseTo(FLIGHT.depth.near, 1);
     expect(Math.min(...depth.map((f) => f.size))).toBeCloseTo(FLIGHT.depth.far, 1);
     expect(Math.max(...depth.map((f) => f.haze))).toBeGreaterThan(0.9);
@@ -77,6 +77,11 @@ describe('the Storm Owl\'s flight', () => {
       const before = frames.slice(0, first).filter((f) => f.state === attack);
       expect(before.some((f) => f.harmful || f.events.length)).toBe(false);
     }
+  });
+  it('backs off far from the cat before it shoots its feathers', () => {
+    const frames = fly(10);
+    const fired = frames.findIndex((f) => f.events.some((e) => e.type === 'feathers'));
+    expect(Math.abs(frames[fired].x - 300)).toBeGreaterThan(VIEW.w * FLIGHT.feathers.away - 40);
   });
   it('fires a fan of feathers at the cat, which fly tip first and vanish', () => {
     const frames = fly(10);

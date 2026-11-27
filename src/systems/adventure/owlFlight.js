@@ -17,7 +17,7 @@
 // The game and the preview page (src/pages/owlPreview.js) draw it there.
 //
 // Its attacks are flying moves too (the owner's ideas), each with a clear wind-up first:
-// 7. FEATHERS: it puffs up and raises its wings wide, glaring (the wind-up), then snaps them forward
+// 7. FEATHERS: it backs off far from the cat, then puffs up and raises its wings wide, glaring (the wind-up), then snaps them forward
 //    and fires a fan of sharp feathers at the cat (shots: they fly on their own, straight).
 // 8. SWOOP: it rises and tucks its wings tight (the wind-up), then dives in a curve down to the cat's
 //    height, talons spread, and climbs away on the other side (harmful: touching it hurts).
@@ -43,9 +43,11 @@ export const FLIGHT = {
   // (degrees), how fast they fly (px a second), how long they last; swoop: how high it rises first
   // (px), how long its dive takes, how far past the cat it goes (a share of the screen); ram: where it
   // waits (a share of the screen in from its side), how fast it charges. The feathers are big and slow
-// (the owner's wish), so the cat can see them coming and dodge between them; size: their size, a share
-// of their drawn size (never bigger than drawn).
-  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
+  // (the owner's wish), so the cat can see them coming and dodge between them; size: their size, a
+  // share of their drawn size (never bigger than drawn). Before it shoots it backs off far from the cat
+  // (the owner's wish: room to dodge): away, how far (a share of the screen), high (a share of its
+  // height), taking at most backS seconds.
+  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, away: 0.55, high: 0.2, backS: 1.2, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
@@ -186,12 +188,23 @@ export class OwlFlight {
       this.x = st.from.x + Math.sin(k * Math.PI * 2) * w * 0.08;
       if (st.s >= D.s) { this.depth = 1; this.next(); }
     } else if (st.name === 'feathers') {
-      // Puffed up, wings raised wide, glaring at the cat; then the fan of feathers.
+      // First it backs off, far from the cat (on whichever side has room); then, puffed up, wings
+      // raised wide, glaring at him, it throws the fan of feathers.
       const F = FLIGHT.feathers;
-      this.face(catX < this.x ? -1 : 1);
-      move = st.s < F.windS ? 'featherWindup' : 'featherThrow';
-      moveS = st.s < F.windS ? st.s : st.s - F.windS;
-      if (!st.fired && st.s >= F.windS) {
+      if (!st.ready) {
+        const side = catX + F.away * w <= w * 0.92 ? 1 : -1;
+        const spot = { x: catX + side * F.away * w, y: h * F.high };
+        const d = Math.hypot(spot.x - this.x, spot.y - this.y);
+        if (Math.abs(spot.x - this.x) > 40) this.face(spot.x < this.x ? -1 : 1);
+        this.x += (spot.x - this.x) * Math.min(1, 3 * dt);
+        this.y += (spot.y - this.y) * Math.min(1, 3 * dt);
+        if (d < 20 || st.s >= F.backS) { st.ready = true; st.s = 0; }
+      } else {
+        this.face(catX < this.x ? -1 : 1);
+        move = st.s < F.windS ? 'featherWindup' : 'featherThrow';
+        moveS = st.s < F.windS ? st.s : st.s - F.windS;
+      }
+      if (st.ready && !st.fired && st.s >= F.windS) {
         st.fired = true;
         const aim = Math.atan2(catY - this.y, catX - this.x);
         for (let i = 0; i < F.count; i++) {
@@ -200,7 +213,7 @@ export class OwlFlight {
         }
         events.push({ type: 'feathers', count: F.count });
       }
-      if (st.s >= F.windS + F.throwS) this.next();
+      if (st.ready && st.s >= F.windS + F.throwS) this.next();
     } else if (st.name === 'swoop') {
       // It rises and tucks its wings (its wind-up), then dives in a curve to the cat's height and
       // climbs away on the far side.
