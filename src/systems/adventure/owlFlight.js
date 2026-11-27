@@ -13,6 +13,14 @@
 // Plain code, no Phaser: update() says where it is (screen px), how big (depth), which way it faces,
 // how far through a turn, and which move its body plays (OWL_MOVES: fly, glide, perch, laugh).
 // The game and the preview page (src/pages/owlPreview.js) draw it there.
+//
+// Its attacks are flying moves too (the owner's ideas), each with a clear wind-up first:
+// 7. FEATHERS: it puffs up and raises its wings wide, glaring (the wind-up), then snaps them forward
+//    and fires a fan of sharp feathers at the cat (shots: they fly on their own, straight).
+// 8. SWOOP: it rises and tucks its wings tight (the wind-up), then dives in a curve down to the cat's
+//    height, talons spread, and climbs away on the other side (harmful: touching it hurts).
+// 9. RAM: from the side of the screen, at the cat's height, it shakes and shouts (the wind-up), then
+//    charges straight across, head first, and off the screen (harmful).
 
 // Its behaviours' numbers (seconds, px a second, shares of the screen):
 // - order: the behaviours it goes through, round and round (a perch is skipped where there's no branch);
@@ -23,10 +31,21 @@
 //   start, lowest), how long it waits off-screen;
 // - depth: how long, its nearest size (towards the camera) and farthest (into the distance);
 // - turn: how long a turn takes;
+// - (its attacks: see feathers, swoop and ram);
 // - perch: how fast it flies to its branch, how long it sits (taunting for tauntS of it), and how it
 //   takes off (up, px).
 export const FLIGHT = {
-  order: ['hover', 'glide', 'hover', 'pass', 'hover', 'depth', 'perch'],
+  order: ['hover', 'feathers', 'glide', 'hover', 'swoop', 'hover', 'pass', 'hover', 'ram', 'hover', 'depth', 'perch'],
+  // Its attacks: the wind-up (windS), then the attack. feathers: how many in the fan, how wide it is
+  // (degrees), how fast they fly (px a second), how long they last; swoop: how high it rises first
+  // (px), how long its dive takes, how far past the cat it goes (a share of the screen); ram: where it
+  // waits (a share of the screen in from its side), how fast it charges.
+  feathers: { windS: 0.7, count: 5, fan: 36, speed: 620, lifeS: 2.2, throwS: 0.35, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
+    // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
+    // tip first, its quill trailing.
+    tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
+  swoop: { windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62 },
+  ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
   glide: { s: 2.4, sink: 70, drift: 90 },
   pass: { speed: 620, from: 0.28, low: 0.42, waitS: 0.7 },
@@ -53,6 +72,7 @@ export class OwlFlight {
     this.depth = 1;
     this.step = -1;
     this.time = 0;
+    this.shots = []; // its feathers in flight: { key, x, y, vx, vy, age }
     this.next();
   }
 
@@ -71,6 +91,8 @@ export class OwlFlight {
     }
     if (name === 'depth') this.state.from = { x: this.x, y: this.y };
     if (name === 'perch') this.state.phase = 'to';
+    if (name === 'feathers' || name === 'swoop') this.state.from = { x: this.x, y: this.y };
+    if (name === 'ram') this.state.phase = 'get';
   }
 
   // Turns it round (to face `dir`), banking through thin.
@@ -81,10 +103,17 @@ export class OwlFlight {
 
   // Moves it on by `seconds`, the cat at (catX, catY) on the screen. Returns where and how it is:
   // { x, y, size, facing (1 or -1, its picture's width: through 0 as it turns), haze (0 clear to 1
-  // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state }.
-  update(seconds, { catX = this.view.w * 0.3 } = {}) {
+  // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
+  // harmful (touching it hurts: it's diving or charging), events (what just happened: { type:
+  // 'feathers' }), shots (its feathers in flight: { key, x, y, rotation (to draw it tip first) }) }.
+  update(seconds, { catX = this.view.w * 0.3, catY = this.view.h * 0.7 } = {}) {
     const dt = Math.min(seconds, 0.1);
     this.time += dt;
+    const events = [];
+    let harmful = false;
+    // Its feathers fly on, straight, until they're old.
+    for (const f of this.shots) { f.age += dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+    this.shots = this.shots.filter((f) => f.age < FLIGHT.feathers.lifeS);
     const st = this.state;
     st.s += dt;
     const { w, h } = this.view;
@@ -138,6 +167,69 @@ export class OwlFlight {
       this.y = st.from.y + (this.depth - 1) * h * 0.25;
       this.x = st.from.x + Math.sin(k * Math.PI * 2) * w * 0.08;
       if (st.s >= D.s) { this.depth = 1; this.next(); }
+    } else if (st.name === 'feathers') {
+      // Puffed up, wings raised wide, glaring at the cat; then the fan of feathers.
+      const F = FLIGHT.feathers;
+      this.face(catX < this.x ? -1 : 1);
+      move = st.s < F.windS ? 'featherWindup' : 'featherThrow';
+      moveS = st.s < F.windS ? st.s : st.s - F.windS;
+      if (!st.fired && st.s >= F.windS) {
+        st.fired = true;
+        const aim = Math.atan2(catY - this.y, catX - this.x);
+        for (let i = 0; i < F.count; i++) {
+          const a = aim + ((i / (F.count - 1) - 0.5) * F.fan * Math.PI) / 180;
+          this.shots.push({ key: F.pictures[i % F.pictures.length], x: this.x, y: this.y, vx: Math.cos(a) * F.speed, vy: Math.sin(a) * F.speed, age: 0 });
+        }
+        events.push({ type: 'feathers', count: F.count });
+      }
+      if (st.s >= F.windS + F.throwS) this.next();
+    } else if (st.name === 'swoop') {
+      // It rises and tucks its wings (its wind-up), then dives in a curve to the cat's height and
+      // climbs away on the far side.
+      const S = FLIGHT.swoop;
+      if (st.s < S.windS) {
+        const k = ease(st.s / S.windS);
+        this.y = st.from.y - S.rise * k;
+        this.face(catX < this.x ? -1 : 1);
+        move = 'swoopTuck'; moveS = st.s;
+        st.dir = this.facing;
+        st.top = { x: this.x, y: this.y };
+      } else {
+        const k = clamp01((st.s - S.windS) / S.diveS);
+        const endX = catX + st.dir * w * S.past, low = h * S.catHeight;
+        this.x = st.top.x + (endX - st.top.x) * k;
+        this.y = st.top.y + (low - st.top.y) * Math.sin(k * Math.PI) - (k > 0.5 ? (k - 0.5) * 2 * 40 : 0);
+        harmful = k > 0.25 && k < 0.8;
+        move = 'swoopDive'; moveS = st.s - S.windS;
+        if (k >= 1) this.next();
+      }
+    } else if (st.name === 'ram') {
+      // To the side of the screen behind it, at the cat's height; a shake and a shout; then across.
+      const R = FLIGHT.ram;
+      if (st.phase === 'get') {
+        st.dir = st.dir ?? (catX < w / 2 ? -1 : 1); // it charges towards the cat from the far side
+        const spot = { x: st.dir > 0 ? w * R.from : w * (1 - R.from), y: h * R.catHeight };
+        if (Math.abs(spot.x - this.x) > 40) this.face(spot.x < this.x ? -1 : 1);
+        this.x += (spot.x - this.x) * Math.min(1, 3 * dt);
+        this.y += (spot.y - this.y) * Math.min(1, 3 * dt);
+        if (st.s >= R.getS) { st.phase = 'wind'; st.s = 0; }
+      } else if (st.phase === 'wind') {
+        // Turned to face the cat, shaking with rage.
+        this.face(st.dir);
+        this.x += Math.sin(st.s * 60) * 2;
+        move = 'ramWindup'; moveS = st.s;
+        if (st.s >= R.windS) { st.phase = 'go'; st.s = 0; }
+      } else {
+        this.x += R.speed * st.dir * dt;
+        harmful = true;
+        move = 'ram'; moveS = st.s;
+        if (this.x < -FLIGHT.margin || this.x > w + FLIGHT.margin) {
+          // Off the screen: it comes back in from the side it charged to, turned round.
+          this.facing = -st.dir; this.turning = null;
+          this.y = h * FLIGHT.hover.height;
+          this.next();
+        }
+      }
     } else if (st.name === 'perch') {
       const R = FLIGHT.perch, b = this.branch;
       if (st.phase === 'to') {
@@ -168,7 +260,10 @@ export class OwlFlight {
       facing = tr.to * -Math.cos(k * Math.PI); // from its old way (-to) through 0 to its new (to)
       if (k >= 1) { this.facing = tr.to; this.turning = null; facing = this.facing; }
     }
-    return { x: this.x, y: this.y, size: this.depth, facing, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name };
+    return {
+      x: this.x, y: this.y, size: this.depth, facing, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
+      harmful, events, shots: this.shots.map((f) => ({ key: f.key, x: f.x, y: f.y, rotation: Math.atan2(f.vy, f.vx) - (FLIGHT.feathers.tips[f.key] * Math.PI) / 180 })),
+    };
   }
 }
 

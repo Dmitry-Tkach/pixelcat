@@ -1,4 +1,4 @@
-// The Storm Owl's flight (systems/adventure/owlFlight.js): its six flying behaviours.
+// The Storm Owl's flight (systems/adventure/owlFlight.js): its six flying behaviours and its attacks.
 import { describe, expect, it } from 'vitest';
 import { FLIGHT, OwlFlight, facingParts } from '../src/systems/adventure/owlFlight.js';
 import { OWL_MOVES } from '../src/systems/adventure/owlRig.js';
@@ -8,14 +8,14 @@ const VIEW = { w: 1280, h: 720 };
 const fly = (seconds, options = {}, cat = 300) => {
   const f = new OwlFlight({ view: VIEW, random: () => 0.5, ...options });
   const frames = [];
-  for (let t = 0; t < seconds; t += 1 / 60) frames.push(f.update(1 / 60, { catX: cat }));
+  for (let t = 0; t < seconds; t += 1 / 60) frames.push(f.update(1 / 60, { catX: cat, catY: 490 }));
   return frames;
 };
 
 describe('the Storm Owl\'s flight', () => {
   it('goes through its behaviours: hover, glide, pass, depth, and perch where there is a branch', () => {
     const states = new Set(fly(40, { branch: { x: 1050, y: 300 } }).map((f) => f.state));
-    expect([...states].sort()).toEqual(['depth', 'glide', 'hover', 'pass', 'perch']);
+    expect([...states].sort()).toEqual(['depth', 'feathers', 'glide', 'hover', 'pass', 'perch', 'ram', 'swoop']);
     expect(new Set(fly(40).map((f) => f.state)).has('perch')).toBe(false); // no branch, no perch
   });
   it('plays a move its body has, and gives only numbers', () => {
@@ -48,6 +48,32 @@ describe('the Storm Owl\'s flight', () => {
     expect(sitting.length).toBeGreaterThan(60);
     for (const f of sitting) expect(Math.hypot(f.x - branch.x, f.y - branch.y)).toBeLessThan(1);
     expect(sitting.some((f) => f.move === 'perchLaugh')).toBe(true);
+  });
+  it('winds up before every attack: no harm and no feathers until its wind-up is done', () => {
+    const frames = fly(40);
+    for (const [attack, windup] of [['swoop', 'swoopTuck'], ['ram', 'ramWindup'], ['feathers', 'featherWindup']]) {
+      const first = frames.findIndex((f) => f.state === attack && f.move === windup);
+      expect(first, attack).toBeGreaterThan(0);
+      const before = frames.slice(0, first).filter((f) => f.state === attack);
+      expect(before.some((f) => f.harmful || f.events.length)).toBe(false);
+    }
+  });
+  it('fires a fan of feathers at the cat, which fly tip first and vanish', () => {
+    const frames = fly(10);
+    const fired = frames.findIndex((f) => f.events.some((e) => e.type === 'feathers'));
+    expect(frames[fired].shots).toHaveLength(FLIGHT.feathers.count);
+    const later = frames[fired + 20].shots, middle = later[Math.floor(later.length / 2)];
+    expect(middle.x).toBeLessThan(frames[fired].shots[2].x); // towards the cat (on its left, below)
+    expect(middle.y).toBeGreaterThan(frames[fired].shots[2].y);
+    expect(frames[fired + Math.ceil(FLIGHT.feathers.lifeS * 60) + 2].shots).toHaveLength(0);
+  });
+  it('dives down to the cat\'s height in a swoop, and charges across at it in a ram, hurting only then', () => {
+    const frames = fly(40);
+    const dive = frames.filter((f) => f.state === 'swoop' && f.harmful);
+    expect(Math.max(...dive.map((f) => f.y))).toBeGreaterThan(VIEW.h * FLIGHT.swoop.catHeight - 30);
+    const ram = frames.filter((f) => f.state === 'ram' && f.harmful);
+    expect(Math.max(...ram.map((f) => f.x)) - Math.min(...ram.map((f) => f.x))).toBeGreaterThan(VIEW.w * 0.7);
+    expect(frames.filter((f) => f.harmful).every((f) => f.state === 'swoop' || f.state === 'ram')).toBe(true);
   });
   it('mirrors its picture to face left, and squashes it thin as it turns', () => {
     const parts = [{ key: 'a', x: 10, y: 5, rotation: 0.2, scaleX: 1, scaleY: 1 }];

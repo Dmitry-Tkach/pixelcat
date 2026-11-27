@@ -21,6 +21,8 @@ const STEP = 1 / 60;
 // Free flight (systems/adventure/owlFlight.js): its perch (where its body's middle sits on it, px on
 // the screen), and the branch drawn under its feet.
 const PERCH = { x: 1050, y: 300 };
+// Its feathers as shots: their size.
+const FEATHER_SIZE = 0.5;
 const BRANCH = { picture: '/assets/adventure/autumn/giant/branch.png', width: 300 };
 
 const load = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
@@ -105,12 +107,18 @@ function draw(now) {
     // Its branch, its feet on it when it perches.
     const bw = BRANCH.width, bh = branch.height * (bw / branch.width);
     ctx.drawImage(branch, PERCH.x - bw * 0.45, PERCH.y + feetBelow * size - bh * 0.3, bw, bh);
-    const f = flight.update(lastDt, { catX: CAT_X });
+    const f = flight.update(lastDt, { catX: CAT_X, catY: GROUND_Y - (catFeet * CAT.scale) / 2 });
+    // Its feathers in flight, point first.
+    for (const shot of f.shots) {
+      const pic = owl.parts[shot.key], img = tint(shot.key, 1);
+      ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FEATHER_SIZE, size * FEATHER_SIZE);
+      ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
+    }
     ({ x: ox, y: oy, facing, haze } = f);
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);
-    bar('status').textContent = `${f.state}: ${f.move}`;
+    bar('status').textContent = `${f.state}: ${f.move}${f.harmful ? ' (harmful)' : ''}`;
   } else {
     if (mode === 'across') {
       const k = (acrossT % ACROSS.seconds) / ACROSS.seconds;

@@ -143,6 +143,9 @@ const LAUGH = {
   back: { angle: 22, x: 6, up: 10, stretch: 0.04, inS: 0.35, outS: 0.35, lean: 6, leanS: 0.1 },
   jolt: { angle: 5, up: 5, squash: 0.04 }, shake: 4, kick: 16,
 };
+// Its attacks' poses: its wings raised high (the feathers' wind-up), swept back (diving and ramming),
+// and how far it leans into a dive or a ram (degrees).
+const ATTACK = { raised: 55, swept: -55, lean: 24 };
 // Gliding: its wings held up this far (degrees, as a beat's), trembling this much, its nose down.
 const GLIDE = { angle: 20, tremble: 2, tilt: 8 };
 // Perched: how slowly it breathes (seconds), how much, and how often its wings ruffle (seconds).
@@ -254,6 +257,60 @@ export const OWL_MOVES = {
   perchLaugh: {
     loop: LAUGH.length,
     pose: (t) => perched(t, OWL_MOVES.laugh.pose(t)),
+  },
+  // Its attacks (systems/adventure/owlFlight.js), each with a clear wind-up the cat can read:
+  // The feathers' wind-up: it puffs up and raises its wings high and wide, trembling with effort,
+  // glaring, its beak open, its talons clenched.
+  featherWindup: {
+    loop: 0.7,
+    pose: (t) => {
+      const wing = { angle: keyed([[0, 0], [0.3, ATTACK.raised]], t) + wave(t, 0.07) * 3, squash: 1 };
+      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: wave(t, 0.07) * 1.5, breath: 0.02, tilt: -4, face: 'shout',
+        beak: 'beak-open', claws: 'clench', puff: keyed([[0, 1], [0.3, 1.1]], t),
+        head: { angle: keyed([[0, 0], [0.3, -6]], t), x: 0, y: 0, squash: keyed([[0, 1], [0.3, 1.04]], t) } };
+    },
+  },
+  // ...then it snaps its wings forwards and down, flinging the feathers, beak wide, and settles.
+  featherThrow: {
+    loop: 0.35,
+    pose: (t) => {
+      const wing = { angle: keyed([[0, ATTACK.raised], [0.08, FLAP.low - 5], [0.35, FLAP.low + 10]], t), squash: keyed([[0, 1], [0.08, 0.85], [0.35, 1]], t) };
+      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: keyed([[0, 0], [0.08, -6], [0.35, 0]], t), tilt: keyed([[0, -4], [0.08, 10], [0.35, 4]], t), face: 'shout',
+        beak: 'beak-wide', claws: 'spread', puff: keyed([[0, 1.1], [0.35, 1]], t),
+        head: { angle: keyed([[0, -6], [0.08, 10], [0.35, 2]], t), x: keyed([[0, 0], [0.08, 8], [0.35, 0]], t), y: 0, squash: 1 } };
+    },
+  },
+  // The swoop's wind-up: it rises with its wings tucked tight against it, head low, eyes on the cat.
+  swoopTuck: {
+    loop: 0.6,
+    pose: (t) => {
+      const wing = { angle: FLAP.low + 2 + wave(t, 0.1) * 2, squash: 0.9 };
+      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: 0, breath: -0.01, tilt: keyed([[0, 4], [0.5, 14]], t), face: 'angry',
+        beak: 'beak-shut', claws: 'curl', puff: 0.96, head: { angle: 6, x: 4, y: 2, squash: 0.98 } };
+    },
+  },
+  // The dive: its wings swept back, leaning hard into it, talons spread out in front, beak open.
+  swoopDive: {
+    loop: 1.2,
+    pose: (t) => {
+      const wing = { angle: ATTACK.swept + wave(t, 0.09) * 4, squash: 0.85 };
+      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: 0, tilt: ATTACK.lean, face: 'shout',
+        beak: 'beak-open', claws: 'spread', head: { angle: -6, x: 6, y: 0, squash: 1 } };
+    },
+  },
+  // The ram's wind-up: hovering, it shakes, puffs up and shouts, its talons clenched.
+  ramWindup: {
+    loop: 0.8,
+    pose: (t) => ({ ...OWL_MOVES.shout.pose(Math.min(t * 1.3, 1)), claws: 'clench' }),
+  },
+  // The ram: head first, wings swept back, leaning hard, beak wide, roaring across.
+  ram: {
+    loop: 2,
+    pose: (t) => {
+      const wing = { angle: ATTACK.swept + wave(t, 0.06) * 6, squash: 0.85 };
+      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: wave(t, 0.12) * 2, tilt: ATTACK.lean, face: 'shout',
+        beak: 'beak-wide', claws: 'curl', puff: 1.04, head: { angle: 10, x: 12, y: 2, squash: 0.96 } };
+    },
   },
   // Searching: its head turning slowly one way and the other, its eyes scanning the ground, its
   // talons reaching, ready to grab (as always).

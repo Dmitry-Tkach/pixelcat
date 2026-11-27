@@ -84,13 +84,17 @@ async function drawFlight(cx, cy, t) {
   const motion = owlMotion(() => 0.5);
   let f, now, pose;
   for (let s = 0; s <= t; s += 1 / 60) {
-    f = flight.update(1 / 60, { catX: SCREEN.cat });
+    f = flight.update(1 / 60, { catX: SCREEN.cat, catY: SCREEN.ground - 40 });
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);
     const way = f.facing < 0 ? -1 : 1;
     now = stepOwlMotion(motion, { bob: pose.bob, x: (f.x / f.size) * way, y: f.y / f.size, head: pose.head, burst: pose.burst, lookAt: { x: (SCREEN.cat - f.x) * way, y: SCREEN.ground - 40 - f.y } }, 1 / 60);
   }
   const size = 0.6 * f.size * k;
+  for (const shot of f.shots) {
+    const pic = await load(join(DIR, `${shot.key}.png`));
+    draw(pic, { x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: 0.5 * k, scaleY: 0.5 * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
+  }
   for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.facing < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing)) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: cx + f.x * k + p.x * size, y: cy + f.y * k + p.y * size, scaleX: p.scaleX * size, scaleY: p.scaleY * size });
