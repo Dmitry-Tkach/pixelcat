@@ -133,13 +133,12 @@ export const FLIGHT = {
   // other, every `everyS` seconds, then blows the smoke off (blowS). Its rockets: launched at `launch`
   // px a second, speeding up (`accel`) to `top`; drawn at `scale` of the owl's size (bigger than its
   // thrown feathers); their tip `reach` px from their middle; launched from `barrel` px out from its
-  // middle towards the cat; gone after lifeS. A gun in each hand
-  // (the owner's wish): the near wing's fires forwards at the cat; the far wing's fires backwards and
-  // up (`backUp` degrees), from `backBarrel` px behind its middle, and its rocket turns round to him.
-  // Every rocket steers towards the cat (at most `steer` degrees a second) for its first `homeS`
+  // middle towards the cat; gone after lifeS. A gun in each wing, both aimed forwards at the cat (the
+  // owner's wish): the far wing's from `backBarrel` px out (its shoulder further back), `backLower` px
+  // lower. Every rocket steers towards the cat (at most `steer` degrees a second) for its first `homeS`
   // seconds, then flies straight on: it can still be dodged.
   guns: { drawS: 0.7, count: 6, everyS: 0.5, blowS: 0.9, launch: 260, accel: 900, top: 720, scale: 1.17, reach: 68, barrel: 190, lifeS: 3.5, picture: 'feather-3', tip: -46,
-    backUp: 25, backBarrel: 170, steer: 400, homeS: 1.1 },
+    backBarrel: 150, backLower: 24, steer: 400, homeS: 1.1 },
   // Hit while open: how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 1.1, back: 160, up: 120 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
@@ -384,11 +383,9 @@ export class OwlFlight {
           const most = (G.steer * Math.PI / 180) * dt;
           // Pointing far from him (a rocket fired backwards), it turns the way it was given (over the
           // top), never dithering between the two ways round; near his way, the shorter way.
-          // Once it's come round (or for one fired at him), the cat behind it means it's missed him:
-          // it flies straight on, never turning back.
-          if (f.over && Math.abs(turn) > Math.PI / 2) f.angle += f.over * most;
-          else if (Math.abs(turn) > Math.PI / 2) f.passed = true;
-          else { f.over = 0; f.angle += Math.max(-most, Math.min(most, turn)); }
+          // The cat behind it means it's missed him: it flies straight on, never turning back.
+          if (Math.abs(turn) > Math.PI / 2) f.passed = true;
+          else f.angle += Math.max(-most, Math.min(most, turn));
         }
         f.x += Math.cos(f.angle) * f.speed * dt; f.y += Math.sin(f.angle) * f.speed * dt;
         const tip = { x: f.x + Math.cos(f.angle) * G.reach, y: f.y + Math.sin(f.angle) * G.reach };
@@ -520,13 +517,12 @@ export class OwlFlight {
         move = 'gunsFire'; moveS = st.s;
         // Its next shot, when its time comes: from the wing whose turn it is, at the cat.
         if (st.fired < G.count && st.s >= st.fired * G.everyS) {
-          // The near wing's gun forwards at him; the far wing's backwards and up, to turn round.
+          // From the wing whose turn it is, both aimed at him (the far one's further back and lower).
           const side = st.fired % 2 ? 'front' : 'back';
-          const aim = side === 'front' ? Math.atan2(catY - this.y, catX - this.x) : Math.atan2(-Math.sin((G.backUp * Math.PI) / 180), -this.facing * Math.cos((G.backUp * Math.PI) / 180));
-          const reach = (side === 'front' ? G.barrel : G.backBarrel) * this.depth;
-          const at = { x: this.x + Math.cos(aim) * reach, y: this.y + Math.sin(aim) * reach };
-          // (A backwards rocket turns over the top: up first, which way round depends on its facing.)
-          this.shots.push({ key: G.picture, kind: 'rocket', x: at.x, y: at.y, angle: side === 'front' ? Math.atan2(catY - at.y, catX - at.x) : aim, speed: G.launch, age: 0, over: side === 'back' ? this.facing : 0 });
+          const aim = Math.atan2(catY - this.y, catX - this.x);
+          const reach = (side === 'front' ? G.barrel : G.backBarrel) * this.depth, lower = side === 'back' ? G.backLower * this.depth : 0;
+          const at = { x: this.x + Math.cos(aim) * reach, y: this.y + Math.sin(aim) * reach + lower };
+          this.shots.push({ key: G.picture, kind: 'rocket', x: at.x, y: at.y, angle: Math.atan2(catY - at.y, catX - at.x), speed: G.launch, age: 0 });
           events.push({ type: 'fire', x: at.x, y: at.y, angle: aim, side });
           st.fired++;
           if (this.attack) this.attack.thrown = true;

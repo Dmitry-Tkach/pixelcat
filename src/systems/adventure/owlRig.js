@@ -162,11 +162,11 @@ const SHY = { length: 2.2, flap: 0.7, droop: 14, shrink: 0.06, turn: 10, blinkS:
 // most `aimMin`), a big feather in its tip as its gun: `picture`, held by its quill (`grip`, px on the
 // picture), its tip `featherTip` degrees up from its quill as drawn, `size` (in its own px: shown at
 // most at its drawn size in the game, at 0.6). Each shot kicks its wing up (`kick` degrees, for
-// `kickS` seconds). Its draw twirls its guns round `twirls` times. A gun on each side of it (the
-// owner's wish): its near wing points its gun forwards, at the cat; its far wing, on its other side,
-// points its gun backwards and up (`backAim` degrees up), its rockets turning round to the cat. The
-// wing picture's tip is `wingDir` degrees from its shoulder as drawn, the feather's tip `featherTip`.
-const GUNS = { backAim: -25, wingDir: 83, forward: -83, tip: { x: 50, y: 178 }, aimMin: -25, aimMax: 45, picture: 'feather-3', grip: { x: 14, y: 125 }, featherTip: -46, size: 0.95, kick: 22, kickS: 0.14, twirls: 2 };
+// `kickS` seconds). Its draw twirls its guns round `twirls` times. A gun in each wing, both pointing
+// forwards at the cat, both held in front of its body (the owner's wish): its far wing reaches across
+// in front of it from its other side, its gun a little lower (`farLower` degrees) than the near one's.
+// The wing picture's tip is `wingDir` degrees from its shoulder as drawn, the feather's tip `featherTip`.
+const GUNS = { farLower: 10, wingDir: 83, forward: -83, tip: { x: 50, y: 178 }, aimMin: -25, aimMax: 45, picture: 'feather-3', grip: { x: 14, y: 125 }, featherTip: -46, size: 0.95, kick: 22, kickS: 0.14, twirls: 2 };
 // Stuck in the ground: how long each heave takes (seconds), how fast its wings beat (times its flight),
 // how far each heave lifts its body (px) and stretches its legs (a share).
 const STUCK = { heaveS: 0.55, flap: 1.6, pull: 10, stretch: 0.16 };
@@ -411,7 +411,7 @@ export const OWL_MOVES = {
     pose: (t) => {
       const up = Math.min(1, t / 0.25);
       return { ...flyPose(0), bob: 0, tilt: -4, face: 'squint', beak: t > 0.25 && t < 0.7 ? 'beak-talk' : 'beak-shut', claws: 'clench',
-        guns: { back: { raise: 1, kick: 0, aim: GUNS.backAim - 30 * up }, front: { raise: 1, kick: 0, aim: -40 * up } },
+        guns: { back: { raise: 1, kick: 0, aim: -40 * up }, front: { raise: 1, kick: 0, aim: -40 * up } },
         head: { angle: -4 * up, x: 0, y: 0, squash: 1 } };
     },
   },
@@ -622,33 +622,28 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   // Its wings behind its body: the near one drawn as it is, hanging down from its top left; the far
   // one mirrored. A beat lifts each from hanging.
   const lifted = (angle) => rig.hang - ((angle - FLAP.low) / (FLAP.up - FLAP.low)) * rig.lift;
-  const inFront = []; // parts drawn over its body (its near wing, held out as a gun)
+  const inFront = []; // parts drawn over its body (its wings, held out as guns)
   const wing = parts[rig.wing.picture];
   for (const side of ['back', 'front']) {
     const w = pose.wings[side];
     const gun = pose.guns?.[side];
     if (gun) {
-      // A wing as a gun, out to its own side (raise: from hanging to aiming): the near wing forwards,
-      // aimed at the cat (or at the pose's own aim); the far wing backwards and up, mirrored, as it
-      // hangs. Each kicks up as it fires; the big feather in its tip points where it does.
-      const back = side === 'back', mirror = back ? -1 : 1;
+      // A wing as a gun (raise: from hanging to aiming), aimed forwards at the cat (or at the pose's
+      // own aim), the far one a little lower; each kicks up as it fires, the big feather in its tip
+      // pointing where it does. Both are held in front of its body, like a pair of hands.
+      const back = side === 'back';
       const toCat = lookAt ? Math.atan2(lookAt.y, Math.max(1, lookAt.x)) * (180 / Math.PI) : 10;
-      const aim = back ? (gun.aim ?? GUNS.backAim) : Math.max(GUNS.aimMin, Math.min(GUNS.aimMax, gun.aim ?? toCat));
-      // Where it points (degrees, 0 forwards, down positive): kicking up as it fires.
-      const pointing = back ? 180 - aim + gun.kick : aim - gun.kick;
-      // A picture drawn pointing `drawn` degrees, mirrored or not, turned to point `to`.
-      const turnTo = (drawn, to) => (back ? to - 180 + drawn : to - drawn);
-      const hanging = lifted(w.angle) * mirror;
-      const rotation = tilt + rad(hanging + (turnTo(GUNS.wingDir, pointing) - hanging) * gun.raise);
-      const sx = rig.wing.size * puff * mirror, sy = rig.wing.size * puff;
+      const aim = Math.max(GUNS.aimMin, Math.min(GUNS.aimMax, gun.aim ?? toCat)) + (back ? GUNS.farLower : 0);
+      const pointing = aim - gun.kick; // degrees: 0 forwards, down positive
+      const hanging = lifted(w.angle);
+      const rotation = tilt + rad(hanging + ((pointing - GUNS.wingDir) - hanging) * gun.raise);
+      const sx = rig.wing.size * puff, sy = rig.wing.size * puff;
       const shoulder = at(rig.shoulders[side]);
       const tip = turn((GUNS.tip.x - wing.pivots.shoulder.x) * sx, (GUNS.tip.y - wing.pivots.shoulder.y) * sy, rotation);
-      const barrel = tilt + rad(turnTo(GUNS.featherTip, pointing)) + (gun.twirl ?? 0) * mirror;
+      const barrel = tilt + rad(pointing - GUNS.featherTip) + (gun.twirl ?? 0);
       const shade = back ? rig.shade.back : 1;
-      // Its far wing behind its body; its near wing reaches out in front of it, like an arm.
-      const into = side === 'front' ? inFront : list;
-      into.push({ key: rig.wing.picture, x: shoulder.x, y: shoulder.y, rotation, scaleX: sx, scaleY: sy, pivot: wing.pivots.shoulder, shade });
-      if (gun.raise > 0.2) into.push({ key: GUNS.picture, x: shoulder.x + tip.x, y: shoulder.y + tip.y, rotation: barrel, scaleX: GUNS.size * mirror, scaleY: GUNS.size, pivot: GUNS.grip, shade });
+      inFront.push({ key: rig.wing.picture, x: shoulder.x, y: shoulder.y, rotation, scaleX: sx, scaleY: sy, pivot: wing.pivots.shoulder, shade });
+      if (gun.raise > 0.2) inFront.push({ key: GUNS.picture, x: shoulder.x + tip.x, y: shoulder.y + tip.y, rotation: barrel, scaleX: GUNS.size, scaleY: GUNS.size, pivot: GUNS.grip, shade });
       continue;
     }
     const angle = rad(lifted(w.angle));
