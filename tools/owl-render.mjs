@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
-import { OwlFlight, facingParts } from '../src/systems/adventure/owlFlight.js';
+import { FLIGHT, OwlFlight, facingParts } from '../src/systems/adventure/owlFlight.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
@@ -93,7 +93,7 @@ async function drawFlight(cx, cy, t) {
   const size = 0.6 * f.size * k;
   for (const shot of f.shots) {
     const pic = await load(join(DIR, `${shot.key}.png`));
-    draw(pic, { x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: 0.5 * k, scaleY: 0.5 * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
+    draw(pic, { x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: FLIGHT.feathers.size * k, scaleY: FLIGHT.feathers.size * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
   }
   for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.facing < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall)) {
     const pic = await load(join(DIR, `${p.key}.png`));

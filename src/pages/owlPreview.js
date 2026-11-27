@@ -5,7 +5,7 @@
 // beside the cat in the chase, or freely through its six flying behaviours (owlFlight.js). Its eyes
 // follow the cat; its body lives between its moves.
 import { OWL_FACES, OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
-import { OwlFlight, facingParts } from '../systems/adventure/owlFlight.js';
+import { FLIGHT, OwlFlight, facingParts } from '../systems/adventure/owlFlight.js';
 
 const OWL = '/assets/adventure/autumn/storm-owl';
 const AUTUMN = '/assets/adventure/autumn';
@@ -21,8 +21,6 @@ const STEP = 1 / 60;
 // Free flight (systems/adventure/owlFlight.js): its perch (where its body's middle sits on it, px on
 // the screen), and the branch drawn under its feet.
 const PERCH = { x: 1050, y: 300 };
-// Its feathers as shots: their size.
-const FEATHER_SIZE = 0.5;
 const BRANCH = { picture: '/assets/adventure/autumn/giant/branch.png', width: 300 };
 
 const load = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
@@ -111,7 +109,7 @@ function draw(now) {
     // Its feathers in flight, point first.
     for (const shot of f.shots) {
       const pic = owl.parts[shot.key], img = tint(shot.key, 1);
-      ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FEATHER_SIZE, size * FEATHER_SIZE);
+      ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FLIGHT.feathers.size, size * FLIGHT.feathers.size);
       ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
     }
     ({ x: ox, y: oy, facing, wide, tall, burst, haze } = f);

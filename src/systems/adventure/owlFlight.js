@@ -42,8 +42,10 @@ export const FLIGHT = {
   // Its attacks: the wind-up (windS), then the attack. feathers: how many in the fan, how wide it is
   // (degrees), how fast they fly (px a second), how long they last; swoop: how high it rises first
   // (px), how long its dive takes, how far past the cat it goes (a share of the screen); ram: where it
-  // waits (a share of the screen in from its side), how fast it charges.
-  feathers: { windS: 0.7, count: 5, fan: 36, speed: 620, lifeS: 2.2, throwS: 0.35, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
+  // waits (a share of the screen in from its side), how fast it charges. The feathers are big and slow
+// (the owner's wish), so the cat can see them coming and dodge between them; size: their size, a share
+// of their drawn size (never bigger than drawn).
+  feathers: { windS: 0.7, count: 5, fan: 70, speed: 360, lifeS: 3.8, size: 0.8, throwS: 0.35, pictures: ['feather-1', 'feather-2', 'feather-3', 'feather-4'],
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
