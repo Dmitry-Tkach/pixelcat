@@ -11,7 +11,9 @@
 //   1. The edge of the wood: the start, the minigun. The owl flies in behind him.
 //   2. Spike pits to jump, a pumpkin to stomp, a mushroom to bounce up for coins.
 //   3. OPEN GROUND, its first attacks: low islands to jump onto over its charges.
-//   4. The crumbling canopy: a long drop crossed on crumbling leaves and two islands. Don't stop.
+//   4. The crumbling canopy: a long drop crossed on crumbling leaves and two islands. Don't stop. Then
+//      a rope over the rest of the drop (data/adventure/ropes.js): he catches it as he jumps or steps
+//      off the crystal's island, goes hand over hand along it, and drops onto a ledge at its end.
 //   5. The boar run: a charging boar, spikes to hop, a mole popping up.
 //   6. OPEN GROUND: its attacks again, islands up to a crystal.
 //   7. Crushers and logs: two stone crushers slamming on the path, a gap crossed on moving logs, a
@@ -25,7 +27,7 @@
 //
 // Letters (see systems/adventureMap.js): # ground, = island, o coin, * crystal, + heart, C checkpoint,
 // E portal, @ start, w the minigun, a ammunition, P pumpkin, V boar, M mole, 4 squirrel, ^ spike,
-// % crumbling leaves, > sign.
+// % crumbling leaves, > sign. Ropes aren't letters: rope() lists them.
 import { mapBuilder } from './mapBuilder.js';
 
 const COLS = 330;
@@ -64,15 +66,16 @@ level.coins(62, 65, 19)
   .island(78, 80, LOW).put(79, LOW - 1, 'a')
   .coins(83, 87, 19);
 
-// ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across.
+// ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across, then a
+// rope from the crystal's island to a ledge, coins along it to show the way.
 level.gap(93, 121)
   .put(94, 18, '%').put(95, 18, '%')
   .put(98, 17, '%').put(99, 17, '%')
   .island(102, 104, 16).coins(102, 104, 15)
   .put(107, 16, '%').put(108, 16, '%')
   .island(111, 113, 15).put(112, 14, '*')
-  .put(116, 16, '%').put(117, 16, '%')
-  .put(119, 17, '%').put(120, 17, '%')
+  .rope([113, 14], [121, 14]).coins(115, 119, 15)
+  .island(121, 123, 15)
   .put(125, 19, 'C');
 
 // ----- 5. The boar run: a charging boar, spikes to hop, a mole.
@@ -131,15 +134,17 @@ export const AUTUMN_OAK_LEVEL = {
     { col: 14, text: 'The owl is after you: keep running!' },
     { col: 61, text: 'Its feathers: run out of the fan,\nor slip between them!\nIts charge: jump it!' },
     { col: 91, text: 'The leaves crumble: don\'t stop!' },
+    { col: 109, text: 'Jump to the rope: you catch it!\n← → along it · ↓ let go · Space hops off' },
     { col: 196, text: 'Time the crushers' },
   ],
   map: level.rows(),
   traps: level.traps(),
   movers: level.movers(),
   birds: level.birds(),
+  ropes: level.ropes(),
   // The Storm Owl: the columns it chases him between, and the open stretches where it may come forward
   // and attack (data/adventure/owl.js). Elsewhere it only follows him in the background.
   owl: { from: 10, to: 305, attacks: [[56, 92], [122, 196], [234, 282]] },
   // Places to start at in development (?at=...).
-  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlCrushers: { col: 195, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
+  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlRope: { col: 111, row: 14 }, owlCrushers: { col: 195, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
 };

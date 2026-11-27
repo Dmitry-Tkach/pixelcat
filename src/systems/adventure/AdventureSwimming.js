@@ -58,8 +58,8 @@ export class AdventureSwimming {
     const { cat } = this;
     const { body } = cat;
     // On a ladder, the ladder moves him, in the water or out of it (a ladder up out of a pool): he
-    // isn't swimming until he lets go of it.
-    if (this.scene.climbing) {
+    // isn't swimming until he lets go of it. The same for a rope over a pool.
+    if (this.scene.climbing || this.scene.ropes?.hanging) {
       if (this.pool) this.leave();
       return;
     }

@@ -18,6 +18,10 @@
 //   any water cell next to him, climbs out onto a bank beside him, or, at its surface, leaps out
 //   (SWIM_REACH, less than a jump). A lever raises the water a stage: what he reaches at one stage
 //   counts its levers, and the water rises that many stages, until nothing new opens up.
+//   hang from a rope (data/adventure/ropes.js): he catches it by jumping to where his feet would be
+//   as he hangs (a little less than he can: he really catches it as his paws reach it); along it he
+//   moves to the next column; from it he drops, or hops off (less than a jump, then his double jump).
+//   These places are kept as `col,row,h`: his feet's cell, hanging.
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
 import { TRAPS } from '../data/adventure/traps.js';
@@ -27,6 +31,10 @@ import { wheelCells } from './adventure/wheels.js';
 import { drawbridgeCells } from './adventure/drawbridges.js';
 import { poolAt, poolSurface } from './adventure/pools.js';
 import { SWIM_REACH } from '../data/adventure/swim.js';
+import { HANG } from '../data/adventure/ropes.js';
+import { hangCells, hopUpCells, ropeSpan } from './adventure/ropes.js';
+import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
+import { ADVENTURE_HERO } from '../data/adventure/index.js';
 
 // How many cells across he can jump, with a double jump, for each number of cells up (or down, as
 // negative). He really reaches about 6 up and 8 across at full speed; these leave a margin, so a
@@ -115,6 +123,24 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   // He's taller than a cell (about 1.4), so in the water, as on land, he needs the cell above clear.
   const swimmable = (c, r) => inside(c, r) && !solid(c, r) && !solid(c, r - 1) && poolAt(pools, c, r, stage) !== null;
   const atSurface = (c, r) => swimmable(c, r) && r === poolSurface(poolAt(pools, c, r, stage), stage);
+  // Ropes: where his feet are as he hangs, in each column along each rope, with room for him (as on
+  // land, the cell over his feet clear too). `ropeNext` links each to the next column's on its rope.
+  const hangDepth = (PAWS_FRAME.feet - ROPE_GRIP) * ADVENTURE_HERO.scale;
+  const hangAt = new Set();
+  const ropeNext = new Map();
+  for (const rope of level.ropes ?? []) {
+    const cells = hangCells(ropeSpan(rope, level.world), { inset: HANG.endInset, hangDepth })
+      .filter(({ col, row }) => inside(col, row) && !solid(col, row) && !solid(col, row - 1));
+    cells.forEach(({ col, row }, i) => {
+      hangAt.add(key(col, row));
+      const links = [cells[i - 1], cells[i + 1]].filter((n) => n && Math.abs(n.col - col) === 1).map((n) => key(n.col, n.row));
+      ropeNext.set(key(col, row), [...(ropeNext.get(key(col, row)) ?? []), ...links]);
+    });
+  }
+  const hanging = (c, r) => hangAt.has(key(c, r));
+  // Hopping off a rope: up to hopUp cells up, and across as far as a jump that much higher would go.
+  const hopUp = hopUpCells(HANG.hopShare);
+  const hopAcross = (up) => reachAcross(up + JUMP_UP - hopUp);
 
   // Where he lands, falling from this cell: the first cell down with a floor, or null if he falls out.
   const landing = (c, r) => {
@@ -143,7 +169,22 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
     if (k && !reached.has(k)) { reached.add(k); queue.push(k); }
   };
   for (let next = 0; next < queue.length; next++) { // a queue read in order, never shortened
-    const [c, r] = queue[next].split(',').map(Number);
+    const [c, r, onRope] = queue[next].split(',').map((v) => (v === 'h' ? true : Number(v)));
+    // Hanging from a rope: along it, down off it, or a hop off it onto somewhere to stand or another rope.
+    if (onRope === true) {
+      for (const along of ropeNext.get(key(c, r)) ?? []) visit(`${along},h`);
+      visit(landing(c, r));
+      for (let up = hopUp; up >= -12; up--) {
+        const across = hopAcross(up);
+        for (let dc = -across; dc <= across; dc++) {
+          const c2 = c + dc, r2 = r - up;
+          if (!(dc || up) || !clearLine(c, r - 1, c2, r2 - 1)) continue;
+          if (standable(c2, r2)) visit(key(c2, r2));
+          if (hanging(c2, r2)) visit(`${key(c2, r2)},h`);
+        }
+      }
+      continue;
+    }
     const onLadder = ladderCells.has(key(c, r)) || ladderCells.has(key(c, r + 1));
     // In the water: to any water cell next to him, out onto a bank beside him, and from the
     // surface a leap out.
@@ -174,7 +215,9 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
           const across = reachAcross(up);
           for (let dc = -across; dc <= across; dc++) {
             const c2 = c + dc, r2 = r - up;
-            if ((dc || up) && standable(c2, r2) && !solid(c, r - 2) && clearLine(c, r - 1, c2, r2 - 1)) visit(key(c2, r2));
+            if (!(dc || up) || solid(c, r - 2) || !clearLine(c, r - 1, c2, r2 - 1)) continue;
+            if (standable(c2, r2)) visit(key(c2, r2));
+            if (hanging(c2, r2)) visit(`${key(c2, r2)},h`); // a jump up to a rope: he catches it
           }
         }
       }
@@ -206,6 +249,11 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
     for (const cell of reached) {
       const [c, r] = cell.split(',').map(Number);
       const above = r - row; // how far above his feet it is
+      // From a rope: a hop's reach, or anything he passes as he hangs.
+      if (cell.endsWith(',h')) {
+        if (above >= -1 && above <= Math.min(up, hopUp + 1) && Math.abs(col - c) <= hopAcross(Math.max(0, above - 1)) && clearLine(c, r - 1, col, row)) return true;
+        continue;
+      }
       if (above < -1 || above > up || !standable(c, r)) continue;
       if (Math.abs(col - c) <= reachAcross(Math.max(0, above - 1)) && clearLine(c, r - 1, col, row)) return true;
     }
@@ -221,6 +269,7 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   // Only the edges of ground, islands and leaves count: he gets onto a block's top on purpose, and
   // jumps off a moving log on purpose, onto where it's taking him.
   for (const cell of reached) {
+    if (cell.endsWith(',h')) continue; // hanging from a rope, not standing
     const [c, r] = cell.split(',').map(Number);
     if (!standable(c, r) || blocks.has(key(c, r + 1)) || logs.has(key(c, r + 1))) continue;
     for (const dir of [-1, 1]) {
@@ -231,6 +280,7 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
         for (let down = -VIEW.up; down <= VIEW.below && !seen; down++) {
           const target = key(c + dir * across, r + down);
           if (target !== cell && reached.has(target) && (standable(c + dir * across, r + down) || swimmable(c + dir * across, r + down))) seen = true;
+          if (reached.has(`${target},h`)) seen = true; // a rope ahead: he sees where he's going
         }
       }
       if (!seen) blindEdges.push({ col: c, row: r, dir });

@@ -14,6 +14,9 @@
 //                          long. drawbridges() lists them.
 //   ropeBridge(from, to, row, look)  a bridge that's simply there, of rope planks: a drawbridge with
 //                          no switch, down from the start.
+//   rope(from, to, { sag })  a rope he hangs from and travels along (data/adventure/ropes.js), tied
+//                          to a post at each end: from and to are [col, row], the cells the posts
+//                          stand in. ropes() lists them.
 //   put(col, row, letter)  one thing: a coin, an enemy, a sign...
 //   coins(from, to, row)   a line of coins; arc(from, to, row, rise) coins over a jump
 //   mover(col, row, { across, up, width, speed })  a moving log: it starts at (col, row), its left
@@ -36,6 +39,7 @@ export function mapBuilder(cols, rows) {
   const birds = [];
   const vines = [];
   const drawbridges = [];
+  const ropes = [];
   const walkways = [];
   const masonry = [];
   const rocks = [];
@@ -123,6 +127,12 @@ export function mapBuilder(cols, rows) {
       drawbridges.push({ from, to, row, look });
       return builder;
     },
+    // Its posts stand on the floor of their cells, so the cells must be empty.
+    rope(from, to, { sag } = {}) {
+      for (const [c, r] of [from, to]) { inside(c, r); if (grid[r][c] !== '.') throw new Error(`(${c}, ${r}) already has ${grid[r][c]}, so a rope's post can't go there`); }
+      ropes.push({ from: [...from], to: [...to], ...(sag !== undefined ? { sag } : {}) });
+      return builder;
+    },
     put(col, row, letter) { place(col, row, letter); return builder; },
     coins(from, to, row) { span(from, to, (c) => place(c, row, 'o')); return builder; },
     // Coins rising and falling over a jump: `rise` rows higher in the middle than at the ends.
@@ -169,6 +179,7 @@ export function mapBuilder(cols, rows) {
     hiddenTiles: () => hiddenTiles.map((h) => ({ cols: [...h.cols], row: h.row })),
     walkways: () => walkways.map((w) => ({ ...w, ...(w.posts ? { posts: [...w.posts] } : {}) })),
     masonry: () => masonry.map((m) => ({ ...m, cols: [...m.cols], rows: [...m.rows] })),
+    ropes: () => ropes.map((r) => ({ ...r, from: [...r.from], to: [...r.to] })),
     drawbridges: () => drawbridges.map((d) => ({ ...d, ...(d.switch ? { switch: { ...d.switch } } : {}) })),
   };
   return builder;

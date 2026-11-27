@@ -39,6 +39,8 @@ import { masonryCells } from '../src/systems/adventure/brickLayout.js';
 import { poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
+import { ROPE, ROPE_POSTS } from '../src/data/adventure/ropes.js';
+import { ropePoints, ropeSpan } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
@@ -247,6 +249,23 @@ for (const bridge of level.drawbridges ?? []) {
   const faint = await sharp(plank).composite([{ input: Buffer.from([255, 255, 255, 115]), raw: { width: 1, height: 1, channels: 4 }, tile: true, blend: 'dest-in' }]).png().toBuffer();
   for (const { col, row } of drawbridgeCells(bridge)) comps.push({ input: bridge.switch ? faint : plank, left: col * CELL, top: row * CELL });
   if (bridge.switch) comps.push({ input: await sharp(art('switch-off')).resize(CELL, CELL).toBuffer(), left: bridge.switch.col * CELL, top: bridge.switch.row * CELL });
+}
+// Ropes (data/adventure/ropes.js): each post at its size in the game, and the rope between them
+// resting, in the rope's colours.
+for (const rope of level.ropes ?? []) {
+  const span = ropeSpan(rope, level.world);
+  const post = ROPE_POSTS[level.world];
+  if (post) {
+    for (const [i, [col, row]] of [rope.from, rope.to].sort((a, b) => a[0] - b[0]).entries()) {
+      const picture = await sharp(art(post.picture)).resize({ height: Math.round(post.h * SCALE) }).flop(i === 1).png().toBuffer();
+      const { width, height } = await sharp(picture).metadata();
+      comps.push({ input: picture, left: Math.round((col + 0.5) * CELL - width / 2), top: Math.round((row + 1) * CELL - height) });
+    }
+  }
+  const path = ropePoints(span, 0, 0).map(({ x, y }, i) => `${i ? 'L' : 'M'}${(x * SCALE).toFixed(1)} ${(y * SCALE).toFixed(1)}`).join(' ');
+  const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+  const width = Math.max(2, ROPE.thickness * SCALE);
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/></svg>`), left: 0, top: 0 });
 }
 
 const ICON = {
