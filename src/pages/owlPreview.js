@@ -22,6 +22,8 @@ const STEP = 1 / 60;
 // Free flight (systems/adventure/owlFlight.js): its perch (where its body's middle sits on it, px on
 // the screen), and the branch drawn under its feet.
 const PERCH = { x: 1050, y: 300 };
+// A tree behind the cat, for its rams to crash into: where its trunk stands (px) and its picture.
+const TREE = { x: 90, picture: `${AUTUMN}/tree-2.png`, height: 330 };
 const BRANCH = { picture: '/assets/adventure/autumn/giant/branch.png', width: 300 };
 
 const load = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
@@ -32,6 +34,7 @@ const pictures = Object.fromEntries(await Promise.all(Object.keys(owl.parts).map
 const [sky, middle, groundTop, soil] = await Promise.all(['layer-sky', 'layer-middle', 'ground-top', 'soil'].map((n) => load(`${AUTUMN}/${n}.png`)));
 const cat = await Promise.all(CAT.frames.map(load));
 const branch = await load(BRANCH.picture);
+const tree = await load(TREE.picture);
 const fxList = await (await fetch(`${OWL}/fx/fx.json`)).json();
 const fxPictures = Object.fromEntries(await Promise.all(Object.keys(fxList.parts).map(async (k) => [k, await load(`${OWL}/fx/${k}.png`)])));
 // Its effects of one layer ('back': behind it, 'front': in front), each about its middle.
@@ -67,13 +70,15 @@ const tint = (key, shade) => {
 let move = 'fly', face = null, t = 0, paused = false, acrossT = 0;
 // Its body's life: its loose parts on springs, its steady head (systems/adventure/owlRig.js).
 const motion = owlMotion();
-const flight = new OwlFlight({ view: { w: W, h: H }, branch: PERCH, ground: GROUND_Y });
+const flight = new OwlFlight({ view: { w: W, h: H }, branch: PERCH, ground: GROUND_Y, trees: [TREE.x] });
 const effects = new OwlEffects();
 let fx = [];
 // How far under its body's middle its feet are, perched (its own px): where the branch goes.
 const feetBelow = Math.max(...owlPose(owl.parts, OWL_MOVES.perch.pose(0)).filter((p) => /^(leg|grab)/.test(p.key))
   .map((p) => p.y + (owl.parts[p.key].h - p.pivot.y) * p.scaleY * 0.85));
 let lastDt = 0;
+// Hitting it: counts only while it's open (stuck or dizzy).
+bar('hit').onclick = () => { bar('hit').textContent = flight.hit() ? `Hit! (${flight.hits})` : 'Hit it (missed: it isn\'t weak now)'; };
 for (const name of Object.keys(OWL_MOVES)) bar('moves').insertAdjacentHTML('beforeend', `<button data-move="${name}">${name}</button>`);
 bar('faces').insertAdjacentHTML('beforeend', '<button data-face="">its own</button>');
 for (const name of Object.keys(OWL_FACES)) bar('faces').insertAdjacentHTML('beforeend', `<button data-face="${name}">${name}</button>`);
@@ -109,6 +114,9 @@ function draw(now) {
   bar('sizeText').textContent = `${Math.round(size * 100)}% of its pictures`;
   const mode = bar('mode').value;
   // The sky and the far trees, filling the view; the ground's grassy top and its earth.
+  // The screen shakes with its crashes.
+  ctx.save();
+  ctx.translate(effects.offset.x, effects.offset.y);
   ctx.drawImage(sky, 0, 0, W, H);
   ctx.drawImage(middle, 0, H - middle.height * (W / middle.width), W, middle.height * (W / middle.width));
   for (let x = 0; x < W; x += TILE) {
@@ -120,6 +128,9 @@ function draw(now) {
   // The owl: free (flying through its behaviours by itself), across the screen, or on the spot.
   let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, wide = 1, tall = 1, burst = false, haze = 0, pose;
   if (mode === 'free') {
+    // The tree behind the cat, its trunk at TREE.x.
+    const th = TREE.height, tw = tree.width * (th / tree.height);
+    ctx.drawImage(tree, TREE.x - tw / 2, GROUND_Y - th + 6, tw, th);
     // Its branch, its feet on it when it perches.
     const bw = BRANCH.width, bh = branch.height * (bw / branch.width);
     ctx.drawImage(branch, PERCH.x - bw * 0.45, PERCH.y + feetBelow * size - bh * 0.3, bw, bh);
@@ -137,7 +148,7 @@ function draw(now) {
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);
-    bar('status').textContent = `${f.state}: ${f.move}${f.harmful ? ' (harmful)' : ''}`;
+    bar('status').textContent = `${f.state}: ${f.move}${f.harmful ? ' (harmful)' : ''}${f.open ? ' (weak: hit it!)' : ''}`;
   } else {
     if (mode === 'across') {
       const k = (acrossT % ACROSS.seconds) / ACROSS.seconds;
@@ -167,6 +178,7 @@ function draw(now) {
   }
   ctx.filter = 'none';
   drawEffects(fx, 'front');
+  ctx.restore();
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);

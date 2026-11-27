@@ -23,6 +23,14 @@
 //    height, talons spread, and climbs away on the other side (harmful: touching it hurts).
 // 9. RAM: from the side of the screen, at the cat's height, it shakes and shouts (the wind-up), then
 //    charges straight across, head first, and off the screen (harmful).
+//
+// Its weak moments (the owner's plan: every attack can go wrong, and then the cat can hit it), on a
+// pattern the player can learn, as Rayman's bosses do:
+// 10. STUCK: a swoop that misses: it overshoots the cat and slams talons first into the ground, where
+//     they stick. It heaves and flaps to pull free (open: the cat can hit it), then pops out.
+// 11. DIZZY: a ram into a tree (if there's one in its way): it crashes into the trunk, slides down it
+//     dazed, its eyes spinning (open), then shakes it off and flies up.
+// 12. HURT: hit while it's open (hit()): it flinches, loses feathers, and flies off angry.
 
 // Its behaviours' numbers (seconds, px a second, shares of the screen):
 // - order: the behaviours it goes through, round and round (a perch is skipped where there's no branch);
@@ -37,6 +45,15 @@
 // - (its attacks: see feathers, swoop and ram);
 // - perch: how fast it flies to its branch, how long it sits (taunting for tauntS of it), and how it
 //   takes off (up, px).
+// Its mistakes, on a pattern (each attack's nth time, round and round: true, it goes wrong):
+// - a swoop's miss: how far past the cat it slams down (a share of the screen), how long its dive to
+//   the ground takes, where its talons' tips are under its middle (px, at its size in the game), how
+//   long it's stuck, and how long pulling free takes;
+// - a ram's crash: how far its middle stops from the trunk (px), how far it slides down it, how long
+//   it's dizzy, and how long it takes to shake it off.
+const STUCK_SWOOP = { stuck: [true, false], miss: 0.14, missS: 1, feet: 95, stuckS: 2.6, freeS: 0.6 };
+const DIZZY_RAM = { crash: [true, false], reach: 80, slide: 70, dizzyS: 2.8, shakeS: 0.6 };
+
 export const FLIGHT = {
   order: ['hover', 'feathers', 'glide', 'hover', 'swoop', 'hover', 'pass', 'hover', 'ram', 'hover', 'depth', 'perch'],
   // Its attacks: the wind-up (windS), then the attack. feathers: how many in the fan, how wide it is
@@ -52,8 +69,10 @@ export const FLIGHT = {
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
-  swoop: { windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62 },
-  ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66 },
+  swoop: { windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
+  ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
+  // Hit while open: how long it flinches, how far it's knocked back (px) and up.
+  hurt: { s: 1.1, back: 160, up: 120 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
   glide: { s: 2.4, sink: 70, drift: 90 },
   pass: { speed: 620, from: 0.28, low: 0.42, waitS: 0.7 },
@@ -70,8 +89,11 @@ export class OwlFlight {
   // view: the screen's size ({ w, h }); branch: where its perch is ({ x, y }, screen px), or none.
   // random: picks (tests pass their own).
   // ground: where the ground is (screen px, y), for its feathers to stick in; none, they fly on.
-  constructor({ view, branch = null, random = Math.random, start = null, ground = null } = {}) {
+  // trees: where tree trunks stand (screen px, x), for its rams to crash into; the level updates them as
+  // its camera moves.
+  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [] } = {}) {
     this.ground = ground;
+    this.trees = trees;
     this.view = view;
     this.branch = branch;
     this.random = random;
@@ -84,6 +106,9 @@ export class OwlFlight {
     this.step = -1;
     this.time = 0;
     this.shots = []; // its feathers in flight: { key, x, y, vx, vy, age }
+    this.times = {}; // how many times it has done each attack (for its pattern of mistakes)
+    this.hits = 0; // how many times the cat has hit it
+    this.pending = []; // what happened between frames (a hit), told on its next update
     this.next();
   }
 
@@ -104,6 +129,10 @@ export class OwlFlight {
     if (name === 'perch') this.state.phase = 'to';
     if (name === 'feathers' || name === 'swoop') this.state.from = { x: this.x, y: this.y };
     if (name === 'ram') this.state.phase = 'get';
+    // Does this one go wrong? Its pattern says.
+    const times = this.times[name] = (this.times[name] ?? 0) + 1;
+    const pattern = name === 'swoop' ? FLIGHT.swoop.stuck : name === 'ram' ? FLIGHT.ram.crash : null;
+    if (pattern) this.state.mistake = pattern[(times - 1) % pattern.length];
   }
 
   // Turns it round (to face `dir`), banking through thin.
@@ -113,6 +142,15 @@ export class OwlFlight {
     this.turning = { s: 0 };
     this.sinceTurn = 0;
     this.puff = true;
+  }
+
+  // The cat hits it: counted only while it's open (stuck or dizzy). Says whether it counted.
+  hit() {
+    if (!this.open) return false;
+    this.hits++;
+    this.state = { name: 'hurt', s: 0, from: { x: this.x, y: this.y }, dir: -this.facing };
+    this.pending.push({ type: 'hurt', x: this.x, y: this.y, hits: this.hits });
+    return true;
   }
 
   // Turns it to face the cat, but only when he's clearly on its other side and it hasn't just turned.
@@ -125,7 +163,8 @@ export class OwlFlight {
   // { x, y, size, facing (1 right or -1 left), wide and tall (its bounce after a turn: its width and
   // height, 1 still), burst (a few feathers puff off it: the moment it turns), haze (0 clear to 1
   // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
-  // harmful (touching it hurts: it's diving or charging), events (what just happened: { type:
+  // harmful (touching it hurts: it's diving or charging), open (it can be hit: stuck or dizzy),
+  // events (what just happened: { type: 'crash' (into: 'ground' or 'tree'), 'free', 'hurt',
   // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
   // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
   // harmful (flying: stuck ones don't hurt), alpha }) }.
@@ -134,8 +173,9 @@ export class OwlFlight {
     this.time += dt;
     this.sinceTurn += dt;
     this.puff = false;
-    const events = [];
-    let harmful = false;
+    const events = this.pending;
+    this.pending = [];
+    let harmful = false, open = false;
     // Its feathers fly on, straight, until they're old, or stick in the ground (their tip in it) and,
     // a moment later, fade.
     const F = FLIGHT.feathers;
@@ -234,13 +274,34 @@ export class OwlFlight {
       // It rises and tucks its wings (its wind-up), then dives in a curve to the cat's height and
       // climbs away on the far side.
       const S = FLIGHT.swoop;
-      if (st.s < S.windS) {
+      if (!st.phase && st.s < S.windS) {
         const k = ease(st.s / S.windS);
         this.y = st.from.y - S.rise * k;
         this.face(catX < this.x ? -1 : 1);
         move = 'swoopTuck'; moveS = st.s;
         st.dir = this.facing;
         st.top = { x: this.x, y: this.y };
+      } else if (st.mistake && this.ground != null && !st.phase) {
+        // A miss: it dives past the cat and slams into the ground, talons first.
+        const k = clamp01((st.s - S.windS) / S.missS);
+        // Just past the cat, but always on the screen.
+        const endX = Math.max(w * 0.1, Math.min(w * 0.9, catX + st.dir * w * S.miss)), floor = this.ground - S.feet;
+        this.x = st.top.x + (endX - st.top.x) * k;
+        this.y = st.top.y + (floor - st.top.y) * Math.sin((k * Math.PI) / 2);
+        harmful = k > 0.25;
+        move = 'swoopDive'; moveS = st.s - S.windS;
+        if (k >= 1) { st.phase = 'stuck'; st.s = 0; st.at = { x: this.x, y: floor }; events.push({ type: 'crash', x: this.x, y: this.ground, into: 'ground' }); }
+      } else if (st.phase === 'stuck') {
+        // Its talons stuck: heaving to pull free.
+        this.x = st.at.x; this.y = st.at.y;
+        open = true;
+        move = 'stuck'; moveS = st.s;
+        if (st.s >= S.stuckS) { st.phase = 'free'; st.s = 0; events.push({ type: 'free', x: this.x, y: this.ground }); }
+      } else if (st.phase === 'free') {
+        // Out with a pop, and up.
+        this.y = st.at.y - 260 * ease(clamp01(st.s / S.freeS));
+        move = 'free'; moveS = st.s;
+        if (st.s >= S.freeS) this.next();
       } else {
         const k = clamp01((st.s - S.windS) / S.diveS);
         const endX = catX + st.dir * w * S.past, low = h * S.catHeight;
@@ -265,9 +326,32 @@ export class OwlFlight {
         this.face(st.dir);
         this.x += Math.sin(st.s * 60) * 2;
         move = 'ramWindup'; moveS = st.s;
-        if (st.s >= R.windS) { st.phase = 'go'; st.s = 0; }
+        if (st.s >= R.windS) {
+          st.phase = 'go'; st.s = 0;
+          // A ram that goes wrong crashes into the first tree in its way (if there's one).
+          if (st.mistake) st.tree = this.trees.filter((x) => (x - this.x) * st.dir > R.reach).sort((a, b) => (a - this.x) * st.dir - (b - this.x) * st.dir)[0];
+        }
+      } else if (st.phase === 'dizzy') {
+        // Crashed: sliding down the trunk, dazed.
+        const bottom = this.ground == null ? Infinity : this.ground - FLIGHT.swoop.feet; // its feet on the ground at most
+        const to = Math.min(bottom, st.at.y + R.slide);
+        this.y = st.at.y + (to - st.at.y) * ease(clamp01(st.s / 0.5));
+        open = true;
+        move = 'dizzy'; moveS = st.s;
+        if (st.s >= R.dizzyS) { st.phase = 'shake'; st.s = 0; }
+      } else if (st.phase === 'shake') {
+        // Shaking it off, turning back towards the cat, and up.
+        this.face(catX < this.x ? -1 : 1);
+        this.y -= 200 * dt;
+        move = 'shock'; moveS = st.s;
+        if (st.s >= R.shakeS) this.next();
       } else {
         this.x += R.speed * st.dir * dt;
+        if (st.tree != null && (st.tree - this.x) * st.dir <= R.reach) {
+          this.x = st.tree - st.dir * R.reach;
+          st.phase = 'dizzy'; st.s = 0; st.at = { x: this.x, y: this.y };
+          events.push({ type: 'crash', x: st.tree, y: this.y, into: 'tree' });
+        }
         harmful = true;
         move = 'ram'; moveS = st.s;
         if (this.x < -FLIGHT.margin || this.x > w + FLIGHT.margin) {
@@ -277,6 +361,13 @@ export class OwlFlight {
           this.next();
         }
       }
+    } else if (st.name === 'hurt') {
+      // Hit: knocked back and up, flinching, then on with its flight.
+      const U = FLIGHT.hurt, k = ease(clamp01(st.s / U.s));
+      this.x = st.from.x + st.dir * U.back * k;
+      this.y = st.from.y - U.up * k;
+      move = 'hurt'; moveS = st.s;
+      if (st.s >= U.s) this.next();
     } else if (st.name === 'perch') {
       const R = FLIGHT.perch, b = this.branch;
       if (st.phase === 'to') {
@@ -306,9 +397,10 @@ export class OwlFlight {
       if (k >= 1) this.turning = null;
     }
     const facing = this.facing;
+    this.open = open;
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
-      harmful, events, shots: this.shots.map((f) => {
+      harmful, open, events, shots: this.shots.map((f) => {
         const angle = f.stuck ? f.angle : Math.atan2(f.vy, f.vx);
         const alpha = f.stuck ? Math.min(1, Math.max(0, 1 - (f.age - F.stuckS) / F.fadeS)) : 1;
         return { key: f.key, x: f.x, y: f.y, angle, rotation: angle - (F.tips[f.key] * Math.PI) / 180, stuck: !!f.stuck, harmful: !f.stuck, alpha };

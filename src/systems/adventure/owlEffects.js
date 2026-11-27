@@ -9,7 +9,11 @@
 //   and a last glint;
 // - its SWOOP, skimming low: dust trailing along the ground and leaves kicked up;
 // - its RAM: a bow wave of wind in front of it;
-// - LANDING on its branch and TAKING OFF: a puff and a few leaves shaken down.
+// - LANDING on its branch and TAKING OFF: a puff and a few leaves shaken down;
+// - its weak moments: CRASHING into the ground (a flash, cracks under it, dust clouds both ways, rocks
+//   flying, the screen shaking), dust at its feet on each heave as it's STUCK, a burst of dirt as it
+//   pulls FREE; crashing into a TREE (a flash on the trunk, leaves raining down, a shake); DIZZY, the
+//   halo and stars circling its head; HURT, a flash where it's hit.
 // Plain code, no Phaser: update() is given its flight (OwlFlight's update) each frame and makes the
 // effects; list() says what to draw: { key (a picture in fx/), x, y, rotation, scaleX, scaleY, alpha,
 // add (drawn glowing, its light added), layer ('back': behind the owl, 'front': in front) }.
@@ -42,6 +46,20 @@ export const OWL_FX = {
   skim: { height: 190, everyS: 0.07, pictures: ['dust-trail-2', 'puff-1', 'puff-2'], size: 0.9, leaves: 1, kick: 380 },
   ram: { everyS: 0.1, pictures: ['wind-3', 'wind-2'], size: 1, ahead: 280, lifeS: 0.2, alpha: 0.85 },
   perch: { dust: 1, leaves: 4, leaf: 0.75, feet: 150 }, // feet: how far under its middle its feet are (px)
+  // Its weak moments:
+  // - crash: its flash's size and life, its cracks' size, the dust clouds' size, how many rocks fly
+  //   (and pebbles), how hard, the screen's shake (px) and how long it lasts;
+  // - heave: how often dust rises at its feet while it's stuck; free: how many pebbles burst out;
+  // - tree: how many leaves rain down, from how high above it (px);
+  // - dizzy: where the top of its head is from its middle (px: forwards, up), the halo's size, the stars' size, how wide and
+  //   high they circle (px), how fast (seconds a round);
+  // - hurt: the flash's size.
+  crash: { flash: 0.75, flashS: 0.3, cracks: 0.8, cloud: 0.5, rocks: 2, pebbles: 4, kick: 520, shake: 12, shakeS: 0.35 },
+  heave: { everyS: 0.55 },
+  free: { pebbles: 5 },
+  tree: { leaves: 7, above: 220, shake: 9 },
+  dizzy: { head: { forward: 45, up: 215 }, halo: 0.6, star: 0.42, wide: 85, high: 22, roundS: 1.1 },
+  hurt: { flash: 0.7 },
   leaves: ['leaf', 'red-feather-1', 'red-feather-2'],
   gravity: 700, // px a second, a second: for what falls (pebbles, leaves fall slower: leafFall)
   leafFall: 0.35,
@@ -60,6 +78,14 @@ export class OwlEffects {
     this.time = 0;
     this.shadow = null;
     this.glints = [];
+    this.stars = [];
+    this.shaking = { left: 0, size: 0 };
+    this.offset = { x: 0, y: 0 }; // the screen's shake now (px): the game moves its camera by it
+  }
+
+  // Shakes the screen: `size` px, for `seconds`.
+  shake(size, seconds) {
+    if (size >= this.shaking.size * (this.shaking.left / (this.shaking.total || 1))) this.shaking = { left: seconds, total: seconds, size };
   }
 
   // A timer: true once every `seconds` (its first at once).
@@ -144,6 +170,32 @@ export class OwlEffects {
         for (let i = 0; i < S.pebbles; i++) this.add({ key: 'pebble', x: e.x, y: e.y - 4, vx: (r() - 0.5) * 220, vy: -160 - r() * 120, fall: X.gravity, spin: (r() - 0.5) * 12, size: S.pebble * scale, life: 0.6 });
         this.add({ key: 'glint', x: e.x, y: e.y - 10, size: S.glint * scale, grow: -S.glint * scale * 2.5, add: true, layer: 'front', life: 0.35 });
       }
+      if (e.type === 'crash' && e.into === 'ground') {
+        // Talons first into the ground: a flash, cracks, dust both ways, rocks flying, a shake.
+        const C = X.crash;
+        this.add({ key: 'impact', x: e.x, y: e.y - 141 * C.flash * k * 0.45, size: C.flash * k, grow: 0.6, add: true, layer: 'front', life: C.flashS });
+        this.add({ key: 'cracks', x: e.x, y: e.y + 6, size: C.cracks * k, alpha: 0.9, life: 3.2 });
+        for (const side of [-1, 1]) this.add({ key: side < 0 ? 'cloud-1' : 'cloud-2', x: e.x + side * 60 * k, y: e.y - 40 * k, vx: side * 140, vy: -20, size: C.cloud * k, grow: 0.7, flipX: side < 0, alpha: 0.9, life: 0.8, layer: 'front' });
+        this.rocks(e.x, e.y, C.rocks, C.pebbles, C.kick, k);
+        this.shake(C.shake, C.shakeS);
+      }
+      if (e.type === 'free') {
+        // Pulled free: a burst of dirt.
+        this.add({ key: 'puff-3', x: e.x, y: e.y - 30 * k, vy: -40, size: 0.6 * k, grow: 0.8, alpha: 0.85, life: 0.6, layer: 'front' });
+        this.rocks(e.x, e.y, 0, X.free.pebbles, X.crash.kick * 0.7, k);
+      }
+      if (e.type === 'crash' && e.into === 'tree') {
+        // Head first into a trunk: a flash on it, leaves raining down, a shake.
+        const T = X.tree, side = Math.sign(e.x - f.x) || 1;
+        this.add({ key: 'impact', x: e.x - side * 30 * k, y: e.y, rotation: -side * Math.PI / 2, size: X.crash.flash * k, grow: 0.6, add: true, layer: 'front', life: X.crash.flashS });
+        for (let i = 0; i < T.leaves; i++) this.leaf(e.x + (r() - 0.5) * 200 * k, e.y - T.above * k * (0.5 + r()), { vx: (r() - 0.5) * 80, vy: 30 * r(), size: 0.6 * k, life: 2.2, layer: r() < 0.6 ? 'front' : 'back' });
+        this.shake(T.shake, X.crash.shakeS);
+      }
+      if (e.type === 'hurt') {
+        this.add({ key: 'glint', x: e.x, y: e.y - 40 * k, size: X.hurt.flash * k, grow: -X.hurt.flash * k * 3, spin: 4, add: true, layer: 'front', life: 0.25 });
+        this.add({ key: 'impact', x: e.x, y: e.y, rotation: r() * Math.PI * 2, size: 0.45 * k, grow: 0.8, add: true, layer: 'front', life: 0.2 });
+        this.shake(6, 0.2);
+      }
       if (e.type === 'land' || e.type === 'takeoff') {
         // On its branch: a puff and a few leaves shaken down.
         const P = X.perch;
@@ -151,6 +203,28 @@ export class OwlEffects {
         for (let i = 0; i < P.leaves; i++) this.leaf(e.x + (r() - 0.5) * 220 * k, e.y + P.feet * k, { vx: (r() - 0.5) * 60, vy: -60 * r(), size: P.leaf * k, layer: 'front' });
       }
     }
+    // Stuck: dust at its feet on every heave.
+    if (f.move === 'stuck' && ground != null && this.every('heave', X.heave.everyS, dt)) {
+      this.add({ key: 'puff-1', x: f.x + (r() - 0.5) * 60 * k, y: ground - 12, vy: -50, size: 0.5 * k, grow: 0.9, alpha: 0.8, life: 0.5, layer: 'front' });
+      this.rocks(f.x, ground, 0, 1, 260, k);
+    }
+    // Dizzy: the halo and stars circling its head (in front of it as they come round, behind as they go).
+    this.stars = [];
+    if (f.move === 'dizzy') {
+      const D = X.dizzy, hx = f.x + way * D.head.forward * k, hy = f.y - D.head.up * k;
+      this.stars.push({ key: 'halo', x: hx, y: hy - 10 * k, rotation: Math.sin(this.time * 3) * 0.1, scaleX: D.halo * k, scaleY: D.halo * k, alpha: see, add: false, layer: 'front' });
+      for (let i = 0; i < 3; i++) {
+        const a = (this.time / D.roundS + i / 3) * Math.PI * 2;
+        this.stars.push({ key: `star-${i + 1}`, x: hx + Math.cos(a) * D.wide * k, y: hy + Math.sin(a) * D.high * k, rotation: a * 0.5, scaleX: D.star * k, scaleY: D.star * k, alpha: see, add: false, layer: Math.sin(a) > 0 ? 'front' : 'back' });
+      }
+    }
+    // The screen's shake, dying away.
+    const sh = this.shaking;
+    if (sh.left > 0) {
+      sh.left = Math.max(0, sh.left - dt);
+      const amount = sh.size * (sh.left / sh.total);
+      this.offset = { x: (r() - 0.5) * 2 * amount, y: (r() - 0.5) * 2 * amount };
+    } else this.offset = { x: 0, y: 0 };
     // Its feathers: each with a little wind trail behind it.
     if (this.every('trail', X.trail.everyS, dt)) for (const s of f.shots) {
       if (s.stuck) continue;
@@ -177,6 +251,16 @@ export class OwlEffects {
     this.bits = this.bits.filter((b) => b.age < b.life && b.size > 0);
   }
 
+  // Rocks and pebbles flying out of the ground at (x, y): up and outwards, spinning, falling back.
+  rocks(x, y, rocks, pebbles, kick, k) {
+    const r = this.random;
+    const pieces = [...Array(rocks).fill('rock'), ...Array(pebbles).fill('pebble')];
+    for (const kind of pieces) {
+      const key = kind === 'rock' ? (r() < 0.5 ? 'rock-2' : 'rock-3') : 'pebble';
+      this.add({ key, x: x + (r() - 0.5) * 50 * k, y: y - 10, vx: (r() - 0.5) * kick, vy: -kick * (0.5 + 0.5 * r()), fall: OWL_FX.gravity * 1.4, spin: (r() - 0.5) * 14, size: (kind === 'rock' ? 0.45 : 0.55) * k, life: 0.9, layer: 'front' });
+    }
+  }
+
   // A leaf (or loose feather) fluttering down: slow, swaying, spinning.
   leaf(x, y, more) {
     const r = this.random;
@@ -192,6 +276,6 @@ export class OwlEffects {
       const left = 1 - b.age / b.life, alpha = b.alpha * Math.min(1, left * 3, b.age / 0.05 + 0.3);
       out.push({ key: b.key, x: b.x, y: b.y, rotation: b.rotation, scaleX: b.size * (b.flipX ? -1 : 1), scaleY: b.size * (b.flipY ? -1 : 1), alpha, add: b.add, layer: b.layer });
     }
-    return out.concat(this.glints);
+    return out.concat(this.glints, this.stars);
   }
 }

@@ -76,12 +76,14 @@ function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1, alpha: se
 
 const cat = await load(CAT);
 // Its free flight: the screen (1280 x 720) drawn into the cell, as the preview page shows it.
-const SCREEN = { w: 1280, h: 720, ground: 528, cat: 260, perch: { x: 1050, y: 300 } };
+const SCREEN = { w: 1280, h: 720, ground: 528, cat: 260, perch: { x: 1050, y: 300 }, tree: 90 };
 async function drawFlight(cx, cy, t) {
   const k = CELL.w / SCREEN.w;
   for (let y = Math.round(cy + SCREEN.ground * k); y < cy + CELL.h; y++) for (let x = cx; x < cx + CELL.w; x++) { const o = (y * W + x) * 4; canvas[o] = 120; canvas[o + 1] = 86; canvas[o + 2] = 54; }
+  const tree = await load(join(ROOT, 'public/assets/adventure/autumn/tree-2.png'));
+  draw(tree, { x: cx + SCREEN.tree * k, y: cy + (SCREEN.ground + 6) * k, rotation: 0, scaleX: k, scaleY: k, pivot: { x: tree.w / 2, y: tree.h } });
   draw(cat, { x: cx + SCREEN.cat * k, y: cy + SCREEN.ground * k, rotation: 0, scaleX: CAT_SCALE * k, scaleY: CAT_SCALE * k, pivot: { x: cat.w / 2, y: cat.h } });
-  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5, ground: SCREEN.ground });
+  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5, ground: SCREEN.ground, trees: [SCREEN.tree] });
   let seed = 7;
   const effects = new OwlEffects({ random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
   const motion = owlMotion(() => 0.5);

@@ -67,6 +67,7 @@ const BEAKS = {
   'beak-talk': { picture: 'beak-wide', open: 0.55 },
   'beak-open': { picture: 'beak-wide', open: 0.8 },
   'beak-wide': { picture: 'beak-wide', open: 1 },
+  'beak-grit': { picture: 'beak-grimace', open: 1 }, // teeth gritted, straining
 };
 // Faces whose mouth stays its own (a tongue out, gritted teeth), whatever the move's mouth. (Laughing,
 // its mouth moves.)
@@ -146,6 +147,9 @@ const LAUGH = {
 // Its attacks' poses: its wings raised high (the feathers' wind-up), swept back (diving and ramming),
 // and how far it leans into a dive or a ram (degrees).
 const ATTACK = { raised: 55, swept: -55, lean: 24, strikeS: 0.25 }; // strikeS: into its dive, its talons thrust out
+// Stuck in the ground: how long each heave takes (seconds), how fast its wings beat (times its flight),
+// how far each heave lifts its body (px) and stretches its legs (a share).
+const STUCK = { heaveS: 0.55, flap: 1.6, pull: 10, stretch: 0.16 };
 // Gliding: its wings held up this far (degrees, as a beat's), trembling this much, its nose down.
 const GLIDE = { angle: 20, tremble: 2, tilt: 8 };
 // Perched: how slowly it breathes (seconds), how much, and how often its wings ruffle (seconds).
@@ -313,6 +317,26 @@ export const OWL_MOVES = {
         beak: 'beak-wide', claws: 'curl', puff: 1.04, head: { angle: 10, x: 12, y: 2, squash: 0.96 } };
     },
   },
+  // Its weak moments (systems/adventure/owlFlight.js), when the cat can hit it:
+  // Stuck: its talons caught in the ground after a missed swoop. It heaves to pull free: wings
+  // beating hard and wide, leaning back, teeth gritted, legs stretched taut on each pull, wincing.
+  stuck: {
+    loop: STUCK.heaveS * 2,
+    pose: (t) => {
+      const fly = flyPose(t * STUCK.flap);
+      const heave = Math.max(0, Math.sin((t / STUCK.heaveS) * Math.PI)); // each pull, 0 to 1 and back
+      const wide = (w) => ({ ...w, angle: w.angle * 1.2 + 10 });
+      return { ...fly, wings: { back: wide(fly.wings.back), front: wide(fly.wings.front) },
+        bob: -heave * STUCK.pull, tilt: -8 - heave * 6, face: heave > 0.6 ? 'hurt' : 'angry', beak: 'beak-grit',
+        claws: 'pull', stretch: 1 + heave * STUCK.stretch, puff: 1 + heave * 0.05,
+        head: { angle: -heave * 8, x: -heave * 4, y: 0, squash: 1 + heave * 0.05 } };
+    },
+  },
+  // Pulling free: it pops out of the ground, surprised, and flies up.
+  free: {
+    loop: 0.6,
+    pose: (t) => ({ ...OWL_MOVES.shock.pose(Math.min(t, 0.5) + 0.1), claws: 'dangle' }),
+  },
   // Searching: its head turning slowly one way and the other, its eyes scanning the ground, its
   // talons reaching, ready to grab (as always).
   search: {
@@ -332,6 +356,7 @@ export const OWL_MOVES = {
 export const CLAWS = {
   reach: { pictures: ['leg-1', 'leg-3'], angle: [0, 6], squash: 1 },
   grip: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 }, // standing on a branch
+  pull: { pictures: ['leg-2', 'leg-4'], angle: [4, -4], squash: 1 }, // caught in the ground, pulling (stretched by the pose)
   clench: { pictures: ['leg-2', 'leg-4'], angle: [-16, -12], squash: 0.85 },
   spread: { pictures: ['grab-4', 'grab-4'], angle: [-6, 6], squash: 1 },
   // An eagle's strike (the owner's wish): its legs thrust forwards, talons open, reaching for the cat.
@@ -513,10 +538,10 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
     const claw = clawOf(pose, side, t, rig);
     const leg = parts[claw.picture];
     // Gripping a branch, its legs don't swing.
-    const loose = pose.claws === 'grip' ? 0 : (side === 'back' ? swing : -swing) + (motion?.legs[side] ?? 0);
+    const loose = pose.claws === 'grip' || pose.claws === 'pull' ? 0 : (side === 'back' ? swing : -swing) + (motion?.legs[side] ?? 0);
     const hangs = claw.ankle ? { x: leg.w * claw.ankle.x, y: leg.h * claw.ankle.y } : leg.pivots.top;
     const hip = claw.reach ? { x: rig.legs[side].x + claw.reach.x, y: rig.legs[side].y + claw.reach.y } : rig.legs[side];
-    put(claw.picture, at(hip), tilt + rad(loose + claw.angle), hangs, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
+    put(claw.picture, at(hip), tilt + rad(loose + claw.angle), hangs, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash * (pose.stretch ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
   }
   // Its body, breathing with its wings: a little taller as they beat down, a little wider as they rise.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size * puff * (1 - breath / 2), scaleY: rig.body.size * puff * (1 + breath) });

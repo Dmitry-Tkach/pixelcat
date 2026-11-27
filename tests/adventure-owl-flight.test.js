@@ -106,3 +106,48 @@ describe('the Storm Owl\'s flight', () => {
     expect(facingParts(parts, 1, 1.2, 0.8)[0]).toMatchObject({ x: 12, y: 4, scaleX: 1.2, scaleY: 0.8 });
   });
 });
+
+describe('the Storm Owl\'s weak moments', () => {
+  const GROUND = 528, TREE = 90;
+  const run = (seconds, options = {}, each = () => {}) => {
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: GROUND, trees: [TREE], ...options });
+    const frames = [];
+    for (let t = 0; t < seconds; t += 1 / 60) { const now = f.update(1 / 60, { catX: 300, catY: GROUND - 40 }); frames.push(now); each(f, now); }
+    return frames;
+  };
+  it('gets its talons stuck in the ground after every other swoop: open, harmless, its feet on the ground', () => {
+    const frames = run(60);
+    const crashes = frames.filter((f) => f.events.some((e) => e.type === 'crash' && e.into === 'ground'));
+    const swoops = frames.filter((f, i) => f.move === 'swoopTuck' && frames[i - 1]?.move !== 'swoopTuck');
+    expect(swoops.length).toBeGreaterThanOrEqual(2);
+    expect(crashes).toHaveLength(Math.ceil(swoops.length / 2)); // its first, third... swoop
+    const stuck = frames.filter((f) => f.move === 'stuck');
+    expect(stuck.length / 60).toBeCloseTo(FLIGHT.swoop.stuckS, 0);
+    for (const f of stuck) {
+      expect(f.open).toBe(true);
+      expect(f.harmful).toBe(false);
+      expect(f.y).toBeCloseTo(GROUND - FLIGHT.swoop.feet, 0);
+      expect(f.x).toBeGreaterThan(0); expect(f.x).toBeLessThan(VIEW.w); // on the screen
+    }
+    expect(frames.some((f) => f.events.some((e) => e.type === 'free'))).toBe(true);
+  });
+  it('crashes into a tree in its ram\'s way and is dizzy there, open; with no tree it flies on', () => {
+    const frames = run(60);
+    const crash = frames.findIndex((f) => f.events.some((e) => e.type === 'crash' && e.into === 'tree'));
+    expect(crash).toBeGreaterThan(0);
+    expect(Math.abs(frames[crash].x - TREE)).toBeCloseTo(FLIGHT.ram.reach, 0);
+    const dizzy = frames.filter((f) => f.move === 'dizzy');
+    expect(dizzy.length / 60).toBeCloseTo(FLIGHT.ram.dizzyS, 0);
+    expect(dizzy.every((f) => f.open && !f.harmful)).toBe(true);
+    expect(run(60, { trees: [] }).some((f) => f.move === 'dizzy')).toBe(false);
+  });
+  it('counts a hit only while it\'s open, and flies off hurt', () => {
+    const results = [];
+    const frames = run(40, {}, (f, now) => { results.push({ open: now.open, hit: f.hit() }); });
+    expect(results.filter((r) => r.hit).length).toBeGreaterThan(0);
+    expect(results.every((r) => !r.hit || r.open)).toBe(true);
+    const hurt = frames.findIndex((f) => f.events.some((e) => e.type === 'hurt'));
+    expect(frames[hurt].move).toBe('hurt');
+    expect(frames[hurt].open).toBe(false); // one hit a weak moment: it's not open while hurt
+  });
+});

@@ -76,3 +76,30 @@ describe('the Storm Owl\'s feathers in the ground', () => {
     expect(frames[stick + fade + 2].f.shots.some((s) => s.stuck && s.x === stuck.x)).toBe(false);
   });
 });
+
+describe('the Storm Owl\'s weak moments\' effects', () => {
+  const flight = new OwlFlight({ view: VIEW, branch: { x: 1050, y: 300 }, random: () => 0.5, ground: GROUND, trees: [90] });
+  let seed = 7;
+  const fx = new OwlEffects({ random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) }); // a repeatable random
+  const seen = [];
+  for (let t = 0; t < 40; t += 1 / 60) {
+    const f = flight.update(1 / 60, { catX: CAT, catY: GROUND - 40 });
+    fx.update(1 / 60, f, { ground: GROUND, scale: 0.6 });
+    seen.push({ f, fx: fx.list(), shake: Math.hypot(fx.offset.x, fx.offset.y) });
+  }
+  it('crashes into the ground with a flash, cracks, dust, flying rocks and a shake', () => {
+    const at = seen.findIndex(({ f }) => f.events.some((e) => e.type === 'crash' && e.into === 'ground'));
+    const keys = seen[at + 1].fx.map((e) => e.key);
+    for (const k of ['impact', 'cracks', 'cloud-1', 'cloud-2']) expect(keys).toContain(k);
+    expect(keys.some((k) => k.startsWith('rock') || k === 'pebble')).toBe(true);
+    expect(seen[at + 1].shake).toBeGreaterThan(0);
+    expect(seen[at + 60].shake).toBe(0); // and the shake dies away
+  });
+  it('circles its head with the halo and stars when it\'s dizzy', () => {
+    for (const { f, fx: list } of seen.filter(({ f }) => f.move === 'dizzy')) {
+      expect(list.filter((e) => e.key === 'halo')).toHaveLength(1);
+      expect(list.filter((e) => e.key.startsWith('star-'))).toHaveLength(3);
+      expect(list.find((e) => e.key === 'halo').y).toBeLessThan(f.y - 80); // above its head
+    }
+  });
+});
