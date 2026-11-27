@@ -158,11 +158,14 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'triangle', at: 0.42, from: 1568, duration: 0.1, gain: 0.14 },
     { wave: 'triangle', at: 0.48, from: 2349, duration: 0.18, gain: 0.12 },
   ],
-  // A rocket feather fired: a punchy "foomp" and a short fizz.
+  // A rocket feather fired from its feather pistols (the owner's wish: like a gunshot): a cowboy
+  // pistol's "BANG!": a sharp crack, a punchy body and thump, then a short echo off the forest.
   owlRocketLaunch: [
-    { wave: 'sine', from: 170, to: 60, duration: 0.14, gain: 0.5 },
-    { kind: 'noise', filter: 'bandpass', cutoff: 900, sweepTo: 3200, q: 1, duration: 0.32, gain: 0.3, attack: 0.02 },
-    { kind: 'noise', filter: 'highpass', at: 0.08, cutoff: 5000, duration: 0.25, gain: 0.08 },
+    { kind: 'noise', filter: 'highpass', cutoff: 2800, duration: 0.045, gain: 0.55, attack: 0.001 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 2600, sweepTo: 380, duration: 0.2, gain: 0.6, attack: 0.001 },
+    { wave: 'sine', from: 160, to: 48, duration: 0.14, gain: 0.55, attack: 0.001 },
+    { wave: 'square', from: 240, to: 70, duration: 0.05, gain: 0.08, cutoff: 1400, attack: 0.001 },
+    { kind: 'noise', filter: 'bandpass', at: 0.06, cutoff: 1100, sweepTo: 500, q: 0.8, duration: 0.4, gain: 0.12, attack: 0.02 },
   ],
   // A rocket bursting in the dirt: a soft "boomf", dirt and pebbles pattering.
   owlRocketBoom: [
