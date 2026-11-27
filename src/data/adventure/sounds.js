@@ -116,17 +116,17 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'sine', at: 0.08, from: 760, to: 1500, duration: 0.035, gain: 0.06, attack: 0.003 },
   ],
 
-  // The cat's footsteps (systems/adventure/adventureFootsteps.js): the owner's wish, a soft hissing
-  // "shoo, shoo, shoo", his paws brushing through grass and dry leaves. A whispered hiss (2.5 to 6 kHz,
-  // falling), sliding in softly and out, about a tenth of a second, a little different for each foot;
-  // no thump. Soft (about -28 dB), under the game's other sounds.
+  // The cat's footsteps (systems/adventure/adventureFootsteps.js): the owner's wish, a light "tap, tap,
+  // tap", his paws on firm ground. A short crisp tap (round 1.8 kHz, where a laptop's speakers play
+  // it) with a tiny wooden "tok" in it, sharp at the start, gone in a few hundredths of a second, a
+  // little different for each foot. The game plays them softly (adventureFootsteps.js's volume).
   pawStepLeft: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 5200, sweepTo: 2600, q: 0.9, duration: 0.11, gain: 0.358, attack: 0.025 },
-    { kind: 'noise', filter: 'highpass', cutoff: 6500, duration: 0.07, gain: 0.078, attack: 0.02 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1900, sweepTo: 1300, q: 2.2, duration: 0.035, gain: 0.9, attack: 0.001 },
+    { wave: 'triangle', from: 950, to: 700, duration: 0.025, gain: 0.06, attack: 0.001 },
   ],
   pawStepRight: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 4600, sweepTo: 2300, q: 0.9, duration: 0.11, gain: 0.377, attack: 0.025 },
-    { kind: 'noise', filter: 'highpass', cutoff: 6000, duration: 0.07, gain: 0.078, attack: 0.02 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1700, sweepTo: 1150, q: 2.2, duration: 0.035, gain: 0.95, attack: 0.001 },
+    { wave: 'triangle', from: 880, to: 650, duration: 0.025, gain: 0.06, attack: 0.001 },
   ],
 
   // ----- The Storm Owl's (systems/adventure/owlSounds.js says when): soft, feathery, cartoon; its voice is

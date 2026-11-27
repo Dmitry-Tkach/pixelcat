@@ -1,5 +1,5 @@
-// The cat's footsteps (the owner's wish: light, soft footsteps, as in Rayman Legends): a soft hissing
-// "shoo" of his paws through grass and leaves, left and right in turn, each a touch louder or softer
+// The cat's footsteps (the owner's wish: light, soft footsteps, as in Rayman Legends): a light "tap"
+// of his paws on the ground, left and right in turn, each a touch louder or softer
 // than the last so they never sound like a machine. They follow the ground he covers, so running fast
 // they come quickly and walking slowly they come slowly; standing still, jumping, climbing, swimming,
 // sliding or dashing, none. Plain code: update() says when a step is heard ({ sfx, volume }), the
