@@ -2,11 +2,14 @@
 // at a few moments, side by side, the cat beside it at his own size, to check its poses (and show the
 // owner) without running the game.
 // Run: node tools/owl-render.mjs out.png [move[@seconds][:face] ...]   (OWL_SIZE=2 draws it twice as big)
+//   flight@seconds draws its free flight (systems/adventure/owlFlight.js) at that moment: the whole
+//   screen, small, the cat on the left, its perch on the right (a dot).
 import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
+import { OwlFlight, facingParts } from '../src/systems/adventure/owlFlight.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
@@ -30,6 +33,7 @@ const load = async (file) => {
 const rows = (asked.length ? asked : Object.keys(OWL_MOVES)).map((arg) => arg.split('+').flatMap((a) => {
   const [spec, face = null] = a.split(':'); // a face (move@seconds:face), or the moment's own
   const [move, at] = spec.split('@');
+  if (move === 'flight') return [[move, Number(at), face]];
   const m = OWL_MOVES[move];
   if (!m) throw new Error(`No move ${move}`);
   return at !== undefined ? [[move, Number(at), face]] : Array.from({ length: MOMENTS }, (_, i) => [move, (m.loop * i) / MOMENTS, face]);
@@ -70,7 +74,32 @@ function draw(pic, { x, y, rotation, scaleX, scaleY, pivot, shade = 1, alpha: se
 }
 
 const cat = await load(CAT);
+// Its free flight: the screen (1280 x 720) drawn into the cell, as the preview page shows it.
+const SCREEN = { w: 1280, h: 720, ground: 528, cat: 260, perch: { x: 1050, y: 300 } };
+async function drawFlight(cx, cy, t) {
+  const k = CELL.w / SCREEN.w;
+  for (let y = Math.round(cy + SCREEN.ground * k); y < cy + CELL.h; y++) for (let x = cx; x < cx + CELL.w; x++) { const o = (y * W + x) * 4; canvas[o] = 120; canvas[o + 1] = 86; canvas[o + 2] = 54; }
+  draw(cat, { x: cx + SCREEN.cat * k, y: cy + SCREEN.ground * k, rotation: 0, scaleX: CAT_SCALE * k, scaleY: CAT_SCALE * k, pivot: { x: cat.w / 2, y: cat.h } });
+  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5 });
+  const motion = owlMotion(() => 0.5);
+  let f, now, pose;
+  for (let s = 0; s <= t; s += 1 / 60) {
+    f = flight.update(1 / 60, { catX: SCREEN.cat });
+    const m = OWL_MOVES[f.move];
+    pose = m.pose(f.moveS % m.loop);
+    const way = f.facing < 0 ? -1 : 1;
+    now = stepOwlMotion(motion, { bob: pose.bob, x: (f.x / f.size) * way, y: f.y / f.size, head: pose.head, burst: pose.burst, lookAt: { x: (SCREEN.cat - f.x) * way, y: SCREEN.ground - 40 - f.y } }, 1 / 60);
+  }
+  const size = 0.6 * f.size * k;
+  for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.facing < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing)) {
+    const pic = await load(join(DIR, `${p.key}.png`));
+    draw(pic, { ...p, x: cx + f.x * k + p.x * size, y: cy + f.y * k + p.y * size, scaleX: p.scaleX * size, scaleY: p.scaleY * size });
+  }
+  console.log(`flight@${t}: ${f.state} (${f.move}), at ${Math.round(f.x)},${Math.round(f.y)}, size ${f.size.toFixed(2)}, facing ${f.facing.toFixed(2)}`);
+}
+
 for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.entries()) {
+  if (move === 'flight') { await drawFlight(CELL.w * c, CELL.h * r, t); continue; }
   const mid = { x: CELL.w * c + CELL.w * 0.58, y: CELL.h * r + CELL.h * 0.58 };
   draw(cat, { x: CELL.w * c + 60 * SIZE, y: CELL.h * (r + 1) - 10, rotation: 0, scaleX: CAT_SCALE * SIZE, scaleY: CAT_SCALE * SIZE, pivot: { x: cat.w / 2, y: cat.h } });
   const pose = OWL_MOVES[move].pose(t);

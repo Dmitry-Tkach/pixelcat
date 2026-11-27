@@ -2,8 +2,10 @@
 // npm run dev, then /owl-preview.html). It plays its moves (systems/adventure/owlRig.js) on the Autumn
 // world's sky, trees and ground, the cat standing beside it at his own size, with its faces, a speed
 // and a size slider, a pause and a frame-by-frame step. It can fly across the screen, as it will
-// beside the cat in the chase. Its eyes follow the cat; its body lives between its moves.
+// beside the cat in the chase, or freely through its six flying behaviours (owlFlight.js). Its eyes
+// follow the cat; its body lives between its moves.
 import { OWL_FACES, OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
+import { OwlFlight, facingParts } from '../systems/adventure/owlFlight.js';
 
 const OWL = '/assets/adventure/autumn/storm-owl';
 const AUTUMN = '/assets/adventure/autumn';
@@ -16,6 +18,10 @@ const HOVER = { x: 760, y: 300 }; // where it flies on the spot
 // Flying across: how long one crossing takes (seconds), and how far it rises and falls on its way.
 const ACROSS = { seconds: 7, wave: 50, waveS: 2.2 };
 const STEP = 1 / 60;
+// Free flight (systems/adventure/owlFlight.js): its perch (where its body's middle sits on it, px on
+// the screen), and the branch drawn under its feet.
+const PERCH = { x: 1050, y: 300 };
+const BRANCH = { picture: '/assets/adventure/autumn/giant/branch.png', width: 300 };
 
 const load = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
 const bar = (id) => document.getElementById(id);
@@ -24,6 +30,7 @@ const owl = await (await fetch(`${OWL}/owl.json`)).json();
 const pictures = Object.fromEntries(await Promise.all(Object.keys(owl.parts).map(async (k) => [k, await load(`${OWL}/${k}.png`)])));
 const [sky, middle, groundTop, soil] = await Promise.all(['layer-sky', 'layer-middle', 'ground-top', 'soil'].map((n) => load(`${AUTUMN}/${n}.png`)));
 const cat = await Promise.all(CAT.frames.map(load));
+const branch = await load(BRANCH.picture);
 
 // A picture darker (its far wing and talon): made once, then kept.
 const tinted = new Map();
@@ -44,6 +51,10 @@ const tint = (key, shade) => {
 let move = 'fly', face = null, t = 0, paused = false, acrossT = 0;
 // Its body's life: its loose parts on springs, its steady head (systems/adventure/owlRig.js).
 const motion = owlMotion();
+const flight = new OwlFlight({ view: { w: W, h: H }, branch: PERCH });
+// How far under its body's middle its feet are, perched (its own px): where the branch goes.
+const feetBelow = Math.max(...owlPose(owl.parts, OWL_MOVES.perch.pose(0)).filter((p) => /^(leg|grab)/.test(p.key))
+  .map((p) => p.y + (owl.parts[p.key].h - p.pivot.y) * p.scaleY * 0.85));
 let lastDt = 0;
 for (const name of Object.keys(OWL_MOVES)) bar('moves').insertAdjacentHTML('beforeend', `<button data-move="${name}">${name}</button>`);
 bar('faces').insertAdjacentHTML('beforeend', '<button data-face="">its own</button>');
@@ -78,7 +89,7 @@ function draw(now) {
   catMs += dt * 1000; if (catMs >= 1000 / CAT.fps) { catMs = 0; catFrame = (catFrame + 1) % cat.length; }
   bar('speedText').textContent = `${Math.round(speed * 100)}%`;
   bar('sizeText').textContent = `${Math.round(size * 100)}% of its pictures`;
-  bar('status').textContent = `${move}: ${(t % OWL_MOVES[move].loop).toFixed(2)} s`;
+  const mode = bar('mode').value;
   // The sky and the far trees, filling the view; the ground's grassy top and its earth.
   ctx.drawImage(sky, 0, 0, W, H);
   ctx.drawImage(middle, 0, H - middle.height * (W / middle.width), W, middle.height * (W / middle.width));
@@ -88,28 +99,45 @@ function draw(now) {
   }
   const c = cat[catFrame];
   ctx.drawImage(c, CAT_X - (c.width * CAT.scale) / 2, GROUND_Y - catFeet * CAT.scale, c.width * CAT.scale, c.height * CAT.scale);
-  // The owl: on the spot, or across the screen, rising and falling.
-  let ox = HOVER.x, oy = HOVER.y;
-  if (bar('across').checked) {
-    const k = (acrossT % ACROSS.seconds) / ACROSS.seconds;
-    ox = -300 + (W + 600) * k;
-    oy = HOVER.y + Math.sin((acrossT / ACROSS.waveS) * Math.PI * 2) * ACROSS.wave;
+  // The owl: free (flying through its behaviours by itself), across the screen, or on the spot.
+  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, haze = 0, pose;
+  if (mode === 'free') {
+    // Its branch, its feet on it when it perches.
+    const bw = BRANCH.width, bh = branch.height * (bw / branch.width);
+    ctx.drawImage(branch, PERCH.x - bw * 0.45, PERCH.y + feetBelow * size - bh * 0.3, bw, bh);
+    const f = flight.update(lastDt, { catX: CAT_X });
+    ({ x: ox, y: oy, facing, haze } = f);
+    drawSize = size * f.size;
+    const m = OWL_MOVES[f.move];
+    pose = m.pose(f.moveS % m.loop);
+    bar('status').textContent = `${f.state}: ${f.move}`;
+  } else {
+    if (mode === 'across') {
+      const k = (acrossT % ACROSS.seconds) / ACROSS.seconds;
+      ox = -300 + (W + 600) * k;
+      oy = HOVER.y + Math.sin((acrossT / ACROSS.waveS) * Math.PI * 2) * ACROSS.wave;
+    }
+    pose = OWL_MOVES[move].pose(t % OWL_MOVES[move].loop);
+    bar('status').textContent = `${move}: ${(t % OWL_MOVES[move].loop).toFixed(2)} s`;
   }
-  const pose = OWL_MOVES[move].pose(t % OWL_MOVES[move].loop);
   if (face) pose.face = face;
-  // It looks at the cat (his middle), in its own px.
+  // It looks at the cat (his middle), in its own px (mirrored when it faces left).
+  const way = facing < 0 ? -1 : 1;
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
-  const lookAt = { x: (catMid.x - ox) / size, y: (catMid.y - oy) / size };
-  const life = stepOwlMotion(motion, { bob: pose.bob, x: ox / size, y: oy / size, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst }, lastDt);
-  for (const p of owlPose(owl.parts, pose, undefined, t, lookAt, life)) {
+  const lookAt = { x: ((catMid.x - ox) / drawSize) * way, y: (catMid.y - oy) / drawSize };
+  const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst }, lastDt);
+  // Far away (small), it's a little misty: paler and see-through.
+  ctx.filter = haze > 0 ? `saturate(${1 - 0.45 * haze}) brightness(${1 + 0.12 * haze})` : 'none';
+  for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing)) {
     ctx.save();
-    ctx.globalAlpha = p.alpha ?? 1;
-    ctx.translate(ox + p.x * size, oy + p.y * size);
+    ctx.globalAlpha = (p.alpha ?? 1) * (1 - 0.25 * haze);
+    ctx.translate(ox + p.x * drawSize, oy + p.y * drawSize);
     ctx.rotate(p.rotation);
-    ctx.scale(size * p.scaleX, size * p.scaleY);
+    ctx.scale(drawSize * p.scaleX, drawSize * p.scaleY);
     ctx.drawImage(tint(p.key, p.shade), -p.pivot.x, -p.pivot.y);
     ctx.restore();
   }
+  ctx.filter = 'none';
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
