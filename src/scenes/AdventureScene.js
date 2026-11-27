@@ -257,8 +257,10 @@ export class AdventureScene extends Phaser.Scene {
     // Stairs he walks up and down, his feet kept on their slope (systems/adventure/AdventureStairs.js).
     this.stairs = new AdventureStairs(this, level.stairs ?? [], { art: this.art, ground: this.groundLayer });
     this.swimming = new AdventureSwimming(this, this.cat, this.pools);
-    // Ropes he hangs from and goes along hand over hand (systems/adventure/AdventureRopes.js).
-    this.ropes = new AdventureRopes(this, this.cat, level.ropes ?? [], { world: level.world, art: this.art });
+    // Ropes he slides along, hanging, as Rayman Legends' zip lines (systems/adventure/AdventureRopes.js).
+    this.ropes = new AdventureRopes(this, this.cat, level.ropes ?? [], {
+      world: level.world, art: this.art, groundAt: (x, y) => Boolean(this.groundLayer.getTileAtWorldXY(x, y)),
+    });
     this.footsteps = new Footsteps(); // his light, soft footsteps
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises
@@ -949,7 +951,7 @@ export class AdventureScene extends Phaser.Scene {
     }
     // On a rope, Jump hops off it (Up does nothing: it's often still held from the jump that caught it).
     if (this.ropes.hanging) {
-      if (key !== 'up') this.ropes.hop(this.controls.steer);
+      if (key !== 'up') this.ropes.hop();
       return;
     }
     // Up in front of a ladder climbs it.
@@ -1496,7 +1498,7 @@ export class AdventureScene extends Phaser.Scene {
     if (this.climbing) {
       this.updateClimbing();
     } else if (this.ropes.hanging) {
-      // On a rope: it moves him (below), not his running.
+      // On a rope: it slides him (below), not his running.
     } else if (!this.pullingUp) {
       this.stairs.update(this.cat); // before he moves, so on the stairs he counts as standing
       this.cat.move(this.moves.isFiringSpecial || this.shots.update(this.cat) || this.celebrateMs > 0 ? 0 : this.controls.steer);
@@ -1504,8 +1506,8 @@ export class AdventureScene extends Phaser.Scene {
       // Holding Up as the cat reaches a ladder grabs it.
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
     }
-    // He catches a rope his paws pass as he jumps or falls; on one, Left and Right move him along it.
-    this.ropes.update(ms, { canGrab: !this.cat.onGround && !this.holdingOn && !this.moves.isFiringSpecial, steer: this.shots.playing || this.celebrateMs > 0 ? 0 : this.controls.steer });
+    // He catches a rope his paws pass as he jumps or falls, and slides along it by himself.
+    this.ropes.update(ms, { canGrab: !this.cat.onGround && !this.holdingOn && !this.moves.isFiringSpecial, still: this.shots.playing || this.celebrateMs > 0 });
     this.moves.update(ms, { canAct: !this.holdingOn && !this.shots.playing && !(this.celebrateMs > 0) });
     const step = this.footsteps.update(ms / 1000, { onGround: this.cat.onGround, speed: this.cat.body.velocity.x, busy: this.holdingOn || this.cat.isSliding || this.moves.isDashing || this.swimming.active });
     if (step) this.audio.playSfx(step.sfx, step.volume);

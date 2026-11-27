@@ -39,8 +39,8 @@ import { masonryCells } from '../src/systems/adventure/brickLayout.js';
 import { poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
-import { ROPE, ROPE_POSTS } from '../src/data/adventure/ropes.js';
-import { ropePoints, ropeSpan } from '../src/systems/adventure/ropes.js';
+import { ROPE } from '../src/data/adventure/ropes.js';
+import { ropePoints, ropePost, ropeSpan } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
@@ -254,13 +254,12 @@ for (const bridge of level.drawbridges ?? []) {
 // resting, in the rope's colours.
 for (const rope of level.ropes ?? []) {
   const span = ropeSpan(rope, level.world);
-  const post = ROPE_POSTS[level.world];
-  if (post) {
-    for (const [i, [col, row]] of [rope.from, rope.to].sort((a, b) => a[0] - b[0]).entries()) {
-      const picture = await sharp(art(post.picture)).resize({ height: Math.round(post.h * SCALE) }).flop(i === 1).png().toBuffer();
-      const { width, height } = await sharp(picture).metadata();
-      comps.push({ input: picture, left: Math.round((col + 0.5) * CELL - width / 2), top: Math.round((row + 1) * CELL - height) });
-    }
+  for (const [i, [col, row, kind]] of [rope.from, rope.to].sort((a, b) => a[0] - b[0]).entries()) {
+    const post = ropePost(level.world, kind);
+    if (!post) continue;
+    const picture = await sharp(art(post.picture)).resize({ height: Math.round(post.h * SCALE) }).flop(i === 1 && !post.wrap).png().toBuffer();
+    const { width, height } = await sharp(picture).metadata();
+    comps.push({ input: picture, left: Math.round((col + 0.5) * CELL - width / 2), top: Math.round((row + 1) * CELL - height) });
   }
   const path = ropePoints(span, 0, 0).map(({ x, y }, i) => `${i ? 'L' : 'M'}${(x * SCALE).toFixed(1)} ${(y * SCALE).toFixed(1)}`).join(' ');
   const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;

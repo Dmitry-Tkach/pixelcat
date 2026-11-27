@@ -30,9 +30,8 @@ const FOOT_ROWS = 10;
 const VALLEY = 70; // how far from a cell's edge `byValleys` looks for the emptiest column
 const GAP = 12; // empty columns narrower than this are inside a drawing, for `byGaps`
 // The rope strips: hang and grab shrunk so his head, ear tip to chin, is the idle cat's (about 72 px
-// in his frame); the move strip was drawn about 7% smaller, so it's shrunk that much less.
+// in his frame).
 const ROPE_SCALE = 0.5;
-const ROPE_MOVE_SCALE = 0.535;
 const HEAD_ROWS = 40; // how far down from the top of his head it's measured, for `steadyHead` (his ears and brow) // how far up from his lowest row his feet are measured, for `planted`
 const SKY = '#9fd3f0'; // the review pictures' background
 // Hanging from a rope: how far down from the top of his paws the rope runs, in his frame's px (about
@@ -56,8 +55,8 @@ const PAW_ROWS = 60;
 // pull-up, which the game lifts itself). onRope: hanging from a rope, each frame placed by its paws:
 // their top GRIP_BELOW_PAW_TOP over his frame's rope row (ROPE_GRIP, data/adventure/heroes.js), their
 // middle on his frame's middle, so the rope runs through them in every frame. steadyBody: with onRope,
-// left to right by the middle of his body instead (the move: a paw reaching shifts his paws' middle,
-// and his body would jump left and right with it). folder: where its frames go, if not `frames` (the minigun look's own
+// left to right by the middle of his body instead (for a strip where a paw reaching would shift his
+// paws' middle, and his body jump left and right with it). folder: where its frames go, if not `frames` (the minigun look's own
 // moves go in `frames-minigun`, by the same names). ms: how long each frame shows in the review GIF.
 const STRIPS = [
   { name: 'Idle', file: 'cat_idle_spriteshe.png', frames: 6, scale: 1, ground: 243, ms: 160 },
@@ -88,7 +87,6 @@ const STRIPS = [
   // On a rope (the owner's strips, 2026-11-27; prompts/paws-cat/17-19), lined up by his paws.
   // Hanging still: the owner's second strip (rope-hanging-2.png), a calmer face.
   { name: 'RopeHang', file: 'rope-hanging-2.png', frames: 4, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 180 },
-  { name: 'RopeMove', file: 'rope-move.png', frames: 6, scale: ROPE_MOVE_SCALE, onRope: true, steadyBody: true, byGaps: true, ms: 100 },
   { name: 'RopeGrab', file: 'rope-grab.png', frames: 3, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 120 },
   // With the minigun.
   { name: 'Idle', folder: 'frames-minigun', file: 'minigun.png', frames: 6, scale: 0.66, ground: 500, planted: true, byGaps: true, ms: 160 },

@@ -1,39 +1,42 @@
 import Phaser from 'phaser';
-import { HANG, ROPE, ROPE_POSTS } from '../../data/adventure/ropes.js';
+import { HANG, ROPE } from '../../data/adventure/ropes.js';
 import { ROPE_GRIP } from '../../data/adventure/heroes.js';
 import { animKey } from '../../data/characters.js';
 import { TILE } from '../adventureMap.js';
-import { clampAlong, crosses, ropeLength, ropePoints, ropeSpan, ropeY, settled, stepDip, stepSwing, swungCentre } from './ropes.js';
+import { clampAlong, crosses, dropAt, ropeLength, ropePost, ropePoints, ropeSpan, ropeY, settled, slideWay, stepDip, stepSlide, stepSwing, swungCentre } from './ropes.js';
 
 // The level's ropes (data/adventure/ropes.js; their rules in ropes.js): drawn, tied to their posts,
-// and hung from. The scene calls update every frame. While he hangs (`hanging`), this moves him, not
-// his own running: the scene skips that, as it does on a ladder, and asks hop() on Jump and drop() on
-// Down.
+// and slid along, hanging, as Rayman Legends' zip lines are. The scene calls update every frame. While
+// he hangs (`hanging`), this slides him, not his own running: the scene skips that, as it does on a
+// ladder, and asks hop() on Jump and drop() on Down. He lets go by himself where his feet meet the
+// ground (he runs on) and at the rope's end (flung off it).
 //
 // Each rope is drawn as a braided rope bending through its points (a Phaser rope: one picture along a
 // line of points), its braid made once for its length so it's never stretched. Its dip under him is a
-// spring (stepDip): it gives as he catches it, bounces, settles, bobs as he goes hand over hand, and
-// flicks up as he leaves it. A rope that's settled isn't redrawn.
+// spring (stepDip): it gives as he catches it, settles, and flicks up as he leaves it. A rope that's settled isn't redrawn.
 //
 // He swings from his paws like a pendulum (stepSwing): his speed as he catches the rope swings him, it
-// dies down, and hanging still he sways gently; going along, his body trails a little behind his paws.
+// dies down; sliding, his body trails behind his paws, more the faster he goes.
 // The game turns his picture round his paws for it, so the drawings needn't move his body: calm.
 
 const BRAID = 9; // px between the braid's twists, along the rope
 const KNOT = { r: 9 }; // a plain knot where a rope is tied, in a world with no post picture
+const WRAP = { over: 4 }; // px the rope wound round a tall pole stands out past it, each side
 
 export class AdventureRopes {
-  // defs: the level's ropes. art(name): a picture's key for the level's world.
-  constructor(scene, cat, defs, { world, art }) {
+  // defs: the level's ropes. art(name): a picture's key for the level's world. groundAt(x, y): whether
+  // there's ground (or an island) at that point, for where his feet meet it.
+  constructor(scene, cat, defs, { world, art, groundAt }) {
+    this.groundAt = groundAt;
     this.scene = scene;
     this.cat = cat;
     this.rope = null; // the rope he hangs from, or null
     this.left = null; // the rope he's just left: not caught again until his paws are clear of it
     this.grabMs = 0;
-    this.stepMs = 0;
+    this.way = 1; // which way he slides: 1 right, -1 left
+    this.speed = 0; // how fast, px a second along the rope
     this.lastGrip = null; // his paws a frame ago, to see if they've crossed a rope
     this.swing = { angle: 0, speed: 0 }; // his swing from his paws, radians
-    this.idleMs = 0;
     this.ropes = defs.map((def, i) => this.build(def, i, world, art));
   }
 
@@ -45,13 +48,16 @@ export class AdventureRopes {
     const { scene } = this;
     const span = ropeSpan(def, world);
     const rope = { span, dip: 0, speed: 0, loadX: (span.x1 + span.x2) / 2 };
-    const post = ROPE_POSTS[world];
-    // Its posts, standing on their cells' floors, the right one flipped; or a knot at each end.
-    if (post) {
-      [def.from, def.to].sort((a, b) => a[0] - b[0]).forEach(([col, row], side) => {
-        scene.add.image(col * TILE + TILE / 2, (row + 1) * TILE, art(post.picture)).setOrigin(0.5, 1).setFlipX(side === 1).setDepth(ROPE.depth + 0.01);
-      });
-    }
+    // Its posts, standing on their cells' floors (a short right-hand one flipped), with the rope wound
+    // round a tall pole; or a knot, in a world without posts.
+    const knots = scene.add.graphics().setDepth(ROPE.depth + 0.02);
+    [def.from, def.to].sort((a, b) => a[0] - b[0]).forEach(([col, row, kind], side) => {
+      const post = ropePost(world, kind);
+      const end = side === 0 ? { x: span.x1, y: span.y1 } : { x: span.x2, y: span.y2 };
+      if (!post) { drawKnot(knots, end.x, end.y); return; }
+      scene.add.image(col * TILE + TILE / 2, (row + 1) * TILE, art(post.picture)).setOrigin(0.5, 1).setFlipX(side === 1 && !post.wrap).setDepth(ROPE.depth + 0.01);
+      if (post.wrap) drawWrap(knots, end.x, end.y, post.w);
+    });
     if (scene.renderer.type === Phaser.WEBGL) {
       const key = `adventure-rope-${i}`;
       makeBraid(scene, key, Math.ceil(ropeLength(span)) + BRAID);
@@ -59,14 +65,6 @@ export class AdventureRopes {
       rope.view = scene.add.rope(span.x1, span.y1, key, null, points, true).setDepth(ROPE.depth);
     } else {
       rope.lines = scene.add.graphics().setDepth(ROPE.depth); // the canvas renderer can't bend a picture
-    }
-    if (!post) {
-      const knots = scene.add.graphics().setDepth(ROPE.depth + 0.01);
-      for (const [x, y] of [[span.x1, span.y1], [span.x2, span.y2]]) {
-        knots.fillStyle(ROPE.colours.outline).fillCircle(x, y, KNOT.r + 2);
-        knots.fillStyle(ROPE.colours.base).fillCircle(x, y, KNOT.r);
-        knots.fillStyle(ROPE.colours.light).fillCircle(x - 3, y - 3, KNOT.r / 3);
-      }
     }
     this.draw(rope);
     return rope;
@@ -79,9 +77,10 @@ export class AdventureRopes {
   }
 
   // Every frame. canGrab: whether he may catch a rope now (in the air, not on a ladder, playing).
-  update(ms, { canGrab, steer }) {
+  // still: whether he's held still for a moment (a camera shot, his celebration): he waits on the rope.
+  update(ms, { canGrab, still }) {
     const grip = this.grip();
-    if (this.rope) this.move(ms, steer);
+    if (this.rope) this.slide(still ? 0 : ms);
     else if (canGrab && this.lastGrip) this.tryCatch(this.lastGrip, grip);
     if (this.left && Math.abs(grip.y - heightNow(this.left, grip.x)) > HANG.leaveBand) this.left = null;
     this.lastGrip = this.rope ? null : grip;
@@ -106,7 +105,10 @@ export class AdventureRopes {
     const { period, catchKick, maxAngle } = HANG.swing;
     const kick = Math.max(-maxAngle, Math.min(maxAngle, -cat.body.velocity.x * catchKick));
     this.swing = { angle: 0, speed: (kick * 2 * Math.PI) / period };
-    this.idleMs = 0;
+    // Down a sloping rope, or along a level one the way he was going, at least at the slide's start.
+    this.way = slideWay(rope.span, cat.body.velocity.x, cat.flipX ? -1 : 1, HANG.slide);
+    this.speed = Math.min(HANG.slide.max, Math.max(HANG.slide.start, cat.body.velocity.x * this.way));
+    cat.setFlipX(this.way < 0);
     this.rope = rope;
     this.left = null;
     cat.endSlide();
@@ -118,30 +120,35 @@ export class AdventureRopes {
     rope.loadX = clampAlong(rope.span, x, HANG.endInset);
     rope.speed += Math.min(ROPE.catchMax, fall * ROPE.catchShare); // it gives under him
     this.grabMs = HANG.grabMs;
-    this.stepMs = 0;
     this.scene.audio?.playSfx('pawPickup', 0.5);
     this.hold();
   }
 
-  // Hand over hand with Left and Right, to an end, his paws kept on the rope as it moves.
-  move(ms, steer) {
+  // Sliding along by himself: faster downhill, slower uphill, his body trailing behind his paws. His
+  // feet meeting the ground let him go, running on; the rope's end flings him off.
+  slide(ms) {
     const { rope, cat } = this;
+    const { slide, swing } = HANG;
     this.grabMs = Math.max(0, this.grabMs - ms);
-    if (steer) {
-      rope.loadX = clampAlong(rope.span, rope.loadX + steer * HANG.speed * (ms / 1000), HANG.endInset);
-      cat.setFlipX(steer < 0);
-    }
-    const atEnd = rope.loadX <= rope.span.x1 + HANG.endInset || rope.loadX >= rope.span.x2 - HANG.endInset;
-    const moving = steer !== 0 && !(atEnd && Math.sign(steer) === Math.sign(rope.loadX - (rope.span.x1 + rope.span.x2) / 2));
-    this.stepMs = moving ? this.stepMs + ms : 0;
-    // Going along, his body trails behind his paws; still, he sways gently.
-    const { lean, idle, idleMs } = HANG.swing;
-    this.idleMs = moving ? 0 : this.idleMs + ms;
-    const target = moving ? steer * lean : idle * Math.sin((this.idleMs / idleMs) * Math.PI * 2);
-    this.swing = stepSwing(this.swing, target, ms, HANG.swing);
-    const role = this.grabMs > 0 ? 'ropeGrab' : moving ? 'ropeMove' : 'ropeHang';
-    cat.play(animKey(cat.character, role), true);
+    this.speed = stepSlide(this.speed, dropAt(rope.span, rope.loadX, this.way), ms, slide);
+    rope.loadX = clampAlong(rope.span, rope.loadX + this.way * this.speed * (ms / 1000), HANG.endInset);
+    cat.moveVelocity = this.way * this.speed; // for the camera, looking ahead the way he goes
+    this.swing = stepSwing(this.swing, this.way * swing.lean * (this.speed / slide.max), ms, swing);
+    cat.play(animKey(cat.character, this.grabMs > 0 ? 'ropeGrab' : 'ropeHang'), true);
     this.hold();
+    const feet = heightNow(rope, rope.loadX) + (cat.manifest.hitboxes.hang.y + cat.manifest.hitboxes.hang.h - ROPE_GRIP) * cat.scaleY;
+    if (this.groundAt(rope.loadX, feet)) this.letGoMoving(0);
+    else if ((rope.loadX - (this.way > 0 ? rope.span.x2 - HANG.endInset : rope.span.x1 + HANG.endInset)) * this.way >= 0) this.letGoMoving(HANG.endPop * cat.airSpeed);
+  }
+
+  // Lets go still sliding: on at his speed (his run carrying it), and up at `up` px a second.
+  letGoMoving(up) {
+    const { cat } = this;
+    const v = this.way * this.speed;
+    if (!this.release()) return;
+    cat.moveVelocity = v;
+    cat.momentum = 1;
+    cat.setVelocity(v, up);
   }
 
   // Puts him where his paws are on the rope, swung round them. (His frame's middle is his body's, so
@@ -155,17 +162,18 @@ export class AdventureRopes {
     cat.setPosition(centre.x, centre.y);
   }
 
-  // Jump while hanging: a hop off, up and on the way he steers.
-  hop(steer) {
+  // Jump while hanging: a hop off, up, carrying on at his sliding speed.
+  hop() {
     const { cat } = this;
+    const v = this.way * this.speed;
     const rope = this.release();
     if (!rope) return;
     rope.speed += ROPE.hopFlick;
     cat.startJump();
     cat.body.velocity.y *= HANG.hopShare;
-    cat.moveVelocity = steer * cat.topSpeed * HANG.hopCarry;
-    cat.momentum = Math.abs(steer) * HANG.hopCarry;
-    cat.setVelocityX(cat.moveVelocity);
+    cat.moveVelocity = v;
+    cat.momentum = 1;
+    cat.setVelocityX(v);
   }
 
   // Down while hanging: he lets go and drops.
@@ -189,11 +197,10 @@ export class AdventureRopes {
     return rope;
   }
 
-  // The dip's spring: towards his weight while he hangs (bobbing with each step), level when he's gone.
+  // The dip's spring: towards his weight while he hangs, level when he's gone.
   spring(rope, ms) {
     const on = rope === this.rope;
-    const bob = on && this.stepMs > 0 ? ROPE.stepBob * Math.sin((this.stepMs / HANG.stepMs) * Math.PI * 2) : 0;
-    const target = on ? ROPE.loadDip + bob : 0;
+    const target = on ? ROPE.loadDip : 0;
     if (!on && settled(rope, target)) {
       if (rope.dip !== 0) { rope.dip = 0; rope.speed = 0; this.draw(rope); }
       return;
@@ -215,6 +222,25 @@ export class AdventureRopes {
     for (const [width, colour] of [[ROPE.thickness + 3, ROPE.colours.outline], [ROPE.thickness - 1, ROPE.colours.base]]) {
       lines.lineStyle(width, colour).strokePoints(points);
     }
+  }
+}
+
+// A plain knot where a rope is tied, in a world with no post pictures.
+function drawKnot(g, x, y) {
+  g.fillStyle(ROPE.colours.outline).fillCircle(x, y, KNOT.r + 2);
+  g.fillStyle(ROPE.colours.base).fillCircle(x, y, KNOT.r);
+  g.fillStyle(ROPE.colours.light).fillCircle(x - 3, y - 3, KNOT.r / 3);
+}
+
+// The rope wound twice round a tall pole, `width` px across, where it's tied: two coils of the rope,
+// a little wider than the pole, outlined, lit along the top.
+function drawWrap(g, x, y, width) {
+  const { outline, base, light } = ROPE.colours;
+  const w = width + WRAP.over * 2, h = ROPE.thickness;
+  for (const dy of [-h * 0.45, h * 0.45]) {
+    g.fillStyle(outline).fillRoundedRect(x - w / 2 - 1.5, y + dy - h / 2 - 1.5, w + 3, h + 3, h / 2 + 1);
+    g.fillStyle(base).fillRoundedRect(x - w / 2, y + dy - h / 2, w, h, h / 2);
+    g.fillStyle(light).fillRoundedRect(x - w / 2 + 4, y + dy - h / 2 + 2, w - 8, h / 4, h / 8);
   }
 }
 

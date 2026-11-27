@@ -19,8 +19,9 @@
 //   (SWIM_REACH, less than a jump). A lever raises the water a stage: what he reaches at one stage
 //   counts its levers, and the water rises that many stages, until nothing new opens up.
 //   hang from a rope (data/adventure/ropes.js): he catches it by jumping to where his feet would be
-//   as he hangs (a little less than he can: he really catches it as his paws reach it); along it he
-//   moves to the next column; from it he drops, or hops off (less than a jump, then his double jump).
+//   as he hangs (a little less than he can: he really catches it as his paws reach it); he slides
+//   along it to the next column (down a sloping rope only; either way along a level one, as he can
+//   catch it going either way); from it he drops, or hops off (less than a jump, then his double jump).
 //   These places are kept as `col,row,h`: his feet's cell, hanging.
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
@@ -32,7 +33,7 @@ import { drawbridgeCells } from './adventure/drawbridges.js';
 import { poolAt, poolSurface } from './adventure/pools.js';
 import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
-import { hangCells, hopUpCells, ropeSpan } from './adventure/ropes.js';
+import { hangCells, hopUpCells, ropeSpan, slideWay } from './adventure/ropes.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
 import { ADVENTURE_HERO } from '../data/adventure/index.js';
 
@@ -124,16 +125,19 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   const swimmable = (c, r) => inside(c, r) && !solid(c, r) && !solid(c, r - 1) && poolAt(pools, c, r, stage) !== null;
   const atSurface = (c, r) => swimmable(c, r) && r === poolSurface(poolAt(pools, c, r, stage), stage);
   // Ropes: where his feet are as he hangs, in each column along each rope, with room for him (as on
-  // land, the cell over his feet clear too). `ropeNext` links each to the next column's on its rope.
+  // land, the cell over his feet clear too). `ropeNext` links each to the next column's on its rope,
+  // the way he slides.
   const hangDepth = (PAWS_FRAME.feet - ROPE_GRIP) * ADVENTURE_HERO.scale;
   const hangAt = new Set();
   const ropeNext = new Map();
   for (const rope of level.ropes ?? []) {
-    const cells = hangCells(ropeSpan(rope, level.world), { inset: HANG.endInset, hangDepth })
+    const span = ropeSpan(rope, level.world);
+    const way = slideWay(span, 0, 0, HANG.slide); // 0: a level rope, slid either way
+    const cells = hangCells(span, { inset: HANG.endInset, hangDepth })
       .filter(({ col, row }) => inside(col, row) && !solid(col, row) && !solid(col, row - 1));
     cells.forEach(({ col, row }, i) => {
       hangAt.add(key(col, row));
-      const links = [cells[i - 1], cells[i + 1]].filter((n) => n && Math.abs(n.col - col) === 1).map((n) => key(n.col, n.row));
+      const links = [cells[i - 1], cells[i + 1]].filter((n) => n && Math.abs(n.col - col) === 1 && (way === 0 || n.col - col === way)).map((n) => key(n.col, n.row));
       ropeNext.set(key(col, row), [...(ropeNext.get(key(col, row)) ?? []), ...links]);
     });
   }

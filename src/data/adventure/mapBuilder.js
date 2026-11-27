@@ -14,9 +14,9 @@
 //                          long. drawbridges() lists them.
 //   ropeBridge(from, to, row, look)  a bridge that's simply there, of rope planks: a drawbridge with
 //                          no switch, down from the start.
-//   rope(from, to, { sag })  a rope he hangs from and travels along (data/adventure/ropes.js), tied
-//                          to a post at each end: from and to are [col, row], the cells the posts
-//                          stand in. ropes() lists them.
+//   rope(from, to, { sag })  a rope he slides along, hanging, a zip line (data/adventure/ropes.js),
+//                          tied to a post at each end: from and to are [col, row], the cells the
+//                          posts stand in, or [col, row, 'tall'] for a tall pole. ropes() lists them.
 //   put(col, row, letter)  one thing: a coin, an enemy, a sign...
 //   coins(from, to, row)   a line of coins; arc(from, to, row, rise) coins over a jump
 //   mover(col, row, { across, up, width, speed })  a moving log: it starts at (col, row), its left
@@ -129,7 +129,11 @@ export function mapBuilder(cols, rows) {
     },
     // Its posts stand on the floor of their cells, so the cells must be empty.
     rope(from, to, { sag } = {}) {
-      for (const [c, r] of [from, to]) { inside(c, r); if (grid[r][c] !== '.') throw new Error(`(${c}, ${r}) already has ${grid[r][c]}, so a rope's post can't go there`); }
+      for (const [c, r, kind] of [from, to]) {
+        if (kind !== undefined && kind !== 'tall') throw new Error(`a rope's end is [col, row] or [col, row, 'tall'], not '${kind}'`);
+        inside(c, r);
+        if (grid[r][c] !== '.') throw new Error(`(${c}, ${r}) already has ${grid[r][c]}, so a rope's post can't go there`);
+      }
       ropes.push({ from: [...from], to: [...to], ...(sag !== undefined ? { sag } : {}) });
       return builder;
     },

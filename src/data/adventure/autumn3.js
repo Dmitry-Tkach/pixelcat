@@ -12,8 +12,9 @@
 //   2. Spike pits to jump, a pumpkin to stomp, a mushroom to bounce up for coins.
 //   3. OPEN GROUND, its first attacks: low islands to jump onto over its charges.
 //   4. The crumbling canopy: a long drop crossed on crumbling leaves and two islands. Don't stop. Then
-//      a rope over the rest of the drop (data/adventure/ropes.js): he catches it as he jumps or steps
-//      off the crystal's island, goes hand over hand along it, and drops onto a ledge at its end.
+//      a zip line over the rest of the drop (data/adventure/ropes.js), as Rayman Legends': from a tall
+//      pole on the crystal's island down to one on the far ground. He jumps up to catch it, slides
+//      down by himself through a line of coins, and is flung off its end onto the ground.
 //   5. The boar run: a charging boar, spikes to hop, a mole popping up.
 //   6. OPEN GROUND: its attacks again, islands up to a crystal.
 //   7. Crushers and logs: two stone crushers slamming on the path, a gap crossed on moving logs, a
@@ -67,15 +68,15 @@ level.coins(62, 65, 19)
   .coins(83, 87, 19);
 
 // ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across, then a
-// rope from the crystal's island to a ledge, coins along it to show the way.
+// zip line from the crystal's island to the far ground, coins along where he slides.
 level.gap(93, 121)
   .put(94, 18, '%').put(95, 18, '%')
   .put(98, 17, '%').put(99, 17, '%')
   .island(102, 104, 16).coins(102, 104, 15)
   .put(107, 16, '%').put(108, 16, '%')
   .island(111, 113, 15).put(112, 14, '*')
-  .rope([113, 14], [121, 14]).coins(115, 119, 15)
-  .island(121, 123, 15)
+  .rope([111, 14, 'tall'], [127, 19, 'tall'], { sag: 30 })
+  .put(114, 13, 'o').put(116, 14, 'o').put(118, 14, 'o').put(120, 15, 'o').put(122, 15, 'o')
   .put(125, 19, 'C');
 
 // ----- 5. The boar run: a charging boar, spikes to hop, a mole.
@@ -134,7 +135,7 @@ export const AUTUMN_OAK_LEVEL = {
     { col: 14, text: 'The owl is after you: keep running!' },
     { col: 61, text: 'Its feathers: run out of the fan,\nor slip between them!\nIts charge: jump it!' },
     { col: 91, text: 'The leaves crumble: don\'t stop!' },
-    { col: 109, text: 'Jump to the rope: you catch it!\n← → along it · ↓ let go · Space hops off' },
+    { col: 109, text: 'Jump up to the rope and zip down it!\nSpace jumps off · ↓ lets go' },
     { col: 196, text: 'Time the crushers' },
   ],
   map: level.rows(),

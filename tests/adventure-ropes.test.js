@@ -2,7 +2,7 @@
 // ropes (systems/adventureRoutes.js), and the Hollow Oak's rope (data/adventure/autumn3.js).
 import { describe, expect, it } from 'vitest';
 import { HANG, ROPE, ROPE_KNOT_HEIGHT, ROPE_POSTS } from '../src/data/adventure/ropes.js';
-import { clampAlong, crosses, give, hangCells, hopUpCells, restY, ropeLength, ropePoints, ropeProblems, ropeSpan, ropeY, settled, stepDip, stepSwing, swungCentre, tieHeight } from '../src/systems/adventure/ropes.js';
+import { clampAlong, crosses, dropAt, give, hangCells, hopUpCells, restY, ropeLength, ropePoints, ropeProblems, ropeSpan, ropeY, settled, slideWay, stepDip, stepSlide, stepSwing, swungCentre, tieHeight } from '../src/systems/adventure/ropes.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { TILE, checkAdventureLevel, readAdventureMap } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
@@ -14,7 +14,7 @@ describe('a rope\'s shape', () => {
   const span = ropeSpan({ from: [10, 14], to: [20, 14] }, 'autumn');
 
   it('is tied to its posts at their tie points, the right post flipped', () => {
-    const post = ROPE_POSTS.autumn;
+    const post = ROPE_POSTS.autumn.short;
     const lean = post.tie.x - post.w / 2;
     expect(span.x1).toBe(10 * TILE + TILE / 2 + lean);
     expect(span.x2).toBe(20 * TILE + TILE / 2 - lean);
@@ -26,8 +26,18 @@ describe('a rope\'s shape', () => {
     expect(ropeSpan({ from: [20, 14], to: [10, 14] }, 'autumn')).toEqual(span);
   });
 
+  it('can be tied high, to a tall pole, its rope tied in the pole\'s middle', () => {
+    const tall = ropeSpan({ from: [10, 14, 'tall'], to: [20, 14] }, 'autumn');
+    const pole = ROPE_POSTS.autumn.tall;
+    expect(tall.x1).toBe(10 * TILE + TILE / 2 + pole.tie.x - pole.w / 2);
+    expect(tall.y1).toBe(15 * TILE - (pole.h - pole.tie.y));
+    expect(tall.y1).toBeLessThan(span.y1 - 3 * TILE);
+    expect(tall.y2).toBe(span.y2);
+  });
+
   it('is tied with a knot, at a set height, in a world with no post picture', () => {
-    expect(tieHeight('wood')).toBe(ROPE_KNOT_HEIGHT);
+    expect(tieHeight('wood')).toBe(ROPE_KNOT_HEIGHT.short);
+    expect(tieHeight('wood', 'tall')).toBe(ROPE_KNOT_HEIGHT.tall);
     const knotted = ropeSpan({ from: [10, 14], to: [20, 14] }, 'wood');
     expect(knotted.x1).toBe(10 * TILE + TILE / 2);
   });
@@ -134,6 +144,37 @@ describe('hanging from a rope', () => {
   });
 });
 
+describe('sliding along a rope, as a zip line', () => {
+  const level = ropeSpan({ from: [10, 14], to: [20, 14] }, 'autumn');
+  const down = ropeSpan({ from: [10, 10, 'tall'], to: [24, 14] }, 'autumn');
+  it('slides down a sloping rope, whichever way he came', () => {
+    expect(slideWay(down, -500, -1, HANG.slide)).toBe(1);
+    expect(slideWay(ropeSpan({ from: [10, 14], to: [24, 10, 'tall'] }, 'autumn'), 500, 1, HANG.slide)).toBe(-1);
+  });
+  it('along a level rope, goes the way he was going, or faces', () => {
+    expect(slideWay(level, 300, 1, HANG.slide)).toBe(1);
+    expect(slideWay(level, -300, 1, HANG.slide)).toBe(-1);
+    expect(slideWay(level, 0, -1, HANG.slide)).toBe(-1);
+  });
+  it('speeds up downhill and slows uphill, within its limits', () => {
+    const middle = (down.x1 + down.x2) / 2;
+    expect(dropAt(down, middle, 1)).toBeGreaterThan(0);
+    expect(dropAt(down, middle, -1)).toBeLessThan(0);
+    let speed = HANG.slide.start;
+    for (let t = 0; t < 3000; t += 16) speed = stepSlide(speed, 0.5, 16, HANG.slide);
+    expect(speed).toBe(HANG.slide.max);
+    for (let t = 0; t < 3000; t += 16) speed = stepSlide(speed, -0.5, 16, HANG.slide);
+    expect(speed).toBe(HANG.slide.min); // never stops: he always reaches the end
+  });
+  it('lets the route checker slide all the way down a sloping rope', () => {
+    const map = mapBuilder(40, 20).ground(0, 39, 15).gap(8, 30).island(5, 7, 10).island(29, 31, 13)
+      .put(2, 14, '@').put(36, 14, 'E').rope([7, 9, 'tall'], [29, 12, 'tall'], { sag: 10 });
+    const routes = adventureRoutes({ world: 'autumn', map: map.rows(), ropes: map.ropes() });
+    const hung = [...routes.reached].filter((k) => k.endsWith(',h')).map((k) => Number(k.split(',')[0]));
+    expect(Math.max(...hung)).toBeGreaterThan(25); // all the way down
+  });
+});
+
 // A gap too wide to jump, with spikes in it, and a rope across.
 function ropeLevel({ rope = true } = {}) {
   const level = mapBuilder(40, 20).ground(0, 39, 15).gap(8, 25)
@@ -165,6 +206,7 @@ describe('the route checker\'s ropes', () => {
 
   it('won\'t put a post where something already is', () => {
     expect(() => mapBuilder(10, 10).put(2, 3, 'o').rope([2, 3], [8, 3])).toThrow(/post/);
+    expect(() => mapBuilder(10, 10).rope([2, 3, 'high'], [8, 3])).toThrow(/tall/);
   });
 });
 
@@ -192,7 +234,7 @@ describe('the cat on a rope', () => {
   it('has his own rope moves in both looks, and a body for hanging that starts under the rope', () => {
     for (const look of ['pawsCat', 'pawsCatArmed']) {
       const { anims, hitboxes, folder } = BATTLE_CATS[look];
-      for (const role of ['ropeGrab', 'ropeHang', 'ropeMove']) {
+      for (const role of ['ropeGrab', 'ropeHang']) {
         const { file, frames } = anims[role];
         for (let i = 1; i <= frames; i++) expect(existsSync(`public/assets/sprites/${folder}/${file}-${i}.png`)).toBe(true);
       }
@@ -227,7 +269,7 @@ describe('his swing from the rope', () => {
     expect(Math.abs(state.angle)).toBeLessThan(0.2);
   });
 
-  it('sways only a little, hanging still', () => {
-    expect(swing.idle).toBeLessThan(0.05);
+  it('leans him back only a little, even at his top speed', () => {
+    expect(swing.lean).toBeLessThan(0.2); // about 9 degrees
   });
 });

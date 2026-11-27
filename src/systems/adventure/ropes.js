@@ -11,19 +11,25 @@ import { MOVEMENT } from '../../config/gameConfig.js';
 import { HERO_JUMP } from '../../data/adventure/heroJump.js';
 import { JUMP_REACH_SAFE_SHARE, ROPE, ROPE_KNOT_HEIGHT, ROPE_POSTS } from '../../data/adventure/ropes.js';
 
-// How high over its post's floor a rope is tied, in this world.
-export function tieHeight(world) {
-  const post = ROPE_POSTS[world];
-  return post ? post.h - post.tie.y : ROPE_KNOT_HEIGHT;
+// The post a rope's end is tied to in this world ('short' or 'tall'), or none (a plain knot).
+export const ropePost = (world, kind = 'short') => ROPE_POSTS[world]?.[kind] ?? null;
+
+// How high over its floor a rope's end is tied, in this world, to a 'short' post or a 'tall' pole.
+export function tieHeight(world, kind = 'short') {
+  const post = ropePost(world, kind);
+  return post ? post.h - post.tie.y : ROPE_KNOT_HEIGHT[kind];
 }
 
 // A rope in px: its ends (x1, y1) and (x2, y2), left to right, and its sag. Each post stands in the
 // middle of its cell; the rope leaves it at the post's tie point (a right-hand post is flipped).
+// An end is [col, row] or [col, row, 'tall'].
 export function ropeSpan(def, world) {
-  const post = ROPE_POSTS[world];
-  const lean = post ? post.tie.x - post.w / 2 : 0;
   const [a, b] = def.from[0] <= def.to[0] ? [def.from, def.to] : [def.to, def.from];
-  const end = ([col, row], side) => ({ x: col * TILE + TILE / 2 + side * lean, y: (row + 1) * TILE - tieHeight(world) });
+  const end = ([col, row, kind = 'short'], side) => {
+    const post = ropePost(world, kind);
+    const lean = post ? post.tie.x - post.w / 2 : 0;
+    return { x: col * TILE + TILE / 2 + side * lean, y: (row + 1) * TILE - tieHeight(world, kind) };
+  };
   const left = end(a, 1), right = end(b, -1);
   const sag = def.sag ?? Math.min(ROPE.sagMax, ROPE.sagShare * (right.x - left.x));
   return { x1: left.x, y1: left.y, x2: right.x, y2: right.y, sag };
@@ -168,4 +174,25 @@ export function stepSwing({ angle, speed }, target, ms, { period, damping }) {
 // when he hangs straight. Phaser turns a picture clockwise for a positive angle, y down.
 export function swungCentre(x, y, below, angle) {
   return { x: x - below * Math.sin(angle), y: y + below * Math.cos(angle) };
+}
+
+// Which way he slides along a rope he's caught: down it, if it slopes (its ends `slopeFrom` px apart in
+// height); along a level one, the way he was going (vx, px a second), or else the way he faces.
+// 1 is right, -1 left.
+export function slideWay(span, vx, facing, { slopeFrom }) {
+  if (Math.abs(span.y2 - span.y1) >= slopeFrom) return Math.sign(span.y2 - span.y1);
+  if (Math.abs(vx) > 40) return Math.sign(vx);
+  return facing;
+}
+
+// How steeply the rope drops at x, going the way `way` (down over across, at rest: less than 0 is uphill).
+export function dropAt(span, x, way) {
+  const step = 4;
+  return ((restY(span, x + way * step) - restY(span, x - way * step)) / (2 * step));
+}
+
+// One step of his slide, `ms` long: his speed along the rope gains downhill and loses uphill, kept
+// between the slide's min and max.
+export function stepSlide(speed, drop, ms, { pull, min, max }) {
+  return Math.min(max, Math.max(min, speed + pull * drop * (ms / 1000)));
 }
