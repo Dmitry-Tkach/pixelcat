@@ -2,7 +2,7 @@
 // at a few moments, side by side, the cat beside it at his own size, to check its poses (and show the
 // owner) without running the game.
 // Run: node tools/owl-render.mjs out.png [move[@seconds][:face] ...]   (OWL_SIZE=2 draws it twice as big)
-//   OWL_MODE=fight gives it its weak moments (the chase has none); OWL_CAT=hit lets its attacks hurt
+//   OWL_MODE=level flies it as in a level's chase (the background, its acts); OWL_MODE=fight gives it its weak moments (the chase has none); OWL_CAT=hit lets its attacks hurt
 //   the cat (so it laughs), as the preview page does.
 //   flight@seconds draws its free flight (systems/adventure/owlFlight.js) at that moment: the whole
 //   screen, small, the cat on the left, its perch on the right (a dot).
@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../src/systems/adventure/owlRig.js';
-import { FLIGHT, OwlFlight, facingParts } from '../src/systems/adventure/owlFlight.js';
+import { FLIGHT, OwlFlight, facingParts, rollParts } from '../src/systems/adventure/owlFlight.js';
 import { OwlEffects } from '../src/systems/adventure/owlEffects.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,7 +85,9 @@ async function drawFlight(cx, cy, t) {
   const tree = await load(join(ROOT, 'public/assets/adventure/autumn/tree-2.png'));
   draw(tree, { x: cx + SCREEN.tree * k, y: cy + (SCREEN.ground + 6) * k, rotation: 0, scaleX: k, scaleY: k, pivot: { x: tree.w / 2, y: tree.h } });
   draw(cat, { x: cx + SCREEN.cat * k, y: cy + SCREEN.ground * k, rotation: 0, scaleX: CAT_SCALE * k, scaleY: CAT_SCALE * k, pivot: { x: cat.w / 2, y: cat.h } });
-  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: () => 0.5, ground: SCREEN.ground, trees: [SCREEN.tree], mistakes: process.env.OWL_MODE === 'fight' });
+  let flightSeed = Number(process.env.OWL_SEED ?? 11); // a repeatable random for a level's chase, so its acts vary (OWL_SEED picks another)
+  const flightRandom = process.env.OWL_MODE === 'level' ? () => ((flightSeed = (flightSeed * 16807) % 2147483647) / 2147483647) : () => 0.5;
+  const flight = new OwlFlight({ view: { w: SCREEN.w, h: SCREEN.h }, branch: SCREEN.perch, random: flightRandom, ground: SCREEN.ground, trees: [SCREEN.tree], mistakes: process.env.OWL_MODE === 'fight', chase: process.env.OWL_MODE === 'level', ...(process.env.OWL_MODE === 'level' && { branch: null, start: { x: -200, y: 170 } }) });
   let blink = 0;
   let seed = 7;
   const effects = new OwlEffects({ random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
@@ -117,7 +119,7 @@ async function drawFlight(cx, cy, t) {
     const pic = await load(join(DIR, `${shot.key}.png`));
     draw(pic, { alpha: shot.alpha, x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: FLIGHT.feathers.size * k, scaleY: FLIGHT.feathers.size * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
   }
-  for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.facing < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall)) {
+  for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.facing < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall), f.roll)) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: cx + f.x * k + p.x * size, y: cy + f.y * k + p.y * size, scaleX: p.scaleX * size, scaleY: p.scaleY * size });
   }

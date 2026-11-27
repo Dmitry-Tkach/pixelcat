@@ -260,7 +260,7 @@ describe('the Storm Owl chasing in a level', () => {
     expect(ahead.length).toBeGreaterThan(0);
     expect(ahead.at(-1).x).toBeGreaterThan(CAT_X);
     expect(ahead.every((f) => f.harmful === false)).toBe(true);
-    expect(frames.at(-1).state === 'trail' || frames.at(-1).state === 'overtake').toBe(true);
+    expect(['trail', 'overtake', 'zoom', 'loop', 'taunt', 'spy']).toContain(frames.at(-1).state); // only its background acts
   });
   it('never attacks where the level says not to', () => {
     const frames = chase(60, () => false);
@@ -268,10 +268,14 @@ describe('the Storm Owl chasing in a level', () => {
     expect(frames.every((f) => f.far)).toBe(true);
   });
   it('comes forward to its full size to attack, once, then retreats into the background', () => {
-    const frames = chase(40);
+    const frames = chase(70);
     const states = frames.map((f) => f.state).filter((s, i, all) => s !== all[i - 1]);
     const come = states.indexOf('come');
     expect(come).toBeGreaterThan(-1);
+    // It calls out first: stops and shouts at him, far away.
+    const coming = frames.filter((f) => f.state === 'come');
+    expect(coming[0].move).toBe('shout');
+    expect(coming[0].far).toBe(true);
     expect(['feathers', 'swoop', 'ram']).toContain(states[come + 1]);
     expect(states.slice(come + 2, come + 5)).toContain('retreat');
     const attacking = frames.filter((f) => ['feathers', 'swoop', 'ram'].includes(f.state));
@@ -279,5 +283,51 @@ describe('the Storm Owl chasing in a level', () => {
     // Its attacks in turn, not one after another: trailing between them.
     const attacks = states.filter((s) => ['feathers', 'swoop', 'ram'].includes(s));
     expect(attacks.slice(0, 3)).toEqual(['feathers', 'swoop', 'ram']);
+  });
+});
+
+describe('the Storm Owl\'s acts in the background', () => {
+  const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const run = (seconds, seed, attacks = false) => {
+    const f = new OwlFlight({ view: VIEW, random: seeded(seed), ground: 528, mistakes: false, chase: true, start: { x: -200, y: 170 } });
+    const frames = [];
+    for (let t = 0; t < seconds; t += 1 / 60) frames.push(f.update(1 / 60, { catX: 500, catY: 488, attacks }));
+    return frames;
+  };
+  it('puts on all its acts, far away in the background, harmless', () => {
+    const seen = new Set([1, 2, 3, 4].flatMap((seed) => run(120, seed).map((f) => f.state)));
+    for (const act of ['overtake', 'zoom', 'loop', 'taunt', 'spy']) expect(seen, act).toContain(act);
+    for (const f of run(120, 5)) { expect(f.far).toBe(true); expect(f.harmful).toBe(false); }
+  });
+  it('zooms and loops cackling; taunts with a shout; spies with its eyes searching, then pops up shocked', () => {
+    const frames = [1, 2, 3, 4].flatMap((seed) => run(120, seed));
+    const moves = (state) => new Set(frames.filter((f) => f.state === state).map((f) => f.move));
+    expect(moves('zoom')).toEqual(new Set(['cackle']));
+    expect(moves('loop')).toEqual(new Set(['cackle']));
+    expect(moves('taunt')).toContain('shout');
+    expect(moves('spy')).toContain('search');
+    expect(moves('spy')).toContain('shock');
+  });
+  it('loops the loop: round a whole circle, its body turning all the way round, and back where it began', () => {
+    const frames = run(40, 1);
+    const loop = frames.filter((f) => f.state === 'loop');
+    expect(loop.length).toBeGreaterThan(0);
+    const rolls = loop.map((f) => Math.abs(f.roll));
+    expect(Math.max(...rolls)).toBeGreaterThan(Math.PI * 1.9);
+    expect(Math.hypot(loop[0].x - loop.at(-1).x, loop[0].y - loop.at(-1).y)).toBeLessThan(10);
+    const after = frames[frames.indexOf(loop.at(-1)) + 1];
+    expect(after.roll).toBe(0);
+  });
+  it('favours showing off after a hit, taunting after a miss, spying when embarrassed', () => {
+    const f = new OwlFlight({ view: VIEW, random: seeded(9), chase: true });
+    const share = (mood, acts) => {
+      f.mood = mood;
+      const picks = Array.from({ length: 4000 }, () => f.pickAct());
+      return picks.filter((a) => acts.includes(a)).length / picks.length;
+    };
+    expect(share(undefined, ['zoom', 'loop'])).toBeCloseTo(0.4, 1);
+    expect(share('laugh', ['zoom', 'loop'])).toBeGreaterThan(0.6);
+    expect(share('fume', ['taunt'])).toBeGreaterThan(0.3);
+    expect(share('embarrassed', ['spy'])).toBeGreaterThan(0.35);
   });
 });

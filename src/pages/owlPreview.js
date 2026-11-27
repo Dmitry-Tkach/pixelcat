@@ -5,7 +5,7 @@
 // beside the cat in the chase, or freely through its flying behaviours and attacks (owlFlight.js),
 // with its effects (owlEffects.js). Its eyes follow the cat; its body lives between its moves.
 import { OWL_FACES, OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
-import { FLIGHT, OwlFlight, facingParts } from '../systems/adventure/owlFlight.js';
+import { FLIGHT, OwlFlight, facingParts, rollParts } from '../systems/adventure/owlFlight.js';
 import { OwlEffects } from '../systems/adventure/owlEffects.js';
 
 const OWL = '/assets/adventure/autumn/storm-owl';
@@ -71,7 +71,8 @@ let move = 'fly', face = null, t = 0, paused = false, acrossT = 0;
 // Its body's life: its loose parts on springs, its steady head (systems/adventure/owlRig.js).
 const motion = owlMotion();
 // Its flight: in the chase (no mistakes) or its fight (its weak moments); made again on a change.
-const newFlight = (fight) => new OwlFlight({ view: { w: W, h: H }, branch: PERCH, ground: GROUND_Y, trees: [TREE.x], mistakes: fight });
+// level: as in a level's chase (mostly in the background, its acts, attacking now and then).
+const newFlight = (fight, level = false) => new OwlFlight({ view: { w: W, h: H }, branch: level ? null : PERCH, ground: GROUND_Y, trees: [TREE.x], mistakes: fight, chase: level, start: level ? { x: -200, y: 170 } : null });
 let flight = newFlight(false), flown = 'chase';
 let effects = new OwlEffects();
 // The cat getting hit: his box (px from his feet's middle: half his width, his height), how big the
@@ -120,8 +121,8 @@ function draw(now) {
   bar('speedText').textContent = `${Math.round(speed * 100)}%`;
   bar('sizeText').textContent = `${Math.round(size * 100)}% of its pictures`;
   let mode = bar('mode').value;
-  if ((mode === 'chase' || mode === 'fight') && mode !== flown) { flight = newFlight(mode === 'fight'); effects = new OwlEffects(); flown = mode; }
-  if (mode === 'fight') mode = 'free';
+  if (['chase', 'fight', 'level'].includes(mode) && mode !== flown) { flight = newFlight(mode === 'fight', mode === 'level'); effects = new OwlEffects(); flown = mode; }
+  if (mode === 'fight' || mode === 'level') mode = 'free';
   if (mode === 'chase') mode = 'free';
   blink = Math.max(0, blink - lastDt);
   // The sky and the far trees, filling the view; the ground's grassy top and its earth.
@@ -139,7 +140,7 @@ function draw(now) {
   ctx.drawImage(c, CAT_X - (c.width * CAT.scale) / 2, GROUND_Y - catFeet * CAT.scale, c.width * CAT.scale, c.height * CAT.scale);
   ctx.globalAlpha = 1;
   // The owl: free (flying through its behaviours by itself), across the screen, or on the spot.
-  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, wide = 1, tall = 1, burst = false, haze = 0, pose;
+  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, wide = 1, tall = 1, burst = false, haze = 0, roll = 0, pose;
   if (mode === 'free') {
     // The tree behind the cat, its trunk at TREE.x.
     const th = TREE.height, tw = tree.width * (th / tree.height);
@@ -170,7 +171,7 @@ function draw(now) {
       ctx.save(); ctx.globalAlpha = shot.alpha; ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FLIGHT.feathers.size, size * FLIGHT.feathers.size);
       ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
     }
-    ({ x: ox, y: oy, facing, wide, tall, burst, haze } = f);
+    ({ x: ox, y: oy, facing, wide, tall, burst, haze, roll } = f);
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);
@@ -193,7 +194,7 @@ function draw(now) {
   const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || burst }, lastDt);
   // Far away (small), it's a little misty: paler and see-through.
   ctx.filter = haze > 0 ? `saturate(${1 - 0.45 * haze}) brightness(${1 + 0.12 * haze})` : 'none';
-  for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing, wide, tall)) {
+  for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing, wide, tall), roll)) {
     ctx.save();
     ctx.globalAlpha = (p.alpha ?? 1) * (1 - 0.25 * haze);
     ctx.translate(ox + p.x * drawSize, oy + p.y * drawSize);

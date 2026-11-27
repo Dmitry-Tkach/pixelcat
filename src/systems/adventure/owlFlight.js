@@ -38,11 +38,17 @@
 // head, teeth gritted, steaming). Its feathers count as soon as one hits (or once they've all landed);
 // a swoop when its dive is done; a ram when it's back on the screen. It reacts hovering, facing him.
 // In a level's CHASE (chase: true; the owner's wish, after Rayman Legends) it's mostly a threat in the
-// background: it TRAILS behind the cat, far away (small, misty, behind the level), now and then
-// OVERTAKES him (still far) and looks back, then drops behind again. Only where the level lets it
-// (update's `attacks`), and not too often, it COMES forward (growing to its full size), makes one
-// attack (its feathers, a swoop or a ram, in turn), RESTS a moment (showing how that went), and
-// RETREATS into the background.
+// background, but a character, never just following (the owner's wish). Between spells TRAILING
+// behind the cat, far away (small, misty, behind the level), it puts on an ACT, picked at random (its
+// mood favours some):
+//   - OVERTAKE: it flies ahead of him (still far), looks back, and drops behind again;
+//   - ZOOM: it zooms forwards and back across the background, cackling like crazy;
+//   - LOOP: a loop-the-loop, cackling, showing off;
+//   - TAUNT: ahead of him, it turns and shouts at him, then cackles;
+//   - SPY: it sinks low into the distance, its eyes searching for him, then pops up: "found you!".
+// Only where the level lets it (update's `attacks`), and not too often, it CALLS OUT (stops, stares at
+// him and shouts), COMES forward (growing to its full size), makes one attack (its feathers, a swoop
+// or a ram, in turn), RESTS a moment (showing how that went), and RETREATS into the background.
 // Its MOOD builds: missing again and again enrages it (its attacks quicker and fiercer), and every
 // third miss in a row it's EMBARRASSED instead of fuming (looking away, a sheepish blink); a hit calms
 // it down.
@@ -95,8 +101,20 @@ export const FLIGHT = {
   // depth) it's behind the level.
   chase: {
     far: 0.6, behind: 0.3, height: 0.24, follow: 1.4,
-    trailS: [4, 7], overtakeChance: 0.35, ahead: 0.32, overtakeS: 2.6,
+    trailS: [2, 4], ahead: 0.32, overtakeS: 2.6,
     comeS: 0.9, restS: 1.4, attackEveryS: [10, 15], attacks: ['feathers', 'swoop', 'ram'], nearAt: 0.85,
+    // Its acts, by weight, and after a hit or a miss which it favours (times as likely).
+    acts: { overtake: 1, zoom: 1, loop: 1, taunt: 1, spy: 1 },
+    moods: { laugh: { zoom: 2.5, loop: 2.5 }, fume: { taunt: 2.5 }, embarrassed: { spy: 3 } },
+    // Zoom: how fast (px a second), how far ahead and behind it goes (shares of the view), how many
+    // times across. Loop: its size (px across, far away) and how long. Taunt: its shout, then its
+    // cackle (seconds). Spy: how far down it sinks (a share of the view's height) and how far away (its
+    // depth), how long it takes, searches, and pops up. Call out: how long it shouts before it comes.
+    zoom: { speed: 950, ahead: 0.42, behind: 0.34, passes: 3 },
+    loop: { size: 170, s: 1.5 },
+    taunt: { shoutS: 1.6, cackleS: 1.4 },
+    spy: { low: 0.4, depth: 0.42, sinkS: 0.8, searchS: 2.2, popS: 0.8 },
+    calloutS: 1.2,
   },
   // Its reactions: how long it laughs, fumes and is embarrassed (seconds: its moves' lengths, OWL_MOVES
   // laugh, fume and embarrassed).
@@ -184,16 +202,29 @@ export class OwlFlight {
   // forwards, one attack, a rest, and back.
   nextInChase() {
     const C = FLIGHT.chase, was = this.state?.name;
+    this.roll = 0;
     let name = 'trail';
     if (was === 'come') name = C.attacks[this.attackTurn++ % C.attacks.length];
     else if (['feathers', 'swoop', 'ram'].includes(was)) name = 'rest';
     else if (was === 'rest' || was === 'react') name = 'retreat';
     else if (this.allowed && this.untilAttack <= 0) name = 'come';
-    else if (was === 'trail' && this.random() < C.overtakeChance) name = 'overtake';
+    else if (was === 'trail') name = this.pickAct();
     this.state = { name, s: 0, from: { x: this.x, y: this.y }, depthFrom: this.depth };
+    if (name === 'come') this.state.phase = 'callout';
+    if (name === 'zoom') this.state.pass = 0;
+    if (name === 'spy') this.state.phase = 'sink';
     if (name === 'trail') this.state.forS = this.between(C.trailS);
     if (name === 'come') this.untilAttack = this.between(C.attackEveryS);
     this.beginAttack(name);
+  }
+
+  // Its next act, at random, its mood after its last attack favouring some.
+  pickAct() {
+    const C = FLIGHT.chase, favour = C.moods[this.mood] ?? {};
+    const weights = Object.entries(C.acts).map(([act, w]) => [act, w * (favour[act] ?? 1)]);
+    let pick = this.random() * weights.reduce((sum, [, w]) => sum + w, 0);
+    for (const [act, w] of weights) if ((pick -= w) < 0) return act;
+    return weights.at(-1)[0];
   }
 
   // Getting an attack under way (if `name` is one).
@@ -293,7 +324,9 @@ export class OwlFlight {
   // height, 1 still), burst (a few feathers puff off it: the moment it turns), haze (0 clear to 1
   // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
   // harmful (touching it hurts: it's diving or charging), open (it can be hit: stuck or dizzy),
-  // events (what just happened: { type: 'react' (mood: 'laugh' or 'fume'), 'crash' (into: 'ground' or
+  // roll (radians: its whole body turned, in its loop-the-loop; rollParts),
+  // events (what just happened: { type: 'react' (mood: 'laugh' or 'fume'), 'found' (spying, it found
+  // him), 'crash' (into: 'ground' or
   // 'tree'), 'free', 'hurt',
   // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
   // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
@@ -329,8 +362,9 @@ export class OwlFlight {
     // Its feathers all landed or gone, none of them hurting the cat: it fumes.
     if (this.attack?.name === 'feathers' && this.attack.thrown && !this.shots.some((f) => !f.stuck)) this.settle();
     // A feeling to show: as soon as it's calmly flying on the screen.
-    if (this.reaction && ['hover', 'glide', 'rest', 'trail'].includes(this.state.name) && this.x > this.view.w * 0.08 && this.x < this.view.w * 0.92) {
+    if (this.reaction && ['hover', 'glide', 'rest', 'trail'].includes(this.state.name) && this.x > this.view.w * 0.04 && this.x < this.view.w * 0.96) {
       this.state = { name: 'react', s: 0, mood: this.reaction };
+      this.mood = this.reaction;
       events.push({ type: 'react', mood: this.reaction, x: this.x, y: this.y });
       this.reaction = null;
     }
@@ -518,6 +552,12 @@ export class OwlFlight {
       if (st.s >= (ahead ? C.overtakeS : st.forS)) this.next();
       // Called to attack: it goes at once, from trailing.
       else if (!ahead && this.allowed && this.untilAttack <= 0) this.next();
+    } else if (st.name === 'come' && st.phase === 'callout') {
+      // Before it comes: it stops, stares at him and shouts.
+      this.faceCat(catX);
+      this.x += Math.sin(st.s * 40) * 1.5;
+      move = 'shout'; moveS = st.s;
+      if (st.s >= FLIGHT.chase.calloutS) { st.phase = 'go'; st.s = 0; st.from = { x: this.x, y: this.y }; st.depthFrom = this.depth; }
     } else if (st.name === 'come' || st.name === 'retreat') {
       // Forwards out of the background (growing to its full size), or back into it.
       const C = FLIGHT.chase, k = ease(clamp01(st.s / C.comeS)), coming = st.name === 'come';
@@ -526,6 +566,55 @@ export class OwlFlight {
       this.depth = st.depthFrom + ((coming ? 1 : C.far) - st.depthFrom) * k;
       this.faceCat(catX);
       if (st.s >= C.comeS) this.next();
+    } else if (st.name === 'zoom') {
+      // Zooming forwards and back across the background, cackling like crazy.
+      const Z = FLIGHT.chase.zoom, forwards = st.pass % 2 === 0;
+      const to = forwards ? Math.min(w * 0.94, catX + Z.ahead * w) : Math.max(w * 0.06, catX - Z.behind * w);
+      const dir = Math.sign(to - this.x) || 1;
+      this.face(dir);
+      this.x += dir * Math.min(Math.abs(to - this.x), Z.speed * dt * Math.min(1, 0.35 + Math.abs(to - this.x) / 300));
+      this.y = h * FLIGHT.chase.height + Math.sin(st.s * 5) * 30;
+      this.depth += (FLIGHT.chase.far - this.depth) * Math.min(1, 2 * dt);
+      move = 'cackle'; moveS = st.s;
+      if (Math.abs(to - this.x) < 12 && ++st.pass >= Z.passes) this.next();
+    } else if (st.name === 'loop') {
+      // A loop-the-loop where it is, cackling: round a circle, its body turning with it.
+      const L = FLIGHT.chase.loop, r = (L.size / 2) * this.depth, k = clamp01(st.s / L.s), phi = ease(k) * Math.PI * 2;
+      st.dir = st.dir ?? this.facing;
+      this.x = st.from.x + Math.sin(phi) * r * st.dir;
+      this.y = st.from.y - r + Math.cos(phi) * r;
+      this.roll = -phi * st.dir;
+      move = 'cackle'; moveS = st.s;
+      if (k >= 1) { this.roll = 0; this.next(); }
+    } else if (st.name === 'taunt') {
+      // Ahead of him, it turns, shouts at him, and cackles.
+      const T = FLIGHT.chase.taunt, C = FLIGHT.chase;
+      const spot = { x: Math.max(w * 0.08, Math.min(w * 0.92, catX + C.ahead * w)), y: h * C.height + Math.sin(this.time * 1.5) * H.bob };
+      this.x += (spot.x - this.x) * Math.min(1, 2.5 * dt); this.y += (spot.y - this.y) * Math.min(1, 2.5 * dt);
+      if (st.s > 0.6) this.face(catX < this.x ? -1 : 1);
+      move = st.s < 0.6 ? 'fly' : st.s < 0.6 + T.shoutS ? 'shout' : 'cackle';
+      moveS = st.s < 0.6 + T.shoutS ? st.s - 0.6 : st.s - 0.6 - T.shoutS;
+      if (st.s >= 0.6 + T.shoutS + T.cackleS) this.next();
+    } else if (st.name === 'spy') {
+      // Down into the distance, searching for him, then up: "found you!".
+      const P = FLIGHT.chase.spy, C = FLIGHT.chase;
+      if (st.phase === 'sink') {
+        const k = ease(clamp01(st.s / P.sinkS));
+        this.y = st.from.y + (h * P.low - st.from.y) * k;
+        this.depth = st.depthFrom + (P.depth - st.depthFrom) * k;
+        if (st.s >= P.sinkS) { st.phase = 'search'; st.s = 0; }
+      } else if (st.phase === 'search') {
+        move = 'search'; moveS = st.s;
+        this.x += (Math.max(w * 0.06, catX - C.behind * w) - this.x) * Math.min(1, dt);
+        if (st.s >= P.searchS) { st.phase = 'pop'; st.s = 0; st.from = { x: this.x, y: this.y }; st.depthFrom = this.depth; events.push({ type: 'found', x: this.x, y: this.y }); }
+      } else {
+        const k = ease(clamp01(st.s / P.popS));
+        this.y = st.from.y + (h * C.height - st.from.y) * k;
+        this.depth = st.depthFrom + (C.far - st.depthFrom) * k;
+        this.faceCat(catX);
+        move = 'shock'; moveS = st.s;
+        if (st.s >= P.popS) this.next();
+      }
     } else if (st.name === 'rest') {
       // A moment after its attack, near, facing the cat (where it shows how that went).
       const spot = { x: Math.max(w * 0.12, Math.min(w * 0.88, catX + w * 0.2)), y: h * 0.3 + Math.sin(this.time * 1.7) * H.bob };
@@ -578,13 +667,20 @@ export class OwlFlight {
     this.open = open;
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
-      harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
+      roll: this.roll ?? 0, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
         const angle = f.stuck ? f.angle : Math.atan2(f.vy, f.vx);
         const alpha = f.stuck ? Math.min(1, Math.max(0, 1 - (f.age - F.stuckS) / F.fadeS)) : 1;
         return { key: f.key, x: f.x, y: f.y, angle, rotation: angle - (F.tips[f.key] * Math.PI) / 180, stuck: !!f.stuck, harmful: !f.stuck, alpha };
       }),
     };
   }
+}
+
+// A pose's parts turned round its middle by `roll` (radians: its loop-the-loop), after facing.
+export function rollParts(list, roll) {
+  if (!roll) return list;
+  const c = Math.cos(roll), s = Math.sin(roll);
+  return list.map((p) => ({ ...p, x: p.x * c - p.y * s, y: p.x * s + p.y * c, rotation: p.rotation + roll }));
 }
 
 // A pose's parts turned to face left (its picture mirrored about its middle: facing -1), and

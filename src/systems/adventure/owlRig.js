@@ -158,6 +158,9 @@ const SHY = { length: 2.2, flap: 0.7, droop: 14, shrink: 0.06, turn: 10, blinkS:
 // Stuck in the ground: how long each heave takes (seconds), how fast its wings beat (times its flight),
 // how far each heave lifts its body (px) and stretches its legs (a share).
 const STUCK = { heaveS: 0.55, flap: 1.6, pull: 10, stretch: 0.16 };
+// Cackling: the middle of its laugh (its head right back), played round and round: a whole number
+// of "ha"s, so it loops without a jump.
+const CACKLE = Math.floor((LAUGH.length - LAUGH.back.inS - LAUGH.back.outS) / LAUGH.ha) * LAUGH.ha;
 // Gliding: its wings held up this far (degrees, as a beat's), trembling this much, its nose down.
 const GLIDE = { angle: 20, tremble: 2, tilt: 8 };
 // Perched: how slowly it breathes (seconds), how much, and how often its wings ruffle (seconds).
@@ -216,6 +219,12 @@ export const OWL_MOVES = {
         bob: flyPose(t).bob + jolt * LAUGH.shake * thrown,
       };
     },
+  },
+  // Cackling like crazy (its background showing off, flying and looping): its laugh held at its
+  // height, head thrown back, every "ha" jolting it, on and on.
+  cackle: {
+    loop: CACKLE,
+    pose: (t) => OWL_MOVES.laugh.pose(LAUGH.back.inS + (t % CACKLE)),
   },
   // Shocked: a tiny flinch down first (its wind-up), then it jerks back and up, stretched tall, eyes
   // wide, its talons spread wide open, and slowly settles.

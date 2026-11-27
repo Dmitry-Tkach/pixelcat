@@ -1,6 +1,6 @@
 import { TILE } from '../adventureMap.js';
 import { OWL_CHASE, owlFxKey, owlPartKey } from '../../data/adventure/owl.js';
-import { OwlFlight, facingParts } from './owlFlight.js';
+import { OwlFlight, facingParts, rollParts } from './owlFlight.js';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from './owlRig.js';
 import { OwlEffects } from './owlEffects.js';
 
@@ -115,7 +115,7 @@ export class AdventureOwl {
     const lookAt = { x: ((cat.x - v.x - f.x) / drawSize) * way, y: (cat.body.center.y - v.y - f.y) / drawSize };
     const life = stepOwlMotion(this.motion, { bob: pose.bob, x: (f.x / drawSize) * way, y: f.y / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || f.burst }, s);
     const haze = f.haze ?? 0;
-    const owl = facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1).map((p) => {
+    const owl = rollParts(facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1), f.roll ?? 0).map((p) => {
       const picture = this.parts[p.key];
       return { texture: owlPartKey(p.key), x: f.x + p.x * drawSize, y: f.y + p.y * drawSize, rotation: p.rotation, scaleX: p.scaleX * drawSize, scaleY: p.scaleY * drawSize,
         origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: (p.alpha ?? 1) * (1 - 0.25 * haze), tint: shaded(p.shade ?? 1, haze) };
