@@ -145,7 +145,7 @@ const LAUGH = {
 };
 // Its attacks' poses: its wings raised high (the feathers' wind-up), swept back (diving and ramming),
 // and how far it leans into a dive or a ram (degrees).
-const ATTACK = { raised: 55, swept: -55, lean: 24 };
+const ATTACK = { raised: 55, swept: -55, lean: 24, strikeS: 0.25 }; // strikeS: into its dive, its talons thrust out
 // Gliding: its wings held up this far (degrees, as a beat's), trembling this much, its nose down.
 const GLIDE = { angle: 20, tremble: 2, tilt: 8 };
 // Perched: how slowly it breathes (seconds), how much, and how often its wings ruffle (seconds).
@@ -289,13 +289,14 @@ export const OWL_MOVES = {
         beak: 'beak-shut', claws: 'curl', puff: 0.96, head: { angle: 6, x: 4, y: 2, squash: 0.98 } };
     },
   },
-  // The dive: its wings swept back, leaning hard into it, talons spread out in front, beak open.
+  // The dive: its wings swept back, leaning hard into it, beak open; its talons tucked at first, then
+  // thrust forwards and open, like an eagle's, as it nears the cat.
   swoopDive: {
     loop: 1.2,
     pose: (t) => {
       const wing = { angle: ATTACK.swept + wave(t, 0.09) * 4, squash: 0.85 };
       return { ...flyPose(0), wings: { back: wing, front: wing }, bob: 0, tilt: ATTACK.lean, face: 'shout',
-        beak: 'beak-open', claws: 'spread', head: { angle: -6, x: 6, y: 0, squash: 1 } };
+        beak: 'beak-open', claws: t < ATTACK.strikeS ? 'curl' : 'strike', head: { angle: -6, x: 6, y: 0, squash: 1 } };
     },
   },
   // The ram's wind-up: hovering, it shakes, puffs up and shouts, its talons clenched.
@@ -333,6 +334,12 @@ export const CLAWS = {
   grip: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 }, // standing on a branch
   clench: { pictures: ['leg-2', 'leg-4'], angle: [-16, -12], squash: 0.85 },
   spread: { pictures: ['grab-4', 'grab-4'], angle: [-6, 6], squash: 1 },
+  // An eagle's strike (the owner's wish): its legs thrust forwards, talons open, reaching for the cat.
+  // The open foot seen from the side (grab-2) is drawn with its ankle low and its toes up, so it hangs
+  // from its ankle (ankle: where, a share of the picture) and turns to point its toes forwards and down;
+  // its legs stretch out from under its body (reach: forwards and down, shares of its body; its far
+  // leg, then its near one, reaching further), as an eagle's do.
+  strike: { pictures: ['grab-2', 'grab-2'], angle: [34, 16], squash: 1.1, ankle: { x: 0.2, y: 0.8 }, reach: [{ x: 0.02, y: 0.16 }, { x: 0.2, y: 0.1 }] },
   curl: { pictures: ['leg-2', 'leg-4'], angle: [-34, -28], squash: 0.78 },
   kick: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 },
   dangle: { pictures: ['leg-2', 'leg-4'], angle: [0, 0], squash: 1 },
@@ -346,7 +353,7 @@ function clawOf(pose, side, t, rig = OWL_RIG) {
   let angle = style.angle[i];
   if (name === 'kick') angle += (pose.kick ?? 0) * sign;
   if (name === 'dangle') angle += wave(t, DANGLE.seconds, side === 'back' ? 0 : 0.35) * DANGLE.degrees;
-  return { picture: style.pictures[i], angle, squash: style.squash };
+  return { picture: style.pictures[i], angle, squash: style.squash, ankle: style.ankle, reach: style.reach?.[i] };
 }
 
 // ----- Its body's life between the moves (the owner's wish: its parts interacting naturally):
@@ -507,7 +514,9 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
     const leg = parts[claw.picture];
     // Gripping a branch, its legs don't swing.
     const loose = pose.claws === 'grip' ? 0 : (side === 'back' ? swing : -swing) + (motion?.legs[side] ?? 0);
-    put(claw.picture, at(rig.legs[side]), tilt + rad(loose + claw.angle), leg.pivots.top, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
+    const hangs = claw.ankle ? { x: leg.w * claw.ankle.x, y: leg.h * claw.ankle.y } : leg.pivots.top;
+    const hip = claw.reach ? { x: rig.legs[side].x + claw.reach.x, y: rig.legs[side].y + claw.reach.y } : rig.legs[side];
+    put(claw.picture, at(hip), tilt + rad(loose + claw.angle), hangs, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash, shade: side === 'back' ? rig.shade.back : 1 });
   }
   // Its body, breathing with its wings: a little taller as they beat down, a little wider as they rise.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size * puff * (1 - breath / 2), scaleY: rig.body.size * puff * (1 + breath) });

@@ -85,6 +85,13 @@ describe('the Storm Owl\'s body and claws', () => {
     const clenched = pose('shout', 0.8).filter((p) => p.key.startsWith('leg'));
     expect(clenched[0].scaleY).toBeLessThan(OWL_RIG.legSize);
   });
+  it('thrusts its talons forwards and open, like an eagle, as its dive nears the cat', () => {
+    expect(legs('swoopDive', 0.05)).toEqual(CLAWS.curl.pictures); // tucked at first
+    expect(legs('swoopDive', 0.6)).toEqual(CLAWS.strike.pictures);
+    const feet = (move, t) => pose(move, t).filter((p) => /^(leg|grab)/.test(p.key));
+    expect(feet('swoopDive', 0.6)[1].x).toBeGreaterThan(feet('fly', 0)[1].x + 10); // its near leg reaching forwards
+    for (const foot of feet('swoopDive', 0.6)) expect(foot.rotation).toBeGreaterThan(0); // its toes turned forwards and down
+  });
   it('puffs up to shout and shrinks when hurt', () => {
     const bodyScale = (move, t) => pose(move, t).find((p) => p.key === 'body').scaleY;
     const calm = bodyScale('fly', 0.07);
