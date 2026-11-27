@@ -1,67 +1,124 @@
 // World 2, the Autumn Forest, level 3: "The Hollow Oak", its first half: the chase. The Storm Owl
-// (the owner's boss, 2026-11-27; data/adventure/owl.js) flies along with the cat through the forest,
-// attacking: a fan of feathers (run out of it, or slip between them), a swoop (jump it, or get up on an
-// island), a charge across at his height (jump it). It laughs when it hits him and fumes when he gets
-// away; missing again and again enrages it (quicker, fiercer), and every third miss in a row it's
-// embarrassed. In the chase it makes no mistakes: its weak moments are for its fight, later.
-// The level, for now the old giant's layout (the owner will redesign it for the owl):
-//   1. The edge of the wood: quiet; the minigun. The owl flies in.
-//   2. Open ground, coins to run through, a low island, the gap.
-//   3. Low islands to hop onto over its swoops. A pumpkin.
-//   4. Higher islands, a crystal on one.
-//   5. A hill, a boar on it, a high crystal.
-//   6. A quiet run to the end: the owl flies off (for now the portal: later the fight in the clearing).
+// (the owner's boss, 2026-11-27; data/adventure/owl.js) hunts the cat through the forest, the way
+// Rayman Legends' chases go: mostly it's a threat in the background, flying behind him (now and then
+// overtaking and looking back), while he runs and jumps through the forest's obstacles. Only in the
+// open stretches between them (owl.attacks) does it come forward and attack: a fan of feathers (run
+// out of it, or slip between them), a swoop (jump it), a charge at his height (jump it). It laughs
+// when it hits him and fumes when he gets away; missing again and again enrages it, and every third
+// miss in a row it's embarrassed. In the chase it makes no mistakes: its weak moments are its fight's.
+//
+// The run, faster and harder as it goes (each obstacle met alone first, then mixed):
+//   1. The edge of the wood: the start, the minigun. The owl flies in behind him.
+//   2. Spike pits to jump, a pumpkin to stomp, a mushroom to bounce up for coins.
+//   3. OPEN GROUND, its first attacks: low islands to jump onto over its swoops.
+//   4. The crumbling canopy: a long drop crossed on crumbling leaves and two islands. Don't stop.
+//   5. The boar run: a charging boar, spikes to hop, a mole popping up.
+//   6. OPEN GROUND: its attacks again, islands up to a crystal.
+//   7. Crushers and logs: two stone crushers slamming on the path, a gap crossed on moving logs, a
+//      dart idol at its far side.
+//   8. OPEN GROUND, the hill: its attacks with a squirrel throwing acorns from above; a high crystal.
+//   9. The last dash: a spike pit and crumbling leaves over a gap, a diving bird; then the clearing,
+//      where the owl flies off (for now the portal: later its fight).
 // Every coin, crystal and pickup can be reached, and no edge is a blind drop (tests check the routes:
 // systems/adventureRoutes.js). To see it as a picture, run
 // node tools/adventure-preview.mjs <out.png> 5 --routes
 //
 // Letters (see systems/adventureMap.js): # ground, = island, o coin, * crystal, + heart, C checkpoint,
-// E portal, @ start, w the minigun, a ammunition, P pumpkin, V boar, > sign.
+// E portal, @ start, w the minigun, a ammunition, P pumpkin, V boar, M mole, 4 squirrel, ^ spike,
+// % crumbling leaves, > sign.
 import { mapBuilder } from './mapBuilder.js';
 
-const COLS = 170;
+const COLS = 330;
 const ROWS = 26;
 const GROUND = 20; // the ground's top row: the cat stands on row 19
-const HILL = 18; // the hill in part 5
+const PIT = 23; // a spike pit's floor: three rows down, its spikes on row 22
+const HILL = 18; // the hill in part 8
 const LOW = 17; // low islands, an easy hop from the ground
 const HIGH = 15; // higher islands, two hops up
+const CRUSHER = 12; // where a crusher waits, high over the path (room to jump under it)
 
 const level = mapBuilder(COLS, ROWS).ground(0, COLS - 1, GROUND);
+// A spike pit, from column `from` to `to`, spikes all along its floor.
+const spikePit = (from, to) => {
+  level.ground(from, to, PIT);
+  for (let c = from; c <= to; c++) level.put(c, PIT - 1, '^');
+  return level;
+};
 
-// ----- 1. The edge of the wood: the start, the minigun, coins; no attacks yet.
-level.put(2, 19, '@').put(5, 19, '>').put(8, 19, 'w').coins(10, 13, 19);
+// ----- 1. The edge of the wood: the start, the minigun, coins. The owl comes in behind.
+level.put(2, 19, '@').put(5, 19, '>').put(8, 19, 'w').coins(11, 16, 19);
 
-// ----- 2. Open ground, coins to run through, a low island with coins; then a gap to jump.
-level.coins(17, 20, 19)
-  .island(26, 29, LOW).coins(26, 29, LOW - 1)
-  .coins(32, 35, 19)
-  .gap(42, 44).arc(42, 44, 17, 2)
-  .put(48, 19, 'C');
+// ----- 2. Spike pits to jump, a pumpkin, a mushroom bounce for coins.
+spikePit(22, 23).arc(21, 24, 17, 2);
+level.coins(27, 29, 19);
+spikePit(32, 34).arc(31, 35, 17, 2);
+level.put(39, 19, 'P');
+level.trap('mushroom', 45, 19).coins(45, 45, 15).coins(45, 45, 14); // a bounce up for the coins
+spikePit(48, 51).arc(47, 52, 16, 2);
+level.put(58, 19, 'C');
 
-// ----- 3. Low islands to hop onto over its sweep, a pumpkin, ammunition.
-level.island(52, 54, LOW).coins(52, 54, LOW - 1)
-  .put(57, 19, 'P')
-  .island(60, 62, LOW).put(61, LOW - 1, 'a')
-  .island(66, 68, LOW).coins(66, 68, LOW - 1)
-  .coins(70, 72, 19);
+// ----- 3. Open ground: the owl's first attacks. Low islands to jump onto over its swoops.
+level.coins(62, 65, 19)
+  .island(67, 69, LOW).coins(67, 69, LOW - 1)
+  .coins(72, 75, 19)
+  .island(78, 80, LOW).put(79, LOW - 1, 'a')
+  .coins(83, 87, 19);
 
-// ----- 4. Higher islands (two hops up), a crystal on one.
-level.island(76, 78, LOW).island(79, 82, HIGH).coins(79, 81, HIGH - 1).put(82, HIGH - 1, '*')
-  .coins(84, 86, 19)
-  .island(88, 90, LOW).island(91, 94, HIGH).coins(91, 94, HIGH - 1)
-  .put(98, 19, 'C').put(100, 19, '+');
+// ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across.
+level.gap(93, 121)
+  .put(94, 18, '%').put(95, 18, '%')
+  .put(98, 17, '%').put(99, 17, '%')
+  .island(102, 104, 16).coins(102, 104, 15)
+  .put(107, 16, '%').put(108, 16, '%')
+  .island(111, 113, 15).put(112, 14, '*')
+  .put(116, 16, '%').put(117, 16, '%')
+  .put(119, 17, '%').put(120, 17, '%')
+  .put(125, 19, 'C');
 
-// ----- 5. The hill, a boar on it, a high crystal.
-level.coins(103, 106, 19)
-  .ground(112, 128, HILL).coins(113, 116, HILL - 1)
-  .put(120, HILL - 1, 'V')
-  .island(122, 124, 14).island(125, 127, 11).put(126, 10, '*').coins(122, 124, 13)
-  .coins(131, 134, 19)
-  .island(137, 140, LOW).put(139, LOW - 1, '*')
-  .put(144, 19, 'C');
+// ----- 5. The boar run: a charging boar, spikes to hop, a mole.
+level.put(134, 19, 'V')
+  .put(139, 19, '^').arc(138, 140, 17, 1)
+  .put(144, 19, '^').arc(143, 145, 17, 1)
+  .island(147, 149, LOW).put(148, LOW - 1, 'a')
+  .put(153, 19, 'M')
+  .coins(157, 160, 19);
 
-// ----- 6. A quiet run to the portal: the owl flies off.
-level.coins(148, 154, 19).put(161, 19, 'E');
+// ----- 6. Open ground: its attacks again; islands up to a crystal, a heart.
+level.coins(164, 167, 19)
+  .island(170, 172, LOW).island(174, 177, HIGH).coins(174, 176, HIGH - 1).put(177, HIGH - 1, '*')
+  .coins(180, 183, 19)
+  .island(186, 188, LOW).coins(186, 188, LOW - 1)
+  .put(191, 19, '+')
+  .put(194, 19, 'C');
+
+// ----- 7. Crushers and logs: two crushers slamming on the path, the gap on moving logs, a dart idol.
+level.trap('crusher', 199, CRUSHER).coins(198, 200, 19)
+  .trap('crusher', 204, CRUSHER, { phaseMs: 900 }).coins(203, 205, 19)
+  .gap(209, 222)
+  .mover(209, 18, { across: 5, width: 3 })
+  .mover(216, 17, { across: 3, width: 3 })
+  .arc(210, 220, 14, 2)
+  .put(226, 19, '^').put(227, 19, '^').arc(225, 228, 17, 2)
+  .trap('idol', 233, 19, { facing: -1 })
+  .put(237, 19, 'C');
+
+// ----- 8. Open ground, the hill: its attacks, a squirrel throwing acorns from above, a high crystal.
+level.coins(241, 244, 19)
+  .ground(248, 266, HILL).coins(249, 252, HILL - 1)
+  .put(256, HILL - 1, 'P')
+  .island(258, 261, 13).put(259, 12, '4')
+  .island(263, 265, 11).put(264, 10, '*')
+  .coins(269, 272, 19);
+
+// ----- 9. The last dash: a spike pit, crumbling leaves over a gap, a diving bird; the clearing.
+spikePit(277, 280).arc(276, 281, 16, 2);
+level.gap(286, 295)
+  .put(287, 18, '%').put(288, 18, '%')
+  .put(291, 17, '%').put(292, 17, '%')
+  .bird('diver', 290, 11)
+  .put(298, 19, 'C')
+  .coins(303, 310, 19)
+  .put(321, 19, 'E');
 
 export const AUTUMN_OAK_LEVEL = {
   id: 'autumn-3',
@@ -69,17 +126,20 @@ export const AUTUMN_OAK_LEVEL = {
   world: 'autumn',
   cat: { speed: 420 },
   hearts: 3,
-  hint: 'The Hollow Oak\nSomething flies in the forest...',
+  hint: 'The Hollow Oak\nSomething is hunting you...',
   hintsAt: [
-    { col: 16, text: 'Its feathers: run out of the fan,\nor slip between them!' },
-    { col: 50, text: 'It swoops and charges: jump!' },
+    { col: 14, text: 'The owl is after you: keep running!' },
+    { col: 61, text: 'Its feathers: run out of the fan,\nor slip between them!' },
+    { col: 91, text: 'The leaves crumble: don\'t stop!' },
+    { col: 196, text: 'Time the crushers' },
   ],
   map: level.rows(),
   traps: level.traps(),
   movers: level.movers(),
   birds: level.birds(),
-  // The Storm Owl: the columns it chases him between (data/adventure/owl.js).
-  owl: { from: 12, to: 156 },
+  // The Storm Owl: the columns it chases him between, and the open stretches where it may come forward
+  // and attack (data/adventure/owl.js). Elsewhere it only follows him in the background.
+  owl: { from: 10, to: 305, attacks: [[60, 90], [162, 192], [240, 272]] },
   // Places to start at in development (?at=...).
-  places: { owlStart: { col: 12, row: 19 }, owlIslands: { col: 50, row: 19 }, owlHill: { col: 102, row: 19 } },
+  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlCrushers: { col: 195, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
 };
