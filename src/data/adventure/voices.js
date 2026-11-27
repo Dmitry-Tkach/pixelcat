@@ -34,4 +34,4 @@ export const voiceKey = (boss, voice, i) => `${boss}-${voice}-${i + 1}`;
 // How they're prepared: all brought to the same loudness (rmsDb, dB below full), never louder than
 // peakDb at their loudest; what's quieter than `quiet` (dB) at the start and end is trimmed, with a
 // fade of fadeMs at each end so it never clicks.
-export const VOICE_LEVEL = { rmsDb: -17, peakDb: -1.5, quiet: -40, fadeMs: 8 };
+export const VOICE_LEVEL = { rmsDb: -19, peakDb: -1.5, quiet: -40, fadeMs: 8 }; // -19: a touch above the game's sounds, a voice carries

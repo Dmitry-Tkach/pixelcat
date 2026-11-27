@@ -117,34 +117,37 @@ export const ADVENTURE_SOUNDS = {
   ],
 
   // ----- The Storm Owl's (systems/adventure/owlSounds.js says when): soft, feathery, cartoon; its voice is
-  // recorded (data/adventure/voices.js).
+  // recorded (data/adventure/voices.js). Their loudness measured (RMS over their sounding part) and set
+  // by their part: its big moments (shot, burst) about -21 dB, its attacks' tells and whooshes -24 to
+  // -26, its small touches (flaps, ruffle, breath) -28 to -30, never peaking past -2 dB; the game's own
+  // sounds are -16 to -28, its voices -19.
   // A wing beat: a soft whoomp of air through feathers.
   owlFlap: [
-    { kind: 'noise', filter: 'lowpass', cutoff: 900, sweepTo: 280, duration: 0.14, gain: 0.22, attack: 0.025 },
-    { wave: 'sine', from: 120, to: 80, duration: 0.1, gain: 0.08, attack: 0.02 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 900, sweepTo: 280, duration: 0.14, gain: 0.424, attack: 0.025 },
+    { wave: 'sine', from: 120, to: 80, duration: 0.1, gain: 0.154, attack: 0.02 },
   ],
   // A quick ruffle as it flips round.
   owlTurn: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 2600, sweepTo: 4200, q: 1.5, duration: 0.12, gain: 0.16, attack: 0.01 },
-    { kind: 'noise', filter: 'bandpass', at: 0.07, cutoff: 3200, sweepTo: 2200, q: 1.5, duration: 0.1, gain: 0.12 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 2600, sweepTo: 4200, q: 1.5, duration: 0.12, gain: 0.518, attack: 0.01 },
+    { kind: 'noise', filter: 'bandpass', at: 0.07, cutoff: 3200, sweepTo: 2200, q: 1.5, duration: 0.1, gain: 0.388 },
   ],
   // Zooming past, or swooping forwards out of the background: a feathery whoosh rising and falling.
   owlWhoosh: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 380, sweepTo: 1900, q: 0.9, duration: 0.65, gain: 0.42, attack: 0.22 },
-    { kind: 'noise', filter: 'lowpass', at: 0.1, cutoff: 700, sweepTo: 250, duration: 0.5, gain: 0.2, attack: 0.1 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 380, sweepTo: 1900, q: 0.9, duration: 0.65, gain: 1.118, attack: 0.22 },
+    { kind: 'noise', filter: 'lowpass', at: 0.1, cutoff: 700, sweepTo: 250, duration: 0.5, gain: 0.532, attack: 0.1 },
   ],
   // Its loop-the-loop: a whirl of air, round and round.
   owlLoop: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 500, sweepTo: 1600, q: 1.2, duration: 0.55, gain: 0.3, attack: 0.15 },
-    { kind: 'noise', filter: 'bandpass', at: 0.5, cutoff: 1600, sweepTo: 450, q: 1.2, duration: 0.6, gain: 0.28, attack: 0.05 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 500, sweepTo: 1600, q: 1.2, duration: 0.55, gain: 1.005, attack: 0.15 },
+    { kind: 'noise', filter: 'bandpass', at: 0.5, cutoff: 1600, sweepTo: 450, q: 1.2, duration: 0.6, gain: 0.938, attack: 0.05 },
   ],
   // Puffing up for its feathers: a rustle rising, a stretchy creak.
   owlFeathersWindup: [
-    { kind: 'noise', filter: 'highpass', cutoff: 2400, sweepTo: 5200, duration: 0.55, gain: 0.14, attack: 0.3 },
-    { wave: 'triangle', from: 260, to: 520, duration: 0.5, gain: 0.05, attack: 0.2 },
+    { kind: 'noise', filter: 'highpass', cutoff: 2400, sweepTo: 5200, duration: 0.55, gain: 0.241, attack: 0.3 },
+    { wave: 'triangle', from: 260, to: 520, duration: 0.5, gain: 0.086, attack: 0.2 },
   ],
   // The fan of feathers thrown: three quick swishes.
-  owlFeathersThrow: [0, 0.05, 0.1].map((at) => ({ kind: 'noise', filter: 'bandpass', at, cutoff: 3400, sweepTo: 1300, q: 2, duration: 0.09, gain: 0.32 })),
+  owlFeathersThrow: [0, 0.05, 0.1].map((at) => ({ kind: 'noise', filter: 'bandpass', at, cutoff: 3400, sweepTo: 1300, q: 2, duration: 0.09, gain: 0.944 })),
   // A feather stabbing into the ground: a short dull thunk, a little wobble.
   owlFeatherStick: [
     { wave: 'sine', from: 230, to: 95, duration: 0.09, gain: 0.3 },
@@ -153,40 +156,40 @@ export const ADVENTURE_SOUNDS = {
   ],
   // Drawing its guns, cowboy style: two spinning swishes and a little sparkle chime.
   owlGunsDraw: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 2200, sweepTo: 4400, q: 3, duration: 0.18, gain: 0.22 },
-    { kind: 'noise', filter: 'bandpass', at: 0.2, cutoff: 2600, sweepTo: 5000, q: 3, duration: 0.18, gain: 0.22 },
-    { wave: 'triangle', at: 0.42, from: 1568, duration: 0.1, gain: 0.14 },
-    { wave: 'triangle', at: 0.48, from: 2349, duration: 0.18, gain: 0.12 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 2200, sweepTo: 4400, q: 3, duration: 0.18, gain: 0.62 },
+    { kind: 'noise', filter: 'bandpass', at: 0.2, cutoff: 2600, sweepTo: 5000, q: 3, duration: 0.18, gain: 0.62 },
+    { wave: 'triangle', at: 0.42, from: 1568, duration: 0.1, gain: 0.395 },
+    { wave: 'triangle', at: 0.48, from: 2349, duration: 0.18, gain: 0.338 },
   ],
   // A rocket feather fired from its feather pistols (the owner's wish: like a gunshot): a cowboy
   // pistol's "BANG!": a sharp crack, a punchy body and thump, then a short echo off the forest.
   owlRocketLaunch: [
-    { kind: 'noise', filter: 'highpass', cutoff: 2800, duration: 0.045, gain: 0.55, attack: 0.001 },
-    { kind: 'noise', filter: 'lowpass', cutoff: 2600, sweepTo: 380, duration: 0.2, gain: 0.6, attack: 0.001 },
-    { wave: 'sine', from: 160, to: 48, duration: 0.14, gain: 0.55, attack: 0.001 },
-    { wave: 'square', from: 240, to: 70, duration: 0.05, gain: 0.08, cutoff: 1400, attack: 0.001 },
-    { kind: 'noise', filter: 'bandpass', at: 0.06, cutoff: 1100, sweepTo: 500, q: 0.8, duration: 0.4, gain: 0.12, attack: 0.02 },
+    { kind: 'noise', filter: 'highpass', cutoff: 2800, duration: 0.045, gain: 0.316, attack: 0.001 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 2600, sweepTo: 380, duration: 0.2, gain: 0.345, attack: 0.001 },
+    { wave: 'sine', from: 160, to: 48, duration: 0.14, gain: 0.316, attack: 0.001 },
+    { wave: 'square', from: 240, to: 70, duration: 0.05, gain: 0.046, cutoff: 1400, attack: 0.001 },
+    { kind: 'noise', filter: 'bandpass', at: 0.06, cutoff: 1100, sweepTo: 500, q: 0.8, duration: 0.4, gain: 0.069, attack: 0.02 },
   ],
   // A rocket bursting in the dirt: a soft "boomf", dirt and pebbles pattering.
   owlRocketBoom: [
-    { wave: 'sine', from: 130, to: 42, duration: 0.38, gain: 0.55 },
-    { kind: 'noise', filter: 'lowpass', cutoff: 1300, sweepTo: 220, duration: 0.4, gain: 0.45 },
-    { kind: 'noise', filter: 'highpass', at: 0.08, cutoff: 3500, duration: 0.28, gain: 0.1 },
+    { wave: 'sine', from: 130, to: 42, duration: 0.38, gain: 0.394 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 1300, sweepTo: 220, duration: 0.4, gain: 0.322 },
+    { kind: 'noise', filter: 'highpass', at: 0.08, cutoff: 3500, duration: 0.28, gain: 0.072 },
   ],
   // Blowing the smoke off its guns: a smug little breath, and a hum.
   owlGunsBlow: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 1000, sweepTo: 700, q: 0.8, duration: 0.5, gain: 0.2, attack: 0.08 },
-    { wave: 'sine', at: 0.55, from: 330, to: 392, duration: 0.22, gain: 0.07, attack: 0.03 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1000, sweepTo: 700, q: 0.8, duration: 0.5, gain: 0.57, attack: 0.08 },
+    { wave: 'sine', at: 0.55, from: 330, to: 392, duration: 0.22, gain: 0.2, attack: 0.03 },
   ],
   // Shaking with rage before its charge: a growl building, feathers rattling.
   owlRamWindup: [
-    { wave: 'sawtooth', from: 70, to: 120, duration: 0.75, gain: 0.12, cutoff: 700, attack: 0.3 },
-    { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 2600, q: 4, duration: 0.7, gain: 0.1, attack: 0.25 },
+    { wave: 'sawtooth', from: 70, to: 120, duration: 0.75, gain: 0.242, cutoff: 700, attack: 0.3 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 2600, q: 4, duration: 0.7, gain: 0.202, attack: 0.25 },
   ],
   // Its charge: a rushing roar of wind and wings, passing close.
   owlRamCharge: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 300, sweepTo: 1500, q: 0.6, duration: 1, gain: 0.5, attack: 0.15 },
-    { kind: 'noise', filter: 'lowpass', at: 0.1, cutoff: 500, sweepTo: 200, duration: 0.9, gain: 0.3 },
-    { wave: 'sine', from: 90, to: 60, duration: 0.8, gain: 0.12, attack: 0.1 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 300, sweepTo: 1500, q: 0.6, duration: 1, gain: 0.953, attack: 0.15 },
+    { kind: 'noise', filter: 'lowpass', at: 0.1, cutoff: 500, sweepTo: 200, duration: 0.9, gain: 0.572 },
+    { wave: 'sine', from: 90, to: 60, duration: 0.8, gain: 0.229, attack: 0.1 },
   ],
 };

@@ -18,7 +18,7 @@ export const OWL_SOUNDS = {
   far: 0.5,
   hootS: [9, 15],
   flapS: 0.55,
-  volume: { flap: 0.35, turn: 0.45, stick: 0.45, boom: 0.75, hoot: 0.7 },
+  volume: { flap: 0.5, turn: 0.7, stick: 0.7, boom: 0.85, hoot: 0.75 },
 };
 
 // Its voices for its feelings after an attack.
