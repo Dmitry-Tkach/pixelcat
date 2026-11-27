@@ -221,10 +221,11 @@ export const OWL_MOVES = {
     },
   },
   // Cackling like crazy (its background showing off, flying and looping): its laugh held at its
-  // height, head thrown back, every "ha" jolting it, on and on.
+  // height, head thrown back, every "ha" jolting it, on and on; an evil laugh, with its angry eyes
+  // (the owner's choice: angry is its face in the chase; its happy eyes are for hitting the cat).
   cackle: {
     loop: CACKLE,
-    pose: (t) => OWL_MOVES.laugh.pose(LAUGH.back.inS + (t % CACKLE)),
+    pose: (t) => ({ ...OWL_MOVES.laugh.pose(LAUGH.back.inS + (t % CACKLE)), face: 'angry' }),
   },
   // Shocked: a tiny flinch down first (its wind-up), then it jerks back and up, stretched tall, eyes
   // wide, its talons spread wide open, and slowly settles.
