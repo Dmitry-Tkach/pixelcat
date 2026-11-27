@@ -14,7 +14,7 @@ const fly = (seconds, options = {}, cat = 300) => {
 
 describe('the Storm Owl\'s flight', () => {
   it('goes through its behaviours: hover, glide, pass, depth, and perch where there is a branch', () => {
-    const states = new Set(fly(40, { branch: { x: 1050, y: 300 } }).map((f) => f.state));
+    const states = new Set(fly(60, { branch: { x: 1050, y: 300 } }).map((f) => f.state));
     expect([...states].sort()).toEqual(['depth', 'feathers', 'glide', 'guns', 'hover', 'pass', 'perch', 'ram', 'react', 'swoop']);
     expect(new Set(fly(40).map((f) => f.state)).has('perch')).toBe(false); // no branch, no perch
   });
@@ -264,12 +264,12 @@ describe('the Storm Owl chasing in a level', () => {
     expect(['trail', 'overtake', 'zoom', 'loop', 'taunt', 'spy']).toContain(frames.at(-1).state); // only its background acts
   });
   it('attacks as soon as he reaches a stretch where it may, and often there', () => {
-    const frames = chase(40, (t) => t > 20);
+    const frames = chase(50, (t) => t > 20);
     const came = frames.findIndex((f) => f.state === 'come');
     expect(came / 60).toBeGreaterThan(20);
     expect(came / 60).toBeLessThan(26); // ready at once (after its act, if it's in one)
     const attacks = frames.filter((f, i) => ['feathers', 'swoop', 'ram'].includes(f.state) && frames[i - 1].state === 'come');
-    expect(attacks.length).toBeGreaterThanOrEqual(2); // in 20 s
+    expect(attacks.length).toBeGreaterThanOrEqual(2); // in 30 s (its guns' slow rockets take a while)
   });
   it('never attacks where the level says not to', () => {
     const frames = chase(60, () => false);
@@ -392,5 +392,21 @@ describe('the Storm Owl\'s guns: one in each wing, both forwards', () => {
       expect(booms).toHaveLength(6);
       expect(gone).toBe(0);
     }
+  });
+});
+
+describe('the Storm Owl\'s rockets: slow, exploding', () => {
+  it('fly slowly, and explode on the cat when one hits him, as they do on the ground', () => {
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: 528 });
+    let rocket = null, now;
+    for (let t = 0; t < 20 && !rocket; t += 1 / 60) { now = f.update(1 / 60, { catX: 300, catY: 488 }); rocket = now.shots.find((s) => s.kind === 'rocket'); }
+    expect(rocket).toBeTruthy();
+    expect(FLIGHT.guns.top).toBeLessThanOrEqual(400); // slow: at most 400 px a second
+    const index = now.shots.indexOf(rocket);
+    f.takeShot(index);
+    now = f.update(1 / 60, { catX: 300, catY: 488 });
+    const boom = now.events.find((e) => e.type === 'boom');
+    expect(boom).toMatchObject({ on: 'cat' });
+    expect(now.shots.includes(rocket)).toBe(false);
   });
 });

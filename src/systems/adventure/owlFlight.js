@@ -128,7 +128,8 @@ export const FLIGHT = {
   // cat: its wind-ups this much shorter, its dives and rams this much faster, more feathers in a wider
   // fan (still with gaps to dodge through); every embarrassEvery misses in a row it's embarrassed.
   mood: { rageAfter: 2, embarrassEvery: 3, rage: { windup: 0.7, speed: 1.2, feathers: 7, fan: 92 } },
-  // Its guns (the owner's idea: its wings as a cowboy's pistols, shooting rocket feathers one by one):
+  // Its guns (the owner's idea: its wings as a cowboy's pistols, shooting rocket feathers one by one; slow,
+  // the owner's wish, exploding on the ground or on the cat):
   // it backs off (as for its feathers), draws (drawS seconds), fires `count` shots, one wing then the
   // other, every `everyS` seconds, then blows the smoke off (blowS). Its rockets: launched at `launch`
   // px a second, speeding up (`accel`) to `top`; drawn at `scale` of the owl's size (bigger than its
@@ -137,7 +138,7 @@ export const FLIGHT = {
   // owner's wish): the far wing's from `backBarrel` px out (its shoulder further back), `backLower` px
   // lower. Every rocket steers towards the cat (at most `steer` degrees a second) for its first `homeS`
   // seconds, then flies straight on: it can still be dodged.
-  guns: { drawS: 0.7, count: 6, everyS: 0.5, blowS: 0.9, launch: 260, accel: 900, top: 720, scale: 1.17, reach: 68, barrel: 190, lifeS: 3.5, picture: 'feather-3', tip: -46,
+  guns: { drawS: 0.7, count: 6, everyS: 0.75, blowS: 0.9, launch: 150, accel: 220, top: 340, scale: 1.17, reach: 68, barrel: 190, lifeS: 7, picture: 'feather-3', tip: -46,
     backBarrel: 150, backLower: 24, steer: 400, homeS: 1.1 },
   // Hit while open: how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 1.1, back: 160, up: 120 },
@@ -325,7 +326,12 @@ export class OwlFlight {
 
   // One of its feathers hit the cat: it's gone (the game says which: its place in shots).
   takeShot(index) {
-    this.shots.splice(index, 1);
+    const [shot] = this.shots.splice(index, 1);
+    // A rocket explodes on him (the owner's wish), as it does on the ground.
+    if (shot?.kind === 'rocket') {
+      const reach = FLIGHT.guns.reach;
+      this.pending.push({ type: 'boom', x: shot.x + Math.cos(shot.angle) * reach, y: shot.y + Math.sin(shot.angle) * reach, on: 'cat' });
+    }
   }
 
   // The cat hits it: counted only while it's open (stuck or dizzy). Says whether it counted.

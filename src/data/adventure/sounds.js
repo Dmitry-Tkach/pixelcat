@@ -156,14 +156,17 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'triangle', at: 0.42, from: 1568, duration: 0.1, gain: 0.395 },
     { wave: 'triangle', at: 0.48, from: 2349, duration: 0.18, gain: 0.338 },
   ],
-  // A rocket feather fired from its feather pistols (the owner's wish: like a gunshot): a cowboy
-  // pistol's "BANG!": a sharp crack, a punchy body and thump, then a short echo off the forest.
+  // A rocket feather fired from its feather pistols (the owner's wish: a gunshot, and a fearsome one):
+  // a sharp crack, a deep heavy boom you feel (a sub-bass thump under a gritty crunch), the rocket's
+  // shriek rising as it screams away, and a long rolling echo through the forest, like thunder.
   owlRocketLaunch: [
-    { kind: 'noise', filter: 'highpass', cutoff: 2800, duration: 0.045, gain: 0.316, attack: 0.001 },
-    { kind: 'noise', filter: 'lowpass', cutoff: 2600, sweepTo: 380, duration: 0.2, gain: 0.345, attack: 0.001 },
-    { wave: 'sine', from: 160, to: 48, duration: 0.14, gain: 0.316, attack: 0.001 },
-    { wave: 'square', from: 240, to: 70, duration: 0.05, gain: 0.046, cutoff: 1400, attack: 0.001 },
-    { kind: 'noise', filter: 'bandpass', at: 0.06, cutoff: 1100, sweepTo: 500, q: 0.8, duration: 0.4, gain: 0.069, attack: 0.02 },
+    { kind: 'noise', filter: 'highpass', cutoff: 2600, duration: 0.04, gain: 0.256, attack: 0.001 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 3000, sweepTo: 240, duration: 0.3, gain: 0.336, attack: 0.001 },
+    { wave: 'sine', from: 120, to: 34, duration: 0.38, gain: 0.4, attack: 0.002 },
+    { wave: 'sawtooth', from: 190, to: 55, duration: 0.14, gain: 0.08, cutoff: 900, attack: 0.001 },
+    { wave: 'triangle', at: 0.05, from: 700, to: 2300, duration: 0.8, gain: 0.072, attack: 0.04 },
+    { kind: 'noise', filter: 'bandpass', at: 0.05, cutoff: 1400, sweepTo: 4200, q: 3, duration: 0.8, gain: 0.176, attack: 0.05 },
+    { kind: 'noise', filter: 'lowpass', at: 0.1, cutoff: 700, sweepTo: 150, duration: 2.4, gain: 0.304, attack: 0.06 },
   ],
   // A rocket bursting in the dirt: a soft "boomf", dirt and pebbles pattering.
   owlRocketBoom: [

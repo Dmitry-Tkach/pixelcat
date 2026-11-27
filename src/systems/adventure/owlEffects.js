@@ -74,7 +74,7 @@ export const OWL_FX = {
     draw: 0.5, flash: 0.32, flashS: 0.12, spark: 0.5,
     flame: 0.55, flickerS: 0.06, behind: 1.0, glow: 0.45,
     smokeEveryS: 0.035, smoke: ['puff-4', 'puff-1'], smokeSize: 0.38, smokeS: 0.55, smokeRise: 40,
-    boom: 0.5, boomDust: 0.45, boomPebbles: 3, boomShake: 5,
+    boom: 0.5, boomDust: 0.45, boomPebbles: 3, boomShake: 5, catBoom: 0.75, // catBoom: its burst on the cat, bigger
     blowPuffs: 3, blowSize: 0.4,
   },
   // Fuming: steam puffing up from its head (how often, how big, how fast it rises), while it shakes
@@ -231,7 +231,14 @@ export class OwlEffects {
         this.add({ key: 'glint', x: e.x, y: e.y, size: G.spark * k, grow: -G.spark * k * 5, add: true, layer: 'front', life: G.flashS });
         this.add({ key: 'puff-4', x: e.x, y: e.y, vx: Math.cos(e.angle) * 60, vy: -30, size: G.smokeSize * k, grow: 1.2, alpha: 0.7, life: 0.4, layer: 'front' });
       }
-      if (e.type === 'boom') {
+      if (e.type === 'boom' && e.on === 'cat') {
+        // A rocket exploding on the cat: a burst all round where it hit, smoke, a shake.
+        const G = X.guns;
+        for (const turn of [0, Math.PI]) this.add({ key: 'impact', x: e.x, y: e.y, rotation: turn, size: G.catBoom * scale, grow: 0.8, add: true, layer: 'front', life: 0.32 });
+        this.add({ key: 'glint', x: e.x, y: e.y, size: G.catBoom * scale * 1.6, grow: -G.catBoom * scale * 4, add: true, layer: 'front', life: 0.25 });
+        for (const side of [-1, 1]) this.add({ key: 'puff-3', x: e.x + side * 35 * scale, y: e.y, vx: side * 110, vy: -50, size: G.boomDust * scale * 1.3, grow: 0.7, flipX: side < 0, alpha: 0.9, life: 0.7, layer: 'front' });
+        this.shake(G.boomShake * 1.5, 0.22);
+      } else if (e.type === 'boom') {
         // A rocket into the ground: a burst, dust, pebbles, a little shake.
         const G = X.guns;
         this.add({ key: 'impact', x: e.x, y: e.y - 141 * G.boom * scale * 0.45, size: G.boom * scale, grow: 0.8, add: true, layer: 'front', life: 0.3 });
