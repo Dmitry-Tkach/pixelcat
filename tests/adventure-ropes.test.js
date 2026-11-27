@@ -2,7 +2,7 @@
 // ropes (systems/adventureRoutes.js), and the Hollow Oak's rope (data/adventure/autumn3.js).
 import { describe, expect, it } from 'vitest';
 import { HANG, ROPE, ROPE_KNOT_HEIGHT, ROPE_POSTS } from '../src/data/adventure/ropes.js';
-import { clampAlong, crosses, give, hangCells, hopUpCells, restY, ropeLength, ropePoints, ropeProblems, ropeSpan, ropeY, settled, stepDip, tieHeight } from '../src/systems/adventure/ropes.js';
+import { clampAlong, crosses, give, hangCells, hopUpCells, restY, ropeLength, ropePoints, ropeProblems, ropeSpan, ropeY, settled, stepDip, stepSwing, swungCentre, tieHeight } from '../src/systems/adventure/ropes.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { TILE, checkAdventureLevel, readAdventureMap } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
@@ -199,5 +199,35 @@ describe('the cat on a rope', () => {
       expect(hitboxes.hang.y).toBeGreaterThan(ROPE_GRIP);
       expect(hitboxes.hang.w).toBe(hitboxes.run.w); // as wide, so his middle stays put as he catches it
     }
+  });
+});
+
+describe('his swing from the rope', () => {
+  const { swing } = HANG;
+  it('hangs him straight under his paws, and swings his feet the way he was going', () => {
+    expect(swungCentre(100, 50, 80, 0)).toEqual({ x: 100, y: 130 });
+    expect(swungCentre(100, 50, 80, -0.2).x).toBeGreaterThan(100); // a negative angle: his body to the right
+  });
+
+  it('dies down calmly after a catch at full speed: one swing over, then small', () => {
+    const kick = swing.maxAngle;
+    let state = { angle: 0, speed: (-kick * 2 * Math.PI) / swing.period };
+    let widest = 0, widestLater = 0;
+    for (let t = 0; t < 4000; t += 16) {
+      state = stepSwing(state, 0, 16, swing);
+      if (t < 1000) widest = Math.max(widest, Math.abs(state.angle));
+      if (t > 2000) widestLater = Math.max(widestLater, Math.abs(state.angle));
+    }
+    expect(widest).toBeLessThan(0.3); // never more than about 17 degrees
+    expect(widestLater).toBeLessThan(widest / 4);
+  });
+
+  it('isn\'t thrown by a slow frame', () => {
+    const state = stepSwing({ angle: 0.2, speed: 0 }, 0, 200, swing);
+    expect(Math.abs(state.angle)).toBeLessThan(0.2);
+  });
+
+  it('sways only a little, hanging still', () => {
+    expect(swing.idle).toBeLessThan(0.05);
   });
 });

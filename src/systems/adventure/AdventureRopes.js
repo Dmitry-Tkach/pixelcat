@@ -3,7 +3,7 @@ import { HANG, ROPE, ROPE_POSTS } from '../../data/adventure/ropes.js';
 import { ROPE_GRIP } from '../../data/adventure/heroes.js';
 import { animKey } from '../../data/characters.js';
 import { TILE } from '../adventureMap.js';
-import { clampAlong, crosses, ropeLength, ropePoints, ropeSpan, ropeY, settled, stepDip } from './ropes.js';
+import { clampAlong, crosses, ropeLength, ropePoints, ropeSpan, ropeY, settled, stepDip, stepSwing, swungCentre } from './ropes.js';
 
 // The level's ropes (data/adventure/ropes.js; their rules in ropes.js): drawn, tied to their posts,
 // and hung from. The scene calls update every frame. While he hangs (`hanging`), this moves him, not
@@ -14,6 +14,10 @@ import { clampAlong, crosses, ropeLength, ropePoints, ropeSpan, ropeY, settled, 
 // line of points), its braid made once for its length so it's never stretched. Its dip under him is a
 // spring (stepDip): it gives as he catches it, bounces, settles, bobs as he goes hand over hand, and
 // flicks up as he leaves it. A rope that's settled isn't redrawn.
+//
+// He swings from his paws like a pendulum (stepSwing): his speed as he catches the rope swings him, it
+// dies down, and hanging still he sways gently; going along, his body trails a little behind his paws.
+// The game turns his picture round his paws for it, so the drawings needn't move his body: calm.
 
 const BRAID = 9; // px between the braid's twists, along the rope
 const KNOT = { r: 9 }; // a plain knot where a rope is tied, in a world with no post picture
@@ -28,6 +32,8 @@ export class AdventureRopes {
     this.grabMs = 0;
     this.stepMs = 0;
     this.lastGrip = null; // his paws a frame ago, to see if they've crossed a rope
+    this.swing = { angle: 0, speed: 0 }; // his swing from his paws, radians
+    this.idleMs = 0;
     this.ropes = defs.map((def, i) => this.build(def, i, world, art));
   }
 
@@ -96,6 +102,11 @@ export class AdventureRopes {
   grab(rope, x) {
     const { cat } = this;
     const fall = Math.max(0, cat.body.velocity.y);
+    // His speed across swings him on, under the rope: his feet go on the way he was going.
+    const { period, catchKick, maxAngle } = HANG.swing;
+    const kick = Math.max(-maxAngle, Math.min(maxAngle, -cat.body.velocity.x * catchKick));
+    this.swing = { angle: 0, speed: (kick * 2 * Math.PI) / period };
+    this.idleMs = 0;
     this.rope = rope;
     this.left = null;
     cat.endSlide();
@@ -123,18 +134,25 @@ export class AdventureRopes {
     const atEnd = rope.loadX <= rope.span.x1 + HANG.endInset || rope.loadX >= rope.span.x2 - HANG.endInset;
     const moving = steer !== 0 && !(atEnd && Math.sign(steer) === Math.sign(rope.loadX - (rope.span.x1 + rope.span.x2) / 2));
     this.stepMs = moving ? this.stepMs + ms : 0;
+    // Going along, his body trails behind his paws; still, he sways gently.
+    const { lean, idle, idleMs } = HANG.swing;
+    this.idleMs = moving ? 0 : this.idleMs + ms;
+    const target = moving ? steer * lean : idle * Math.sin((this.idleMs / idleMs) * Math.PI * 2);
+    this.swing = stepSwing(this.swing, target, ms, HANG.swing);
     const role = this.grabMs > 0 ? 'ropeGrab' : moving ? 'ropeMove' : 'ropeHang';
     cat.play(animKey(cat.character, role), true);
     this.hold();
   }
 
-  // Puts him where his paws are on the rope.
+  // Puts him where his paws are on the rope, swung round them. (His frame's middle is his body's, so
+  // his picture's place is his body's middle across.)
   hold() {
     const { rope, cat } = this;
-    const y = heightNow(rope, rope.loadX);
+    const { angle } = this.swing;
+    const centre = swungCentre(rope.loadX, heightNow(rope, rope.loadX), (cat.height / 2 - ROPE_GRIP) * cat.scaleY, angle);
     cat.setVelocity(0, 0);
-    cat.x += rope.loadX - cat.body.center.x;
-    cat.y = y - (ROPE_GRIP - cat.height / 2) * cat.scaleY;
+    cat.setRotation(angle);
+    cat.setPosition(centre.x, centre.y);
   }
 
   // Jump while hanging: a hop off, up and on the way he steers.
@@ -162,6 +180,8 @@ export class AdventureRopes {
     this.rope = null;
     this.left = rope;
     this.lastGrip = null;
+    this.swing = { angle: 0, speed: 0 };
+    cat.setRotation(0);
     cat.useHitbox('run');
     cat.body.setAllowGravity(true);
     cat.setVelocity(0, 0);

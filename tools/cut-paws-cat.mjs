@@ -55,7 +55,9 @@ const PAW_ROWS = 60;
 // near each cell's edge. eachOnFeet: each frame's lowest point is put on the feet line (the
 // pull-up, which the game lifts itself). onRope: hanging from a rope, each frame placed by its paws:
 // their top GRIP_BELOW_PAW_TOP over his frame's rope row (ROPE_GRIP, data/adventure/heroes.js), their
-// middle on his frame's middle, so the rope runs through them in every frame. folder: where its frames go, if not `frames` (the minigun look's own
+// middle on his frame's middle, so the rope runs through them in every frame. steadyBody: with onRope,
+// left to right by the middle of his body instead (the move: a paw reaching shifts his paws' middle,
+// and his body would jump left and right with it). folder: where its frames go, if not `frames` (the minigun look's own
 // moves go in `frames-minigun`, by the same names). ms: how long each frame shows in the review GIF.
 const STRIPS = [
   { name: 'Idle', file: 'cat_idle_spriteshe.png', frames: 6, scale: 1, ground: 243, ms: 160 },
@@ -85,7 +87,7 @@ const STRIPS = [
   { name: 'ShowOff', file: 'showing-off.png', frames: 12, rows: 2, scale: 0.6, ground: 341, planted: true, ms: 160 },
   // On a rope (the owner's strips, 2026-11-27; prompts/paws-cat/17-19), lined up by his paws.
   { name: 'RopeHang', file: 'rope-hang.png', frames: 4, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 180 },
-  { name: 'RopeMove', file: 'rope-move.png', frames: 6, scale: ROPE_MOVE_SCALE, onRope: true, byGaps: true, ms: 100 },
+  { name: 'RopeMove', file: 'rope-move.png', frames: 6, scale: ROPE_MOVE_SCALE, onRope: true, steadyBody: true, byGaps: true, ms: 100 },
   { name: 'RopeGrab', file: 'rope-grab.png', frames: 3, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 120 },
   // With the minigun.
   { name: 'Idle', folder: 'frames-minigun', file: 'minigun.png', frames: 6, scale: 0.66, ground: 500, planted: true, byGaps: true, ms: 160 },
@@ -111,7 +113,7 @@ for (const strip of STRIPS) {
 // Splits a strip into equal cells, clears the faint haze, shrinks each one and stands it on the
 // feet line (or lines it up with the other frames in the air), its middle on the frame's middle.
 // rows: a strip drawn in more than one row, read row by row, left to right (its ground in each row).
-async function cutStrip({ file, frames, rows = 1, scale, ground, air = [], planted, steadyHead, byGaps, byValleys, eachOnFeet, onRope }) {
+async function cutStrip({ file, frames, rows = 1, scale, ground, air = [], planted, steadyHead, byGaps, byValleys, eachOnFeet, onRope, steadyBody }) {
   const sheet = await sharp(join(FOLDER, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   for (let i = 3; i < sheet.data.length; i += 4) if (sheet.data[i] < FAINT) sheet.data[i - 3] = sheet.data[i - 2] = sheet.data[i - 1] = sheet.data[i] = 0;
   const shrink = scale * HERO;
@@ -147,7 +149,7 @@ async function cutStrip({ file, frames, rows = 1, scale, ground, air = [], plant
     if (eachOnFeet) y = FEET - (feet + 1);
     if (onRope) {
       const paws = pawsOf(pixels, Math.round(PAW_ROWS * shrink));
-      x = Math.round(MIDDLE - paws.middle);
+      x = Math.round(MIDDLE - (steadyBody ? bodyMiddle(pixels) : paws.middle));
       y = ROPE_GRIP - GRIP_BELOW_PAW_TOP - paws.top;
     }
     cells.push(await clearSpecks(await placeInFrame(small, width, height, x, y)));
@@ -169,6 +171,17 @@ function pawsOf({ data, info }, rows) {
     }
   }
   return { top: Math.max(0, top), middle: count ? sum / count : info.width / 2 };
+}
+
+// The middle, left to right, of all of him but his red scarf (which flies out behind).
+function bodyMiddle({ data, info }) {
+  let sum = 0, count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] <= 128 || (data[i] > 180 && data[i + 1] < 90 && data[i + 2] < 90)) continue;
+    sum += (i / 4) % info.width;
+    count += 1;
+  }
+  return count ? sum / count : info.width / 2;
 }
 
 // The middle, left to right, of his feet: the solid pixels in the FOOT_ROWS rows up from `bottom`.

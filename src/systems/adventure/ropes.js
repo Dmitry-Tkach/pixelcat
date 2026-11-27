@@ -148,3 +148,24 @@ export function ropeProblems(level, tiles) {
   }
   return errors;
 }
+
+// One step of his swing from the rope, `ms` long: a pendulum hanging from his paws, pulled towards
+// `target` (radians: his lean as he moves along, or a gentle sway). { angle, speed } in, the same out.
+// Small steps, so a slow frame can't throw it.
+export function stepSwing({ angle, speed }, target, ms, { period, damping }) {
+  const pull = (2 * Math.PI / period) ** 2;
+  let left = ms / 1000;
+  while (left > 0) {
+    const dt = Math.min(left, 1 / 120);
+    speed += (pull * (target - angle) - damping * speed) * dt;
+    angle += speed * dt;
+    left -= dt;
+  }
+  return { angle, speed };
+}
+
+// Where the middle of his frame goes, swung by `angle` round his paws at (x, y): `below` px under them
+// when he hangs straight. Phaser turns a picture clockwise for a positive angle, y down.
+export function swungCentre(x, y, below, angle) {
+  return { x: x - below * Math.sin(angle), y: y + below * Math.cos(angle) };
+}

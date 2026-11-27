@@ -146,9 +146,13 @@ const PAWS_CAT = {
     // On a rope (systems/adventure/AdventureRopes.js), from the owner's strips of 2026-11-27: catching
     // it (played once, as long as HANG.grabMs), hanging still, swaying, and hand over hand along it
     // (two steps a loop, each HANG.stepMs long). With the minigun too, until it's drawn on his back.
-    ropeGrab: { file: 'ropegrab', frames: 3, fps: 14, repeat: 0 },
-    ropeHang: { file: 'ropehang', frames: 4, fps: 5, repeat: -1 },
-    ropeMove: { file: 'ropemove', frames: 6, fps: 11, repeat: -1 },
+    // None of the frames with his legs stretched forward (the owner, 2026-11-27: too big a jump to look
+    // calm): hanging still plays the two with his legs down, slowly; moving, the four with them down or
+    // bent (a paw reaching in 2 and 5); the catch, its first and last. The game swings him instead
+    // (HANG.swing in data/adventure/ropes.js).
+    ropeGrab: { file: 'ropegrab', frames: 3, frameList: [1, 3], fps: 7, repeat: 0 },
+    ropeHang: { file: 'ropehang', frames: 4, frameList: [1, 3], fps: 1.2, repeat: -1 },
+    ropeMove: { file: 'ropemove', frames: 6, frameList: [1, 2, 4, 5], fps: 6, repeat: -1 },
     // In deep water (systems/adventure/swimming.js): a doggy-paddle stroke while he moves, and
     // treading water, cheeks puffed, while he holds still. With the minigun too (on his back).
     swim: { file: 'swim', frames: 6, fps: 11, repeat: -1 },

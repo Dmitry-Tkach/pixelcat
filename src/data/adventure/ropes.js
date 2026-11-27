@@ -16,14 +16,15 @@ export const ROPE = {
   // His weight: the rope dips this far under him in its middle, less towards its ends (none at them).
   loadDip: 30,
   // The dip is a spring: how stiff and how quickly it settles. A catch pushes it down by catchShare of
-  // his fall speed (up to catchMax px/s); a hop off flicks it up at hopFlick px/s.
-  stiffness: 170,
-  damping: 9,
-  catchShare: 0.35,
-  catchMax: 420,
-  hopFlick: -260,
-  // Hand over hand, it bobs this many px, once a step.
-  stepBob: 3,
+  // his fall speed (up to catchMax px/s); a hop off flicks it up at hopFlick px/s. Damped well, so it
+  // gives once, softly, and settles: a calm rope (the owner, 2026-11-27: the first one jerked too much).
+  stiffness: 150,
+  damping: 19,
+  catchShare: 0.18,
+  catchMax: 220,
+  hopFlick: -200,
+  // Hand over hand, it bobs this many px, once a step: barely, a feeling of weight.
+  stepBob: 1,
   segmentPx: 16, // px between the points it's drawn through
   // Its colours, matched to the autumn pack's rope (its rope post and rope planks).
   colours: { outline: 0x5a2e12, shadow: 0xa8621f, base: 0xe0a040, light: 0xf6c766 },
@@ -40,8 +41,8 @@ export const ROPE_KNOT_HEIGHT = 43;
 
 // How he hangs and moves.
 export const HANG = {
-  speed: 220, // px a second along the rope, hand over hand (his run is 420)
-  stepMs: 270, // one hand over the other: how long a step takes, for the rope's bob (3 frames at 11 a second)
+  speed: 190, // px a second along the rope, hand over hand (his run is 420)
+  stepMs: 333, // one hand over the other: how long a step takes, for the rope's bob (2 frames at 6 a second)
   endInset: 30, // px: he stops this far from a post
   // He catches the rope when his paws cross it, give or take this many px.
   catchMargin: 10,
@@ -51,7 +52,14 @@ export const HANG = {
   // way he's steering. He has his double jump after it: catching a rope gives it back, as landing does.
   hopShare: 0.7,
   hopCarry: 0.8,
-  grabMs: 214, // the catch: how long its pose shows before he hangs (its 3 frames at 14 a second)
+  grabMs: 286, // the catch: how long its pose shows before he hangs (its 2 frames at 7 a second)
+  // He swings from his paws like a pendulum, drawn by the game (stepSwing in systems/adventure/
+  // ropes.js), so the drawings needn't move his body: radians, and a second.
+  //   period: one swing there and back. damping: how quickly a swing dies down (a share a second).
+  //   catchKick: the swing his speed across gives him as he catches the rope, per px/s, up to maxAngle.
+  //   lean: moving along, his body trails behind his paws this far. idle: hanging still, he sways
+  //   gently this far either way, idleMs there and back, so he's never quite still.
+  swing: { period: 1.5, damping: 1.8, catchKick: 0.0007, maxAngle: 0.3, lean: 0.07, idle: 0.025, idleMs: 3200 },
 };
 
 // The route checker's share of what he can really do, as for its jumps (systems/adventureRoutes.js),
