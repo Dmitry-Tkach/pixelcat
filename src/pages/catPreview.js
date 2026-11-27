@@ -10,6 +10,8 @@ const W = 1280, H = 720;
 const GROUND_Y = H - 3 * TILE; // the ground's top, three rows of earth under it
 const AGAIN_S = 0.8; // a move played once: the pause before it plays again
 const NEW = ['dance', 'showOff']; // the newest moves, marked
+// A part of a move to play on its own: its showing off's sunglasses part (he puts them on at frame 8).
+const SUNGLASSES = { move: 'showOff', from: 8, to: 12 };
 const STEP = 1 / 60;
 
 const load = (src) => new Promise((done) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => done(null); img.src = src; });
@@ -35,21 +37,31 @@ const buttons = () => {
     const b = document.createElement('button');
     b.textContent = name;
     b.className = `${name === move ? 'on' : ''} ${NEW.includes(name) ? 'new' : ''}`;
-    b.onclick = () => { move = name; t = 0; buttons(); };
+    b.onclick = () => { move = name; t = 0; buttons(); whole(); };
     bar('moves').append(b);
   }
 };
-bar('look').onchange = (e) => { lookKey = e.target.value; if (!looks[lookKey][move]) move = 'idle'; t = 0; buttons(); };
+bar('look').onchange = (e) => { lookKey = e.target.value; if (!looks[lookKey][move]) move = 'idle'; t = 0; buttons(); whole(); };
+// Which of the move's frames play (by their place in the move, 1 to its length): all of them, or a part.
+const whole = () => { const n = looks[lookKey][move].order.length; bar('from').max = bar('to').max = n; bar('from').value = 1; bar('to').value = n; t = 0; };
+bar('all').onclick = whole;
+bar('glasses').onclick = () => { move = SUNGLASSES.move; buttons(); bar('from').value = SUNGLASSES.from; bar('to').value = SUNGLASSES.to; t = 0; };
+for (const id of ['from', 'to']) bar(id).oninput = () => { t = 0; };
 bar('pause').onclick = (e) => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; };
 bar('step').onclick = () => { paused = true; bar('pause').textContent = 'Play'; t += STEP * 4; };
 buttons();
+whole();
 
-// The frame to show at `seconds` into a move: looping, or once and then a pause before again.
+// The frame to show at `seconds` into a move (only its frames `from` to `to`): looping, or once and
+// then a pause before again.
 function frameAt(m, seconds) {
-  const length = m.order.length / m.fps;
+  const n = m.order.length;
+  const from = Math.max(1, Math.min(n, Number(bar('from').value) || 1)), to = Math.max(from, Math.min(n, Number(bar('to').value) || n));
+  const part = m.order.slice(from - 1, to);
+  const length = part.length / m.fps;
   const s = m.repeat === -1 ? seconds % length : seconds % (length + AGAIN_S);
-  const i = Math.min(m.order.length - 1, Math.floor(s * m.fps));
-  return { image: m.images[m.order[i] - 1], i };
+  const i = Math.min(part.length - 1, Math.floor(s * m.fps));
+  return { image: m.images[part[i] - 1], frame: part[i], from, to };
 }
 
 let last = performance.now();
@@ -66,10 +78,10 @@ function draw(now) {
     for (let y = GROUND_Y + TILE; y < H; y += TILE) ctx.drawImage(soil, x, y, TILE, TILE);
   }
   const m = looks[lookKey][move];
-  const { image, i } = frameAt(m, t);
+  const { image, frame, from, to } = frameAt(m, t);
   const w = PAWS_FRAME.w * size, h = PAWS_FRAME.h * size;
   ctx.drawImage(image, W / 2 - (PAWS_FRAME.middle * size), GROUND_Y - PAWS_FRAME.feet * size, w, h);
-  bar('status').textContent = `${move}: frame ${m.order[i]} of ${m.frames}, ${m.fps} a second${m.repeat === -1 ? ', looping' : ', once'}`;
+  bar('status').textContent = `${move}: frame ${frame} of ${m.frames}${from > 1 || to < m.order.length ? ` (playing ${from} to ${to})` : ''}, ${m.fps} a second${m.repeat === -1 ? ', looping' : ', once'}`;
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
