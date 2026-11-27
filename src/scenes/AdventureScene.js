@@ -51,6 +51,7 @@ import { AdventureBricks } from '../systems/adventure/AdventureBricks.js';
 import { AdventureFlood } from '../systems/adventure/AdventureFlood.js';
 import { AdventureGiant } from '../systems/adventure/AdventureGiant.js';
 import { AdventureOwl } from '../systems/adventure/AdventureOwl.js';
+import { Footsteps } from '../systems/adventure/adventureFootsteps.js';
 import { SPIKE_SEED, spikePicture, spikesOf } from '../data/adventure/spikes.js';
 import { AdventurePools } from '../systems/adventure/AdventurePools.js';
 import { AdventureSwimming } from '../systems/adventure/AdventureSwimming.js';
@@ -251,6 +252,7 @@ export class AdventureScene extends Phaser.Scene {
     // Stairs he walks up and down, his feet kept on their slope (systems/adventure/AdventureStairs.js).
     this.stairs = new AdventureStairs(this, level.stairs ?? [], { art: this.art, ground: this.groundLayer });
     this.swimming = new AdventureSwimming(this, this.cat, this.pools);
+    this.footsteps = new Footsteps(); // his light, soft footsteps
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises
     // Fish leaping out of the water: they hurt the cat, and a round knocks one out (data/adventure/fish.js).
@@ -1460,6 +1462,8 @@ export class AdventureScene extends Phaser.Scene {
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
     }
     this.moves.update(ms, { canAct: !this.climbing && !this.pullingUp && !this.shots.playing });
+    const step = this.footsteps.update(ms / 1000, { onGround: this.cat.onGround, speed: this.cat.body.velocity.x, busy: this.climbing || this.pullingUp || this.cat.isSliding || this.moves.isDashing || this.swimming.active });
+    if (step) this.audio.playSfx(step.sfx, step.volume);
     for (const enemy of this.enemies.getChildren()) enemy.update(this.cat, ms);
     this.updateEnemyBullets();
     this.updateBossFights();
