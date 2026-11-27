@@ -1,0 +1,98 @@
+// The Storm Owl's sounds: when it makes them (systems/adventure/owlSounds.js), its effects (in the
+// game's sounds, data/adventure/sounds.js), its recorded voice (data/adventure/voices.js, prepared by
+// tools/adventure-voices.mjs) and how it's played (systems/adventure/AdventureVoices.js).
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { OwlFlight } from '../src/systems/adventure/owlFlight.js';
+import { OWL_SOUNDS, OwlSounds } from '../src/systems/adventure/owlSounds.js';
+import { AdventureVoices } from '../src/systems/adventure/AdventureVoices.js';
+import { VOICES, VOICE_PATH, voiceKey } from '../src/data/adventure/voices.js';
+import { SOUNDS } from '../src/data/sounds.js';
+
+const VIEW = { w: 1280, h: 720 };
+// Flies it (in a level's chase, or its free flight) and gathers every sound cue with its moment.
+const listen = (seconds, options) => {
+  const flight = new OwlFlight({ view: VIEW, random: () => 0.5, ground: 528, mistakes: false, ...options });
+  const sounds = new OwlSounds({ random: () => 0.5 });
+  const heard = [];
+  for (let t = 0; t < seconds; t += 1 / 60) {
+    const f = flight.update(1 / 60, { catX: 400, catY: 488, attacks: true });
+    for (const cue of sounds.update(1 / 60, f)) heard.push({ ...cue, t, f });
+  }
+  return heard;
+};
+
+describe('the Storm Owl\'s sounds', () => {
+  it('has a prepared file for every take of its voice', () => {
+    for (const [voice, takes] of Object.entries(VOICES.owl)) takes.forEach((_, i) => expect(existsSync(new URL(`../public/${VOICE_PATH}/${voiceKey('owl', voice, i)}.m4a`, import.meta.url)), `${voice} ${i + 1}`).toBe(true));
+  });
+  it('only asks for sounds the game has: its effects in SOUNDS, its voices in VOICES', () => {
+    const heard = [...listen(60, {}), ...listen(80, { chase: true })];
+    for (const cue of heard) {
+      if (cue.sfx) expect(SOUNDS[cue.sfx], cue.sfx).toBeDefined();
+      else expect(VOICES.owl[cue.voice], cue.voice).toBeDefined();
+      expect(cue.volume).toBeGreaterThan(0);
+      expect(cue.volume).toBeLessThanOrEqual(1);
+    }
+  });
+  it('shouts before it attacks, cackles as it shows off, hoots far behind, and reacts with its voice', () => {
+    const heard = listen(80, { chase: true });
+    const voices = new Set(heard.filter((c) => c.voice).map((c) => c.voice));
+    for (const v of ['shout', 'fume', 'hoot']) expect(voices, v).toContain(v);
+    const shouts = heard.filter((c) => c.voice === 'shout');
+    expect(shouts.some((c) => c.f.state === 'come')).toBe(true); // its call before an attack
+    const fumes = heard.filter((c) => c.voice === 'fume');
+    expect(fumes.every((c) => c.f.events.some((e) => e.type === 'react' && e.mood === 'fume'))).toBe(true);
+    // Cackling once as a show begins, not on every frame of it.
+    const cackles = heard.filter((c) => c.voice === 'cackle');
+    for (let i = 1; i < cackles.length; i++) expect(cackles[i].t - cackles[i - 1].t).toBeGreaterThan(0.5);
+  });
+  it('makes its attacks\' sounds: feathers thrown and sticking, guns drawn, every rocket launched and bursting', () => {
+    const heard = listen(60, {});
+    const count = (sfx) => heard.filter((c) => c.sfx === sfx).length;
+    expect(count('owlFeathersThrow')).toBeGreaterThan(0);
+    expect(count('owlFeatherStick')).toBeGreaterThan(0);
+    expect(count('owlGunsDraw')).toBeGreaterThan(0);
+    const shots = new Set(heard.filter((c) => c.f.events.some((e) => e.type === 'fire')).map((c) => c.t)).size; // frames a rocket's fired in
+    expect(count('owlRocketLaunch')).toBe(shots);
+    expect(count('owlRocketBoom')).toBeGreaterThan(0);
+    expect(count('owlRamCharge')).toBeGreaterThan(0);
+  });
+  it('is quieter far away in the background', () => {
+    const heard = listen(80, { chase: true });
+    const hoots = heard.filter((c) => c.voice === 'hoot');
+    expect(hoots.length).toBeGreaterThan(0);
+    for (const c of hoots) expect(c.volume).toBeCloseTo(OWL_SOUNDS.volume.hoot * OWL_SOUNDS.far, 5);
+  });
+});
+
+describe('the bosses\' voices, played', () => {
+  // A stand-in for the browser's sound: remembers what it was asked to play and stop.
+  const standIn = () => {
+    const played = [];
+    const ctx = {
+      currentTime: 0,
+      createBufferSource: () => { const s = { playbackRate: { value: 1 }, connect: (g) => g, start: () => played.push(s), stop: () => { s.stopped = true; } }; return s; },
+      createGain: () => ({ gain: { value: 1, setTargetAtTime() {} }, connect: (b) => b }),
+    };
+    return { ctx, played };
+  };
+  it('plays one of the takes, a touch higher or lower, and says one thing at a time', () => {
+    const { ctx, played } = standIn();
+    const voices = new AdventureVoices(() => ({ ctx, bus: {} }));
+    for (const [voice, takes] of Object.entries(VOICES.owl)) takes.forEach((_, i) => voices.buffers.set(voiceKey('owl', voice, i), { take: `${voice}${i}` }));
+    voices.load = () => {}; // already loaded
+    voices.play('owl', 'laugh', { random: () => 0.99 });
+    expect(played).toHaveLength(1);
+    expect(played[0].buffer.take).toBe('laugh2');
+    expect(played[0].playbackRate.value).toBeGreaterThan(1);
+    voices.play('owl', 'fume', { random: () => 0 });
+    expect(played[0].stopped).toBe(true); // cut short
+    expect(played[1].buffer.take).toBe('fume0');
+    expect(played[1].playbackRate.value).toBeLessThan(1);
+  });
+  it('stays quiet until the browser allows sound', () => {
+    const voices = new AdventureVoices(() => null);
+    expect(() => voices.play('owl', 'laugh')).not.toThrow();
+  });
+});

@@ -1,0 +1,68 @@
+// When the Storm Owl makes its sounds (the owner's plan: its effects from the game's own sounds,
+// data/adventure/sounds.js; its voice recorded, data/adventure/voices.js). Plain code: update() is given
+// its flight each frame (systems/adventure/owlFlight.js) and says what to play: a list of
+// { voice: a name in VOICES.owl } or { sfx: a name in SOUNDS }, each with its volume (0 to 1).
+// Far away in the background it's quieter.
+//
+// Its voice: a shout before every attack and at the cat as it taunts him; cackling as it shows off
+// (zooming, looping, taunting); its laugh, fume or embarrassment after an attack; "found you!" when it
+// spies him; a hoot now and then as it trails far behind.
+// Its effects: wing beats while it hovers near, a ruffle as it flips round, a whoosh as it zooms or
+// comes forward, its loop's whirl; its feathers' wind-up, throw and thunk into the ground; its guns'
+// draw, each rocket's launch and burst, the smoke it blows; its charge's growl and rush.
+
+// Its sounds' numbers: how much quieter far away (a share); its hoot (seconds between, at least and
+// at most); its wing beats near (seconds between); how loud some are (a share: the many small ones
+// quieter).
+export const OWL_SOUNDS = {
+  far: 0.5,
+  hootS: [9, 15],
+  flapS: 0.55,
+  volume: { flap: 0.35, turn: 0.45, stick: 0.45, boom: 0.75, hoot: 0.7 },
+};
+
+// Its voices for its feelings after an attack.
+const FEELINGS = { laugh: 'laugh', fume: 'fume', embarrassed: 'embarrassed' };
+// Effects for its flight's events.
+const EVENTS = { feathers: 'owlFeathersThrow', stick: 'owlFeatherStick', draw: 'owlGunsDraw', fire: 'owlRocketLaunch', boom: 'owlRocketBoom', blow: 'owlGunsBlow' };
+// Effects (or voices) as it starts a move.
+const MOVES = { featherWindup: { sfx: 'owlFeathersWindup' }, ramWindup: { sfx: 'owlRamWindup' }, ram: { sfx: 'owlRamCharge' }, shout: { voice: 'shout' }, cackle: { voice: 'cackle' } };
+// Whooshes as it starts some behaviours.
+const WHOOSH = { zoom: 'owlWhoosh', overtake: 'owlWhoosh', retreat: 'owlWhoosh', loop: 'owlLoop', pass: 'owlWhoosh' };
+
+export class OwlSounds {
+  constructor({ random = Math.random } = {}) {
+    this.random = random;
+    this.last = { state: null, move: null };
+    this.untilHoot = this.between(OWL_SOUNDS.hootS);
+    this.untilFlap = 0;
+  }
+
+  between([least, most]) { return least + (most - least) * this.random(); }
+
+  // What to play now, as it flies on by `seconds` (f: its flight's update).
+  update(seconds, f) {
+    const S = OWL_SOUNDS, V = S.volume, cues = [];
+    const near = f.far ? S.far : 1;
+    const play = (cue, volume = 1) => cues.push({ ...cue, volume: volume * near });
+    for (const e of f.events) {
+      if (e.type === 'react' && FEELINGS[e.mood]) play({ voice: FEELINGS[e.mood] });
+      if (e.type === 'found') play({ voice: 'foundYou' });
+      if (EVENTS[e.type]) play({ sfx: EVENTS[e.type] }, e.type === 'stick' ? V.stick : e.type === 'boom' ? V.boom : 1);
+    }
+    if (f.burst) play({ sfx: 'owlTurn' }, V.turn);
+    // A new move, a new behaviour (a cackle once as its show begins, not on every loop of it).
+    if (f.move !== this.last.move && MOVES[f.move]) play(MOVES[f.move]);
+    if (f.state !== this.last.state && WHOOSH[f.state]) play({ sfx: WHOOSH[f.state] });
+    // Coming forward: a whoosh as it leaves its call and grows.
+    if (f.state === 'come' && this.last.move === 'shout' && f.move !== 'shout') play({ sfx: 'owlWhoosh' });
+    // Trailing far behind: a hoot now and then.
+    this.untilHoot -= seconds;
+    if (f.state === 'trail' && this.untilHoot <= 0) { play({ voice: 'hoot' }, V.hoot); this.untilHoot = this.between(S.hootS); }
+    // Hovering near: its wing beats.
+    this.untilFlap -= seconds;
+    if (!f.far && f.move === 'fly' && this.untilFlap <= 0) { play({ sfx: 'owlFlap' }, V.flap); this.untilFlap = S.flapS; }
+    this.last = { state: f.state, move: f.move };
+    return cues;
+  }
+}

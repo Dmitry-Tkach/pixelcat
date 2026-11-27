@@ -3,6 +3,8 @@ import { OWL_CHASE, owlFxKey, owlPartKey } from '../../data/adventure/owl.js';
 import { OwlFlight, facingParts, rollParts } from './owlFlight.js';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from './owlRig.js';
 import { OwlEffects } from './owlEffects.js';
+import { OwlSounds } from './owlSounds.js';
+import { AdventureVoices } from './AdventureVoices.js';
 
 // The Storm Owl chasing the cat through a level (data/adventure/owl.js): the same owl as on the preview
 // page (owl-preview.html), its flight (owlFlight.js), body (owlRig.js) and effects (owlEffects.js),
@@ -33,6 +35,9 @@ export class AdventureOwl {
     this.flight = null; // flying: its brain, from when it comes in
     this.leaving = false;
     this.wait = 0; // seconds before it may come (back)
+    // Its sounds: its effects through the game's own sounds, its voice recorded (owlSounds.js).
+    const audio = scene.audio;
+    this.voices = new AdventureVoices(() => (audio?.ctx ? { ctx: audio.ctx, bus: audio.soundBus } : null));
   }
 
   // Back at his checkpoint after a lost heart: it's gone, and comes back after a moment.
@@ -41,6 +46,7 @@ export class AdventureOwl {
     this.flight = null;
     this.leaving = false;
     this.wait = OWL_CHASE.afterRespawnS;
+    this.voices.hush();
     for (const pool of Object.values(this.pools)) for (const img of pool) img.setVisible(false);
   }
 
@@ -64,6 +70,8 @@ export class AdventureOwl {
     const v = this.view;
     this.flight = new OwlFlight({ view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: false, chase: true, start: { x: -200, y: v.height * 0.22 } });
     this.effects = new OwlEffects();
+    this.sounds = new OwlSounds();
+    this.voices.load('owl');
     this.motion = owlMotion();
     this.last = { x: v.x, y: v.y };
     this.leaving = false;
@@ -94,6 +102,10 @@ export class AdventureOwl {
     }
     this.lastFlight = f;
     this.effects.update(s, f, { ground: (x) => this.groundAt(x), scale: size });
+    for (const cue of this.sounds.update(s, f)) {
+      if (cue.voice) this.voices.play('owl', cue.voice, { volume: cue.volume });
+      else this.scene.audio?.playSfx(cue.sfx, cue.volume);
+    }
 
     // Does it hurt the cat? Its body as it dives or charges, or a flying feather's tip in his box.
     const b = cat.body, box = { left: b.left - v.x, right: b.right - v.x, top: b.top - v.y, bottom: b.bottom - v.y };

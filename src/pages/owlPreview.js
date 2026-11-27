@@ -7,6 +7,10 @@
 import { OWL_FACES, OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from '../systems/adventure/owlRig.js';
 import { FLIGHT, OwlFlight, facingParts, rollParts } from '../systems/adventure/owlFlight.js';
 import { OwlEffects } from '../systems/adventure/owlEffects.js';
+import { OwlSounds } from '../systems/adventure/owlSounds.js';
+import { AdventureVoices } from '../systems/adventure/AdventureVoices.js';
+import { SOUNDS } from '../data/sounds.js';
+import { playLayers } from '../audio/synth.js';
 
 const OWL = '/assets/adventure/autumn/storm-owl';
 const AUTUMN = '/assets/adventure/autumn';
@@ -80,6 +84,27 @@ let effects = new OwlEffects();
 // after a hit (seconds: he can't be hit again meanwhile).
 const CAT_BOX = { half: 32, high: 80 }, OWL_BODY = 190, BLINK_S = 1.2;
 let blink = 0, catHits = 0;
+// Its sounds (as in the game: effects built by the game's synth, its voice recorded), once Sound is
+// ticked (the browser allows sound only after a click).
+let audio = null;
+const sounds = new OwlSounds();
+const voices = new AdventureVoices(() => audio);
+bar('sound').onchange = (e) => {
+  if (e.target.checked && !audio) {
+    const ctx = new AudioContext(), bus = ctx.createGain();
+    bus.gain.value = 0.9;
+    bus.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+    audio = { ctx, bus };
+    voices.load('owl');
+  }
+};
+const playCues = (cues) => {
+  if (!audio || !bar('sound').checked) return;
+  for (const cue of cues) {
+    if (cue.voice) voices.play('owl', cue.voice, { volume: cue.volume });
+    else playLayers(audio.ctx, audio.bus, audio.ctx.currentTime, SOUNDS[cue.sfx].map((layer) => ({ ...layer, gain: layer.gain * cue.volume })));
+  }
+};
 let fx = [];
 // How far under its body's middle its feet are, perched (its own px): where the branch goes.
 const feetBelow = Math.max(...owlPose(owl.parts, OWL_MOVES.perch.pose(0)).filter((p) => /^(leg|grab)/.test(p.key))
@@ -163,6 +188,7 @@ function draw(now) {
       }
     }
     effects.update(lastDt, f, { ground: GROUND_Y, scale: size });
+    playCues(sounds.update(lastDt, f));
     fx = effects.list();
     drawEffects(fx, 'back');
     // Its feathers in flight, point first (fading once stuck in the ground).
