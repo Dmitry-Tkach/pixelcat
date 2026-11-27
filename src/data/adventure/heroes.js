@@ -147,7 +147,7 @@ const PAWS_CAT = {
     // it (played once, as long as HANG.grabMs), hanging still, swaying, and hand over hand along it
     // (two steps a loop, each HANG.stepMs long). With the minigun too, until it's drawn on his back.
     // None of the frames with his legs stretched forward (the owner, 2026-11-27: too big a jump to look
-    // calm): hanging still plays the two with his legs down, slowly; moving, the four with them down or
+    // calm): hanging still plays the two with his legs down (from rope-hanging-2.png), slowly; moving, the four with them down or
     // bent (a paw reaching in 2 and 5); the catch, its first and last. The game swings him instead
     // (HANG.swing in data/adventure/ropes.js).
     ropeGrab: { file: 'ropegrab', frames: 3, frameList: [1, 3], fps: 7, repeat: 0 },

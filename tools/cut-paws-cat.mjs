@@ -86,7 +86,8 @@ const STRIPS = [
   { name: 'Dance', file: 'dance.png', frames: 6, scale: 0.505, ground: 576, steadyHead: true, byGaps: true, ms: 120 },
   { name: 'ShowOff', file: 'showing-off.png', frames: 12, rows: 2, scale: 0.6, ground: 341, planted: true, ms: 160 },
   // On a rope (the owner's strips, 2026-11-27; prompts/paws-cat/17-19), lined up by his paws.
-  { name: 'RopeHang', file: 'rope-hang.png', frames: 4, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 180 },
+  // Hanging still: the owner's second strip (rope-hanging-2.png), a calmer face.
+  { name: 'RopeHang', file: 'rope-hanging-2.png', frames: 4, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 180 },
   { name: 'RopeMove', file: 'rope-move.png', frames: 6, scale: ROPE_MOVE_SCALE, onRope: true, steadyBody: true, byGaps: true, ms: 100 },
   { name: 'RopeGrab', file: 'rope-grab.png', frames: 3, scale: ROPE_SCALE, onRope: true, byGaps: true, ms: 120 },
   // With the minigun.
