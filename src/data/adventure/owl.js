@@ -15,13 +15,12 @@ export const OWL_CHASE = {
   size: 0.6,
   // Its drawing order, near: its shadow and the effects behind it (over the ground, under the cat: he's
   // depth 6), the owl, its feathers, and the effects in front. Far away (in the background), it flies
-  // between the far trees (depth -9) and the fog (-8), as the old giant walked.
-  depth: { back: 5.2, owl: 5.5, shots: 5.7, front: 5.8, far: -8.5 },
+  // in front of the backdrop (its fog -8, light rays -7, fireflies -6: it's never seen through them,
+  // the owner's wish) and behind everything in the level (0.4 up).
+  depth: { back: 5.2, owl: 5.5, shots: 5.7, front: 5.8, far: -5 },
   // What hurts the cat: its body while it dives or charges (px across its middle, at its pictures'
   // size), and a feather's tip (px round it).
   body: 190, feather: 14,
-  // Far away it's paler: its tint at its farthest.
-  haze: 0xd8c8bc,
   // Back at a checkpoint after a lost heart, how long before it comes back (seconds).
   afterRespawnS: 3,
 };

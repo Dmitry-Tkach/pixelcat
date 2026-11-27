@@ -114,11 +114,10 @@ export class AdventureOwl {
     const way = f.facing < 0 ? -1 : 1;
     const lookAt = { x: ((cat.x - v.x - f.x) / drawSize) * way, y: (cat.body.center.y - v.y - f.y) / drawSize };
     const life = stepOwlMotion(this.motion, { bob: pose.bob, x: (f.x / drawSize) * way, y: f.y / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || f.burst }, s);
-    const haze = f.haze ?? 0;
     const owl = rollParts(facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1), f.roll ?? 0).map((p) => {
       const picture = this.parts[p.key];
       return { texture: owlPartKey(p.key), x: f.x + p.x * drawSize, y: f.y + p.y * drawSize, rotation: p.rotation, scaleX: p.scaleX * drawSize, scaleY: p.scaleY * drawSize,
-        origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: (p.alpha ?? 1) * (1 - 0.25 * haze), tint: shaded(p.shade ?? 1, haze) };
+        origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: p.alpha ?? 1, tint: shaded(p.shade ?? 1) };
     });
     const fx = this.effects.list().map((e) => ({ texture: owlFxKey(e.key), x: e.x, y: e.y, rotation: e.rotation, scaleX: e.scaleX, scaleY: e.scaleY, alpha: e.alpha, add: e.add, layer: e.layer }));
     const shots = f.shots.map((sh) => ({ texture: owlPartKey(sh.key), x: sh.x, y: sh.y, rotation: sh.rotation, scaleX: size * 0.8, scaleY: size * 0.8, alpha: sh.alpha }));
@@ -143,9 +142,9 @@ export class AdventureOwl {
   }
 }
 
-// Its tint: darker for its far side (shade, 0 to 1), paler far away (haze, 0 to 1).
-function shaded(shade, haze) {
-  const pale = OWL_CHASE.haze;
-  const mix = (at) => Math.round((255 * (1 - haze) + ((pale >> at) & 255) * haze) * shade); // one colour (at: its bits)
-  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+// Its tint: darker for its far side (shade, 0 to 1). It's solid however far away it is (the owner's
+// wish: never see-through or washed out).
+function shaded(shade) {
+  const v = Math.round(255 * shade);
+  return (v << 16) | (v << 8) | v;
 }

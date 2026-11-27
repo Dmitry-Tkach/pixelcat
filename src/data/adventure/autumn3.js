@@ -17,7 +17,7 @@
 //   7. Crushers and logs: two stone crushers slamming on the path, a gap crossed on moving logs, a
 //      dart idol at its far side.
 //   8. OPEN GROUND, the hill: its attacks with a squirrel throwing acorns from above; a high crystal.
-//   9. The last dash: a spike pit and crumbling leaves over a gap, a diving bird; then the clearing,
+//   9. The last dash (its last attack over the spike pit): a spike pit and crumbling leaves over a gap, a diving bird; then the clearing,
 //      where the owl flies off (for now the portal: later its fight).
 // Every coin, crystal and pickup can be reached, and no edge is a blind drop (tests check the routes:
 // systems/adventureRoutes.js). To see it as a picture, run
@@ -139,7 +139,7 @@ export const AUTUMN_OAK_LEVEL = {
   birds: level.birds(),
   // The Storm Owl: the columns it chases him between, and the open stretches where it may come forward
   // and attack (data/adventure/owl.js). Elsewhere it only follows him in the background.
-  owl: { from: 10, to: 305, attacks: [[60, 90], [162, 192], [240, 272]] },
+  owl: { from: 10, to: 305, attacks: [[56, 92], [122, 196], [234, 282]] },
   // Places to start at in development (?at=...).
   places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlCrushers: { col: 195, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
 };

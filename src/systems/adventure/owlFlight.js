@@ -102,7 +102,7 @@ export const FLIGHT = {
   chase: {
     far: 0.6, behind: 0.3, height: 0.24, follow: 1.4,
     trailS: [2, 4], ahead: 0.32, overtakeS: 2.6,
-    comeS: 0.9, restS: 1.4, attackEveryS: [10, 15], attacks: ['feathers', 'swoop', 'ram'], nearAt: 0.85,
+    comeS: 0.9, restS: 1.4, attackEveryS: [5, 8], attacks: ['feathers', 'swoop', 'ram'], nearAt: 0.85,
     // Its acts, by weight, and after a hit or a miss which it favours (times as likely).
     acts: { overtake: 1, zoom: 1, loop: 1, taunt: 1, spy: 1 },
     moods: { laugh: { zoom: 2.5, loop: 2.5 }, fume: { taunt: 2.5 }, embarrassed: { spy: 3 } },
@@ -336,7 +336,7 @@ export class OwlFlight {
     const dt = Math.min(seconds, 0.1);
     this.time += dt;
     this.allowed = attacks;
-    if (this.chase && attacks) this.untilAttack -= dt;
+    if (this.chase) this.untilAttack -= dt; // counting down everywhere: ready to attack as he reaches a stretch where it may
     this.sinceTurn += dt;
     this.puff = false;
     const events = this.pending;

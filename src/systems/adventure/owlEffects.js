@@ -126,7 +126,7 @@ export class OwlEffects {
     const dt = Math.min(seconds, 0.1);
     this.time += dt;
     const X = OWL_FX, r = () => this.random();
-    const k = scale * f.size, see = 1 - 0.5 * f.haze; // far away: smaller and fainter
+    const k = scale * f.size, see = 1; // far away: smaller (never fainter: the owner's wish)
     // Its speed, from where it was.
     let vx = 0, vy = 0;
     if (this.last && dt > 0) {

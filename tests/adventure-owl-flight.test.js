@@ -246,8 +246,8 @@ describe('the Storm Owl chasing in a level', () => {
     for (let t = 0; t < seconds; t += 1 / 60) frames.push(f.update(1 / 60, { catX: CAT_X, catY: 488, attacks: attacks(t) }));
     return frames;
   };
-  it('spends most of its time far away in the background, behind the cat', () => {
-    const frames = chase(90);
+  it('spends most of its time far away in the background, behind the cat (attacking in stretches, as in a level)', () => {
+    const frames = chase(90, (t) => t % 30 < 10);
     const far = frames.filter((f) => f.far);
     expect(far.length / frames.length).toBeGreaterThan(0.6);
     const trailing = frames.filter((f) => f.state === 'trail');
@@ -261,6 +261,14 @@ describe('the Storm Owl chasing in a level', () => {
     expect(ahead.at(-1).x).toBeGreaterThan(CAT_X);
     expect(ahead.every((f) => f.harmful === false)).toBe(true);
     expect(['trail', 'overtake', 'zoom', 'loop', 'taunt', 'spy']).toContain(frames.at(-1).state); // only its background acts
+  });
+  it('attacks as soon as he reaches a stretch where it may, and often there', () => {
+    const frames = chase(40, (t) => t > 20);
+    const came = frames.findIndex((f) => f.state === 'come');
+    expect(came / 60).toBeGreaterThan(20);
+    expect(came / 60).toBeLessThan(26); // ready at once (after its act, if it's in one)
+    const attacks = frames.filter((f, i) => ['feathers', 'swoop', 'ram'].includes(f.state) && frames[i - 1].state === 'come');
+    expect(attacks.length).toBeGreaterThanOrEqual(2); // in 20 s
   });
   it('never attacks where the level says not to', () => {
     const frames = chase(60, () => false);
