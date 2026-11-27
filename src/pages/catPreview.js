@@ -19,16 +19,21 @@ const bar = (id) => document.getElementById(id);
 const ctx = bar('view').getContext('2d');
 const [sky, middle, groundTop, soil] = await Promise.all(['layer-sky', 'layer-middle', 'ground-top', 'soil'].map((n) => load(`${AUTUMN}/${n}.png`)));
 
-// Each look's moves, their frames loaded (a move whose frames are missing is left out).
+// Each look's moves, listed at once, their frames loading in the background (the move on show first):
+// images fills in as they come; missing, if any frame couldn't be found.
 const looks = {};
 for (const key of ['pawsCat', 'pawsCatArmed']) {
-  const look = BATTLE_CATS[key], moves = {};
-  for (const [name, anim] of Object.entries(look.anims)) {
-    const frames = await Promise.all(Array.from({ length: anim.frames }, (_, i) => load(`/assets/sprites/${look.folder}/${anim.file}-${i + 1}.png`)));
-    if (frames.every(Boolean)) moves[name] = { ...anim, images: frames, order: anim.frameList ?? frames.map((_, i) => i + 1) };
-  }
-  looks[key] = moves;
+  const look = BATTLE_CATS[key];
+  looks[key] = Object.fromEntries(Object.entries(look.anims).map(([name, anim]) => [name, {
+    ...anim, name, folder: look.folder, images: null, missing: false, order: anim.frameList ?? Array.from({ length: anim.frames }, (_, i) => i + 1),
+  }]));
 }
+const loadMove = (m) => {
+  if (m.loading) return m.loading;
+  m.loading = Promise.all(Array.from({ length: m.frames }, (_, i) => load(`/assets/sprites/${m.folder}/${m.file}-${i + 1}.png`)))
+    .then((images) => { if (images.every(Boolean)) m.images = images; else m.missing = true; });
+  return m.loading;
+};
 
 let lookKey = 'pawsCat', move = 'dance', t = 0, paused = false;
 const buttons = () => {
@@ -78,6 +83,15 @@ function draw(now) {
     for (let y = GROUND_Y + TILE; y < H; y += TILE) ctx.drawImage(soil, x, y, TILE, TILE);
   }
   const m = looks[lookKey][move];
+  loadMove(m);
+  if (!m.images) {
+    // Not there yet (or not found): say so on the screen, not just nothing.
+    ctx.fillStyle = '#fff'; ctx.font = '28px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(m.missing ? `The frames of "${move}" weren't found (/assets/sprites/${m.folder}/${m.file}-1.png...)` : `Loading "${move}"...`, W / 2, GROUND_Y - 120);
+    bar('status').textContent = m.missing ? 'frames missing' : 'loading';
+    requestAnimationFrame(draw);
+    return;
+  }
   const { image, frame, from, to } = frameAt(m, t);
   const w = PAWS_FRAME.w * size, h = PAWS_FRAME.h * size;
   ctx.drawImage(image, W / 2 - (PAWS_FRAME.middle * size), GROUND_Y - PAWS_FRAME.feet * size, w, h);
@@ -85,3 +99,5 @@ function draw(now) {
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
+// Then every other move, quietly, so switching is quick.
+for (const moves of Object.values(looks)) for (const m of Object.values(moves)) await loadMove(m);
