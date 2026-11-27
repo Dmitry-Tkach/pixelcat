@@ -116,17 +116,18 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'sine', at: 0.08, from: 760, to: 1500, duration: 0.035, gain: 0.06, attack: 0.003 },
   ],
 
-  // The cat's footsteps (systems/adventure/adventureFootsteps.js): the owner's wish, a light "tap, tap,
-  // tap", his paws on firm ground. A short crisp tap (round 1.8 kHz, where a laptop's speakers play
-  // it) with a tiny wooden "tok" in it, sharp at the start, gone in a few hundredths of a second, a
-  // little different for each foot. The game plays them softly (adventureFootsteps.js's volume).
+  // The cat's footsteps (systems/adventure/adventureFootsteps.js): the owner's wish, a light, soft "tap,
+  // tap, tap", his paws on the ground: a gentle, rounded pat (round 1.1 kHz, still where a laptop's
+  // speakers play it), easing in over a few thousandths of a second rather than clicking, a faint
+  // wooden "tok" in it, a little different for each foot. The game plays them softly
+  // (adventureFootsteps.js's volume).
   pawStepLeft: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 1900, sweepTo: 1300, q: 2.2, duration: 0.035, gain: 0.9, attack: 0.001 },
-    { wave: 'triangle', from: 950, to: 700, duration: 0.025, gain: 0.06, attack: 0.001 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1250, sweepTo: 800, q: 1.4, duration: 0.05, gain: 0.722, attack: 0.006 },
+    { wave: 'sine', from: 620, to: 430, duration: 0.035, gain: 0.034, attack: 0.005 },
   ],
   pawStepRight: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 1700, sweepTo: 1150, q: 2.2, duration: 0.035, gain: 0.95, attack: 0.001 },
-    { wave: 'triangle', from: 880, to: 650, duration: 0.025, gain: 0.06, attack: 0.001 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1100, sweepTo: 720, q: 1.4, duration: 0.05, gain: 0.765, attack: 0.006 },
+    { wave: 'sine', from: 580, to: 400, duration: 0.035, gain: 0.034, attack: 0.005 },
   ],
 
   // ----- The Storm Owl's (systems/adventure/owlSounds.js says when): soft, feathery, cartoon; its voice is
