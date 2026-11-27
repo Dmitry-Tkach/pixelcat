@@ -1,0 +1,144 @@
+import { TILE } from '../adventureMap.js';
+import { OWL_CHASE, owlFxKey, owlPartKey } from '../../data/adventure/owl.js';
+import { OwlFlight, facingParts } from './owlFlight.js';
+import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from './owlRig.js';
+import { OwlEffects } from './owlEffects.js';
+
+// The Storm Owl chasing the cat through a level (data/adventure/owl.js): the same owl as on the preview
+// page (owl-preview.html), its flight (owlFlight.js), body (owlRig.js) and effects (owlEffects.js),
+// drawn in the level and hurting the cat. The scene calls update every frame, and respawned() when the
+// cat is back at his checkpoint.
+//
+// It flies along with the camera: its flight works in the camera's view (px from its top left, at the
+// world's scale), and this puts it in the world where the view is. Its feathers and effects stay put
+// in the world as the view moves (pan). It chases between the level's `from` and `to` columns: it
+// flies in as the cat passes `from`, and off as he passes `to`.
+
+// Its leaving: how fast it flies off (px a second, across and up).
+const LEAVE = { x: 700, y: -260 };
+
+export class AdventureOwl {
+  // def: the level's owl ({ from, to }), or none. hurt(fromX): hurts the cat, saying whether it did
+  // (not while he's blinking from a hit).
+  constructor(scene, def, { hurt, groundLayer }) {
+    this.def = def;
+    if (!def) return;
+    this.scene = scene;
+    this.hurt = hurt;
+    this.groundLayer = groundLayer;
+    this.parts = scene.cache.json.get('owl-parts').parts;
+    this.pools = { owl: [], shots: [], back: [], front: [] };
+    this.flight = null; // flying: its brain, from when it comes in
+    this.leaving = false;
+    this.wait = 0; // seconds before it may come (back)
+  }
+
+  // Back at his checkpoint after a lost heart: it's gone, and comes back after a moment.
+  respawned() {
+    if (!this.def) return;
+    this.flight = null;
+    this.leaving = false;
+    this.wait = OWL_CHASE.afterRespawnS;
+    for (const pool of Object.values(this.pools)) for (const img of pool) img.setVisible(false);
+  }
+
+  // The camera's view of the world.
+  get view() { return this.scene.cameras.main.worldView; }
+
+  // Where the ground is under x (px in the view): the top of the first tile under the view's top, in
+  // that column (the ground, or an island); none over a gap.
+  groundAt(x) {
+    const v = this.view, col = Math.floor((v.x + x) / TILE);
+    const top = Math.max(0, Math.floor(v.y / TILE)), rows = this.groundLayer.tilemap.height;
+    for (let row = top; row < rows; row++) {
+      const tile = this.groundLayer.getTileAt(col, row);
+      if (tile && tile.index >= 0) return row * TILE - v.y;
+    }
+    return null;
+  }
+
+  // In it comes, from off the right of the view, high.
+  start() {
+    const v = this.view;
+    this.flight = new OwlFlight({ view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: false, start: { x: v.width + 200, y: v.height * 0.2 } });
+    this.effects = new OwlEffects();
+    this.motion = owlMotion();
+    this.last = { x: v.x, y: v.y };
+    this.leaving = false;
+  }
+
+  update(ms, cat) {
+    if (!this.def) return;
+    const s = ms / 1000, col = cat.x / TILE;
+    this.wait = Math.max(0, this.wait - s);
+    if (!this.flight && !this.wait && col >= this.def.from && col < this.def.to) this.start();
+    if (!this.flight) return;
+    if (col >= this.def.to) this.leaving = true;
+    const v = this.view, size = OWL_CHASE.size;
+    // The view moved: its feathers and effects stay where they are in the world.
+    this.flight.pan(v.x - this.last.x, v.y - this.last.y);
+    this.effects.pan(v.x - this.last.x, v.y - this.last.y);
+    this.last = { x: v.x, y: v.y };
+
+    // Its flight (or its leaving: off up and away, then gone).
+    const catX = cat.x - v.x, catY = cat.body.center.y - v.y;
+    let f;
+    if (this.leaving) {
+      f = { ...this.lastFlight, x: this.lastFlight.x + LEAVE.x * s, y: this.lastFlight.y + LEAVE.y * s, harmful: false, events: [], shots: [], move: 'fly', moveS: this.lastFlight.moveS + s, facing: 1 };
+      if (f.x > v.width + 400) { this.respawned(); this.wait = Infinity; return; }
+    } else f = this.flight.update(s, { catX, catY });
+    this.lastFlight = f;
+    this.effects.update(s, f, { ground: (x) => this.groundAt(x), scale: size });
+
+    // Does it hurt the cat? Its body as it dives or charges, or a flying feather's tip in his box.
+    const b = cat.body, box = { left: b.left - v.x, right: b.right - v.x, top: b.top - v.y, bottom: b.bottom - v.y };
+    const inCat = (x, y, pad) => x > box.left - pad && x < box.right + pad && y > box.top - pad && y < box.bottom + pad;
+    const shot = f.shots.findIndex((sh) => sh.harmful && inCat(sh.x + Math.cos(sh.angle) * 55 * size, sh.y + Math.sin(sh.angle) * 55 * size, OWL_CHASE.feather));
+    const body = f.harmful && inCat(f.x, f.y, (OWL_CHASE.body / 2) * size * f.size);
+    if ((shot >= 0 || body) && this.hurt(v.x + f.x)) {
+      if (shot >= 0) this.flight.takeShot(shot);
+      this.flight.scored();
+    }
+    this.draw(f, v, cat, s);
+  }
+
+  // Draws it: its body's parts, its feathers, its effects behind and in front.
+  draw(f, v, cat, s) {
+    const size = OWL_CHASE.size, drawSize = size * f.size, D = OWL_CHASE.depth;
+    const m = OWL_MOVES[f.move], pose = m.pose(f.moveS % m.loop);
+    const way = f.facing < 0 ? -1 : 1;
+    const lookAt = { x: ((cat.x - v.x - f.x) / drawSize) * way, y: (cat.body.center.y - v.y - f.y) / drawSize };
+    const life = stepOwlMotion(this.motion, { bob: pose.bob, x: (f.x / drawSize) * way, y: f.y / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || f.burst }, s);
+    const haze = f.haze ?? 0;
+    const owl = facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1).map((p) => {
+      const picture = this.parts[p.key];
+      return { texture: owlPartKey(p.key), x: f.x + p.x * drawSize, y: f.y + p.y * drawSize, rotation: p.rotation, scaleX: p.scaleX * drawSize, scaleY: p.scaleY * drawSize,
+        origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: (p.alpha ?? 1) * (1 - 0.25 * haze), tint: shaded(p.shade ?? 1, haze) };
+    });
+    const fx = this.effects.list().map((e) => ({ texture: owlFxKey(e.key), x: e.x, y: e.y, rotation: e.rotation, scaleX: e.scaleX, scaleY: e.scaleY, alpha: e.alpha, add: e.add, layer: e.layer }));
+    const shots = f.shots.map((sh) => ({ texture: owlPartKey(sh.key), x: sh.x, y: sh.y, rotation: sh.rotation, scaleX: size * 0.8, scaleY: size * 0.8, alpha: sh.alpha }));
+    this.put('back', fx.filter((e) => e.layer === 'back'), D.back, v);
+    this.put('owl', owl, D.owl, v);
+    this.put('shots', shots, D.shots, v);
+    this.put('front', fx.filter((e) => e.layer === 'front'), D.front, v);
+  }
+
+  // Shows a list of pictures (in the view's px) with a pool of images, reused frame to frame.
+  put(name, list, depth, v) {
+    const pool = this.pools[name];
+    list.forEach((it, i) => {
+      const img = pool[i] ?? (pool[i] = this.scene.add.image(0, 0, it.texture).setDepth(depth));
+      img.setTexture(it.texture).setPosition(v.x + it.x, v.y + it.y).setRotation(it.rotation).setScale(it.scaleX, it.scaleY)
+        .setOrigin(it.origin?.x ?? 0.5, it.origin?.y ?? 0.5).setAlpha(it.alpha).setBlendMode(it.add ? 'ADD' : 'NORMAL').setVisible(true);
+      if (it.tint != null && it.tint !== 0xffffff) img.setTint(it.tint); else img.clearTint();
+    });
+    for (let i = list.length; i < pool.length; i++) pool[i].setVisible(false);
+  }
+}
+
+// Its tint: darker for its far side (shade, 0 to 1), paler far away (haze, 0 to 1).
+function shaded(shade, haze) {
+  const pale = OWL_CHASE.haze;
+  const mix = (at) => Math.round((255 * (1 - haze) + ((pale >> at) & 255) * haze) * shade); // one colour (at: its bits)
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+}

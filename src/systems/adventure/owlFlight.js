@@ -105,7 +105,8 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t));
 export class OwlFlight {
   // view: the screen's size ({ w, h }); branch: where its perch is ({ x, y }, screen px), or none.
   // random: picks (tests pass their own).
-  // ground: where the ground is (screen px, y), for its feathers to stick in; none, they fly on.
+  // ground: where the ground is (screen px, y), for its feathers to stick in: a number, or a function
+  // of x (a level's ground, hills and gaps: none there); none, they fly on.
   // trees: where tree trunks stand (screen px, x), for its rams to crash into; the level updates them as
   // its camera moves.
   // mistakes: whether its attacks can go wrong (its weak moments): its boss fight, not its chase.
@@ -169,6 +170,17 @@ export class OwlFlight {
     this.turning = { s: 0 };
     this.sinceTurn = 0;
     this.puff = true;
+  }
+
+  // Where the ground is under x (screen px), or none.
+  groundAt(x) {
+    return typeof this.ground === 'function' ? this.ground(x) : this.ground;
+  }
+
+  // The view moved by (dx, dy) px (a level's camera following the cat): its feathers stay where they
+  // are in the world (it flies along with the view).
+  pan(dx, dy) {
+    for (const f of this.shots) { f.x -= dx; f.y -= dy; }
   }
 
   // The game says an attack of its hurt the cat. Its feathers have done their job at once: it laughs
@@ -256,9 +268,10 @@ export class OwlFlight {
       if (f.stuck) continue;
       f.x += f.vx * dt; f.y += f.vy * dt;
       const a = Math.atan2(f.vy, f.vx), tipY = f.y + Math.sin(a) * F.tipReach;
-      if (this.ground != null && tipY >= this.ground + F.sink) {
+      const floor = this.groundAt(f.x + Math.cos(a) * F.tipReach);
+      if (floor != null && tipY >= floor + F.sink) {
         f.stuck = true; f.angle = a; f.age = 0;
-        events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: this.ground });
+        events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: floor });
       }
     }
     // Gone once they're old, or off the screen.
@@ -364,22 +377,22 @@ export class OwlFlight {
         move = 'swoopTuck'; moveS = st.s;
         st.dir = this.facing;
         st.top = { x: this.x, y: this.y };
-      } else if (st.mistake && this.ground != null && !st.phase) {
+      } else if (st.mistake && this.groundAt(this.x) != null && !st.phase) {
         // A miss: it dives past the cat and slams into the ground, talons first.
         const k = clamp01((st.s - S.windS) / S.missS);
         // Just past the cat, but always on the screen.
-        const endX = Math.max(w * 0.1, Math.min(w * 0.9, catX + st.dir * w * S.miss)), floor = this.ground - S.feet;
+        const endX = Math.max(w * 0.1, Math.min(w * 0.9, catX + st.dir * w * S.miss)), floor = this.groundAt(endX) - S.feet;
         this.x = st.top.x + (endX - st.top.x) * k;
         this.y = st.top.y + (floor - st.top.y) * Math.sin((k * Math.PI) / 2);
         harmful = k > 0.25;
         move = 'swoopDive'; moveS = st.s - S.windS;
-        if (k >= 1) { st.phase = 'stuck'; st.s = 0; st.at = { x: this.x, y: floor }; events.push({ type: 'crash', x: this.x, y: this.ground, into: 'ground' }); }
+        if (k >= 1) { st.phase = 'stuck'; st.s = 0; st.at = { x: this.x, y: floor }; events.push({ type: 'crash', x: this.x, y: floor + S.feet, into: 'ground' }); }
       } else if (st.phase === 'stuck') {
         // Its talons stuck: heaving to pull free.
         this.x = st.at.x; this.y = st.at.y;
         open = true;
         move = 'stuck'; moveS = st.s;
-        if (st.s >= S.stuckS) { st.phase = 'free'; st.s = 0; events.push({ type: 'free', x: this.x, y: this.ground }); }
+        if (st.s >= S.stuckS) { st.phase = 'free'; st.s = 0; events.push({ type: 'free', x: this.x, y: st.at.y + S.feet }); }
       } else if (st.phase === 'free') {
         // Out with a pop, and up.
         this.y = st.at.y - 260 * ease(clamp01(st.s / S.freeS));
@@ -416,7 +429,7 @@ export class OwlFlight {
         }
       } else if (st.phase === 'dizzy') {
         // Crashed: sliding down the trunk, dazed.
-        const bottom = this.ground == null ? Infinity : this.ground - FLIGHT.swoop.feet; // its feet on the ground at most
+        const bottom = this.groundAt(this.x) == null ? Infinity : this.groundAt(this.x) - FLIGHT.swoop.feet; // its feet on the ground at most
         const to = Math.min(bottom, st.at.y + R.slide);
         this.y = st.at.y + (to - st.at.y) * ease(clamp01(st.s / 0.5));
         open = true;

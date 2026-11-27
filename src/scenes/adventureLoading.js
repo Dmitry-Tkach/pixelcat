@@ -11,6 +11,7 @@ import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
 import { adventureHomePictures } from '../ui/adventureHome.js';
 import { adventureRoadmapPictures } from '../ui/adventureRoadmap.js';
 import { GIANT_ART, GIANT_PATH, OAK_FRAMES, giantKey, oakFrameKey } from '../data/adventure/giant.js';
+import { OWL_PATH, owlFxKey, owlPartKey } from '../data/adventure/owl.js';
 
 // Loads the adventure's own art and makes its animations: its tiles and pickups, enemies, gunners,
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
@@ -51,6 +52,15 @@ export function loadAdventureArt(scene) {
     for (const [move, { frames }] of Object.entries(manifest.anims)) for (let i = 0; i < frames; i++) scene.load.image(oakFrameKey(move, i), `${OAK_FRAMES}/${move}-${i}.png`);
   });
   scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
+  // The Storm Owl (data/adventure/owl.js): its parts and its effects, whatever its lists say.
+  scene.load.once('filecomplete-json-owl-parts', (key, type, { parts }) => {
+    for (const name of Object.keys(parts)) scene.load.image(owlPartKey(name), `${OWL_PATH}/${name}.png`);
+  });
+  scene.load.once('filecomplete-json-owl-fx', (key, type, { parts }) => {
+    for (const name of Object.keys(parts)) scene.load.image(owlFxKey(name), `${OWL_PATH}/fx/${name}.png`);
+  });
+  scene.load.json('owl-parts', `${OWL_PATH}/owl.json`);
+  scene.load.json('owl-fx', `${OWL_PATH}/fx/fx.json`);
   // The bosses: atlases of several pages, listed in one JSON.
   for (const kind of Object.keys(BOSSES)) {
     scene.load.multiatlas(bossKey(kind), `${bossPath(kind)}.json`, 'assets/adventure/bosses');

@@ -89,6 +89,11 @@ export class OwlEffects {
     this.offset = { x: 0, y: 0 }; // the screen's shake now (px): the game moves its camera by it
   }
 
+  // The view moved by (dx, dy) px (a level's camera): its effects stay where they are in the world.
+  pan(dx, dy) {
+    for (const b of this.bits) { b.x -= dx; b.y -= dy; }
+  }
+
   // Shakes the screen: `size` px, for `seconds`.
   shake(size, seconds) {
     if (size >= this.shaking.size * (this.shaking.left / (this.shaking.total || 1))) this.shaking = { left: seconds, total: seconds, size };
@@ -112,9 +117,12 @@ export class OwlEffects {
     this.add({ key, x, y, rotation: angle, flipY: Math.cos(angle) < 0, ...more });
   }
 
-  // On by `seconds`. f: the flight's update. ground: where the ground is (screen px, y); scale: how big
+  // On by `seconds`. f: the flight's update. ground: where the ground is (screen px, y: a number, or a
+  // function of x); scale: how big
   // the owl is drawn (its size, as the pictures').
   update(seconds, f, { ground = null, scale = 1 } = {}) {
+    const groundAt = (x) => (typeof ground === 'function' ? ground(x) : ground); // ground: a number, or a function of x
+    const under = groundAt(f.x); // the ground under it
     const dt = Math.min(seconds, 0.1);
     this.time += dt;
     const X = OWL_FX, r = () => this.random();
@@ -131,9 +139,9 @@ export class OwlEffects {
 
     // Its shadow.
     this.shadow = null;
-    if (ground != null) {
-      const near = clamp01(1 - (ground - f.y) / X.shadow.height);
-      if (near > 0) this.shadow = { key: 'shadow', x: f.x, y: ground, rotation: 0, scaleX: X.shadow.size * k * (0.45 + 0.55 * near), scaleY: X.shadow.size * k * (0.45 + 0.55 * near), alpha: X.shadow.alpha * near * see, add: false, layer: 'back' };
+    if (under != null) {
+      const near = clamp01(1 - (under - f.y) / X.shadow.height);
+      if (near > 0) this.shadow = { key: 'shadow', x: f.x, y: under, rotation: 0, scaleX: X.shadow.size * k * (0.45 + 0.55 * near), scaleY: X.shadow.size * k * (0.45 + 0.55 * near), alpha: X.shadow.alpha * near * see, add: false, layer: 'back' };
     }
     // Hovering: a little puff under its wings now and then.
     if (f.move === 'fly' && f.state === 'hover' && this.every('puff', X.puff.everyS, dt)) {
@@ -152,10 +160,10 @@ export class OwlEffects {
       this.line(this.pick(S.pictures), bx, by, heading, { size: S.size * k * (0.7 + 0.3 * r()), alpha: S.alpha * see, life: S.lifeS });
     }
     // Its swoop skimming the ground: dust along it and leaves kicked up.
-    if (ground != null && f.move === 'swoopDive' && ground - f.y < X.skim.height && this.every('skim', X.skim.everyS, dt)) {
+    if (under != null && f.move === 'swoopDive' && under - f.y < X.skim.height && this.every('skim', X.skim.everyS, dt)) {
       const K = X.skim;
-      this.add({ key: this.pick(K.pictures), x: f.x - Math.sign(vx || way) * 30 * k, y: ground - 18 * k, vx: vx * 0.15, vy: -20, size: K.size * k, grow: 0.6, flipX: vx < 0, alpha: 0.85 * see, life: 0.55 });
-      for (let i = 0; i < K.leaves; i++) this.leaf(f.x, ground - 8, { vx: vx * 0.35 + (r() - 0.5) * 120, vy: -K.kick * (0.6 + 0.4 * r()), size: 0.7 * k, layer: r() < 0.5 ? 'front' : 'back' });
+      this.add({ key: this.pick(K.pictures), x: f.x - Math.sign(vx || way) * 30 * k, y: under - 18 * k, vx: vx * 0.15, vy: -20, size: K.size * k, grow: 0.6, flipX: vx < 0, alpha: 0.85 * see, life: 0.55 });
+      for (let i = 0; i < K.leaves; i++) this.leaf(f.x, under - 8, { vx: vx * 0.35 + (r() - 0.5) * 120, vy: -K.kick * (0.6 + 0.4 * r()), size: 0.7 * k, layer: r() < 0.5 ? 'front' : 'back' });
     }
     // Its ram: a bow wave of wind in front of it.
     if (f.move === 'ram' && this.every('ram', X.ram.everyS, dt)) {
@@ -210,9 +218,9 @@ export class OwlEffects {
       }
     }
     // Stuck: dust at its feet on every heave.
-    if (f.move === 'stuck' && ground != null && this.every('heave', X.heave.everyS, dt)) {
-      this.add({ key: 'puff-1', x: f.x + (r() - 0.5) * 60 * k, y: ground - 12, vy: -50, size: 0.5 * k, grow: 0.9, alpha: 0.8, life: 0.5, layer: 'front' });
-      this.rocks(f.x, ground, 0, 1, 260, k);
+    if (f.move === 'stuck' && under != null && this.every('heave', X.heave.everyS, dt)) {
+      this.add({ key: 'puff-1', x: f.x + (r() - 0.5) * 60 * k, y: under - 12, vy: -50, size: 0.5 * k, grow: 0.9, alpha: 0.8, life: 0.5, layer: 'front' });
+      this.rocks(f.x, under, 0, 1, 260, k);
     }
     // Fuming: steam puffing up from its head, either side.
     if (f.move === 'fume' && f.moveS > X.steam.fromS && f.moveS < X.steam.toS && this.every('steam', X.steam.everyS, dt)) {

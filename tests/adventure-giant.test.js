@@ -1,10 +1,8 @@
-// The giant behind the trees (data/adventure/giant.js): its brain (systems/adventure/bosses/giantBrain.js)
-// and the level that has it (data/adventure/autumn3.js).
+// The giant behind the trees (data/adventure/giant.js): its brain (systems/adventure/bosses/giantBrain.js).
+// (The Hollow Oak level is the Storm Owl's chase now: tests/adventure-owl-level.test.js.)
 import { describe, expect, it } from 'vitest';
 import { GIANT } from '../src/data/adventure/giant.js';
 import { GiantBrain, attackSteps, attacksAt } from '../src/systems/adventure/bosses/giantBrain.js';
-import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
-import { readAdventureMap } from '../src/systems/adventureMap.js';
 
 const DEF = { from: 10, to: 100, zones: [{ cols: [20, 60], attacks: ['throw', 'claw'] }], bridges: [{ at: 30, from: 40, to: 44, row: 20 }] };
 // A brain whose picks are always the same number (0: the first, 0.99: the last).
@@ -121,30 +119,5 @@ describe('the giant behind the trees', () => {
 
   it('has steps for every attack', () => {
     for (const kind of ['throw', 'claw', 'roots', 'search']) expect(attackSteps(kind).length).toBeGreaterThan(0);
-  });
-});
-
-describe('The Hollow Oak (its first half)', () => {
-  const layout = readAdventureMap(AUTUMN_OAK_LEVEL.map);
-  const at = (c, r) => AUTUMN_OAK_LEVEL.map[r][c];
-  it('has its log land across a real gap, the gap empty below', () => {
-    for (const { from, to, row } of AUTUMN_OAK_LEVEL.giant.bridges) {
-      for (let c = from; c <= to; c++) for (let r = row; r < layout.rows; r++) expect(at(c, r), `${c},${r}`).toBe('.');
-      expect(at(from - 1, row)).toBe('#');
-      expect(at(to + 1, row)).toBe('#');
-    }
-  });
-  it('throws the log before the cat reaches the gap, from where he can see it land', () => {
-    for (const { at: col, from } of AUTUMN_OAK_LEVEL.giant.bridges) expect(from - col).toBeGreaterThanOrEqual(4);
-  });
-  it('stands its bushes on the ground, in reach', () => {
-    for (const { col, row } of AUTUMN_OAK_LEVEL.giant.covers) {
-      expect(at(col, row)).not.toBe('#');
-      expect(at(col, row + 1)).toBe('#');
-    }
-  });
-  it('lets the giant attack only where it is there', () => {
-    const { from, to, zones } = AUTUMN_OAK_LEVEL.giant;
-    for (const { cols: [a, b] } of zones) { expect(a).toBeGreaterThanOrEqual(from); expect(b).toBeLessThanOrEqual(to); }
   });
 });
