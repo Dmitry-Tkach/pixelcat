@@ -73,7 +73,10 @@ const WOOD = {
   'enemy-bullet': [join(WORLDS, 'characters', 'gangsta-cats', 'Png', 'Bullets', 'Artboard 1 copy 2.png'), 0.4],
 };
 
-rmSync(OUT, { recursive: true, force: true });
+// Clears only the folders this tool writes (wood, enemies, gunners, fx): the adventure's other
+// folders are other tools' (the bosses, the Autumn world, the Storm Owl, the voices), some of them made
+// from art that isn't kept, so wiping them would lose them.
+for (const own of ['wood', 'enemies', 'gunners', 'fx']) rmSync(join(OUT, own), { recursive: true, force: true });
 const out = join(OUT, 'wood');
 mkdirSync(out, { recursive: true });
 // Things that stand on the ground: their empty rows below are cut off (see shrinkPieces).

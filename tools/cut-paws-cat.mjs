@@ -67,6 +67,11 @@ const STRIPS = [
   // the size), so it's shrunk less. Off the ground, lined up by his head.
   { name: 'Swim', file: 'swim.png', frames: 6, scale: 0.58, ground: 480, air: [1, 2, 3, 4, 5, 6], steadyHead: true, byGaps: true, ms: 90 },
   { name: 'SwimFloat', file: 'swim-float.png', frames: 4, scale: 0.395, ground: 620, air: [1, 2, 3, 4], steadyHead: true, byGaps: true, ms: 130 },
+  // His happy dance and his showing off (the owner's strips, 2026-11-27). The showing off is drawn in
+  // two rows of six (rows: 2; its ground is the row's own). Sized by his head's width against the
+  // idle cat's (about 159 px).
+  { name: 'Dance', file: 'dance.png', frames: 6, scale: 0.505, ground: 576, steadyHead: true, byGaps: true, ms: 120 },
+  { name: 'ShowOff', file: 'showing-off.png', frames: 12, rows: 2, scale: 0.6, ground: 341, planted: true, ms: 160 },
   // With the minigun.
   { name: 'Idle', folder: 'frames-minigun', file: 'minigun.png', frames: 6, scale: 0.66, ground: 500, planted: true, byGaps: true, ms: 160 },
   { name: 'Shoot', folder: 'frames-minigun', file: 'firing_minigun.png', frames: 6, scale: 0.66, ground: 495, planted: true, byGaps: true, ms: 60 },
@@ -90,21 +95,27 @@ for (const strip of STRIPS) {
 
 // Splits a strip into equal cells, clears the faint haze, shrinks each one and stands it on the
 // feet line (or lines it up with the other frames in the air), its middle on the frame's middle.
-async function cutStrip({ file, frames, scale, ground, air = [], planted, steadyHead, byGaps, byValleys, eachOnFeet }) {
-  const { data, info } = await sharp(join(FOLDER, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const { width: W, height: H } = info;
-  for (let i = 3; i < data.length; i += 4) if (data[i] < FAINT) data[i - 3] = data[i - 2] = data[i - 1] = data[i] = 0;
+// rows: a strip drawn in more than one row, read row by row, left to right (its ground in each row).
+async function cutStrip({ file, frames, rows = 1, scale, ground, air = [], planted, steadyHead, byGaps, byValleys, eachOnFeet }) {
+  const sheet = await sharp(join(FOLDER, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 3; i < sheet.data.length; i += 4) if (sheet.data[i] < FAINT) sheet.data[i - 3] = sheet.data[i - 2] = sheet.data[i - 1] = sheet.data[i] = 0;
   const shrink = scale * HERO;
-  const step = W / frames;
-  const columns = byGaps ? drawingColumns(data, W, H, frames) : byValleys ? valleyColumns(data, W, H, frames) : null;
+  const perRow = frames / rows;
   const pieces = [];
-  for (let c = 0; c < frames; c++) {
-    const left = columns ? columns[c][0] : Math.round(c * step);
-    const width = columns ? columns[c][1] - left + 1 : Math.round((c + 1) * step) - left;
-    const piece = await sharp(data, { raw: { width: W, height: H, channels: 4 } })
-      .extract({ left, top: 0, width, height: H }).png().toBuffer();
-    const small = await sharp(piece).resize(Math.round(width * shrink), Math.round(H * shrink)).png().toBuffer();
-    pieces.push({ small, ...(await sharp(small).metadata()), ...(await headAndFeet(small)) });
+  for (let r = 0; r < rows; r++) {
+    // This row of the sheet, as its own strip.
+    const W = sheet.info.width, top = Math.round((r * sheet.info.height) / rows), H = Math.round(((r + 1) * sheet.info.height) / rows) - top;
+    const data = Buffer.from(sheet.data.subarray(top * W * 4, (top + H) * W * 4));
+    const step = W / perRow;
+    const columns = byGaps ? drawingColumns(data, W, H, perRow) : byValleys ? valleyColumns(data, W, H, perRow) : null;
+    for (let c = 0; c < perRow; c++) {
+      const left = columns ? columns[c][0] : Math.round(c * step);
+      const width = columns ? columns[c][1] - left + 1 : Math.round((c + 1) * step) - left;
+      const piece = await sharp(data, { raw: { width: W, height: H, channels: 4 } })
+        .extract({ left, top: 0, width, height: H }).png().toBuffer();
+      const small = await sharp(piece).resize(Math.round(width * shrink), Math.round(H * shrink)).png().toBuffer();
+      pieces.push({ small, ...(await sharp(small).metadata()), ...(await headAndFeet(small)) });
+    }
   }
   // In the air, his head's top goes on one row: as high as the tallest of those frames needs.
   const inAir = pieces.filter((_, c) => air.includes(c + 1));

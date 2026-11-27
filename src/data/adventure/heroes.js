@@ -138,6 +138,10 @@ const PAWS_CAT = {
     // treading water, cheeks puffed, while he holds still. With the minigun too (on his back).
     swim: { file: 'swim', frames: 6, fps: 11, repeat: -1 },
     swimFloat: { file: 'swimfloat', frames: 4, fps: 7, repeat: -1 },
+    // His happy dance, and his showing off (proud, pointing, then the sunglasses and a "ta-da!"): the
+    // owner's strips of 2026-11-27.
+    dance: { file: 'dance', frames: 6, fps: 9, repeat: -1 },
+    showOff: { file: 'showoff', frames: 12, fps: 6, repeat: 0 },
   },
 };
 
