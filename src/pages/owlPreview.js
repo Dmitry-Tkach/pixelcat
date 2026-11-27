@@ -102,7 +102,7 @@ function draw(now) {
   const c = cat[catFrame];
   ctx.drawImage(c, CAT_X - (c.width * CAT.scale) / 2, GROUND_Y - catFeet * CAT.scale, c.width * CAT.scale, c.height * CAT.scale);
   // The owl: free (flying through its behaviours by itself), across the screen, or on the spot.
-  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, haze = 0, pose;
+  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, wide = 1, tall = 1, burst = false, haze = 0, pose;
   if (mode === 'free') {
     // Its branch, its feet on it when it perches.
     const bw = BRANCH.width, bh = branch.height * (bw / branch.width);
@@ -114,7 +114,7 @@ function draw(now) {
       ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * FEATHER_SIZE, size * FEATHER_SIZE);
       ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
     }
-    ({ x: ox, y: oy, facing, haze } = f);
+    ({ x: ox, y: oy, facing, wide, tall, burst, haze } = f);
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
     pose = m.pose(f.moveS % m.loop);
@@ -133,10 +133,10 @@ function draw(now) {
   const way = facing < 0 ? -1 : 1;
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
   const lookAt = { x: ((catMid.x - ox) / drawSize) * way, y: (catMid.y - oy) / drawSize };
-  const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst }, lastDt);
+  const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || burst }, lastDt);
   // Far away (small), it's a little misty: paler and see-through.
   ctx.filter = haze > 0 ? `saturate(${1 - 0.45 * haze}) brightness(${1 + 0.12 * haze})` : 'none';
-  for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing)) {
+  for (const p of facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing, wide, tall)) {
     ctx.save();
     ctx.globalAlpha = (p.alpha ?? 1) * (1 - 0.25 * haze);
     ctx.translate(ox + p.x * drawSize, oy + p.y * drawSize);

@@ -6,8 +6,10 @@
 //    the other side (turned round), so it's never where it was.
 // 4. DEPTH: it flies towards the camera, growing, then off into the distance, shrinking (misty), and
 //    back to its usual size.
-// 5. TURN: whenever it changes direction it banks round: its picture flips through thin (a squash),
-//    with a quick lean.
+// 5. TURN: whenever it changes direction it flips round at once (the owner's choice), with a
+//    squash-and-stretch bounce (wide, then tall, settling) and a few feathers puffing off. Watching the
+//    cat, it turns only when he's clearly on its other side, and not twice in quick succession, so it
+//    never twitches from side to side.
 // 6. PERCH: it lands on a branch (if the place has one), folds its wings, taunts the cat (a laugh), and
 //    takes off again: its slow, open moment.
 // Plain code, no Phaser: update() says where it is (screen px), how big (depth), which way it faces,
@@ -30,7 +32,8 @@
 // - pass: how fast it flies (px a second), how high it flies across (shares of the screen's height:
 //   start, lowest), how long it waits off-screen;
 // - depth: how long, its nearest size (towards the camera) and farthest (into the distance);
-// - turn: how long a turn takes;
+// - turn: how long its bounce lasts, how big it is (a share of its size), how many times it wobbles;
+//   watching the cat, how far past it he must be before it turns (px), and its rest between turns;
 // - (its attacks: see feathers, swoop and ram);
 // - perch: how fast it flies to its branch, how long it sits (taunting for tauntS of it), and how it
 //   takes off (up, px).
@@ -50,7 +53,7 @@ export const FLIGHT = {
   glide: { s: 2.4, sink: 70, drift: 90 },
   pass: { speed: 620, from: 0.28, low: 0.42, waitS: 0.7 },
   depth: { s: 3.2, near: 1.35, far: 0.55 },
-  turn: { s: 0.32 },
+  turn: { s: 0.4, bounce: 0.14, wobbles: 1.5, dead: 140, restS: 1.2 },
   perch: { speed: 420, sitS: 3.2, tauntS: 2.3, takeOff: 120 },
   margin: 260, // px off the screen's edge it goes, unseen, on a pass
 };
@@ -68,7 +71,8 @@ export class OwlFlight {
     this.x = start?.x ?? view.w * 0.65;
     this.y = start?.y ?? view.h * FLIGHT.hover.height;
     this.facing = 1; // 1: facing right; -1: left
-    this.turning = null; // { s, from }
+    this.turning = null; // its bounce after a turn: { s }
+    this.sinceTurn = Infinity;
     this.depth = 1;
     this.step = -1;
     this.time = 0;
@@ -97,18 +101,30 @@ export class OwlFlight {
 
   // Turns it round (to face `dir`), banking through thin.
   face(dir) {
-    if (dir === this.facing || this.turning) return;
-    this.turning = { s: 0, to: dir };
+    if (dir === this.facing) return;
+    this.facing = dir;
+    this.turning = { s: 0 };
+    this.sinceTurn = 0;
+    this.puff = true;
+  }
+
+  // Turns it to face the cat, but only when he's clearly on its other side and it hasn't just turned.
+  faceCat(catX) {
+    const T = FLIGHT.turn, dir = catX < this.x ? -1 : 1;
+    if (dir !== this.facing && Math.abs(catX - this.x) > T.dead && this.sinceTurn > T.restS) this.face(dir);
   }
 
   // Moves it on by `seconds`, the cat at (catX, catY) on the screen. Returns where and how it is:
-  // { x, y, size, facing (1 or -1, its picture's width: through 0 as it turns), haze (0 clear to 1
+  // { x, y, size, facing (1 right or -1 left), wide and tall (its bounce after a turn: its width and
+  // height, 1 still), burst (a few feathers puff off it: the moment it turns), haze (0 clear to 1
   // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
   // harmful (touching it hurts: it's diving or charging), events (what just happened: { type:
   // 'feathers' }), shots (its feathers in flight: { key, x, y, rotation (to draw it tip first) }) }.
   update(seconds, { catX = this.view.w * 0.3, catY = this.view.h * 0.7 } = {}) {
     const dt = Math.min(seconds, 0.1);
     this.time += dt;
+    this.sinceTurn += dt;
+    this.puff = false;
     const events = [];
     let harmful = false;
     // Its feathers fly on, straight, until they're old.
@@ -124,7 +140,7 @@ export class OwlFlight {
       const spot = { x: Math.max(w * 0.12, Math.min(w * 0.88, catX + H.ahead * w)), y: h * H.height + Math.sin(this.time * 1.7) * H.bob };
       this.x += (spot.x - this.x) * Math.min(1, H.follow * dt);
       this.y += (spot.y - this.y) * Math.min(1, H.follow * dt);
-      this.face(catX < this.x ? -1 : 1);
+      this.faceCat(catX);
       if (st.s >= st.forS) this.next();
     } else if (st.name === 'glide') {
       // Wings still, sinking and drifting the way it faces.
@@ -242,7 +258,7 @@ export class OwlFlight {
         }
       } else if (st.phase === 'sit') {
         // Sitting: it faces the cat and taunts him, then rests.
-        this.face(catX < this.x ? -1 : 1);
+        this.faceCat(catX);
         move = st.s < R.tauntS ? 'perchLaugh' : 'perch'; moveS = st.s;
         if (st.s >= R.sitS) { st.phase = 'off'; st.s = 0; }
       } else {
@@ -251,25 +267,25 @@ export class OwlFlight {
         if (st.s >= 0.5) this.next();
       }
     }
-    // Its turn: its picture's width through 0 as it flips round.
-    let facing = this.facing;
+    // Its bounce after a turn: wide and short first, then tall and thin, settling.
+    let wide = 1;
     if (this.turning) {
-      const tr = this.turning;
-      tr.s += dt;
-      const k = clamp01(tr.s / FLIGHT.turn.s);
-      facing = tr.to * -Math.cos(k * Math.PI); // from its old way (-to) through 0 to its new (to)
-      if (k >= 1) { this.facing = tr.to; this.turning = null; facing = this.facing; }
+      const T = FLIGHT.turn, k = clamp01((this.turning.s += dt) / T.s);
+      wide = 1 + T.bounce * (1 - k) * (1 - k) * Math.cos(k * Math.PI * 2 * T.wobbles);
+      if (k >= 1) this.turning = null;
     }
+    const facing = this.facing;
     return {
-      x: this.x, y: this.y, size: this.depth, facing, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
+      x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
       harmful, events, shots: this.shots.map((f) => ({ key: f.key, x: f.x, y: f.y, rotation: Math.atan2(f.vy, f.vx) - (FLIGHT.feathers.tips[f.key] * Math.PI) / 180 })),
     };
   }
 }
 
-// A pose's parts turned to face left (its picture mirrored about its middle), or squashed thin as it
-// turns: facing is its width (1 right, -1 left, between as it turns).
-export function facingParts(list, facing) {
-  if (facing === 1) return list;
-  return list.map((p) => ({ ...p, x: p.x * facing, rotation: facing < 0 ? -p.rotation : p.rotation, scaleX: p.scaleX * facing }));
+// A pose's parts turned to face left (its picture mirrored about its middle: facing -1), and
+// squashed or stretched about its middle for its bounce (wide: its width, tall: its height).
+export function facingParts(list, facing, wide = 1, tall = 1) {
+  if (facing === 1 && wide === 1 && tall === 1) return list;
+  const sx = facing * wide;
+  return list.map((p) => ({ ...p, x: p.x * sx, y: p.y * tall, rotation: facing < 0 ? -p.rotation : p.rotation, scaleX: p.scaleX * sx, scaleY: p.scaleY * tall }));
 }

@@ -37,10 +37,30 @@ describe('the Storm Owl\'s flight', () => {
     expect(Math.min(...depth.map((f) => f.size))).toBeCloseTo(FLIGHT.depth.far, 1);
     expect(Math.max(...depth.map((f) => f.haze))).toBeGreaterThan(0.9);
   });
-  it('turns round through thin where it can be seen, never jumping from one way to the other', () => {
-    const frames = fly(30);
-    const seen = (f) => f.x > 0 && f.x < VIEW.w;
-    for (let i = 1; i < frames.length; i++) if (seen(frames[i]) && seen(frames[i - 1])) expect(Math.abs(frames[i].facing - frames[i - 1].facing)).toBeLessThan(0.5);
+  it('flips round at once with a bounce and a puff of feathers, and never twitches', () => {
+    const frames = fly(40);
+    const turns = frames.map((f, i) => i > 0 && f.facing !== frames[i - 1].facing && f.x > 0 && f.x < VIEW.w ? i : -1).filter((i) => i > 0);
+    expect(turns.length).toBeGreaterThan(1);
+    for (const i of turns) {
+      expect(frames[i].burst).toBe(true);
+      expect(frames[i].wide).toBeGreaterThan(1.1); // wide and short first
+      expect(frames[i].tall).toBeLessThan(0.9);
+      expect(Math.min(...frames.slice(i, i + 20).map((f) => f.wide))).toBeLessThan(1); // then tall and thin
+      expect(frames[i + Math.ceil(FLIGHT.turn.s * 60) + 1].wide).toBe(1); // and still again
+    }
+    // Watching the cat, it waits before turning again.
+    const hoverTurns = turns.filter((i) => frames[i].state === 'hover' || frames[i].state === 'perch');
+    for (let j = 1; j < hoverTurns.length; j++) expect((hoverTurns[j] - hoverTurns[j - 1]) / 60).toBeGreaterThan(FLIGHT.turn.restS - 0.02);
+  });
+  it('turns only when the cat is clearly on its other side', () => {
+    const f = new OwlFlight({ view: VIEW, start: { x: 640, y: 200 } });
+    expect(f.facing).toBe(1);
+    f.faceCat(640 - FLIGHT.turn.dead + 20); // just past it, on its left: no turn
+    expect(f.facing).toBe(1);
+    f.faceCat(100);
+    expect(f.facing).toBe(-1);
+    f.faceCat(1200); // it has only just turned: it waits
+    expect(f.facing).toBe(-1);
   });
   it('lands on its branch, sits there taunting, then flies on', () => {
     const branch = { x: 1050, y: 300 };
@@ -75,9 +95,9 @@ describe('the Storm Owl\'s flight', () => {
     expect(Math.max(...ram.map((f) => f.x)) - Math.min(...ram.map((f) => f.x))).toBeGreaterThan(VIEW.w * 0.7);
     expect(frames.filter((f) => f.harmful).every((f) => f.state === 'swoop' || f.state === 'ram')).toBe(true);
   });
-  it('mirrors its picture to face left, and squashes it thin as it turns', () => {
+  it('mirrors its picture to face left, and squashes it for its bounce', () => {
     const parts = [{ key: 'a', x: 10, y: 5, rotation: 0.2, scaleX: 1, scaleY: 1 }];
     expect(facingParts(parts, -1)[0]).toMatchObject({ x: -10, rotation: -0.2, scaleX: -1 });
-    expect(facingParts(parts, 0.2)[0].scaleX).toBeCloseTo(0.2);
+    expect(facingParts(parts, 1, 1.2, 0.8)[0]).toMatchObject({ x: 12, y: 4, scaleX: 1.2, scaleY: 0.8 });
   });
 });
