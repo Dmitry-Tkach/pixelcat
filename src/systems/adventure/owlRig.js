@@ -151,6 +151,10 @@ const ATTACK = { raised: 55, swept: -55, lean: 24, strikeS: 0.25 }; // strikeS: 
 // how far its head turns (degrees) and sways (px) as it shakes, and how fast its wings beat (times its
 // flight).
 const FUME = { length: 1.8, hunchS: 0.15, hmphS: 1.15, shakeS: 0.16, angle: 9, sway: 6, flap: 1.3 };
+// Embarrassed: how long it lasts, how slowly its wings beat (times its flight), how low they droop
+// (degrees), how much it shrinks, how far its head turns away (degrees, down), when it blinks
+// (seconds). (Its sigh is an effect: owlEffects.js.)
+const SHY = { length: 2.2, flap: 0.7, droop: 14, shrink: 0.06, turn: 10, blinkS: 1.3 };
 // Stuck in the ground: how long each heave takes (seconds), how fast its wings beat (times its flight),
 // how far each heave lifts its body (px) and stretches its legs (a share).
 const STUCK = { heaveS: 0.55, flap: 1.6, pull: 10, stretch: 0.16 };
@@ -339,6 +343,23 @@ export const OWL_MOVES = {
           squash: keyed([[0, 1], [FUME.hunchS, 0.95], [FUME.hunchS + 0.15, 1.03], [FUME.length, 1]], t),
         },
       };
+    },
+  },
+  // Embarrassed (the owner's choice: when the cat has got away again and again): it shrinks a little,
+  // turns its head away and glances down, its wings drooping and beating slowly, its talons tucked up,
+  // a sheepish mumble, a slow blink, and a sigh as it pulls itself together.
+  embarrassed: {
+    loop: SHY.length,
+    pose: (t) => {
+      const fly = flyPose(t * SHY.flap);
+      const droop = (w) => ({ ...w, angle: w.angle * 0.6 - SHY.droop });
+      const away = keyed([[0, 0], [0.25, 1], [SHY.length - 0.45, 1], [SHY.length, 0]], t);
+      return { ...fly, wings: { back: droop(fly.wings.back), front: droop(fly.wings.front) },
+        face: t > SHY.blinkS && t < SHY.blinkS + 0.25 ? 'blink' : 'surprised', claws: 'curl',
+        beak: t > 0.5 && t < 1.2 ? (Math.floor(t / 0.16) % 2 ? 'beak-talk' : 'beak-shut') : 'beak-shut',
+        puff: 1 - away * SHY.shrink,
+        lookDir: { x: -0.7 * away + 0.3 * (1 - away), y: 0.7 * away },
+        head: { angle: away * SHY.turn, x: -away * 6, y: away * 5, squash: 1 - away * 0.03 } };
     },
   },
   // Its weak moments (systems/adventure/owlFlight.js), when the cat can hit it:

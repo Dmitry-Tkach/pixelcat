@@ -176,12 +176,32 @@ describe('the Storm Owl\'s reactions in the chase', () => {
   it('makes no mistakes in the chase: never stuck, never dizzy', () => {
     expect(chase(60, false).some((f) => f.move === 'stuck' || f.move === 'dizzy')).toBe(false);
   });
-  it('fumes after every attack the cat gets away from', () => {
-    const frames = chase(40, false);
+  it('fumes after the attacks the cat gets away from, and is embarrassed every third time in a row', () => {
+    const frames = chase(60, false);
     const moods = reactions(frames);
-    expect(moods.length).toBeGreaterThanOrEqual(3); // its feathers, swoop and ram, at least
-    expect(new Set(moods)).toEqual(new Set(['fume']));
+    expect(moods.length).toBeGreaterThanOrEqual(4);
+    moods.forEach((m, i) => expect(m).toBe((i + 1) % FLIGHT.mood.embarrassEvery === 0 ? 'embarrassed' : 'fume'));
     expect(frames.some((f) => f.move === 'fume')).toBe(true);
+    expect(frames.some((f) => f.move === 'embarrassed')).toBe(true);
+  });
+  it('is enraged after missing again and again: quicker wind-ups, more feathers; calm again after a hit', () => {
+    const frames = chase(80, false);
+    const second = frames.findIndex((f) => f.enraged);
+    // Enraged as its second miss is over (its feeling about that one still to show).
+    expect(reactions(frames.slice(0, second + 1))).toHaveLength(FLIGHT.mood.rageAfter - 1);
+    // Its feathers thrown enraged: more of them.
+    const throws = frames.flatMap((f) => f.events.filter((e) => e.type === 'feathers').map((e) => ({ count: e.count, enraged: f.enraged })));
+    expect(throws.find((t) => t.enraged).count).toBe(FLIGHT.mood.rage.feathers);
+    expect(throws.find((t) => !t.enraged).count).toBe(FLIGHT.feathers.count);
+    // Its wind-ups quicker: count a swoop's tuck, calm and enraged.
+    const tucks = [];
+    let run = 0;
+    frames.forEach((f, i) => {
+      if (f.move === 'swoopTuck') run++;
+      else if (run) { tucks.push({ s: run / 60, enraged: frames[i - 1].enraged }); run = 0; }
+    });
+    expect(tucks.find((t) => t.enraged).s).toBeLessThan(tucks.find((t) => !t.enraged).s * 0.8);
+    expect(chase(40, true).some((f) => f.enraged)).toBe(false); // hitting the cat, it stays calm
   });
   it('laughs after every attack that hurts him', () => {
     const moods = reactions(chase(40, true));

@@ -14,7 +14,8 @@
 //   flying, the screen shaking), dust at its feet on each heave as it's STUCK, a burst of dirt as it
 //   pulls FREE; crashing into a TREE (a flash on the trunk, leaves raining down, a shake); DIZZY, the
 //   halo and stars circling its head; HURT, a flash where it's hit;
-// - FUMING when the cat gets away: steam puffing from its head.
+// - FUMING when the cat gets away: steam puffing from its head; ENRAGED (missed again and again), a
+//   puff of steam now and then as it flies; EMBARRASSED, a little sigh.
 // Plain code, no Phaser: update() is given its flight (OwlFlight's update) each frame and makes the
 // effects; list() says what to draw: { key (a picture in fx/), x, y, rotation, scaleX, scaleY, alpha,
 // add (drawn glowing, its light added), layer ('back': behind the owl, 'front': in front) }.
@@ -63,7 +64,8 @@ export const OWL_FX = {
   hurt: { flash: 0.7 },
   // Fuming: steam puffing up from its head (how often, how big, how fast it rises), while it shakes
   // its head (from and to, seconds into its fume).
-  steam: { everyS: 0.11, size: 0.6, rise: 150, fromS: 0.15, toS: 1.45 },
+  steam: { everyS: 0.11, size: 0.6, rise: 150, fromS: 0.15, toS: 1.45, ragingS: 0.45 }, // ragingS: how often, enraged
+  sigh: { atS: 1.7, size: 0.5, drift: 60 }, // embarrassed, its sigh (seconds in): a little puff from its beak
   leaves: ['leaf', 'red-feather-1', 'red-feather-2'],
   gravity: 700, // px a second, a second: for what falls (pebbles, leaves fall slower: leafFall)
   leafFall: 0.35,
@@ -217,6 +219,17 @@ export class OwlEffects {
       const St = X.steam, side = r() < 0.5 ? -1 : 1, D = X.dizzy;
       this.add({ key: 'puff-1', x: f.x + way * D.head.forward * k + side * 70 * k, y: f.y - (D.head.up - 40) * k, vx: side * 50, vy: -St.rise, size: St.size * k, grow: 1.2, alpha: 0.85 * see, life: 0.5, layer: 'front' });
     }
+    // Enraged: a puff of steam now and then, whatever it's doing.
+    if (f.enraged && f.move !== 'fume' && this.every('raging', X.steam.ragingS, dt)) {
+      const side = r() < 0.5 ? -1 : 1, D = X.dizzy;
+      this.add({ key: 'puff-4', x: f.x + way * D.head.forward * k + side * 70 * k, y: f.y - (D.head.up - 40) * k, vx: side * 40, vy: -X.steam.rise * 0.8, size: X.steam.size * k, grow: 1, alpha: 0.7 * see, life: 0.45, layer: 'front' });
+    }
+    // Embarrassed: a little sigh from its beak.
+    if (f.move === 'embarrassed' && f.moveS > X.sigh.atS && !this.sighed) {
+      this.sighed = true;
+      this.add({ key: 'puff-1', x: f.x + way * 95 * k, y: f.y - 95 * k, vx: way * X.sigh.drift, vy: 10, size: X.sigh.size * k, grow: 0.8, alpha: 0.75 * see, life: 0.7, layer: 'front' });
+    }
+    if (f.move !== 'embarrassed') this.sighed = false;
     // Dizzy: the halo and stars circling its head (in front of it as they come round, behind as they go).
     this.stars = [];
     if (f.move === 'dizzy') {

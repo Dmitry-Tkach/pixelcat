@@ -37,6 +37,9 @@
 // attack of its hurts the cat (scored()): then it LAUGHS at him; if he got away, it FUMES (shaking its
 // head, teeth gritted, steaming). Its feathers count as soon as one hits (or once they've all landed);
 // a swoop when its dive is done; a ram when it's back on the screen. It reacts hovering, facing him.
+// Its MOOD builds: missing again and again enrages it (its attacks quicker and fiercer), and every
+// third miss in a row it's EMBARRASSED instead of fuming (looking away, a sheepish blink); a hit calms
+// it down.
 
 // Its behaviours' numbers (seconds, px a second, shares of the screen):
 // - order: the behaviours it goes through, round and round (a perch is skipped where there's no branch);
@@ -78,8 +81,13 @@ export const FLIGHT = {
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
   swoop: { windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
   ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
-  // Its reactions: how long it laughs, and fumes (seconds: its moves' lengths, OWL_MOVES laugh and fume).
-  react: { laugh: 2.3, fume: 1.8 },
+  // Its reactions: how long it laughs, fumes and is embarrassed (seconds: its moves' lengths, OWL_MOVES
+  // laugh, fume and embarrassed).
+  react: { laugh: 2.3, fume: 1.8, embarrassed: 2.2 },
+  // Its mood (the owner's choice): after rageAfter misses in a row it's enraged till it next hits the
+  // cat: its wind-ups this much shorter, its dives and rams this much faster, more feathers in a wider
+  // fan (still with gaps to dodge through); every embarrassEvery misses in a row it's embarrassed.
+  mood: { rageAfter: 2, embarrassEvery: 3, rage: { windup: 0.7, speed: 1.2, feathers: 7, fan: 92 } },
   // Hit while open: how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 1.1, back: 160, up: 120 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
@@ -104,7 +112,9 @@ export class OwlFlight {
   constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], mistakes = true } = {}) {
     this.mistakes = mistakes;
     this.attack = null; // the attack it's in: { name, scored }, till it's over
-    this.reaction = null; // its feeling about its last attack, to show: 'laugh' or 'fume'
+    this.reaction = null; // its feeling about its last attack, to show: 'laugh', 'fume' or 'embarrassed'
+    this.misses = 0; // its attacks the cat got away from, in a row
+    this.enraged = false; // missed too often: its attacks quicker and fiercer
     this.ground = ground;
     this.trees = trees;
     this.view = view;
@@ -146,7 +156,10 @@ export class OwlFlight {
     const times = this.times[name] = (this.times[name] ?? 0) + 1;
     const pattern = name === 'swoop' ? FLIGHT.swoop.stuck : name === 'ram' ? FLIGHT.ram.crash : null;
     if (pattern && this.mistakes) this.state.mistake = pattern[(times - 1) % pattern.length];
-    if (['feathers', 'swoop', 'ram'].includes(name)) this.attack = { name, scored: false };
+    if (['feathers', 'swoop', 'ram'].includes(name)) {
+      this.attack = { name, scored: false };
+      this.state.tune = this.tuned(name);
+    }
   }
 
   // Turns it round (to face `dir`), banking through thin.
@@ -167,11 +180,34 @@ export class OwlFlight {
     return true;
   }
 
-  // Its attack is over: how did it go? (An attack that went wrong has its own feelings: none here.)
+  // Its attack is over: how did it go? A hit: it laughs, and calms down. Missed: it fumes, and after
+  // MOOD.rageAfter misses in a row it's enraged (its attacks quicker and fiercer); every
+  // MOOD.embarrassEvery misses in a row it's embarrassed instead. (An attack that went wrong has its
+  // own feelings: none here.)
   settle() {
     if (!this.attack) return;
-    if (!this.state.mistake) this.reaction = this.attack.scored ? 'laugh' : 'fume';
+    if (!this.state.mistake) {
+      const M = FLIGHT.mood;
+      if (this.attack.scored) { this.reaction = 'laugh'; this.misses = 0; this.enraged = false; } else {
+        this.misses++;
+        this.reaction = this.misses % M.embarrassEvery === 0 ? 'embarrassed' : 'fume';
+        this.enraged = this.misses >= M.rageAfter;
+      }
+    }
     this.attack = null;
+  }
+
+  // An attack's settings, enraged or not.
+  tuned(name) {
+    const base = FLIGHT[name];
+    if (!this.enraged) return base;
+    const R = FLIGHT.mood.rage;
+    return {
+      ...base, windS: base.windS * R.windup,
+      ...(name === 'feathers' && { count: R.feathers, fan: R.fan }),
+      ...(name === 'swoop' && { diveS: base.diveS / R.speed, missS: base.missS / R.speed }),
+      ...(name === 'ram' && { speed: base.speed * R.speed }),
+    };
   }
 
   // One of its feathers hit the cat: it's gone (the game says which: its place in shots).
@@ -292,7 +328,7 @@ export class OwlFlight {
     } else if (st.name === 'feathers') {
       // First it backs off, far from the cat (on whichever side has room); then, puffed up, wings
       // raised wide, glaring at him, it throws the fan of feathers.
-      const F = FLIGHT.feathers;
+      const F = st.tune;
       if (!st.ready) {
         const side = catX + F.away * w <= w * 0.92 ? 1 : -1;
         const spot = { x: catX + side * F.away * w, y: h * F.high };
@@ -320,7 +356,7 @@ export class OwlFlight {
     } else if (st.name === 'swoop') {
       // It rises and tucks its wings (its wind-up), then dives in a curve to the cat's height and
       // climbs away on the far side.
-      const S = FLIGHT.swoop;
+      const S = st.tune;
       if (!st.phase && st.s < S.windS) {
         const k = ease(st.s / S.windS);
         this.y = st.from.y - S.rise * k;
@@ -360,7 +396,7 @@ export class OwlFlight {
       }
     } else if (st.name === 'ram') {
       // To the side of the screen behind it, at the cat's height; a shake and a shout; then across.
-      const R = FLIGHT.ram;
+      const R = st.tune;
       if (st.phase === 'get') {
         st.dir = st.dir ?? (catX < w / 2 ? -1 : 1); // it charges towards the cat from the far side
         const spot = { x: st.dir > 0 ? w * R.from : w * (1 - R.from), y: h * R.catHeight };
@@ -411,7 +447,7 @@ export class OwlFlight {
       }
     } else if (st.name === 'react') {
       // Its feeling about its last attack, hovering where it is, facing the cat.
-      const R = FLIGHT.react, m = st.mood === 'laugh' ? 'laugh' : 'fume';
+      const R = FLIGHT.react, m = st.mood;
       this.faceCat(catX);
       this.y += Math.sin(this.time * 1.7) * H.bob * dt;
       move = m; moveS = st.s;
@@ -455,7 +491,7 @@ export class OwlFlight {
     this.open = open;
     return {
       x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
-      harmful, open, events, shots: this.shots.map((f) => {
+      harmful, open, enraged: this.enraged, events, shots: this.shots.map((f) => {
         const angle = f.stuck ? f.angle : Math.atan2(f.vy, f.vx);
         const alpha = f.stuck ? Math.min(1, Math.max(0, 1 - (f.age - F.stuckS) / F.fadeS)) : 1;
         return { key: f.key, x: f.x, y: f.y, angle, rotation: angle - (F.tips[f.key] * Math.PI) / 180, stuck: !!f.stuck, harmful: !f.stuck, alpha };
