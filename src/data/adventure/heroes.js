@@ -142,6 +142,10 @@ const PAWS_CAT = {
     // owner's strips of 2026-11-27.
     dance: { file: 'dance', frames: 6, fps: 9, repeat: -1 },
     showOff: { file: 'showoff', frames: 12, fps: 6, repeat: 0 },
+    // His win (the owner's choice: after his victory, at a level's end and when he beats a boss): the
+    // showing off's second part, pointing, a wink, the sunglasses on, a "ta-da!"; played once, its
+    // last frame held.
+    shades: { file: 'showoff', frames: 12, frameList: [6, 7, 8, 9, 10, 11, 12], fps: 6, repeat: 0 },
   },
 };
 

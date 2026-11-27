@@ -106,6 +106,10 @@ const BOSS_TOUCH = { headBounceShare: 0.75, bounceOff: { x: 420, y: -460 }, onTo
 // The gunners' bullets: how far they fly before fading, their hitbox, and how big their flash is.
 const ENEMY_BULLET = { range: 14 * TILE, size: 14, depth: 5 };
 const END_SCREEN_MS = 1100;
+// His celebration when he wins (the owner's choice): his victory hop (victoryMs), then his sunglasses
+// on and a "ta-da!" (the shades move, as long as it plays), held a moment (holdMs) before the end
+// screen. Beating a boss inside a level, he stands still for it, then plays on.
+const CELEBRATE = { victoryMs: 1200, holdMs: 700 };
 const DROP = { fromY: TILE, ms: 700 }; // a pickup the arena drops falls from here, this long
 const STARS = 3; // a level's stars are its crystals, up to this many
 const HINT_AT_MS = 3200; // how long a hint along the way stays (level.hintsAt)
@@ -771,6 +775,8 @@ export class AdventureScene extends Phaser.Scene {
       this.tweens.add({ targets: block, alpha: 0, y: block.y + 20, duration: 500, onComplete: () => block.destroy() });
     }
     this.showHint(`You beat ${fight.boss.name}!\nThe way on is open`, 3000);
+    // He celebrates, standing still for it (celebrateMs), then plays on.
+    this.celebrateMs = this.celebrate();
   }
 
   buildHud() {
@@ -925,7 +931,7 @@ export class AdventureScene extends Phaser.Scene {
 
   jump(key) {
     if (this.shots.playing) return this.shots.skip(); // a camera shot: jump skips it
-    if (!this.playing || this.pullingUp || this.moves.isFiringSpecial) return;
+    if (!this.playing || this.pullingUp || this.moves.isFiringSpecial || this.celebrateMs > 0) return;
     if (this.climbing) {
       if (key === 'space') {
         this.stopClimbing();
@@ -1338,13 +1344,26 @@ export class AdventureScene extends Phaser.Scene {
     this.audio.stopMusic();
     this.audio.playSfx('escape');
     this.effects.confetti(this.cat.x, this.cat.y - 60);
-    this.cat.play(animKey(this.cat.character, 'victory'), true);
+    const celebrating = this.celebrate();
     // Its stars are the crystals he found, kept with the adventure's progress. A test arena isn't
     // part of it.
     if (!this.level.test) this.registry.get('adventureProgress')?.record(this.level.id, Math.min(STARS, this.gems), this.coins);
     this.bossBar?.hide();
     const title = this.level.boss && this.boss ? `You beat ${this.boss.name}!` : 'Level complete!';
-    this.time.delayedCall(END_SCREEN_MS, () => this.showEnd(title, true));
+    this.time.delayedCall(Math.max(END_SCREEN_MS, celebrating), () => this.showEnd(title, true));
+  }
+
+  // His celebration: his victory hop, then (if his look has it) his sunglasses on and a "ta-da!",
+  // its last frame held. Says how long it lasts (ms).
+  celebrate() {
+    const victory = animKey(this.cat.character, 'victory'), shades = animKey(this.cat.character, 'shades');
+    // Each move started here as well as posed: at a level's end the cat's own update has stopped.
+    const show = (role, key, ms) => { this.cat.pose(role, ms); this.cat.play(key, true); };
+    show('victory', victory, CELEBRATE.victoryMs);
+    if (!this.anims.exists(shades)) return CELEBRATE.victoryMs;
+    const { duration } = this.anims.get(shades);
+    this.time.delayedCall(CELEBRATE.victoryMs, () => show('shades', shades, duration + CELEBRATE.holdMs));
+    return CELEBRATE.victoryMs + duration + CELEBRATE.holdMs;
   }
 
   gameOver() {
@@ -1451,17 +1470,18 @@ export class AdventureScene extends Phaser.Scene {
     const ms = Math.min(delta, 50);
     this.controls.update(time);
     this.hurtMs = Math.max(0, this.hurtMs - ms);
+    this.celebrateMs = Math.max(0, (this.celebrateMs ?? 0) - ms);
     this.cat.setAlpha((this.hurtMs > 0 && Math.floor(this.hurtMs / HURT.blinkMs) % 2 ? 0.35 : 1) * this.gates.catAlpha);
     if (this.climbing) {
       this.updateClimbing();
     } else if (!this.pullingUp) {
       this.stairs.update(this.cat); // before he moves, so on the stairs he counts as standing
-      this.cat.move(this.moves.isFiringSpecial || this.shots.update(this.cat) ? 0 : this.controls.steer);
+      this.cat.move(this.moves.isFiringSpecial || this.shots.update(this.cat) || this.celebrateMs > 0 ? 0 : this.controls.steer);
       this.cat.tick(ms);
       // Holding Up as the cat reaches a ladder grabs it.
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
     }
-    this.moves.update(ms, { canAct: !this.climbing && !this.pullingUp && !this.shots.playing });
+    this.moves.update(ms, { canAct: !this.climbing && !this.pullingUp && !this.shots.playing && !(this.celebrateMs > 0) });
     const step = this.footsteps.update(ms / 1000, { onGround: this.cat.onGround, speed: this.cat.body.velocity.x, busy: this.climbing || this.pullingUp || this.cat.isSliding || this.moves.isDashing || this.swimming.active });
     if (step) this.audio.playSfx(step.sfx, step.volume);
     for (const enemy of this.enemies.getChildren()) enemy.update(this.cat, ms);
