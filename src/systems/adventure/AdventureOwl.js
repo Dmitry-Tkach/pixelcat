@@ -4,6 +4,7 @@ import { OwlFlight, aimGuns, facingParts, rollParts } from './owlFlight.js';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from './owlRig.js';
 import { OwlEffects } from './owlEffects.js';
 import { OwlSounds } from './owlSounds.js';
+import { owlBodyBox } from './owlHitBox.js';
 import { AdventureVoices } from './AdventureVoices.js';
 
 // The Storm Owl chasing the cat through a level (data/adventure/owl.js): the same owl as on the preview
@@ -177,29 +178,34 @@ export class AdventureOwl {
       if (shot >= 0) this.flight.takeShot(shot);
       this.flight.scored();
     }
+    const owl = this.draw(f, v, cat, s);
     // In a fight, its body is there to be hit (near, not far in the background).
-    if (this.body) this.placeBody(f, v);
-    this.draw(f, v, cat, s);
+    if (this.body) this.placeBody(f, v, owl);
   }
 
-  // Its body's box, over its middle as it is now, on while it fights near.
-  placeBody(f, v) {
-    const reach = OWL_CHASE.body * OWL_CHASE.size * f.size;
-    this.body.body.setEnable(Boolean(this.fight) && !f.far);
-    if (this.body.width !== reach) { this.body.setSize(reach, reach); this.body.body.setSize(reach, reach, true); }
-    this.body.body.reset(v.x + f.x, v.y + f.y);
+  // Its body's box, round its pictures as they're drawn now (owlHitBox.js: legs and talons too, not
+  // its wings), on while it fights near.
+  placeBody(f, v, owl) {
+    const box = owlBodyBox(owl);
+    const on = Boolean(this.fight) && !f.far && Boolean(box);
+    this.body.body.setEnable(on);
+    if (!on) return;
+    const w = box.right - box.left, h = box.bottom - box.top;
+    this.body.setSize(w, h);
+    this.body.body.setSize(w, h, true);
+    this.body.body.reset(v.x + (box.left + box.right) / 2, v.y + (box.top + box.bottom) / 2);
   }
 
-  // Draws it: its body's parts, its feathers, its effects behind and in front.
+  // Draws it: its body's parts, its feathers, its effects behind and in front. Returns its parts.
   draw(f, v, cat, s) {
     const size = OWL_CHASE.size, drawSize = size * f.size, D = OWL_CHASE.depth;
     const m = OWL_MOVES[f.move], pose = aimGuns(m.pose(f.moveS % m.loop), f); // its guns pointing where it'll shoot
-    const way = f.facing < 0 ? -1 : 1;
+    const way = f.shown < 0 ? -1 : 1; // the way it's drawn now (mid-spin, maybe still the old way)
     const lookAt = { x: ((cat.x - v.x - f.x) / drawSize) * way, y: (cat.body.center.y - v.y - f.y) / drawSize };
     const life = stepOwlMotion(this.motion, { bob: pose.bob, x: (f.x / drawSize) * way, y: f.y / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || f.burst }, s);
     const owl = rollParts(facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1), f.roll ?? 0).map((p) => {
       const picture = this.parts[p.key];
-      return { texture: owlPartKey(p.key), x: f.x + p.x * drawSize, y: f.y + p.y * drawSize, rotation: p.rotation, scaleX: p.scaleX * drawSize, scaleY: p.scaleY * drawSize,
+      return { key: p.key, w: picture.w, h: picture.h, texture: owlPartKey(p.key), x: f.x + p.x * drawSize, y: f.y + p.y * drawSize, rotation: p.rotation, scaleX: p.scaleX * drawSize, scaleY: p.scaleY * drawSize,
         origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: p.alpha ?? 1, tint: shaded(p.shade ?? 1) };
     });
     const fx = this.effects.list().map((e) => ({ texture: owlFxKey(e.key), x: e.x, y: e.y, rotation: e.rotation, scaleX: e.scaleX, scaleY: e.scaleY, alpha: e.alpha, add: e.add, layer: e.layer }));
@@ -210,6 +216,7 @@ export class AdventureOwl {
     this.put('owl', owl, far ? D.far : D.owl, v);
     this.put('shots', shots, D.shots, v);
     this.put('front', fx.filter((e) => e.layer === 'front'), far ? D.far + 0.02 : D.front, v);
+    return owl; // its parts as drawn (view px), for its body's box
   }
 
   // Shows a list of pictures (in the view's px) with a pool of images, reused frame to frame.

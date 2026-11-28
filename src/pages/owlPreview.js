@@ -165,7 +165,7 @@ function draw(now) {
   ctx.drawImage(c, CAT_X - (c.width * CAT.scale) / 2, GROUND_Y - catFeet * CAT.scale, c.width * CAT.scale, c.height * CAT.scale);
   ctx.globalAlpha = 1;
   // The owl: free (flying through its behaviours by itself), across the screen, or on the spot.
-  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, wide = 1, tall = 1, burst = false, roll = 0, pose;
+  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, shown = 1, wide = 1, tall = 1, burst = false, roll = 0, pose;
   if (mode === 'free') {
     // The tree behind the cat, its trunk at TREE.x.
     const th = TREE.height, tw = tree.width * (th / tree.height);
@@ -197,7 +197,7 @@ function draw(now) {
       ctx.save(); ctx.globalAlpha = shot.alpha; ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * shot.scale, size * shot.scale);
       ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
     }
-    ({ x: ox, y: oy, facing, wide, tall, burst, roll } = f);
+    ({ x: ox, y: oy, facing, shown, wide, tall, burst, roll } = f);
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
     pose = aimGuns(m.pose(f.moveS % m.loop), f);
@@ -214,7 +214,7 @@ function draw(now) {
   }
   if (face) pose.face = face;
   // It looks at the cat (his middle), in its own px (mirrored when it faces left).
-  const way = facing < 0 ? -1 : 1;
+  const way = shown < 0 ? -1 : 1;
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
   const lookAt = { x: ((catMid.x - ox) / drawSize) * way, y: (catMid.y - oy) / drawSize };
   const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || burst }, lastDt);

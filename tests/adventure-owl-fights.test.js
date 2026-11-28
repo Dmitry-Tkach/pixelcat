@@ -105,7 +105,7 @@ describe('the owl\'s fights in the Hollow Oak', () => {
       expect(right - left + 1).toBeLessThanOrEqual(20); // 1280 px: all of it in view
       const floor = map.findIndex((row) => row[left] === '#');
       for (let c = left; c <= right; c++) expect(map.findIndex((row) => row[c] === '#')).toBe(floor); // flat
-      for (const c of [left, right]) for (let r = 0; r < floor; r++) expect(map[r][c]).toBe('.'); // its walls' columns clear
+      for (const c of [left, right]) for (let r = 0; r < floor; r++) expect(map[r][c]).toBe('.'); // its edges' columns clear
     }
   });
   it('has a checkpoint before each fight, so losing there starts it again', () => {

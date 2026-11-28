@@ -26,13 +26,11 @@ export const OWL_CHASE = {
 };
 
 // Its fights in the chase (the owner's plan, 2026-11-28): three places on the way (the level's
-// `owl.fights`: [{ left, right }], the columns of each place's two walls) where the way is shut, behind
-// him and ahead, and he must fight it: dodge its attacks, and hit it (claws or rounds) in its weak
-// moments, after its mistakes. `hits` of them win a fight: it flies off hurt, the walls go down, and the
-// chase goes on. The third beats it. Its health bar counts all three fights together.
+// `owl.fights`: [{ left, right }], the columns of each place's two edges) where the camera stops, he
+// can't leave the picture, and he must fight it: dodge its attacks, and hit it (claws or rounds) in its weak
+// moments, after its mistakes. `hits` of them win a fight: it flies off hurt, the camera follows him again,
+// and the chase goes on. The third beats it. Its health bar counts all three fights together.
 //   wake: he must be this many cells inside a place, on the ground, for its fight to start.
-//   walls: how tall a place's walls stand over its floor (cells), rising (riseMs) and sinking (sinkMs);
-//     over them, they go on unseen to the top of the map, so he can't jump over.
 //   frame: the camera, held on the place, shows this much above its floor and below (px).
 //   comeS: after a fight it's gone this long before it chases again.
 //   stages: each fight's own owl, in order: its behaviours, round and round (FLIGHT.order's names), and
@@ -41,7 +39,6 @@ export const OWL_CHASE = {
 export const OWL_FIGHT = {
   hits: 3,
   wake: 3,
-  walls: { rows: 6, riseMs: 600, sinkMs: 700 },
   frame: { above: 600, below: 120 },
   comeS: 2.5,
   name: 'Storm Owl',

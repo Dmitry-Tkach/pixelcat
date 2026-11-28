@@ -6,8 +6,11 @@
 //    the other side (turned round), so it's never where it was.
 // 4. DEPTH: it flies towards the camera, growing, then off into the distance, shrinking (misty), and
 //    back to its usual size.
-// 5. TURN: whenever it changes direction it flips round at once (the owner's choice), with a
-//    squash-and-stretch bounce (wide, then tall, settling) and a few feathers puffing off. Watching the
+// 5. TURN: whenever it changes direction it spins round, quickly, as a cut-out character does in
+//    Rayman Legends: it narrows to nothing and opens out the other way, a little taller in the middle,
+//    a few feathers puffing off as it's thinnest, then a small bounce as it settles (the owner saw the
+//    picture flip at once, 2026-11-28, and didn't want it). Turning back in the middle of a spin, it
+//    spins back from where it is, never jumping. Watching the
 //    cat, it turns only when he's clearly on its other side, and not twice in quick succession, so it
 //    never twitches from side to side.
 // 6. PERCH: it lands on a branch (if the place has one), folds its wings, taunts the cat (a laugh), and
@@ -65,7 +68,8 @@
 // - pass: how fast it flies (px a second), how high it flies across (shares of the screen's height:
 //   start, lowest), how long it waits off-screen;
 // - depth: how long, its nearest size (towards the camera) and farthest (into the distance);
-// - turn: how long its bounce lasts, how big it is (a share of its size), how many times it wobbles;
+// - turn: how long its spin takes (spinS), how much taller it gets in the middle of it (stretch); its
+//   bounce after: how long, how big (a share of its size), how many times it wobbles;
 //   watching the cat, how far past it he must be before it turns (px), and its rest between turns;
 // - (its attacks: see feathers, swoop and ram);
 // - perch: how fast it flies to its branch, how long it sits (taunting for tauntS of it), and how it
@@ -147,7 +151,7 @@ export const FLIGHT = {
   glide: { s: 2.4, sink: 70, drift: 90 },
   pass: { speed: 620, from: 0.28, low: 0.42, waitS: 0.7 },
   depth: { s: 3.2, near: 1.35, far: 0.55 },
-  turn: { s: 0.4, bounce: 0.14, wobbles: 1.5, dead: 140, restS: 1.2 },
+  turn: { spinS: 0.3, stretch: 0.06, s: 0.3, bounce: 0.06, wobbles: 1, dead: 140, restS: 1.2 },
   perch: { speed: 420, sitS: 3.2, tauntS: 2.3, takeOff: 120 },
   margin: 260, // px off the screen's edge it goes, unseen, on a pass
   // Room it needs above its middle (px, at its size in the game: its crest, even with its head thrown
@@ -190,7 +194,7 @@ export class OwlFlight {
     this.x = start?.x ?? view.w * 0.65;
     this.y = start?.y ?? view.h * FLIGHT.hover.height;
     this.facing = 1; // 1: facing right; -1: left
-    this.turning = null; // its bounce after a turn: { s }
+    this.turning = null; // its spin and bounce after a turn: { s }
     this.sinceTurn = Infinity;
     this.depth = chase ? FLIGHT.chase.far : 1;
     this.untilAttack = chase ? this.between(FLIGHT.chase.attackEveryS) : 0;
@@ -267,13 +271,32 @@ export class OwlFlight {
     this.state.tune = this.tuned(name);
   }
 
-  // Turns it round (to face `dir`), banking through thin.
+  // Its shape in a turn, moved on by dt: wide (its width, as a share: below 0 while it's still drawn
+  // the old way, in the first half of its spin) and tall. Puffs feathers off as it's thinnest.
+  turnShape(dt) {
+    const T = FLIGHT.turn, t = this.turning;
+    if (!t) return { wide: 1, tall: 1 };
+    t.s += dt;
+    if (t.s < T.spinS) {
+      const k = t.s / T.spinS, eased = k * k * (3 - 2 * k);
+      if (k >= 0.5 && !t.puffed) { t.puffed = true; this.puff = true; }
+      return { wide: -Math.cos(eased * Math.PI), tall: 1 + T.stretch * Math.sin(k * Math.PI) };
+    }
+    if (!t.puffed) { t.puffed = true; this.puff = true; } // a long frame skipped its middle
+    const k = clamp01((t.s - T.spinS) / T.s);
+    if (k >= 1) this.turning = null;
+    const wide = 1 + T.bounce * (1 - k) * (1 - k) * Math.sin(k * Math.PI * 2 * T.wobbles);
+    return { wide, tall: 2 - wide };
+  }
+
+  // Turns it round (to face `dir`): it spins through thin. Turned back mid-spin, it spins back from
+  // where it is.
   face(dir) {
     if (dir === this.facing) return;
     this.facing = dir;
-    this.turning = { s: 0 };
+    const spinS = FLIGHT.turn.spinS, was = this.turning;
+    this.turning = { s: was && was.s < spinS ? spinS - was.s : 0, puffed: was && was.s < spinS ? !was.puffed : false };
     this.sinceTurn = 0;
-    this.puff = true;
   }
 
   // The highest its middle may be (px from the view's top) for all of it to show, at its size now.
@@ -365,8 +388,9 @@ export class OwlFlight {
   }
 
   // Moves it on by `seconds`, the cat at (catX, catY) on the screen. Returns where and how it is:
-  // { x, y, size, facing (1 right or -1 left), wide and tall (its bounce after a turn: its width and
-  // height, 1 still), burst (a few feathers puff off it: the moment it turns), haze (0 clear to 1
+  // { x, y, size, facing (1 right or -1 left), shown (the way it's drawn now: mid-spin, still the old
+  // way for a moment), wide and tall (its spin and bounce in a turn: its width, below 0 the old way
+  // round, and height, 1 still), burst (a few feathers puff off it: as it's thinnest in a turn), haze (0 clear to 1
   // misty, far away), move (which OWL_MOVES its body plays), moveS (seconds into that move), state,
   // harmful (touching it hurts: it's diving or charging), open (it can be hit: stuck or dizzy),
   // roll (radians: its whole body turned, in its loop-the-loop; rollParts), gunAim (where its guns point,
@@ -752,19 +776,14 @@ export class OwlFlight {
         if (st.s >= 0.5) this.next();
       }
     }
-    // Its bounce after a turn: wide and short first, then tall and thin, settling.
-    let wide = 1;
-    if (this.turning) {
-      const T = FLIGHT.turn, k = clamp01((this.turning.s += dt) / T.s);
-      wide = 1 + T.bounce * (1 - k) * (1 - k) * Math.cos(k * Math.PI * 2 * T.wobbles);
-      if (k >= 1) this.turning = null;
-    }
+    // Its turn: the spin (its width from the old way, through nothing, to the new), then a bounce.
+    const { wide, tall } = this.turnShape(dt);
     const facing = this.facing;
     this.open = open;
     // Never off the top of the view.
     this.y = Math.max(this.y, this.lowestTop());
     return {
-      x: this.x, y: this.y, size: this.depth, facing, wide, tall: 2 - wide, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
+      x: this.x, y: this.y, size: this.depth, facing, shown: wide < 0 ? -facing : facing, wide, tall, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
       roll: this.roll ?? 0, gunAim, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
         if (f.kind === 'rocket') {
           const G = FLIGHT.guns;
@@ -782,7 +801,7 @@ export class OwlFlight {
 // degrees (forwards 0, down positive, as it faces): its pose with both wings' aim set.
 export function aimGuns(pose, f) {
   if (f.gunAim == null || !pose.guns) return pose;
-  const way = f.facing < 0 ? -1 : 1, aim = (Math.atan2(Math.sin(f.gunAim), Math.cos(f.gunAim) * way) * 180) / Math.PI;
+  const way = (f.shown ?? f.facing) < 0 ? -1 : 1, aim = (Math.atan2(Math.sin(f.gunAim), Math.cos(f.gunAim) * way) * 180) / Math.PI;
   return { ...pose, guns: { back: { ...pose.guns.back, aim }, front: { ...pose.guns.front, aim } } };
 }
 
@@ -794,9 +813,10 @@ export function rollParts(list, roll) {
 }
 
 // A pose's parts turned to face left (its picture mirrored about its middle: facing -1), and
-// squashed or stretched about its middle for its bounce (wide: its width, tall: its height).
+// squashed or stretched about its middle for its turn (wide: its width, below 0 drawn the other way
+// round, mid-spin; tall: its height).
 export function facingParts(list, facing, wide = 1, tall = 1) {
   if (facing === 1 && wide === 1 && tall === 1) return list;
   const sx = facing * wide;
-  return list.map((p) => ({ ...p, x: p.x * sx, y: p.y * tall, rotation: facing < 0 ? -p.rotation : p.rotation, scaleX: p.scaleX * sx, scaleY: p.scaleY * tall }));
+  return list.map((p) => ({ ...p, x: p.x * sx, y: p.y * tall, rotation: sx < 0 ? -p.rotation : p.rotation, scaleX: p.scaleX * sx, scaleY: p.scaleY * tall }));
 }

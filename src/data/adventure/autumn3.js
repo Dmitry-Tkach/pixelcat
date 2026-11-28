@@ -64,7 +64,7 @@ level.trap('mushroom', 45, 19).coins(45, 45, 15).coins(45, 45, 14); // a bounce 
 spikePit(48, 51).arc(47, 52, 16, 2);
 level.put(58, 19, 'C');
 
-// ----- 3. Fight 1, between walls at 65 and 84: low islands to jump onto over its attacks.
+// ----- 3. Fight 1, between edges at 65 and 84: low islands to jump onto over its attacks.
 level.coins(61, 64, 19)
   .island(67, 69, LOW).coins(67, 69, LOW - 1)
   .coins(72, 75, 19)
@@ -91,7 +91,7 @@ level.put(134, 19, 'V')
   .put(153, 19, 'M')
   .coins(157, 160, 19);
 
-// ----- 6. Fight 2, between walls at 165 and 184 (a checkpoint before it): islands up to a crystal; a
+// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): islands up to a crystal; a
 // heart after it.
 level.put(162, 19, 'C').coins(166, 169, 19)
   .island(170, 172, LOW).island(174, 177, HIGH).coins(174, 176, HIGH - 1).put(177, HIGH - 1, '*')
@@ -148,7 +148,7 @@ export const AUTUMN_OAK_LEVEL = {
   birds: level.birds(),
   ropes: level.ropes(),
   // The Storm Owl: the columns it chases him between, the stretch where it may come forward and attack
-  // as it chases (the hill), and its three fights: the columns of each place's walls (data/adventure/
+  // as it chases (the hill), and its three fights: the columns of each place's edges (data/adventure/
   // owl.js). Elsewhere it only follows him in the background.
   owl: { from: 10, to: 320, attacks: [[234, 282]], fights: [{ left: 65, right: 84 }, { left: 165, right: 184 }, { left: 299, right: 316 }] },
   // Places to start at in development (?at=...).
