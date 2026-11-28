@@ -53,6 +53,8 @@ const CLIMB = { speed: 250, sideSpeed: 110, snap: 0.25, reach: 26, standStill: 6
 // he hoists himself up over the first riseFrames frames; the rest show him on top.
 const CLIMB_UP = { below: 50, depth: 1.9, riseFrames: 2 };
 const HURT = { invulnerableMs: 1300, knockX: 330, knockY: -640, blinkMs: 90 };
+// How near his body a coin's middle must come for him to pick it up (px): a round reach.
+const COIN_REACH = 18;
 // A level's boss wakes once the cat stands this many cells inside his arena (updateBossFights).
 const BOSS_WAKE_CELLS = 3;
 const BOSS_CAMERA_PAN_MS = 900; // the camera's glide to frame a boss's arena
@@ -156,7 +158,8 @@ export class AdventureScene extends Phaser.Scene {
     this.sidi.meet(this.cat, () => !this.climbing && !this.pullingUp);
     this.physics.add.collider(this.cat, this.groundLayer, null, (cat, tile) => this.landsOn(tile), this);
     this.physics.add.collider(this.cat, this.solids, (cat, block) => this.bumpInto(block));
-    this.physics.add.overlap(this.cat, this.pickups, (cat, item) => this.collect(item));
+    this.physics.add.overlap(this.cat, this.pickups, (cat, item) => this.collect(item),
+      (cat, item) => !item.pickupRadius || AdventureMoves.near(cat.body, item.body.center.x, item.body.center.y, item.pickupRadius));
     this.physics.add.overlap(this.cat, this.spikes, (cat, spike) => this.hurt(spike.x));
     this.physics.add.overlap(this.cat, this.lanterns, (cat, lantern) => this.reachCheckpoint(lantern));
     this.physics.add.overlap(this.cat, this.portalZone, () => {
@@ -434,8 +437,12 @@ export class AdventureScene extends Phaser.Scene {
       const cell = cellKey(object);
       switch (object.type) {
         case 'coin': {
+          // Picked up within a round reach (pickupRadius, checked as he touches it: see collect's
+          // overlap), on a square body: Phaser counts touching a still round body as running into a
+          // wall, even just to pick it up, and that cut his dash short (the owner's bug, 2026-11-28).
           const coin = this.physics.add.staticSprite(x, middle, this.art('coin-1')).play(adventureKey(this.level.world, 'coin-spin'));
-          coin.body.setCircle(18, (coin.width - 36) / 2, (coin.height - 36) / 2);
+          coin.body.setSize(COIN_REACH * 2, COIN_REACH * 2);
+          coin.pickupRadius = COIN_REACH;
           coin.kind = 'coin';
           coin.cell = cell;
           this.pickups.push(coin);
@@ -807,7 +814,7 @@ export class AdventureScene extends Phaser.Scene {
       this.startClimbing();
       return;
     }
-    this.moves.endDash();
+    this.moves.endDash({ carry: true }); // a jump out of a dash keeps its speed, flying on further
     this.cat.requestJump();
   }
 
