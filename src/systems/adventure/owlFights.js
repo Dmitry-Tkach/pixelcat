@@ -61,9 +61,23 @@ export class OwlFights {
   }
 }
 
+// A place's stones: the level's rocks standing inside it (between its edges), as their columns
+// ([from, to], the whole rock's width).
+export function placeStones(rocks, left, right) {
+  return rocks.map(rockSpan).filter(([c0, c1]) => c0 > left && c1 < right).map(([c0, c1]) => [c0, c1]);
+}
+
+// A rock's columns ([from, to]) and its top row.
+const rockSpan = ({ parts }) => [Math.min(...parts.map((p) => p.cols[0])), Math.max(...parts.map((p) => p.cols[1])), Math.min(...parts.map((p) => p.rows[0]))];
+
+// How tall a stone must stand (rows over the floor) for a ram to crash into it: the owl rams at the
+// cat's height (owlFlight.js, FLIGHT.ram.catHeight), about two rows up.
+export const STONE_ROWS = 3;
+
 // What's wrong with a level's owl fights, as messages: each place inside the owl's chase, its edges in
-// order, with room to fight (at least `least` columns between them), no two places overlapping, and
-// one stage of the owl for each.
+// order, with room to fight (at least `least` columns between them), no two places overlapping, one
+// stage of the owl for each, and a stone, tall enough, near each edge where its rams go wrong (one ram
+// crosses the place either way).
 export function owlFightProblems(level, least = 12) {
   const errors = [];
   const { owl } = level;
@@ -74,6 +88,12 @@ export function owlFightProblems(level, least = 12) {
     if (!(right - left - 1 >= least)) errors.push(`${name} needs at least ${least} columns between its edges`);
     if (left < owl.from || right >= owl.to) errors.push(`${name} must be inside the owl's chase`);
     if (i > 0 && left <= spots[i - 1].right) errors.push(`${name} must come after owl fight ${i}`);
+    if (level.map && OWL_FIGHT.stages[i]?.patterns?.crash?.some(Boolean)) {
+      const floor = level.map.findIndex((row) => row[Math.floor((left + right) / 2)] === '#');
+      const tall = (level.rocks ?? []).map(rockSpan).filter(([c0, c1, top]) => c0 > left && c1 < right && floor - top >= STONE_ROWS).map(([c0]) => c0);
+      const middle = (left + right) / 2;
+      if (!tall.some((c) => c < middle) || !tall.some((c) => c > middle)) errors.push(`${name}: its rams go wrong, so it needs a stone at least ${STONE_ROWS} rows tall on each side`);
+    }
   });
   return errors;
 }

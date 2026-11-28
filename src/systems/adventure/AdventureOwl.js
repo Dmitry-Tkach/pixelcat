@@ -20,8 +20,8 @@ import { AdventureVoices } from './AdventureVoices.js';
 // `attacks` stretches.
 //
 // At the level's fight places (AdventureOwlFight.js) it FIGHTS him (startFight): its free flight, with
-// the fight's own behaviours and mistakes (data/adventure/owl.js, OWL_FIGHT.stages), crashing into the
-// place's walls as into trees. Its body is then something his claws and rounds can hit (`asBoss`, for
+// the fight's own behaviours and mistakes (data/adventure/owl.js, OWL_FIGHT.stages), its rams crashing
+// into the place's stones. Its body is then something his claws and rounds can hit (`asBoss`, for
 // AdventureMoves, as a boss is): a hit counts only in its weak moments (OwlFlight.hit), and tells
 // onHit. Won, it flies off (endFight), and comes back to chase him, or, beaten, is gone.
 
@@ -38,7 +38,7 @@ export class AdventureOwl {
     this.scene = scene;
     this.hurt = hurt;
     this.onHit = onHit;
-    this.fight = null; // fighting: { walls (their middles, world px) }
+    this.fight = null; // fighting: { stones (world px: [{ left, right }]) }
     this.gone = false; // beaten: it never comes back
     // Its body, for his claws and rounds in its fights (if the level has any): a box over its middle,
     // on only while it fights.
@@ -88,11 +88,11 @@ export class AdventureOwl {
     return null;
   }
 
-  // A fight: in it flies from the right, near, to fight with stage's behaviours and mistakes. walls:
-  // the place's walls' middles (world px), for its rams to crash into.
-  startFight(stage, walls) {
+  // A fight: in it flies from the right, near, to fight with stage's behaviours and mistakes. stones:
+  // the place's stones (world px: [{ left, right }]), for its rams to crash into.
+  startFight(stage, stones) {
     const v = this.view, S = OWL_FIGHT.stages[stage];
-    this.fight = { walls };
+    this.fight = { stones };
     this.leaving = false;
     this.flight = new OwlFlight({
       view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: true,
@@ -156,7 +156,7 @@ export class AdventureOwl {
         return;
       }
     } else if (this.fight) {
-      this.flight.trees = this.fight.walls.map((x) => x - v.x); // its rams crash into the walls
+      this.flight.stones = this.fight.stones.map((st) => ({ left: st.left - v.x, right: st.right - v.x })); // its rams crash into them
       f = this.flight.update(s, { catX, catY });
     } else {
       const attacks = !this.def.attacks || this.def.attacks.some(([a, b]) => col >= a && col <= b);

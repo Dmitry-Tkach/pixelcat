@@ -12,7 +12,8 @@
 // - LANDING on its branch and TAKING OFF: a puff and a few leaves shaken down;
 // - its weak moments: CRASHING into the ground (a flash, cracks under it, dust clouds both ways, rocks
 //   flying, the screen shaking), dust at its feet on each heave as it's STUCK, a burst of dirt as it
-//   pulls FREE; crashing into a TREE (a flash on the trunk, leaves raining down, a shake); DIZZY, the
+//   pulls FREE; crashing into a TREE (a flash on the trunk, leaves raining down, a shake) or a STONE (a flash, chips
+//   and dust flying off it, a shake); DIZZY, the
 //   halo and stars circling its head; HURT, a flash where it's hit;
 // - its GUNS: a sparkle as it draws them, a muzzle flash at each shot, each rocket feather with a
 //   flickering flame at its tail and a trail of smoke, a burst (a flash, dust, pebbles, a little shake)
@@ -56,6 +57,8 @@ export const OWL_FX = {
   //   (and pebbles), how hard, the screen's shake (px) and how long it lasts;
   // - heave: how often dust rises at its feet while it's stuck; free: how many pebbles burst out;
   // - tree: how many leaves rain down, from how high above it (px);
+  // - stone: how many rocks and pebbles chip off it (flying back the way the owl came), the dust's
+  //   size, and the screen's shake (px);
   // - dizzy: where the top of its head is from its middle (px: forwards, up), the halo's size, the stars' size, how wide and
   //   high they circle (px), how fast (seconds a round);
   // - hurt: the flash's size.
@@ -63,6 +66,7 @@ export const OWL_FX = {
   heave: { everyS: 0.55 },
   free: { pebbles: 5 },
   tree: { leaves: 7, above: 220, shake: 9 },
+  stone: { rocks: 2, pebbles: 5, dust: 0.55, shake: 11 },
   dizzy: { head: { forward: 45, up: 215 }, halo: 0.6, star: 0.42, wide: 85, high: 22, roundS: 1.1 },
   hurt: { flash: 0.7 },
   // Its guns: the draw's sparkle (size), a shot's flash (size, seconds) and the spark with it; a
@@ -218,6 +222,14 @@ export class OwlEffects {
         const T = X.tree, side = Math.sign(e.x - f.x) || 1;
         this.add({ key: 'impact', x: e.x - side * 30 * k, y: e.y, rotation: -side * Math.PI / 2, size: X.crash.flash * k, grow: 0.6, add: true, layer: 'front', life: X.crash.flashS });
         for (let i = 0; i < T.leaves; i++) this.leaf(e.x + (r() - 0.5) * 200 * k, e.y - T.above * k * (0.5 + r()), { vx: (r() - 0.5) * 80, vy: 30 * r(), size: 0.6 * k, life: 2.2, layer: r() < 0.6 ? 'front' : 'back' });
+        this.shake(T.shake, X.crash.shakeS);
+      }
+      if (e.type === 'crash' && e.into === 'stone') {
+        // Head first into a stone: a flash on its face, chips flying back off it, dust, a shake.
+        const T = X.stone, side = Math.sign(e.x - f.x) || 1;
+        this.add({ key: 'impact', x: e.x - side * 30 * k, y: e.y, rotation: -side * Math.PI / 2, size: X.crash.flash * k, grow: 0.6, add: true, layer: 'front', life: X.crash.flashS });
+        this.add({ key: 'puff-3', x: e.x - side * 20 * k, y: e.y, vx: -side * 90, vy: -30, size: T.dust * k, grow: 0.8, flipX: side > 0, alpha: 0.85, life: 0.7, layer: 'front' });
+        this.rocks(e.x - side * 10 * k, e.y, T.rocks, T.pebbles, X.crash.kick * 0.8, k);
         this.shake(T.shake, X.crash.shakeS);
       }
       if (e.type === 'draw') {

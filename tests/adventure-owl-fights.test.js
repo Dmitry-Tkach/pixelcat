@@ -2,7 +2,7 @@
 // data/adventure/autumn3.js), and the fight's own owl (systems/adventure/owlFlight.js).
 import { describe, expect, it } from 'vitest';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
-import { OwlFights, owlFightProblems } from '../src/systems/adventure/owlFights.js';
+import { OwlFights, owlFightProblems, placeStones } from '../src/systems/adventure/owlFights.js';
 import { FLIGHT, OwlFlight } from '../src/systems/adventure/owlFlight.js';
 import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
 import { checkAdventureLevel } from '../src/systems/adventureMap.js';
@@ -125,5 +125,10 @@ describe('the owl\'s fights in the Hollow Oak', () => {
     expect(errors.some((e) => /at least/.test(e))).toBe(true);
     expect(errors.some((e) => /after owl fight 1/.test(e))).toBe(true);
     expect(errors.some((e) => /inside the owl's chase/.test(e))).toBe(true);
+  });
+  it('has a stone on each side of the fights whose rams go wrong, for it to crash into', () => {
+    const { rocks, ...noStones } = AUTUMN_OAK_LEVEL;
+    expect(owlFightProblems(noStones).filter((e) => /stone/.test(e))).toHaveLength(2); // fights 2 and 3
+    expect(placeStones(rocks, 165, 184)).toEqual([[166, 168], [181, 183]]);
   });
 });

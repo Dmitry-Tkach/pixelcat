@@ -78,10 +78,10 @@
 // - a swoop's miss: how far past the cat it slams down (a share of the screen), how long its dive to
 //   the ground takes, where its talons' tips are under its middle (px, at its size in the game), how
 //   long it's stuck, and how long pulling free takes;
-// - a ram's crash: how far its middle stops from the trunk (px), how far it slides down it, how long
-//   it's dizzy, and how long it takes to shake it off.
+// - a ram's crash: how far its middle stops from the trunk (px), or from a stone's face (stoneGap),
+//   how far it slides down it, how long it's dizzy, and how long it takes to shake it off.
 const STUCK_SWOOP = { stuck: [true, false], miss: 0.14, missS: 1, feet: 95, stuckS: 2.6, freeS: 0.6 };
-const DIZZY_RAM = { crash: [true, false], reach: 80, slide: 70, dizzyS: 2.8, shakeS: 0.6 };
+const DIZZY_RAM = { crash: [true, false], reach: 80, stoneGap: 70, slide: 70, dizzyS: 2.8, shakeS: 0.6 };
 
 export const FLIGHT = {
   order: ['hover', 'feathers', 'glide', 'hover', 'guns', 'hover', 'swoop', 'hover', 'pass', 'hover', 'ram', 'hover', 'depth', 'perch'],
@@ -167,14 +167,15 @@ export class OwlFlight {
   // random: picks (tests pass their own).
   // ground: where the ground is (screen px, y), for its feathers to stick in: a number, or a function
   // of x (a level's ground, hills and gaps: none there); none, they fly on.
-  // trees: where tree trunks stand (screen px, x), for its rams to crash into; the level updates them as
-  // its camera moves.
+  // trees: where tree trunks stand (screen px, x), and stones: where stones stand ([{ left, right }],
+  // screen px), for its rams to crash into (a stone's side facing it); the level updates them as its
+  // camera moves.
   // mistakes: whether its attacks can go wrong (its weak moments): its boss fight, not its chase.
   // chase: a level's chase (see above), not its free flight.
   // A fight can set its own: order (its behaviours, round and round, in place of FLIGHT.order),
   // patterns ({ stuck, crash }: which of its swoops and rams go wrong, in place of FLIGHT's), and
   // enraged (quicker and fiercer from the start).
-  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], mistakes = true, chase = false, order = FLIGHT.order, patterns = {}, enraged = false } = {}) {
+  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], stones = [], mistakes = true, chase = false, order = FLIGHT.order, patterns = {}, enraged = false } = {}) {
     this.chase = chase;
     this.order = order;
     this.patterns = patterns;
@@ -188,6 +189,7 @@ export class OwlFlight {
     this.alwaysEnraged = enraged;
     this.ground = ground;
     this.trees = trees;
+    this.stones = stones;
     this.view = view;
     this.branch = branch;
     this.random = random;
@@ -269,6 +271,17 @@ export class OwlFlight {
     if (pattern && this.mistakes) this.state.mistake = pattern[(times - 1) % pattern.length];
     this.attack = { name, scored: false };
     this.state.tune = this.tuned(name);
+  }
+
+  // What a ram going `dir` (1 right, -1 left) crashes into first: a tree's trunk, or the side of a
+  // stone facing it; none if nothing's in its way. { x (where it hits), stop (where its middle stops),
+  // into ('tree' or 'stone') }. Only what's far enough ahead counts (it's past anything nearer).
+  crashAhead(dir, R) {
+    const ahead = [
+      ...this.trees.map((x) => ({ x, stop: x - dir * R.reach, into: 'tree' })),
+      ...this.stones.map((s) => { const x = dir > 0 ? s.left : s.right; return { x, stop: x - dir * R.stoneGap, into: 'stone' }; }),
+    ].filter((c) => (c.stop - this.x) * dir > 0);
+    return ahead.sort((a, b) => (a.stop - this.x) * dir - (b.stop - this.x) * dir)[0] ?? null;
   }
 
   // Its shape in a turn, moved on by dt: wide (its width, as a share: below 0 while it's still drawn
@@ -397,7 +410,7 @@ export class OwlFlight {
   // radians, while it draws and fires them; aimGuns),
   // events (what just happened: { type: 'react' (mood: 'laugh' or 'fume'), 'found' (spying, it found
   // him), 'crash' (into: 'ground' or
-  // 'tree'), 'free', 'hurt',
+  // 'tree' or 'stone'), 'free', 'hurt',
   // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
   // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
   // harmful (flying: stuck ones don't hurt), alpha }) }.
@@ -626,8 +639,8 @@ export class OwlFlight {
         move = 'ramWindup'; moveS = st.s;
         if (st.s >= R.windS) {
           st.phase = 'go'; st.s = 0;
-          // A ram that goes wrong crashes into the first tree in its way (if there's one).
-          if (st.mistake) st.tree = this.trees.filter((x) => (x - this.x) * st.dir > R.reach).sort((a, b) => (a - this.x) * st.dir - (b - this.x) * st.dir)[0];
+          // A ram that goes wrong crashes into the first tree or stone in its way (if there's one).
+          if (st.mistake) st.crash = this.crashAhead(st.dir, R);
         }
       } else if (st.phase === 'dizzy') {
         // Crashed: sliding down the trunk, dazed.
@@ -645,10 +658,10 @@ export class OwlFlight {
         if (st.s >= R.shakeS) { this.settle(); this.next(); }
       } else {
         this.x += R.speed * st.dir * dt;
-        if (st.tree != null && (st.tree - this.x) * st.dir <= R.reach) {
-          this.x = st.tree - st.dir * R.reach;
+        if (st.crash && (st.crash.stop - this.x) * st.dir <= 0) {
+          this.x = st.crash.stop;
           st.phase = 'dizzy'; st.s = 0; st.at = { x: this.x, y: this.y };
-          events.push({ type: 'crash', x: st.tree, y: this.y, into: 'tree' });
+          events.push({ type: 'crash', x: st.crash.x, y: this.y, into: st.crash.into });
         }
         harmful = true;
         move = 'ram'; moveS = st.s;

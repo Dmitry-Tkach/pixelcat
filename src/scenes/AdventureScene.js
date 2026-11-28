@@ -277,7 +277,7 @@ export class AdventureScene extends Phaser.Scene {
     this.owl = new AdventureOwl(this, level.owl, { groundLayer: this.groundLayer, hurt: (fromX) => { const was = this.hurtMs; this.hurt(fromX); return this.hurtMs > was; }, onHit: () => this.owlFight?.hit() });
     // Its fights on the way (systems/adventure/AdventureOwlFight.js): the way shut till he's won.
     this.owlFight = level.owl?.fights ? new AdventureOwlFight(this, this.owl, {
-      spots: level.owl.fights, map: level.map, startCol: this.respawnAt.x / TILE, cat: this.cat,
+      spots: level.owl.fights, map: level.map, rocks: level.rocks, startCol: this.respawnAt.x / TILE, cat: this.cat,
       lockCamera: (frame) => this.lockCamera(frame), unlockCamera: () => this.unlockCamera(),
       showHint: (text, ms) => this.showHint(text, ms), celebrate: () => { this.celebrateMs = this.celebrate(); },
     }) : null;

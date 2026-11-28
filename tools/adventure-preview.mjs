@@ -267,13 +267,13 @@ for (const rope of level.ropes ?? []) {
   const width = Math.max(2, ROPE.thickness * SCALE);
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/></svg>`), left: 0, top: 0 });
 }
-// The owl's fight places (data/adventure/owl.js, OWL_FIGHT): their walls, drawn faint, as they're
-// only there while it fights.
+// The owl's fight places (data/adventure/owl.js, OWL_FIGHT): the screen the camera holds while it
+// fights, outlined (dashed), as nothing in the level marks it.
 for (const { left, right } of level.owl?.fights ?? []) {
   const floor = level.map.findIndex((row) => row[Math.floor((left + right) / 2)] === '#');
-  const top = (floor - OWL_FIGHT.walls.rows) * CELL, h = OWL_FIGHT.walls.rows * CELL;
-  const walls = [left, right].map((col) => `<rect x="${col * CELL}" y="${top}" width="${CELL}" height="${h}" fill="#8a8f99" fill-opacity="0.55" stroke="#3a3f48" stroke-dasharray="4 3"/>`).join('');
-  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${walls}</svg>`), left: 0, top: 0 });
+  const top = floor * CELL - OWL_FIGHT.frame.above * SCALE, h = (OWL_FIGHT.frame.above + OWL_FIGHT.frame.below) * SCALE;
+  const frame = `<rect x="${left * CELL}" y="${Math.max(0, top)}" width="${(right - left + 1) * CELL}" height="${h}" fill="none" stroke="#3a3f48" stroke-width="2" stroke-dasharray="6 4"/>`;
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${frame}</svg>`), left: 0, top: 0 });
 }
 
 const ICON = {

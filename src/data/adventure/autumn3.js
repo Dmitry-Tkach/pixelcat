@@ -6,9 +6,9 @@
 // out of it, or slip between them), or a charge at his height (jump it); no dives from above. It laughs
 // when it hits him and fumes when he gets away; missing again and again enrages it, and every third
 // miss in a row it's embarrassed. In the chase it makes no mistakes: its weak moments are its fights'.
-// Three times on the way (the owner's plan, 2026-11-28; owl.fights) the way is shut, behind him and
-// ahead, and he must fight it: dodge its attacks and hit it in its weak moments, three times, and it
-// flies off and the chase goes on. The third, in the clearing, beats it (data/adventure/owl.js).
+// Three times on the way (the owner's plan, 2026-11-28; owl.fights) the camera stops and he must fight
+// it: dodge its attacks and hit it in its weak moments (stuck in the ground, or dizzy against one of
+// the place's stones), three times, and it flies off and the chase goes on. The third, in the clearing, beats it (data/adventure/owl.js).
 //
 // The run, faster and harder as it goes (each obstacle met alone first, then mixed):
 //   1. The edge of the wood: the start, the minigun. The owl flies in behind him.
@@ -91,11 +91,13 @@ level.put(134, 19, 'V')
   .put(153, 19, 'M')
   .coins(157, 160, 19);
 
-// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): islands up to a crystal; a
-// heart after it.
-level.put(162, 19, 'C').coins(166, 169, 19)
+// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): a stone at each side for
+// its rams to crash into (the owner's wish), islands up to a crystal; a heart after it.
+level.put(162, 19, 'C')
+  .rock([{ cols: [166, 168], rows: [17, 19] }]).coins(166, 168, 16)
   .island(170, 172, LOW).island(174, 177, HIGH).coins(174, 176, HIGH - 1).put(177, HIGH - 1, '*')
-  .coins(180, 183, 19)
+  .coins(177, 179, 19)
+  .rock([{ cols: [181, 183], rows: [17, 19] }]).coins(181, 183, 16)
   .island(186, 188, LOW).coins(186, 188, LOW - 1)
   .put(191, 19, '+')
   .put(194, 19, 'C');
@@ -126,7 +128,9 @@ level.gap(286, 295)
   .put(291, 17, '%').put(292, 17, '%')
   .bird('diver', 290, 11)
   .put(298, 19, 'C')
-  .coins(303, 310, 19)
+  .rock([{ cols: [301, 303], rows: [17, 19] }]) // fight 3's stones, for its rams to crash into
+  .rock([{ cols: [312, 314], rows: [17, 19] }])
+  .coins(305, 310, 19)
   .put(321, 19, 'E');
 
 export const AUTUMN_OAK_LEVEL = {
@@ -147,6 +151,7 @@ export const AUTUMN_OAK_LEVEL = {
   movers: level.movers(),
   birds: level.birds(),
   ropes: level.ropes(),
+  rocks: level.rocks(), // the fights' stones
   // The Storm Owl: the columns it chases him between, the stretch where it may come forward and attack
   // as it chases (the hill), and its three fights: the columns of each place's edges (data/adventure/
   // owl.js). Elsewhere it only follows him in the background.

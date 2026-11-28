@@ -145,6 +145,15 @@ describe('the Storm Owl\'s weak moments', () => {
     expect(dizzy.every((f) => f.open && !f.harmful)).toBe(true);
     expect(run(60, { trees: [] }).some((f) => f.move === 'dizzy')).toBe(false);
   });
+  it('crashes head first into the side of a stone facing it, never into one it has passed', () => {
+    const STONE = { left: 60, right: 160 }; // on the left: its ram there goes left, into its right side
+    const frames = run(60, { trees: [], stones: [STONE] });
+    const crash = frames.findIndex((f) => f.events.some((e) => e.type === 'crash' && e.into === 'stone'));
+    expect(crash).toBeGreaterThan(0);
+    expect(frames[crash].events.find((e) => e.type === 'crash').x).toBe(STONE.right);
+    expect(frames[crash].x - STONE.right).toBeCloseTo(FLIGHT.ram.stoneGap, 0);
+    expect(frames.filter((f) => f.move === 'dizzy').every((f) => f.open)).toBe(true);
+  });
   it('counts a hit only while it\'s open, and flies off hurt', () => {
     const results = [];
     const frames = run(40, {}, (f, now) => { results.push({ open: now.open, hit: f.hit() }); });
