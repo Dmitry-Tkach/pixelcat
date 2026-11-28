@@ -24,8 +24,7 @@
 //   (CLAWS): reaching, ready to grab, unless its feeling says otherwise (the owner's choice).
 // - face: where its eyes sit (eyes.back, eyes.front: their middles), how wide each eye's white is
 //   (eyes.size px); its brows over them (brows.up: a share of an eye's size above its middle; size:
-//   against their picture); its beak (beak: the middle of its top, and its size against an eye's);
-//   turned to the front, mid-turn (pose.faceTurn 0), how much further apart its eyes are (frontSpread).
+//   against their picture); its beak (beak: the middle of its top, and its size against an eye's).
 // - shade: how dark its far wing and leg are.
 import { FLIGHT } from './owlFlight.js';
 export const OWL_RIG = {
@@ -41,7 +40,6 @@ export const OWL_RIG = {
     eyes: { back: { x: 152, y: 156 }, front: { x: 237, y: 153 }, size: 70 },
     brows: { up: 0.62, size: 0.95 },
     beak: { x: 197, y: 158, size: 0.9 },
-    frontSpread: 0.12,
   },
   shade: { back: 0.82 },
 };
@@ -623,20 +621,6 @@ function moveHead(list, head, origin, only = () => true) {
 // about its pivot, which is put on (x, y)). parts: owl.json's parts. t: the moment (seconds), for its
 // legs' slow swing. lookAt: where what it looks at (the cat) is, in the same px (the game divides by
 // the owl's size), or none. motion: its body's life (stepOwlMotion), or none.
-// The rig's places that sit to one side (its head, wings, legs, and its far side's shade), moved
-// towards the middle in a turn: as they are at `turned` 1, the same both sides at 0.
-function symmetricRig(rig, turned) {
-  const towards = (v, even) => even + (v - even) * turned;
-  const pair = ({ back, front }) => {
-    const half = (front.x - back.x) / 2, y = (back.y + front.y) / 2;
-    return { back: { x: towards(back.x, -half), y: towards(back.y, y) }, front: { x: towards(front.x, half), y: towards(front.y, y) } };
-  };
-  return {
-    headBottom: { x: towards(rig.headBottom.x, 0), y: rig.headBottom.y },
-    shoulders: pair(rig.shoulders), legs: pair(rig.legs), shade: towards(rig.shade.back, 1),
-  };
-}
-
 export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion = null) {
   const body = parts.body;
   const puff = pose.puff ?? 1, breath = pose.breath ?? 0;
@@ -646,11 +630,6 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   const lift = pose.bob ?? 0;
   // A place by shares of its body's size, from its middle, turned with its tilt, bobbing.
   const at = ({ x, y }) => { const v = turn(x * bw, y * bh, tilt); return { x: v.x, y: v.y + lift }; };
-  // In a turn (pose.faceTurn: 1 to the side, 0 at the front), everything that sits to one side comes
-  // to the middle, the same both sides, by the time its face is at the front, so its picture can swap
-  // sides there unseen: its head over its middle, its wings and legs evenly either side, its far wing
-  // and leg as light as its near ones.
-  const sided = symmetricRig(rig, pose.faceTurn ?? 1);
   const list = [];
   const put = (key, place, rotation, pivot, more = {}) => list.push({ key, x: place.x, y: place.y, rotation, scaleX: 1, scaleY: 1, pivot, shade: 1, ...more });
   // Its wings behind its body: the near one drawn as it is, hanging down from its top left; the far
@@ -672,17 +651,17 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
       const hanging = lifted(w.angle);
       const rotation = tilt + rad(hanging + ((pointing - GUNS.wingDir) - hanging) * gun.raise);
       const sx = rig.wing.size * puff, sy = rig.wing.size * puff;
-      const shoulder = at(sided.shoulders[side]);
+      const shoulder = at(rig.shoulders[side]);
       const tip = turn((GUNS.tip.x - wing.pivots.shoulder.x) * sx, (GUNS.tip.y - wing.pivots.shoulder.y) * sy, rotation);
       const barrel = tilt + rad(pointing - GUNS.featherTip) + (gun.twirl ?? 0);
-      const shade = back ? sided.shade : 1;
+      const shade = back ? rig.shade.back : 1;
       inFront.push({ key: rig.wing.picture, x: shoulder.x, y: shoulder.y, rotation, scaleX: sx, scaleY: sy, pivot: wing.pivots.shoulder, shade });
       if (gun.raise > 0.2) inFront.push({ key: GUNS.picture, x: shoulder.x + tip.x, y: shoulder.y + tip.y, rotation: barrel, scaleX: GUNS.size, scaleY: GUNS.size, pivot: GUNS.grip, shade });
       continue;
     }
     const angle = rad(lifted(w.angle));
     const mirror = side === 'back' ? -1 : 1;
-    put(rig.wing.picture, at(sided.shoulders[side]), tilt + angle * mirror, wing.pivots.shoulder, { scaleX: rig.wing.size * puff * mirror, scaleY: rig.wing.size * puff * (w.squash ?? 1), shade: side === 'back' ? sided.shade : 1 });
+    put(rig.wing.picture, at(rig.shoulders[side]), tilt + angle * mirror, wing.pivots.shoulder, { scaleX: rig.wing.size * puff * mirror, scaleY: rig.wing.size * puff * (w.squash ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
   }
   // Its legs under it, swinging slowly, each the other way, hanging on their springs, held as its
   // feeling says (CLAWS).
@@ -693,8 +672,8 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
     // Gripping a branch, its legs don't swing.
     const loose = pose.claws === 'grip' || pose.claws === 'pull' ? 0 : (side === 'back' ? swing : -swing) + (motion?.legs[side] ?? 0);
     const hangs = claw.ankle ? { x: leg.w * claw.ankle.x, y: leg.h * claw.ankle.y } : leg.pivots.top;
-    const hip = claw.reach ? { x: sided.legs[side].x + claw.reach.x, y: sided.legs[side].y + claw.reach.y } : sided.legs[side];
-    put(claw.picture, at(hip), tilt + rad(loose + claw.angle), hangs, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash * (pose.stretch ?? 1), shade: side === 'back' ? sided.shade : 1 });
+    const hip = claw.reach ? { x: rig.legs[side].x + claw.reach.x, y: rig.legs[side].y + claw.reach.y } : rig.legs[side];
+    put(claw.picture, at(hip), tilt + rad(loose + claw.angle), hangs, { scaleX: rig.legSize, scaleY: rig.legSize * claw.squash * (pose.stretch ?? 1), shade: side === 'back' ? rig.shade.back : 1 });
   }
   // Its body, breathing with its wings: a little taller as they beat down, a little wider as they rise.
   put('body', at({ x: 0, y: 0 }), tilt, body.pivots.middle, { scaleX: rig.body.size * puff * (1 - breath / 2), scaleY: rig.body.size * puff * (1 + breath) });
@@ -703,7 +682,7 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   const bodyParts = list.length;
   const head = parts.head;
   // Its head steady as its body bobs under it.
-  const headAt = at(sided.headBottom);
+  const headAt = at(rig.headBottom);
   headAt.y -= (pose.bob ?? 0) * (motion?.steady ?? 0);
   const bottom = { x: head.w / 2, y: head.h };
   put('head', headAt, tilt, bottom);
@@ -711,15 +690,11 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   const name = pose.face ?? 'angry';
   const face = OWL_FACES[name] ?? OWL_FACES.angry;
   const f = rig.face;
-  // In a turn (pose.faceTurn: 1 to the side, 0 at the front), its face slides across its round head:
-  // each feature's x, from the beak's place to the head's middle, a little wider apart at the front.
-  const turned = pose.faceTurn ?? 1, mid = head.w / 2;
-  const faceX = (x) => mid + (f.beak.x - mid) * turned + (x - f.beak.x) * (1 + f.frontSpread * (1 - turned));
   for (const side of ['back', 'front']) {
     const key = face.eyes === 'plain' ? `eye-plain-${side}-blank` : `eye-${face.eyes}-${side}`;
     const pic = parts[key], white = pic.pivots.white ?? { x: pic.w / 2, y: pic.h / 2, w: pic.w * 0.75, h: pic.h * 0.75 };
     const size = f.eyes.size / white.w;
-    const c = onHead(faceX(f.eyes[side].x), f.eyes[side].y);
+    const c = onHead(f.eyes[side].x, f.eyes[side].y);
     put(key, c, tilt, white, { scaleX: size, scaleY: size });
     if (face.eyes !== 'plain') continue;
     // Its pupil, towards what it looks at, as far as the eye lets it.
@@ -734,12 +709,12 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   for (const side of ['back', 'front']) {
     const key = `${face.brows}-${side}`, pic = parts[key];
     const e = f.eyes[side];
-    put(key, onHead(faceX(e.x), e.y - (face.browUp ?? f.brows.up) * f.eyes.size), tilt, pic.pivots.middle, { scaleX: f.brows.size, scaleY: f.brows.size });
+    put(key, onHead(e.x, e.y - (face.browUp ?? f.brows.up) * f.eyes.size), tilt, pic.pivots.middle, { scaleX: f.brows.size, scaleY: f.brows.size });
   }
   // Its beak: the move's mouth, unless the face has its own (a tongue out, gritted teeth).
   const mouth = !OWN_MOUTH.includes(name) && pose.beak ? BEAKS[pose.beak] : { picture: face.beak, open: 1 };
   const beak = parts[mouth.picture];
   const bs = (f.beak.size * f.eyes.size) / beak.w;
-  put(mouth.picture, onHead(faceX(f.beak.x), f.beak.y), tilt, { x: beak.w / 2, y: beak.h * 0.12 }, { scaleX: bs, scaleY: bs * mouth.open });
+  put(mouth.picture, onHead(f.beak.x, f.beak.y), tilt, { x: beak.w / 2, y: beak.h * 0.12 }, { scaleX: bs, scaleY: bs * mouth.open });
   return [...moveHead(list, withTurn(pose.head, motion), headAt, (p) => list.indexOf(p) >= bodyParts), ...feathersOf(motion, parts, FEATHER_SIZE)];
 }

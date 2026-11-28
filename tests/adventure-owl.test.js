@@ -148,15 +148,6 @@ describe('the Storm Owl\'s body life: follow-through, a steady head, its lean, i
 });
 
 describe('the Storm Owl turning round', () => {
-  it('is the same both sides with its face at the front, so its picture can swap sides unseen', () => {
-    const front = owlPose(parts, { ...OWL_MOVES.fly.pose(0), tilt: 0, faceTurn: 0 });
-    const wings = front.filter((p) => p.key.startsWith('wing-'));
-    expect(wings[0].x).toBeCloseTo(-wings[1].x, 3); // its wings evenly either side
-    expect(wings[0].shade).toBe(wings[1].shade); // its far wing as light as its near one
-    expect(front.find((p) => p.key === 'head').x).toBeCloseTo(0, 3); // its head over its middle
-    const beak = front.find((p) => p.key.startsWith('beak'));
-    expect(beak.x).toBeCloseTo(0, 0); // its face at the front
-  });
   it('mirrors its springs as its picture swaps sides, so nothing kicks', () => {
     const m = owlMotion(() => 0.5);
     for (let i = 0; i < 30; i++) stepOwlMotion(m, { x: i * 8, way: 1 }, 1 / 60); // flying right, leaning

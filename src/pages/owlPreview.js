@@ -165,7 +165,7 @@ function draw(now) {
   ctx.drawImage(c, CAT_X - (c.width * CAT.scale) / 2, GROUND_Y - catFeet * CAT.scale, c.width * CAT.scale, c.height * CAT.scale);
   ctx.globalAlpha = 1;
   // The owl: free (flying through its behaviours by itself), across the screen, or on the spot.
-  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, shown = 1, wide = 1, tall = 1, bodyBlend = 0, burst = false, roll = 0, pose;
+  let ox = HOVER.x, oy = HOVER.y, drawSize = size, facing = 1, shown = 1, wide = 1, tall = 1, burst = false, roll = 0, pose;
   if (mode === 'free') {
     // The tree behind the cat, its trunk at TREE.x.
     const th = TREE.height, tw = tree.width * (th / tree.height);
@@ -197,10 +197,10 @@ function draw(now) {
       ctx.save(); ctx.globalAlpha = shot.alpha; ctx.translate(shot.x, shot.y); ctx.rotate(shot.rotation); ctx.scale(size * shot.scale, size * shot.scale);
       ctx.drawImage(img, -pic.w / 2, -pic.h / 2); ctx.restore();
     }
-    ({ x: ox, y: oy, facing, shown, wide, tall, bodyBlend, burst, roll } = f);
+    ({ x: ox, y: oy, facing, shown, wide, tall, burst, roll } = f);
     drawSize = size * f.size;
     const m = OWL_MOVES[f.move];
-    pose = { ...aimGuns(m.pose(f.moveS % m.loop), f), faceTurn: f.faceTurn };
+    pose = aimGuns(m.pose(f.moveS % m.loop), f);
     bar('status').textContent = `${f.state}: ${f.move}${f.harmful ? ' (harmful)' : ''}${f.open ? ' (weak: hit it!)' : ''} · it hit the cat ${catHits} times`;
   } else {
     if (mode === 'across') {
@@ -220,7 +220,7 @@ function draw(now) {
   const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || burst, way }, lastDt);
   // Far away (small), it's a little misty: paler and see-through.
   // Solid however far away it is (the owner's wish: never see-through or washed out).
-  for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing, wide, tall, bodyBlend), roll)) {
+  for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing, wide, tall), roll)) {
     ctx.save();
     ctx.globalAlpha = p.alpha ?? 1;
     ctx.translate(ox + p.x * drawSize, oy + p.y * drawSize);
