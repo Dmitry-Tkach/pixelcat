@@ -37,19 +37,17 @@ describe('the Storm Owl\'s flight', () => {
     expect(Math.min(...depth.map((f) => f.size))).toBeCloseTo(FLIGHT.depth.far, 1);
     expect(Math.max(...depth.map((f) => f.haze))).toBeGreaterThan(0.9);
   });
-  it('spins round when it turns, never flipping at once, with a puff of feathers as it is thinnest', () => {
+  it('flips round at once with a bounce and a puff of feathers (never through thin, as the owner chose), and never twitches', () => {
     const frames = fly(40);
-    const T = FLIGHT.turn, settle = Math.ceil((T.spinS + T.s) * 60) + 1; // frames its spin and bounce take
+    const settle = Math.ceil(FLIGHT.turn.s * 60) + 1; // frames its bounce takes
     const turns = frames.map((f, i) => i > 0 && i + settle < frames.length && f.facing !== frames[i - 1].facing && f.x > 0 && f.x < VIEW.w ? i : -1).filter((i) => i > 0);
     expect(turns.length).toBeGreaterThan(1);
-    const drawnWidth = (f) => f.facing * f.wide; // its width as drawn, below 0 facing left
     for (const i of turns) {
-      expect(frames[i].shown).toBe(frames[i - 1].facing); // still drawn the old way as it starts
-      const spin = frames.slice(i - 1, i + settle);
-      for (let j = 1; j < spin.length; j++) expect(Math.abs(drawnWidth(spin[j]) - drawnWidth(spin[j - 1]))).toBeLessThan(0.3); // no jump
-      expect(Math.min(...spin.map((f) => Math.abs(f.wide)))).toBeLessThan(0.1); // through thin
-      expect(spin.some((f) => f.burst && Math.abs(f.wide) < 0.3)).toBe(true); // feathers puff as it's thinnest
-      expect(frames[i + settle]).toMatchObject({ wide: 1, tall: 1, shown: frames[i].facing }); // and still again
+      expect(frames[i].burst).toBe(true);
+      expect(frames[i].wide).toBeGreaterThan(1.1); // wide and short first
+      expect(frames[i].tall).toBeLessThan(0.9);
+      expect(Math.min(...frames.slice(i, i + 20).map((f) => f.wide))).toBeLessThan(1); // then tall and thin
+      expect(frames[i + settle].wide).toBe(1); // and still again
     }
     // Watching the cat, it waits before turning again.
     const hoverTurns = turns.filter((i) => frames[i].state === 'hover' || frames[i].state === 'perch');
