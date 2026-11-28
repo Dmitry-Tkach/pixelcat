@@ -217,7 +217,7 @@ function draw(now) {
   const way = shown < 0 ? -1 : 1;
   const catMid = { x: CAT_X, y: GROUND_Y - (catFeet * CAT.scale) / 2 };
   const lookAt = { x: ((catMid.x - ox) / drawSize) * way, y: (catMid.y - oy) / drawSize };
-  const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || burst }, lastDt);
+  const life = stepOwlMotion(motion, { bob: pose.bob, x: (ox / drawSize) * way, y: oy / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || burst, way }, lastDt);
   // Far away (small), it's a little misty: paler and see-through.
   // Solid however far away it is (the owner's wish: never see-through or washed out).
   for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, lookAt, life), facing, wide, tall, bodyBlend), roll)) {

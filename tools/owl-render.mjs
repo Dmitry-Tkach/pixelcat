@@ -105,7 +105,7 @@ async function drawFlight(cx, cy, t) {
     const m = OWL_MOVES[f.move];
     pose = { ...aimGuns(m.pose(f.moveS % m.loop), f), faceTurn: f.faceTurn };
     const way = f.shown < 0 ? -1 : 1;
-    now = stepOwlMotion(motion, { bob: pose.bob, x: (f.x / f.size) * way, y: f.y / f.size, head: pose.head, burst: pose.burst || f.burst, lookAt: { x: (SCREEN.cat - f.x) * way, y: SCREEN.ground - 40 - f.y } }, 1 / 60);
+    now = stepOwlMotion(motion, { bob: pose.bob, x: (f.x / f.size) * way, y: f.y / f.size, head: pose.head, burst: pose.burst || f.burst, way, lookAt: { x: (SCREEN.cat - f.x) * way, y: SCREEN.ground - 40 - f.y } }, 1 / 60);
   }
   const size = 0.6 * f.size * k;
   // Its effects (the glowing ones drawn plainly), behind it, then in front.

@@ -156,7 +156,7 @@ export const FLIGHT = {
   glide: { s: 2.4, sink: 70, drift: 90 },
   pass: { speed: 620, from: 0.28, low: 0.42, waitS: 0.7 },
   depth: { s: 3.2, near: 1.35, far: 0.55 },
-  turn: { spinS: 0.42, narrow: 0.22, stretch: 0.05, blend: 0.18, s: 0.3, bounce: 0.06, wobbles: 1, dead: 140, restS: 1.2 },
+  turn: { spinS: 0.42, narrow: 0.22, stretch: 0.05, blend: 0.4, s: 0.3, bounce: 0.06, wobbles: 1, dead: 140, restS: 1.2 },
   perch: { speed: 420, sitS: 3.2, tauntS: 2.3, takeOff: 120 },
   margin: 260, // px off the screen's edge it goes, unseen, on a pass
   // Room it needs above its middle (px, at its size in the game: its crest, even with its head thrown
