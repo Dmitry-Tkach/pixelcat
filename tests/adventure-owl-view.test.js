@@ -25,7 +25,7 @@ function image() {
 
 function play({ seconds, speed = 420, hurtCat = true, startCol = 5 }) {
   const images = [];
-  const camera = { worldView: { x: 0, y: GROUND_ROW * TILE - 560, ...VIEW } };
+  const camera = { worldView: { x: 0, y: GROUND_ROW * TILE - 560, ...VIEW }, width: VIEW.width, height: VIEW.height, zoom: 1 };
   const scene = {
     add: { image: () => { const img = image(); images.push(img); return img; } },
     cameras: { main: camera },
@@ -79,7 +79,7 @@ function zone() {
 
 describe('the Storm Owl fighting in a level', () => {
   it('comes in to fight, its body there to hit, and counts a hit only in its weak moments', () => {
-    const camera = { worldView: { x: 0, y: GROUND_ROW * TILE - 560, ...VIEW } };
+    const camera = { worldView: { x: 0, y: GROUND_ROW * TILE - 560, ...VIEW }, width: VIEW.width, height: VIEW.height, zoom: 1 };
     const scene = {
       add: { image: () => image(), zone },
       physics: { add: { existing: () => {} } },

@@ -76,6 +76,13 @@ export class AdventureOwl {
   // The camera's view of the world.
   get view() { return this.scene.cameras.main.worldView; }
 
+  // The screen's size in the world's px: from the camera itself, as its view isn't measured till it
+  // first draws (starting a level at the owl, ?at=owlStart, it came in thinking the screen 0 wide).
+  get screen() {
+    const cam = this.scene.cameras.main;
+    return { w: cam.width / cam.zoom, h: cam.height / cam.zoom };
+  }
+
   // Where the ground is under x (px in the view): the top of the first tile under the view's top, in
   // that column (the ground, or an island); none over a gap.
   groundAt(x) {
@@ -95,8 +102,8 @@ export class AdventureOwl {
     this.fight = { stones };
     this.leaving = false;
     this.flight = new OwlFlight({
-      view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: true,
-      order: S.order, patterns: S.patterns, enraged: Boolean(S.enraged), start: { x: v.width + 160, y: v.height * 0.25 },
+      view: this.screen, ground: (x) => this.groundAt(x), mistakes: true,
+      order: S.order, patterns: S.patterns, enraged: Boolean(S.enraged), start: { x: this.screen.w + 160, y: this.screen.h * 0.25 },
     });
     this.effects ??= new OwlEffects();
     this.sounds ??= new OwlSounds();
@@ -121,7 +128,7 @@ export class AdventureOwl {
   // In it comes, from behind him (off the left of the view), far away.
   start() {
     const v = this.view;
-    this.flight = new OwlFlight({ view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: false, chase: true, start: { x: -200, y: v.height * 0.22 } });
+    this.flight = new OwlFlight({ view: this.screen, ground: (x) => this.groundAt(x), mistakes: false, chase: true, start: { x: -200, y: this.screen.h * 0.22 } });
     this.effects = new OwlEffects();
     this.sounds = new OwlSounds();
     this.voices.load('owl');

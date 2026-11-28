@@ -456,3 +456,30 @@ describe('the Storm Owl\'s rockets: dodgeable', () => {
     pointed.forEach((p, i) => expect(p).toBeCloseTo(aims[i], 5));
   });
 });
+
+describe('the Storm Owl in a chase, drawn', () => {
+  // The owner's bug (2026-11-28): taunting him, its flight was played from before its start, and its
+  // wings stretched long and thin down the screen. Every part keeps its drawn shape in every move.
+  it('never stretches a part out of shape, nor plays a move from before its start', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } = await import('../src/systems/adventure/owlRig.js');
+    const { parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owl.json', import.meta.url), 'utf8'));
+    for (const start of [1, 2, 3, 4]) {
+      let seed = start * 7919;
+      const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const f = new OwlFlight({ view: VIEW, random, ground: () => 600, mistakes: false, chase: true, start: { x: -200, y: 160 } });
+      const motion = owlMotion();
+      for (let i = 0; i < 60 * 30; i++) {
+        f.pan(7, 0);
+        const now = f.update(1 / 60, { catX: 450, catY: 540, attacks: (i / 60) % 20 > 12 });
+        expect(now.moveS).toBeGreaterThanOrEqual(0);
+        const m = OWL_MOVES[now.move], pose = { ...m.pose(now.moveS % m.loop), faceTurn: now.faceTurn };
+        const life = stepOwlMotion(motion, { bob: pose.bob, x: now.x, y: now.y, way: now.shown }, 1 / 60);
+        for (const p of facingParts(owlPose(parts, pose, undefined, now.moveS, null, life), now.facing, now.wide, now.tall, now.bodyBlend)) {
+          const [a, b] = [Math.abs(p.scaleX), Math.abs(p.scaleY)];
+          expect(Math.max(a, b) / Math.min(a, b), `${now.state} ${now.move} ${p.key}`).toBeLessThan(2);
+        }
+      }
+    }
+  });
+});

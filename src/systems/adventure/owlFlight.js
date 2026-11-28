@@ -737,7 +737,9 @@ export class OwlFlight {
       this.x += (spot.x - this.x) * Math.min(1, 2.5 * dt); this.y += (spot.y - this.y) * Math.min(1, 2.5 * dt);
       if (st.s > 0.6) this.face(catX < this.x ? -1 : 1);
       move = st.s < 0.6 ? 'fly' : st.s < 0.6 + T.shoutS ? 'shout' : 'cackle';
-      moveS = st.s < 0.6 + T.shoutS ? st.s - 0.6 : st.s - 0.6 - T.shoutS;
+      // Each move's time from its own start: its flight from the taunt's start (never below 0: a move
+      // played from before its start stretches its wings out of shape, the owner's bug, 2026-11-28).
+      moveS = st.s < 0.6 ? st.s : st.s < 0.6 + T.shoutS ? st.s - 0.6 : st.s - 0.6 - T.shoutS;
       if (st.s >= 0.6 + T.shoutS + T.cackleS) this.next();
     } else if (st.name === 'spy') {
       // Down into the distance, searching for him, then up: "found you!".
@@ -807,7 +809,7 @@ export class OwlFlight {
     // Never off the top of the view.
     this.y = Math.max(this.y, this.lowestTop());
     return {
-      x: this.x, y: this.y, size: this.depth, facing, shown: wide < 0 ? -facing : facing, wide, tall, faceTurn, bodyBlend, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS, state: st.name,
+      x: this.x, y: this.y, size: this.depth, facing, shown: wide < 0 ? -facing : facing, wide, tall, faceTurn, bodyBlend, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS: Math.max(0, moveS), state: st.name,
       roll: this.roll ?? 0, gunAim, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
         if (f.kind === 'rocket') {
           const G = FLIGHT.guns;
