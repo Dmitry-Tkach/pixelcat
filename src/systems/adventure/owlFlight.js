@@ -167,15 +167,21 @@ export class OwlFlight {
   // its camera moves.
   // mistakes: whether its attacks can go wrong (its weak moments): its boss fight, not its chase.
   // chase: a level's chase (see above), not its free flight.
-  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], mistakes = true, chase = false } = {}) {
+  // A fight can set its own: order (its behaviours, round and round, in place of FLIGHT.order),
+  // patterns ({ stuck, crash }: which of its swoops and rams go wrong, in place of FLIGHT's), and
+  // enraged (quicker and fiercer from the start).
+  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], mistakes = true, chase = false, order = FLIGHT.order, patterns = {}, enraged = false } = {}) {
     this.chase = chase;
+    this.order = order;
+    this.patterns = patterns;
     this.allowed = false; // in a chase: may it attack here (the level says, each update)
     this.attackTurn = 0;
     this.mistakes = mistakes;
     this.attack = null; // the attack it's in: { name, scored }, till it's over
     this.reaction = null; // its feeling about its last attack, to show: 'laugh', 'fume' or 'embarrassed'
     this.misses = 0; // its attacks the cat got away from, in a row
-    this.enraged = false; // missed too often: its attacks quicker and fiercer
+    this.enraged = enraged; // missed too often: its attacks quicker and fiercer
+    this.alwaysEnraged = enraged;
     this.ground = ground;
     this.trees = trees;
     this.view = view;
@@ -203,7 +209,7 @@ export class OwlFlight {
 
   next() {
     if (this.chase) { this.nextInChase(); return; }
-    const { order } = FLIGHT;
+    const { order } = this;
     do this.step = (this.step + 1) % order.length; while (order[this.step] === 'perch' && !this.branch);
     const name = order[this.step];
     this.state = { name, s: 0 };
@@ -255,7 +261,7 @@ export class OwlFlight {
     if (!['feathers', 'guns', 'swoop', 'ram'].includes(name)) return;
     // Does this one go wrong? Its pattern says.
     const times = this.times[name] = (this.times[name] ?? 0) + 1;
-    const pattern = name === 'swoop' ? FLIGHT.swoop.stuck : name === 'ram' ? FLIGHT.ram.crash : null;
+    const pattern = name === 'swoop' ? this.patterns.stuck ?? FLIGHT.swoop.stuck : name === 'ram' ? this.patterns.crash ?? FLIGHT.ram.crash : null;
     if (pattern && this.mistakes) this.state.mistake = pattern[(times - 1) % pattern.length];
     this.attack = { name, scored: false };
     this.state.tune = this.tuned(name);
@@ -303,10 +309,10 @@ export class OwlFlight {
     if (!this.attack) return;
     if (!this.state.mistake) {
       const M = FLIGHT.mood;
-      if (this.attack.scored) { this.reaction = 'laugh'; this.misses = 0; this.enraged = false; } else {
+      if (this.attack.scored) { this.reaction = 'laugh'; this.misses = 0; this.enraged = this.alwaysEnraged; } else {
         this.misses++;
         this.reaction = this.misses % M.embarrassEvery === 0 ? 'embarrassed' : 'fume';
-        this.enraged = this.misses >= M.rageAfter;
+        this.enraged = this.alwaysEnraged || this.misses >= M.rageAfter;
       }
     }
     this.attack = null;

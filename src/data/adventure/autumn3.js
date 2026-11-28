@@ -1,27 +1,31 @@
-// World 2, the Autumn Forest, level 3: "The Hollow Oak", its first half: the chase. The Storm Owl
+// World 2, the Autumn Forest, level 3: "The Hollow Oak", its first half: the chase, and its fights. The Storm Owl
 // (the owner's boss, 2026-11-27; data/adventure/owl.js) hunts the cat through the forest, the way
 // Rayman Legends' chases go: mostly it's a threat in the background, flying behind him (now and then
 // overtaking and looking back), while he runs and jumps through the forest's obstacles. Only in the
 // open stretches between them (owl.attacks) does it come forward and attack: a fan of feathers (run
 // out of it, or slip between them), or a charge at his height (jump it); no dives from above. It laughs
 // when it hits him and fumes when he gets away; missing again and again enrages it, and every third
-// miss in a row it's embarrassed. In the chase it makes no mistakes: its weak moments are its fight's.
+// miss in a row it's embarrassed. In the chase it makes no mistakes: its weak moments are its fights'.
+// Three times on the way (the owner's plan, 2026-11-28; owl.fights) the way is shut, behind him and
+// ahead, and he must fight it: dodge its attacks and hit it in its weak moments, three times, and it
+// flies off and the chase goes on. The third, in the clearing, beats it (data/adventure/owl.js).
 //
 // The run, faster and harder as it goes (each obstacle met alone first, then mixed):
 //   1. The edge of the wood: the start, the minigun. The owl flies in behind him.
 //   2. Spike pits to jump, a pumpkin to stomp, a mushroom to bounce up for coins.
-//   3. OPEN GROUND, its first attacks: low islands to jump onto over its charges.
+//   3. FIGHT 1: the way shut, low islands to jump onto. Gentle: only its feathers and its swoop.
 //   4. The crumbling canopy: a long drop crossed on crumbling leaves and two islands. Don't stop. Then
 //      a zip line over the rest of the drop (data/adventure/ropes.js), as Rayman Legends': from a tall
 //      pole on the crystal's island down to one on the far ground. He jumps up to catch it, slides
 //      down by himself through a line of coins, and is flung off its end onto the ground.
 //   5. The boar run: a charging boar, spikes to hop, a mole popping up.
-//   6. OPEN GROUND: its attacks again, islands up to a crystal.
+//   6. FIGHT 2 (a checkpoint before it): islands up to a crystal. Its feathers, swoop, pass and ram.
 //   7. Crushers and logs: two stone crushers slamming on the path, a gap crossed on moving logs, a
 //      dart idol at its far side.
 //   8. OPEN GROUND, the hill: its attacks with a squirrel throwing acorns from above; a high crystal.
-//   9. The last dash (its last attack over the spike pit): a spike pit and crumbling leaves over a gap, a diving bird; then the clearing,
-//      where the owl flies off (for now the portal: later its fight).
+//   9. The last dash (its last attack over the spike pit): a spike pit and crumbling leaves over a gap,
+//      a diving bird; then FIGHT 3 in the clearing, the owl enraged, with everything it has. Beaten,
+//      it's gone, and the portal is just past the clearing.
 // Every coin, crystal and pickup can be reached, and no edge is a blind drop (tests check the routes:
 // systems/adventureRoutes.js). To see it as a picture, run
 // node tools/adventure-preview.mjs <out.png> 5 --routes
@@ -60,12 +64,12 @@ level.trap('mushroom', 45, 19).coins(45, 45, 15).coins(45, 45, 14); // a bounce 
 spikePit(48, 51).arc(47, 52, 16, 2);
 level.put(58, 19, 'C');
 
-// ----- 3. Open ground: the owl's first attacks. Low islands to jump onto over its charges.
-level.coins(62, 65, 19)
+// ----- 3. Fight 1, between walls at 65 and 84: low islands to jump onto over its attacks.
+level.coins(61, 64, 19)
   .island(67, 69, LOW).coins(67, 69, LOW - 1)
   .coins(72, 75, 19)
   .island(78, 80, LOW).put(79, LOW - 1, 'a')
-  .coins(83, 87, 19);
+  .coins(86, 89, 19);
 
 // ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across, then a
 // zip line from the crystal's island to the far ground, coins along where he slides.
@@ -87,8 +91,9 @@ level.put(134, 19, 'V')
   .put(153, 19, 'M')
   .coins(157, 160, 19);
 
-// ----- 6. Open ground: its attacks again; islands up to a crystal, a heart.
-level.coins(164, 167, 19)
+// ----- 6. Fight 2, between walls at 165 and 184 (a checkpoint before it): islands up to a crystal; a
+// heart after it.
+level.put(162, 19, 'C').coins(166, 169, 19)
   .island(170, 172, LOW).island(174, 177, HIGH).coins(174, 176, HIGH - 1).put(177, HIGH - 1, '*')
   .coins(180, 183, 19)
   .island(186, 188, LOW).coins(186, 188, LOW - 1)
@@ -133,7 +138,6 @@ export const AUTUMN_OAK_LEVEL = {
   hint: 'The Hollow Oak\nSomething is hunting you...',
   hintsAt: [
     { col: 14, text: 'The owl is after you: keep running!' },
-    { col: 61, text: 'Its feathers: run out of the fan,\nor slip between them!\nIts charge: jump it!' },
     { col: 91, text: 'The leaves crumble: don\'t stop!' },
     { col: 109, text: 'Jump up to the rope and zip down it!\nSpace jumps off · ↓ lets go' },
     { col: 196, text: 'Time the crushers' },
@@ -143,9 +147,10 @@ export const AUTUMN_OAK_LEVEL = {
   movers: level.movers(),
   birds: level.birds(),
   ropes: level.ropes(),
-  // The Storm Owl: the columns it chases him between, and the open stretches where it may come forward
-  // and attack (data/adventure/owl.js). Elsewhere it only follows him in the background.
-  owl: { from: 10, to: 305, attacks: [[56, 92], [122, 196], [234, 282]] },
+  // The Storm Owl: the columns it chases him between, the stretch where it may come forward and attack
+  // as it chases (the hill), and its three fights: the columns of each place's walls (data/adventure/
+  // owl.js). Elsewhere it only follows him in the background.
+  owl: { from: 10, to: 320, attacks: [[234, 282]], fights: [{ left: 65, right: 84 }, { left: 165, right: 184 }, { left: 299, right: 316 }] },
   // Places to start at in development (?at=...).
-  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlRope: { col: 111, row: 14 }, owlCrushers: { col: 195, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
+  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlRope: { col: 111, row: 14 }, owlCrushers: { col: 195, row: 19 }, owlFight1: { col: 60, row: 19 }, owlFight2: { col: 162, row: 19 }, owlFight3: { col: 297, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
 };

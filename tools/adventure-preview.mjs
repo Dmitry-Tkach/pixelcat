@@ -40,6 +40,7 @@ import { poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE } from '../src/data/adventure/ropes.js';
+import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { ropePoints, ropePost, ropeSpan } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -265,6 +266,14 @@ for (const rope of level.ropes ?? []) {
   const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
   const width = Math.max(2, ROPE.thickness * SCALE);
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/></svg>`), left: 0, top: 0 });
+}
+// The owl's fight places (data/adventure/owl.js, OWL_FIGHT): their walls, drawn faint, as they're
+// only there while it fights.
+for (const { left, right } of level.owl?.fights ?? []) {
+  const floor = level.map.findIndex((row) => row[Math.floor((left + right) / 2)] === '#');
+  const top = (floor - OWL_FIGHT.walls.rows) * CELL, h = OWL_FIGHT.walls.rows * CELL;
+  const walls = [left, right].map((col) => `<rect x="${col * CELL}" y="${top}" width="${CELL}" height="${h}" fill="#8a8f99" fill-opacity="0.55" stroke="#3a3f48" stroke-dasharray="4 3"/>`).join('');
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${walls}</svg>`), left: 0, top: 0 });
 }
 
 const ICON = {

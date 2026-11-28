@@ -56,6 +56,7 @@ import { SPIKE_SEED, spikePicture, spikesOf } from '../data/adventure/spikes.js'
 import { AdventurePools } from '../systems/adventure/AdventurePools.js';
 import { AdventureSwimming } from '../systems/adventure/AdventureSwimming.js';
 import { AdventureRopes } from '../systems/adventure/AdventureRopes.js';
+import { AdventureOwlFight } from '../systems/adventure/AdventureOwlFight.js';
 import { AdventureLevers } from '../systems/adventure/AdventureLevers.js';
 import { AdventureDam } from '../systems/adventure/AdventureDam.js';
 import { AdventurePoolFish } from '../systems/adventure/AdventurePoolFish.js';
@@ -273,7 +274,14 @@ export class AdventureScene extends Phaser.Scene {
     this.giant = new AdventureGiant(this, level.giant, { art: this.art, groundLayer: this.groundLayer, hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet) });
     this.giant.addColliders(this.cat, () => !this.holdingOn);
     // The Storm Owl chasing him, if the level has it (data/adventure/owl.js): it says if a hit landed.
-    this.owl = new AdventureOwl(this, level.owl, { groundLayer: this.groundLayer, hurt: (fromX) => { const was = this.hurtMs; this.hurt(fromX); return this.hurtMs > was; } });
+    this.owl = new AdventureOwl(this, level.owl, { groundLayer: this.groundLayer, hurt: (fromX) => { const was = this.hurtMs; this.hurt(fromX); return this.hurtMs > was; }, onHit: () => this.owlFight?.hit() });
+    // Its fights on the way (systems/adventure/AdventureOwlFight.js): the way shut till he's won.
+    this.owlFight = level.owl?.fights ? new AdventureOwlFight(this, this.owl, {
+      spots: level.owl.fights, map: level.map, startCol: this.respawnAt.x / TILE, art: this.art, solids: this.solids,
+      lockCamera: (frame) => this.lockCamera(frame), unlockCamera: () => this.unlockCamera(),
+      showHint: (text, ms) => this.showHint(text, ms), celebrate: () => { this.celebrateMs = this.celebrate(); },
+    }) : null;
+    if (this.owlFight) this.moves.setBoss(this.owl.asBoss); // his claws and rounds reach it
 
     // Bosses: a test arena's one boss fights at once, and beating him finishes it. A level's own
     // bosses (level.bosses, data/adventure/bossArenas.js) wait in their arenas until the cat walks
@@ -328,6 +336,7 @@ export class AdventureScene extends Phaser.Scene {
     // Again after losing at the boss: as he left it, at the checkpoint (bossRetry.js).
     if (this.retry) {
       restore(this, this.retry, { armed: ADVENTURE_HERO.armed, openChest: (chest) => chest.setTexture(this.art(chest.silver ? 'chest-silver-open' : 'chest-open')) });
+      this.owlFight?.startFrom(this.respawnAt.x / TILE); // the owl's fights behind him are won
       this.updateHud();
     }
   }
@@ -1347,6 +1356,7 @@ export class AdventureScene extends Phaser.Scene {
     this.cat.moveVelocity = 0;
     for (const bird of this.birds) bird.sleepAgain(this.respawnAt.x); // none waiting, awake, over him
     this.giant.respawned();
+    this.owlFight?.cancel();
     this.owl.respawned();
     this.cameras.main.flash(200, 255, 255, 255);
   }
@@ -1529,6 +1539,7 @@ export class AdventureScene extends Phaser.Scene {
     this.traps.update(ms, this.cat);
     this.giant.update(ms, this.cat, this.moves.bullets.getChildren());
     this.owl.update(ms, this.cat);
+    this.owlFight?.update(ms, this.cat);
     this.updateLook(ms);
     this.updateWater(ms);
     if (this.cat.body.top > this.worldH + FALL_OUT_BELOW) this.fellOut();

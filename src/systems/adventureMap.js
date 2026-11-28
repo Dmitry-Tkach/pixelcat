@@ -5,6 +5,7 @@ import { trapProblems } from './adventure/trapLogic.js';
 import { wheelProblems } from './adventure/wheels.js';
 import { drawbridgeProblems } from './adventure/drawbridges.js';
 import { ropeProblems } from './adventure/ropes.js';
+import { owlFightProblems } from './adventure/owlFights.js';
 import { rockProblems } from './adventure/rockLayout.js';
 import { poolProblems } from './adventure/pools.js';
 import { walkwayProblems } from './adventure/scaffoldLayout.js';
@@ -218,6 +219,7 @@ export function checkAdventureLevel(level) {
   errors.push(...wheelProblems(level));
   errors.push(...drawbridgeProblems(level));
   errors.push(...ropeProblems(level, tiles));
+  errors.push(...owlFightProblems(level));
   errors.push(...rockProblems(level));
   errors.push(...poolProblems(level));
   errors.push(...walkwayProblems(level), ...masonryProblems(level));

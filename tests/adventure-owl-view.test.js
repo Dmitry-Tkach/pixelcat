@@ -69,3 +69,41 @@ describe('the Storm Owl in a level', () => {
     expect(safe.owl.moods).not.toContain('laugh');
   });
 });
+
+// A stand-in for its body in a fight: a zone with an arcade body that remembers being switched on.
+function zone() {
+  const z = { width: 10, setSize: (w) => { z.width = w; return z; } };
+  z.body = { enable: false, setAllowGravity: () => z.body, setEnable: (on) => { z.body.enable = on; return z.body; }, setSize: () => z.body, reset: (x, y) => { z.x = x; z.y = y; } };
+  return z;
+}
+
+describe('the Storm Owl fighting in a level', () => {
+  it('comes in to fight, its body there to hit, and counts a hit only in its weak moments', () => {
+    const camera = { worldView: { x: 0, y: GROUND_ROW * TILE - 560, ...VIEW } };
+    const scene = {
+      add: { image: () => image(), zone },
+      physics: { add: { existing: () => {} } },
+      cameras: { main: camera },
+      cache: { json: { get: (key) => (key === 'owl-parts' ? json('owl.json') : json('fx/fx.json')) } },
+    };
+    const groundLayer = { tilemap: { height: 26 }, getTileAt: (col, row) => (row >= GROUND_ROW ? { index: 1 } : null) };
+    let hits = 0, struckWhenShut = 0;
+    const owl = new AdventureOwl(scene, { from: 2, to: 120, fights: [{ left: 3, right: 22 }] }, { groundLayer, hurt: () => false, onHit: () => hits++ });
+    const feet = GROUND_ROW * TILE, cat = { x: 10 * TILE, body: { left: 10 * TILE - 30, right: 10 * TILE + 30, top: feet - 80, bottom: feet, center: { x: 10 * TILE, y: feet - 40 } } };
+    owl.startFight(0, [3 * TILE + 32, 22 * TILE + 32]);
+    let bodyOn = false;
+    for (let t = 0; t < 60 && hits < 3; t += 1 / 60) {
+      owl.update(1000 / 60, cat);
+      bodyOn ||= owl.body.body.enable;
+      const open = owl.flight.open;
+      const before = hits;
+      owl.struck(); // as if his claws reached it every frame
+      if (!open && hits > before) struckWhenShut++;
+    }
+    expect(bodyOn).toBe(true);
+    expect(hits).toBe(3);
+    expect(struckWhenShut).toBe(0);
+    owl.endFight(false);
+    expect(owl.asBoss.brain.isDefeated).toBe(true); // no fight: its body can't be hurt
+  });
+});

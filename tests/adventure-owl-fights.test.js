@@ -1,0 +1,129 @@
+// The Storm Owl's fights in its chase (data/adventure/owl.js OWL_FIGHT, systems/adventure/owlFights.js,
+// data/adventure/autumn3.js), and the fight's own owl (systems/adventure/owlFlight.js).
+import { describe, expect, it } from 'vitest';
+import { OWL_FIGHT } from '../src/data/adventure/owl.js';
+import { OwlFights, owlFightProblems } from '../src/systems/adventure/owlFights.js';
+import { FLIGHT, OwlFlight } from '../src/systems/adventure/owlFlight.js';
+import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
+import { checkAdventureLevel } from '../src/systems/adventureMap.js';
+
+const SPOTS = [{ left: 10, right: 29 }, { left: 50, right: 69 }, { left: 90, right: 109 }];
+
+describe('the owl\'s fights: the rules', () => {
+  it('starts a place\'s fight once he\'s a few cells inside it, on the ground', () => {
+    const fights = new OwlFights(SPOTS);
+    expect(fights.starting(5, true)).toBe(-1); // before it
+    expect(fights.starting(11 + OWL_FIGHT.wake - 0.5, true)).toBe(-1); // only just in
+    expect(fights.starting(11 + OWL_FIGHT.wake, false)).toBe(-1); // in the air
+    expect(fights.starting(11 + OWL_FIGHT.wake, true)).toBe(0);
+    expect(fights.starting(60, true)).toBe(1);
+  });
+
+  it('is won with enough hits, one fight at a time, the third beating it', () => {
+    const fights = new OwlFights(SPOTS);
+    expect(fights.hit()).toBe(null); // no fight on
+    for (const [i, end] of [[0, 'won'], [1, 'won'], [2, 'beaten']]) {
+      fights.start(i);
+      expect(fights.starting(60, true)).toBe(-1); // never two at once
+      for (let n = 1; n < OWL_FIGHT.hits; n++) expect(fights.hit()).toBe('hit');
+      expect(fights.hit()).toBe(end);
+      expect(fights.fighting).toBe(false);
+    }
+    expect(fights.beaten).toBe(true);
+    expect(fights.starting(100, true)).toBe(-1); // won places stay open
+  });
+
+  it('counts its health over all three fights together', () => {
+    const fights = new OwlFights(SPOTS);
+    expect(fights.health).toBe(1);
+    fights.start(0);
+    fights.hit();
+    expect(fights.health).toBeCloseTo(1 - 1 / 9);
+    fights.hit(); fights.hit();
+    expect(fights.health).toBeCloseTo(2 / 3);
+  });
+
+  it('calls a fight off when he loses a heart back to a checkpoint: it starts again from scratch', () => {
+    const fights = new OwlFights(SPOTS);
+    fights.start(0);
+    fights.hit();
+    fights.cancel();
+    expect(fights.fighting).toBe(false);
+    expect(fights.health).toBe(1);
+    expect(fights.starting(15, true)).toBe(0);
+  });
+
+  it('counts the places behind a checkpoint he starts at as won', () => {
+    const fights = new OwlFights(SPOTS, { startCol: 75 });
+    expect(fights.won).toEqual([true, true, false]);
+    expect(fights.health).toBeCloseTo(1 / 3);
+  });
+});
+
+describe('the owl\'s fights: its own owl', () => {
+  const view = { w: 1280, h: 720 };
+  it('goes through its fight\'s behaviours only', () => {
+    const order = OWL_FIGHT.stages[0].order;
+    const owl = new OwlFlight({ view, ground: 600, order, random: () => 0.5 });
+    const seen = new Set();
+    for (let t = 0; t < 120; t += 0.05) { owl.update(0.05, { catX: 400, catY: 560 }); seen.add(owl.state.name); }
+    for (const name of seen) expect([...order, 'react', 'hurt']).toContain(name);
+    expect(seen.has('swoop')).toBe(true);
+  });
+
+  it('misses with every swoop in the first fight, so the player can learn it, and can be hit then', () => {
+    const owl = new OwlFlight({ view, ground: 600, order: ['swoop', 'hover'], patterns: OWL_FIGHT.stages[0].patterns, random: () => 0.5 });
+    let open = 0, hits = 0;
+    for (let t = 0; t < 60; t += 0.05) {
+      const f = owl.update(0.05, { catX: 400, catY: 560 });
+      if (f.open) { open++; if (owl.hit()) hits++; }
+    }
+    expect(open).toBeGreaterThan(0);
+    expect(hits).toBeGreaterThanOrEqual(3);
+  });
+
+  it('is enraged from the start in the last fight, and stays so', () => {
+    const S = OWL_FIGHT.stages.at(-1);
+    const owl = new OwlFlight({ view, ground: 600, order: S.order, patterns: S.patterns, enraged: S.enraged });
+    expect(owl.enraged).toBe(true);
+    expect(owl.tuned('ram').speed).toBeGreaterThan(FLIGHT.ram.speed);
+  });
+
+  it('has a stage for each fight, using only behaviours it has', () => {
+    const known = new Set([...FLIGHT.order, 'guns']);
+    for (const { order } of OWL_FIGHT.stages) for (const name of order) expect(known).toContain(name);
+  });
+});
+
+describe('the owl\'s fights in the Hollow Oak', () => {
+  const { owl, map } = AUTUMN_OAK_LEVEL;
+  it('has three fights, inside its chase, each a screen wide, on flat open ground', () => {
+    expect(owl.fights).toHaveLength(3);
+    expect(owlFightProblems(AUTUMN_OAK_LEVEL)).toEqual([]);
+    expect(checkAdventureLevel(AUTUMN_OAK_LEVEL)).toEqual([]);
+    for (const { left, right } of owl.fights) {
+      expect(right - left + 1).toBeLessThanOrEqual(20); // 1280 px: all of it in view
+      const floor = map.findIndex((row) => row[left] === '#');
+      for (let c = left; c <= right; c++) expect(map.findIndex((row) => row[c] === '#')).toBe(floor); // flat
+      for (const c of [left, right]) for (let r = 0; r < floor; r++) expect(map[r][c]).toBe('.'); // its walls' columns clear
+    }
+  });
+  it('has a checkpoint before each fight, so losing there starts it again', () => {
+    for (const { left } of owl.fights) {
+      const checkpoints = map.flatMap((row) => [...row].flatMap((ch, c) => (ch === 'C' && c < left ? [c] : [])));
+      expect(left - Math.max(...checkpoints)).toBeLessThanOrEqual(10);
+    }
+  });
+  it('ends with the last fight in the clearing, the portal just past it', () => {
+    const portal = map.find((row) => row.includes('E')).indexOf('E');
+    expect(owl.fights.at(-1).right).toBeLessThan(portal);
+    expect(portal - owl.fights.at(-1).right).toBeLessThanOrEqual(6); // the portal's statue and arch between
+  });
+  it('catches level mistakes: too narrow, outside the chase, out of order', () => {
+    const bad = { owl: { from: 10, to: 100, fights: [{ left: 50, right: 55 }, { left: 40, right: 60 }, { left: 90, right: 120 }] } };
+    const errors = owlFightProblems(bad);
+    expect(errors.some((e) => /at least/.test(e))).toBe(true);
+    expect(errors.some((e) => /after owl fight 1/.test(e))).toBe(true);
+    expect(errors.some((e) => /inside the owl's chase/.test(e))).toBe(true);
+  });
+});

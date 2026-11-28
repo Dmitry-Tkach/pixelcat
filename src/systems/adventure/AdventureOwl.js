@@ -1,5 +1,5 @@
 import { TILE } from '../adventureMap.js';
-import { OWL_CHASE, owlFxKey, owlPartKey } from '../../data/adventure/owl.js';
+import { OWL_CHASE, OWL_FIGHT, owlFxKey, owlPartKey } from '../../data/adventure/owl.js';
 import { OwlFlight, aimGuns, facingParts, rollParts } from './owlFlight.js';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from './owlRig.js';
 import { OwlEffects } from './owlEffects.js';
@@ -17,6 +17,12 @@ import { AdventureVoices } from './AdventureVoices.js';
 // flies in from behind him as he passes `from`, and off as he passes `to`. Mostly it trails him far
 // away in the background (drawn behind the level); it comes forward to attack only in the level's
 // `attacks` stretches.
+//
+// At the level's fight places (AdventureOwlFight.js) it FIGHTS him (startFight): its free flight, with
+// the fight's own behaviours and mistakes (data/adventure/owl.js, OWL_FIGHT.stages), crashing into the
+// place's walls as into trees. Its body is then something his claws and rounds can hit (`asBoss`, for
+// AdventureMoves, as a boss is): a hit counts only in its weak moments (OwlFlight.hit), and tells
+// onHit. Won, it flies off (endFight), and comes back to chase him, or, beaten, is gone.
 
 // Its leaving: how fast it flies off (px a second, across and up).
 const LEAVE = { x: 700, y: -260 };
@@ -24,11 +30,25 @@ const LEAVE = { x: 700, y: -260 };
 export class AdventureOwl {
   // def: the level's owl ({ from, to }), or none. hurt(fromX): hurts the cat, saying whether it did
   // (not while he's blinking from a hit).
-  constructor(scene, def, { hurt, groundLayer }) {
+  // onHit: he hit it in a fight (its weak moment).
+  constructor(scene, def, { hurt, groundLayer, onHit = () => {} }) {
     this.def = def;
     if (!def) return;
     this.scene = scene;
     this.hurt = hurt;
+    this.onHit = onHit;
+    this.fight = null; // fighting: { walls (their middles, world px) }
+    this.gone = false; // beaten: it never comes back
+    // Its body, for his claws and rounds in its fights (if the level has any): a box over its middle,
+    // on only while it fights.
+    this.body = null;
+    if (def.fights) {
+      this.body = scene.add.zone(0, 0, 10, 10);
+      scene.physics.add.existing(this.body);
+      this.body.body.setAllowGravity(false).setEnable(false);
+      const owl = this;
+      this.asBoss = { sprite: this.body, brain: { get isDefeated() { return !owl.fight; } }, takeHit: () => this.struck() };
+    }
     this.groundLayer = groundLayer;
     this.parts = scene.cache.json.get('owl-parts').parts;
     this.pools = { owl: [], shots: [], back: [], front: [] };
@@ -45,7 +65,9 @@ export class AdventureOwl {
     if (!this.def) return;
     this.flight = null;
     this.leaving = false;
-    this.wait = OWL_CHASE.afterRespawnS;
+    this.fight = null;
+    this.body?.body.setEnable(false);
+    this.wait = this.gone ? Infinity : OWL_CHASE.afterRespawnS;
     this.voices.hush();
     for (const pool of Object.values(this.pools)) for (const img of pool) img.setVisible(false);
   }
@@ -65,6 +87,36 @@ export class AdventureOwl {
     return null;
   }
 
+  // A fight: in it flies from the right, near, to fight with stage's behaviours and mistakes. walls:
+  // the place's walls' middles (world px), for its rams to crash into.
+  startFight(stage, walls) {
+    const v = this.view, S = OWL_FIGHT.stages[stage];
+    this.fight = { walls };
+    this.leaving = false;
+    this.flight = new OwlFlight({
+      view: { w: v.width, h: v.height }, ground: (x) => this.groundAt(x), mistakes: true,
+      order: S.order, patterns: S.patterns, enraged: Boolean(S.enraged), start: { x: v.width + 160, y: v.height * 0.25 },
+    });
+    this.effects ??= new OwlEffects();
+    this.sounds ??= new OwlSounds();
+    this.motion ??= owlMotion();
+    this.voices.load('owl');
+    this.last = { x: v.x, y: v.y };
+  }
+
+  // A fight won: it flies off hurt; back to chase him after a while, or, beaten, gone for good.
+  endFight(beaten) {
+    this.fight = null;
+    this.gone = beaten;
+    this.leaving = true;
+    this.body?.body.setEnable(false);
+  }
+
+  // His claws or a round reached its body in a fight: a hit, if it's in a weak moment.
+  struck() {
+    if (this.fight && this.flight?.hit()) this.onHit();
+  }
+
   // In it comes, from behind him (off the left of the view), far away.
   start() {
     const v = this.view;
@@ -81,9 +133,9 @@ export class AdventureOwl {
     if (!this.def) return;
     const s = ms / 1000, col = cat.x / TILE;
     this.wait = Math.max(0, this.wait - s);
-    if (!this.flight && !this.wait && col >= this.def.from && col < this.def.to) this.start();
+    if (!this.flight && !this.wait && !this.gone && col >= this.def.from && col < this.def.to) this.start();
     if (!this.flight) return;
-    if (col >= this.def.to) this.leaving = true;
+    if (col >= this.def.to && !this.fight) this.leaving = true;
     const v = this.view, size = OWL_CHASE.size;
     // The view moved: its feathers and effects stay where they are in the world.
     this.flight.pan(v.x - this.last.x, v.y - this.last.y);
@@ -95,7 +147,16 @@ export class AdventureOwl {
     let f;
     if (this.leaving) {
       f = { ...this.lastFlight, x: this.lastFlight.x + LEAVE.x * s, y: this.lastFlight.y + LEAVE.y * s, harmful: false, events: [], shots: [], move: 'fly', moveS: this.lastFlight.moveS + s, facing: 1 };
-      if (f.x > v.width + 400) { this.respawned(); this.wait = Infinity; return; }
+      if (f.x > v.width + 400) {
+        // Off the screen: gone at the chase's end or beaten; after a fight, back after a while.
+        const after = this.gone || col >= this.def.to ? Infinity : OWL_FIGHT.comeS;
+        this.respawned();
+        this.wait = after;
+        return;
+      }
+    } else if (this.fight) {
+      this.flight.trees = this.fight.walls.map((x) => x - v.x); // its rams crash into the walls
+      f = this.flight.update(s, { catX, catY });
     } else {
       const attacks = !this.def.attacks || this.def.attacks.some(([a, b]) => col >= a && col <= b);
       f = this.flight.update(s, { catX, catY, attacks });
@@ -116,7 +177,17 @@ export class AdventureOwl {
       if (shot >= 0) this.flight.takeShot(shot);
       this.flight.scored();
     }
+    // In a fight, its body is there to be hit (near, not far in the background).
+    if (this.body) this.placeBody(f, v);
     this.draw(f, v, cat, s);
+  }
+
+  // Its body's box, over its middle as it is now, on while it fights near.
+  placeBody(f, v) {
+    const reach = OWL_CHASE.body * OWL_CHASE.size * f.size;
+    this.body.body.setEnable(Boolean(this.fight) && !f.far);
+    if (this.body.width !== reach) { this.body.setSize(reach, reach); this.body.body.setSize(reach, reach, true); }
+    this.body.body.reset(v.x + f.x, v.y + f.y);
   }
 
   // Draws it: its body's parts, its feathers, its effects behind and in front.
