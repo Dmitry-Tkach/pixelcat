@@ -24,7 +24,8 @@
 //   (CLAWS): reaching, ready to grab, unless its feeling says otherwise (the owner's choice).
 // - face: where its eyes sit (eyes.back, eyes.front: their middles), how wide each eye's white is
 //   (eyes.size px); its brows over them (brows.up: a share of an eye's size above its middle; size:
-//   against their picture); its beak (beak: the middle of its top, and its size against an eye's).
+//   against their picture); its beak (beak: the middle of its top, and its size against an eye's);
+//   turned to the front, mid-turn (pose.faceTurn 0), how much further apart its eyes are (frontSpread).
 // - shade: how dark its far wing and leg are.
 import { FLIGHT } from './owlFlight.js';
 export const OWL_RIG = {
@@ -40,6 +41,7 @@ export const OWL_RIG = {
     eyes: { back: { x: 152, y: 156 }, front: { x: 237, y: 153 }, size: 70 },
     brows: { up: 0.62, size: 0.95 },
     beak: { x: 197, y: 158, size: 0.9 },
+    frontSpread: 0.12,
   },
   shade: { back: 0.82 },
 };
@@ -677,11 +679,15 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   const name = pose.face ?? 'angry';
   const face = OWL_FACES[name] ?? OWL_FACES.angry;
   const f = rig.face;
+  // In a turn (pose.faceTurn: 1 to the side, 0 at the front), its face slides across its round head:
+  // each feature's x, from the beak's place to the head's middle, a little wider apart at the front.
+  const turned = pose.faceTurn ?? 1, mid = head.w / 2;
+  const faceX = (x) => mid + (f.beak.x - mid) * turned + (x - f.beak.x) * (1 + f.frontSpread * (1 - turned));
   for (const side of ['back', 'front']) {
     const key = face.eyes === 'plain' ? `eye-plain-${side}-blank` : `eye-${face.eyes}-${side}`;
     const pic = parts[key], white = pic.pivots.white ?? { x: pic.w / 2, y: pic.h / 2, w: pic.w * 0.75, h: pic.h * 0.75 };
     const size = f.eyes.size / white.w;
-    const c = onHead(f.eyes[side].x, f.eyes[side].y);
+    const c = onHead(faceX(f.eyes[side].x), f.eyes[side].y);
     put(key, c, tilt, white, { scaleX: size, scaleY: size });
     if (face.eyes !== 'plain') continue;
     // Its pupil, towards what it looks at, as far as the eye lets it.
@@ -696,12 +702,12 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
   for (const side of ['back', 'front']) {
     const key = `${face.brows}-${side}`, pic = parts[key];
     const e = f.eyes[side];
-    put(key, onHead(e.x, e.y - (face.browUp ?? f.brows.up) * f.eyes.size), tilt, pic.pivots.middle, { scaleX: f.brows.size, scaleY: f.brows.size });
+    put(key, onHead(faceX(e.x), e.y - (face.browUp ?? f.brows.up) * f.eyes.size), tilt, pic.pivots.middle, { scaleX: f.brows.size, scaleY: f.brows.size });
   }
   // Its beak: the move's mouth, unless the face has its own (a tongue out, gritted teeth).
   const mouth = !OWN_MOUTH.includes(name) && pose.beak ? BEAKS[pose.beak] : { picture: face.beak, open: 1 };
   const beak = parts[mouth.picture];
   const bs = (f.beak.size * f.eyes.size) / beak.w;
-  put(mouth.picture, onHead(f.beak.x, f.beak.y), tilt, { x: beak.w / 2, y: beak.h * 0.12 }, { scaleX: bs, scaleY: bs * mouth.open });
+  put(mouth.picture, onHead(faceX(f.beak.x), f.beak.y), tilt, { x: beak.w / 2, y: beak.h * 0.12 }, { scaleX: bs, scaleY: bs * mouth.open });
   return [...moveHead(list, withTurn(pose.head, motion), headAt, (p) => list.indexOf(p) >= bodyParts), ...feathersOf(motion, parts, FEATHER_SIZE)];
 }

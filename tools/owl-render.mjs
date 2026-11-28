@@ -103,7 +103,7 @@ async function drawFlight(cx, cy, t) {
     }
     effects.update(1 / 60, f, { ground: SCREEN.ground, scale: 0.6 });
     const m = OWL_MOVES[f.move];
-    pose = aimGuns(m.pose(f.moveS % m.loop), f);
+    pose = { ...aimGuns(m.pose(f.moveS % m.loop), f), faceTurn: f.faceTurn };
     const way = f.shown < 0 ? -1 : 1;
     now = stepOwlMotion(motion, { bob: pose.bob, x: (f.x / f.size) * way, y: f.y / f.size, head: pose.head, burst: pose.burst || f.burst, lookAt: { x: (SCREEN.cat - f.x) * way, y: SCREEN.ground - 40 - f.y } }, 1 / 60);
   }
@@ -119,7 +119,7 @@ async function drawFlight(cx, cy, t) {
     const pic = await load(join(DIR, `${shot.key}.png`));
     draw(pic, { alpha: shot.alpha, x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: shot.scale * 0.6 * k, scaleY: shot.scale * 0.6 * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
   }
-  for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.shown < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall), f.roll)) {
+  for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.shown < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall, f.bodyBlend), f.roll)) {
     const pic = await load(join(DIR, `${p.key}.png`));
     draw(pic, { ...p, x: cx + f.x * k + p.x * size, y: cy + f.y * k + p.y * size, scaleX: p.scaleX * size, scaleY: p.scaleY * size });
   }

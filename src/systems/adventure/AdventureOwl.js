@@ -147,7 +147,12 @@ export class AdventureOwl {
     const catX = cat.x - v.x, catY = cat.body.center.y - v.y;
     let f;
     if (this.leaving) {
-      f = { ...this.lastFlight, x: this.lastFlight.x + LEAVE.x * s, y: this.lastFlight.y + LEAVE.y * s, harmful: false, events: [], shots: [], move: 'fly', moveS: this.lastFlight.moveS + s, facing: 1 };
+      // It turns to the way it flies off (right) as it always turns, never flipping at once.
+      this.flight.face(1);
+      const shape = this.flight.turnShape(s);
+      f = { ...this.lastFlight, x: this.lastFlight.x + LEAVE.x * s, y: this.lastFlight.y + LEAVE.y * s, harmful: false, events: [], shots: [], move: 'fly', moveS: this.lastFlight.moveS + s,
+        facing: 1, shown: shape.wide < 0 ? -1 : 1, ...shape, burst: this.flight.puff };
+      this.flight.puff = false;
       if (f.x > v.width + 400) {
         // Off the screen: gone at the chase's end or beaten; after a fight, back after a while.
         const after = this.gone || col >= this.def.to ? Infinity : OWL_FIGHT.comeS;
@@ -199,11 +204,11 @@ export class AdventureOwl {
   // Draws it: its body's parts, its feathers, its effects behind and in front. Returns its parts.
   draw(f, v, cat, s) {
     const size = OWL_CHASE.size, drawSize = size * f.size, D = OWL_CHASE.depth;
-    const m = OWL_MOVES[f.move], pose = aimGuns(m.pose(f.moveS % m.loop), f); // its guns pointing where it'll shoot
+    const m = OWL_MOVES[f.move], pose = { ...aimGuns(m.pose(f.moveS % m.loop), f), faceTurn: f.faceTurn }; // its guns pointing where it'll shoot, its face as it turns
     const way = f.shown < 0 ? -1 : 1; // the way it's drawn now (mid-spin, maybe still the old way)
     const lookAt = { x: ((cat.x - v.x - f.x) / drawSize) * way, y: (cat.body.center.y - v.y - f.y) / drawSize };
     const life = stepOwlMotion(this.motion, { bob: pose.bob, x: (f.x / drawSize) * way, y: f.y / drawSize, headAngle: pose.head?.angle ?? 0, lookAt, head: pose.head, burst: pose.burst || f.burst }, s);
-    const owl = rollParts(facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1), f.roll ?? 0).map((p) => {
+    const owl = rollParts(facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1, f.bodyBlend ?? 0), f.roll ?? 0).map((p) => {
       const picture = this.parts[p.key];
       return { key: p.key, w: picture.w, h: picture.h, texture: owlPartKey(p.key), x: f.x + p.x * drawSize, y: f.y + p.y * drawSize, rotation: p.rotation, scaleX: p.scaleX * drawSize, scaleY: p.scaleY * drawSize,
         origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: p.alpha ?? 1, tint: shaded(p.shade ?? 1) };
