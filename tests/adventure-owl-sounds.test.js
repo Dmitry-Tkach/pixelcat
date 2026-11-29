@@ -96,3 +96,15 @@ describe('the bosses\' voices, played', () => {
     expect(() => voices.play('owl', 'laugh')).not.toThrow();
   });
 });
+
+describe('the Storm Owl hit', () => {
+  it('cries out angrily as it shouts at the cat after a hit', async () => {
+    const { OwlSounds } = await import('../src/systems/adventure/owlSounds.js');
+    const { VOICES } = await import('../src/data/adventure/voices.js');
+    const sounds = new OwlSounds({ random: () => 0.5 });
+    const f = (move) => ({ events: [], move, state: 'hurt', far: false });
+    sounds.update(1 / 60, f('hurt'));
+    expect(sounds.update(1 / 60, f('hurtRage'))).toContainEqual({ voice: 'angry', volume: 1 });
+    expect(VOICES.owl.angry.length).toBeGreaterThan(0);
+  });
+});

@@ -171,6 +171,13 @@ describe('the Storm Owl\'s weak moments', () => {
     const hurt = frames.findIndex((f) => f.events.some((e) => e.type === 'hurt'));
     expect(frames[hurt].move).toBe('hurt');
     expect(frames[hurt].open).toBe(false); // one hit a weak moment: it's not open while hurt
+    // Then, furious, it shakes and shouts at the cat, facing him, before it flies on.
+    const after = frames.slice(hurt), from = after.findIndex((f) => f.move === 'hurtRage');
+    const to = after.findIndex((f, i) => i > from && f.move !== 'hurtRage');
+    const rage = after.slice(from, to); // its first rage
+    expect(rage.length / 60).toBeCloseTo(FLIGHT.hurt.rageS, 0);
+    expect(frames.slice(hurt).some((f) => f.events.some((e) => e.type === 'rage'))).toBe(true);
+    expect(rage.every((f) => !f.open && !f.harmful)).toBe(true);
   });
 });
 

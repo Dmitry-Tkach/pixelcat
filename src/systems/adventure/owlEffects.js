@@ -284,6 +284,11 @@ export class OwlEffects {
       const St = X.steam, side = r() < 0.5 ? -1 : 1, D = X.dizzy;
       this.add({ key: 'puff-1', x: f.x + way * D.head.forward * k + side * 70 * k, y: f.y - (D.head.up - 40) * k, vx: side * 50, vy: -St.rise, size: St.size * k, grow: 1.2, alpha: 0.85 * see, life: 0.5, layer: 'front' });
     }
+    // Furious after a hit: steam puffing from its head as it shouts.
+    if (f.move === 'hurtRage' && this.every('steam', X.steam.everyS, dt)) {
+      const St = X.steam, side = r() < 0.5 ? -1 : 1, D = X.dizzy;
+      this.add({ key: 'puff-1', x: f.x + way * D.head.forward * k + side * 70 * k, y: f.y - (D.head.up - 40) * k, vx: side * 50, vy: -St.rise, size: St.size * k, grow: 1.2, alpha: 0.85 * see, life: 0.5, layer: 'front' });
+    }
     // Enraged: a puff of steam now and then, whatever it's doing.
     if (f.enraged && f.move !== 'fume' && this.every('raging', X.steam.ragingS, dt)) {
       const side = r() < 0.5 ? -1 : 1, D = X.dizzy;

@@ -4,7 +4,7 @@
 // { voice: a name in VOICES.owl } or { sfx: a name in SOUNDS }, each with its volume (0 to 1).
 // Far away in the background it's quieter.
 //
-// Its voice: a shout before every attack and at the cat as it taunts him; cackling as it shows off
+// Its voice: a shout before every attack and at the cat as it taunts him; an angry cry when he hits it; cackling as it shows off
 // (zooming, looping, taunting); its laugh, fume or embarrassment after an attack; "found you!" when it
 // spies him; a hoot now and then as it trails far behind.
 // Its effects: wing beats while it hovers near (its flips round are silent: the owner's choice), a
@@ -27,7 +27,7 @@ const FEELINGS = { laugh: 'laugh', fume: 'fume', embarrassed: 'embarrassed' };
 // Effects for its flight's events.
 const EVENTS = { feathers: 'owlFeathersThrow', stick: 'owlFeatherStick', draw: 'owlGunsDraw', fire: 'owlRocketLaunch', boom: 'owlRocketBoom', blow: 'owlGunsBlow' };
 // Effects (or voices) as it starts a move.
-const MOVES = { featherWindup: { sfx: 'owlFeathersWindup' }, ramWindup: { sfx: 'owlRamWindup' }, ram: { sfx: 'owlRamCharge' }, shout: { voice: 'shout' }, cackle: { voice: 'cackle' } };
+const MOVES = { featherWindup: { sfx: 'owlFeathersWindup' }, ramWindup: { sfx: 'owlRamWindup' }, ram: { sfx: 'owlRamCharge' }, shout: { voice: 'shout' }, cackle: { voice: 'cackle' }, hurtRage: { voice: 'angry' } };
 // Whooshes as it starts some behaviours.
 const WHOOSH = { zoom: 'owlWhoosh', overtake: 'owlWhoosh', retreat: 'owlWhoosh', loop: 'owlLoop', pass: 'owlWhoosh' };
 

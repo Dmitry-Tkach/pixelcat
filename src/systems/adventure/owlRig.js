@@ -272,6 +272,13 @@ export const OWL_MOVES = {
       head: { angle: keyed([[0, 0], [0.06, -8], [0.8, 0]], t), x: Math.max(0, 1 - t / 0.7) * wave(t, 0.08) * 8, y: keyed([[0, 0], [0.06, 6], [0.6, 0]], t),
         squash: keyed([[0, 1], [0.06, 0.84], [0.25, 1.06], [0.5, 1]], t) } }),
   },
+  // Furious after a hit (the owner's wish, 2026-11-29): it puffs up and shouts at the cat, beak wide,
+  // its head thrust at him, talons clenched (its shout from its loudest moment), shaking all over (its
+  // flight shakes it: owlFlight.js, hurt).
+  hurtRage: {
+    loop: 1.2,
+    pose: (t) => ({ ...OWL_MOVES.shout.pose(0.4 + t * 0.85), claws: 'clench' }),
+  },
   // Gliding: its wings spread and still (a little tremble), no bob, its nose a little down: a calm
   // moment in its flight (systems/adventure/owlFlight.js).
   glide: {
