@@ -67,13 +67,15 @@ spikePit(48, 51).arc(47, 52, 16, 2);
 level.put(53, 19, 'C');
 
 // ----- 3. Fight 1, between edges at 55 and 92 (wider than the screen: the owner's wish, 2026-11-29,
-// the camera slides with him): low islands to jump onto over its attacks.
+// the camera slides with him): islands at different heights (the owner's wish), low ones from the
+// ground, the highest reached from the ones beside them, like steps.
 level.island(59, 61, LOW)
-  .coins(61, 64, 19)
-  .island(67, 69, LOW).coins(67, 69, LOW - 1)
-  .coins(72, 75, 19)
-  .island(78, 80, LOW).put(79, LOW - 1, 'a')
-  .island(86, 88, LOW)
+  .island(64, 66, HIGH).coins(64, 66, HIGH - 1)
+  .island(70, 72, HIGH - 1)
+  .coins(61, 63, 19).coins(72, 75, 19)
+  .island(76, 78, LOW - 1).put(77, LOW - 2, 'a')
+  .island(82, 84, HIGH - 1).coins(82, 84, HIGH - 2)
+  .island(87, 89, LOW)
   .coins(86, 89, 19);
 
 // ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across, then a
@@ -98,14 +100,15 @@ level.put(134, 19, 'V')
 
 // ----- 6. Fight 2, between edges at 156 and 196 (a checkpoint before it; wider than the screen): three
 // stones for its rams to crash into (one in the middle, so a crash is never far from him), the crystal
-// on the first; low islands between them, which its rockets break (the owner's wish, 2026-11-29:
-// islands in every fight), a heart on the last; a checkpoint after it.
+// on the first; islands at different heights between them (high ones reached from a stone or a lower
+// island), which its rockets break (the owner's wish, 2026-11-29: islands in every fight), a heart on
+// the last; a checkpoint after it.
 level.put(154, 19, 'C')
   .rock([{ cols: [159, 161], rows: [17, 19] }]).put(159, 16, 'o').put(160, 16, '*').put(161, 16, 'o')
-  .island(165, 167, LOW).island(170, 172, LOW)
+  .island(164, 166, HIGH).coins(164, 166, HIGH - 1).island(169, 171, LOW)
   .coins(163, 166, 19)
   .rock([{ cols: [175, 177], rows: [17, 19] }]).coins(175, 177, 16)
-  .island(180, 182, LOW).island(185, 187, LOW).coins(185, 185, LOW - 1).put(186, LOW - 1, '+').coins(187, 187, LOW - 1)
+  .island(180, 182, HIGH - 1).island(185, 187, LOW - 1).coins(185, 185, LOW - 2).put(186, LOW - 2, '+').coins(187, 187, LOW - 2)
   .coins(181, 184, 19)
   .rock([{ cols: [191, 193], rows: [17, 19] }])
   .put(197, 19, 'C');
@@ -137,11 +140,11 @@ level.gap(286, 295)
   .bird('diver', 290, 11)
   .put(297, 19, 'C')
   // Fight 3, between edges at 298 and 336 (wider than the screen): its stones, for its rams to crash
-  // into (one in the middle), and its islands, for its rockets and storm to break.
+  // into (one in the middle), and its islands at different heights, for its rockets and storm to break.
   .rock([{ cols: [301, 303], rows: [17, 19] }])
   .rock([{ cols: [316, 318], rows: [17, 19] }])
   .rock([{ cols: [330, 332], rows: [17, 19] }])
-  .island(306, 307, LOW).island(311, 312, LOW).island(321, 322, LOW).island(326, 327, LOW)
+  .island(306, 307, LOW - 1).island(310, 311, HIGH - 1).island(321, 322, HIGH).island(325, 326, LOW)
   .coins(305, 310, 19).coins(321, 326, 19)
   .put(339, 19, 'E');
 
