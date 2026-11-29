@@ -7,7 +7,8 @@
 // - its FEATHERS: a flash of light and air as it throws them; each one BURNING (the owner's wish,
 //   2026-11-29: every feather wrapped in fire), its fire flickering round it and streaming behind it,
 //   sparks and a wisp of smoke trailing off it; where one sticks in the ground, a puff of dust, a pebble
-//   or two and a spray of sparks, and it burns on there, dying down as it fades. (Not burning, a
+//   or two and a spray of sparks, and it burns on there, dying down as it fades. Its rockets burn too.
+//   (Not burning, a
 //   feather SHINES instead, a twinkling glint at its tip, with a little WIND TRAIL.)
 // - its SWOOP, skimming low: dust trailing along the ground and leaves kicked up;
 // - its RAM: a bow wave of wind in front of it;
@@ -50,14 +51,15 @@ export const OWL_FX = {
   speed: { min: 480, everyS: 0.05, pictures: ['swoosh-1', 'swoosh-3', 'curl-2'], size: 0.95, lifeS: 0.3, alpha: 0.8, behind: 170, scatter: 70 },
   shine: { size: 0.32, twinkleS: 0.3, spin: 90 },
   trail: { everyS: 0.06, pictures: ['curl-4', 'swoosh-3'], size: 0.4, lifeS: 0.3, alpha: 0.6, behind: 70 },
-  // - fire: which of its shots burn (their kind: every feather; its rockets have their own flame);
+  // - fire: which of its shots burn (their kind: every feather, its rockets too, the owner's wish: they
+  //   keep their engine flame and smoke as well);
   //   its pictures (fire-back-N behind a feather, fire-front-N over it, `frames` of each, drawn by
   //   tools/cut-storm-owl.mjs at the feather's size), shown in turn every flickerS seconds, each
   //   feather at its own moment; how much it wobbles (a share of its size); `behind`: px from the
   //   picture's middle back to the feather's middle (as drawn); stuck in the ground, the size it dies
   //   down to as the feather fades. Its sparks: how often (seconds, each feather), their size, life, how
   //   fast they rise and drift back; its smoke: how often, size, life; on landing, how many sparks fly.
-  fire: { kinds: ['feather'], frames: 4, flickerS: 0.08, wobble: 0.08, behind: 35, dying: 0.55,
+  fire: { kinds: ['feather', 'rocket'], frames: 4, flickerS: 0.08, wobble: 0.08, behind: 35, dying: 0.55,
     emberEveryS: 0.15, ember: 0.7, emberS: 0.5, emberRise: 90, emberBack: 70,
     smokeEveryS: 0.3, smoke: 0.35, smokeS: 0.6, landEmbers: 5 },
   throw: { flash: 0.95, flashS: 0.25, swoosh: 0.45, speed: 260, lifeS: 0.3 },

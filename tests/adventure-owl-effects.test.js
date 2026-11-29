@@ -71,6 +71,23 @@ describe('the Storm Owl\'s effects', () => {
       expect(fx.some((e) => e.key === 'glint' && tips.some((t) => Math.hypot(e.x - t.x, e.y - t.y) < 1))).toBe(false);
     }
   });
+  it('wraps its rocket feathers in fire too, and keeps their engine flame', () => {
+    const flight = new OwlFlight({ view: VIEW, order: ['guns', 'hover'], random: () => 0.5, ground: GROUND });
+    const fx = new OwlEffects({ random: () => 0.5 });
+    let seen = 0;
+    for (let t = 0; t < 8; t += 1 / 60) {
+      const f = flight.update(1 / 60, { catX: CAT, catY: GROUND - 40 });
+      fx.update(1 / 60, f, { ground: GROUND, scale: 0.6 });
+      const rockets = f.shots.filter((s) => s.kind === 'rocket');
+      if (!rockets.length) continue;
+      const list = fx.list();
+      expect(list.filter((e) => e.key.startsWith('fire-back-'))).toHaveLength(rockets.length);
+      expect(list.filter((e) => e.key.startsWith('fire-front-'))).toHaveLength(rockets.length);
+      expect(list.filter((e) => e.key === 'flame')).toHaveLength(rockets.length);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
   it('flickers its fire through all its pictures', () => {
     const keys = new Set(frames.flatMap(({ fx }) => fx.map((e) => e.key)).filter((k) => k.startsWith('fire-back-')));
     expect(keys.size).toBe(OWL_FX.fire.frames);
