@@ -35,8 +35,8 @@
 //     they stick. It heaves and flaps to pull free (open: the cat can hit it), then pops out.
 // 11. DIZZY: a ram into a tree (if there's one in its way): it crashes into the trunk, slides down it
 //     dazed, its eyes spinning (open), then shakes it off and flies up.
-// 12. HURT: hit while it's open (hit()): it flinches, loses feathers, then turns on the cat, shaking
-//     with rage and shouting at him (the owner's wish), and flies on.
+// 12. HURT: hit while it's open (hit()): it turns on the cat, shaking with rage and shouting at him,
+//     then flinches, knocked back, losing feathers (the owner's wish and order), and flies on.
 // Its weak moments are for its boss fight: in the chase it makes no mistakes (mistakes: false).
 //
 // Its REACTIONS (the owner's wish): after each attack it shows how it went. The game tells it when an
@@ -146,8 +146,8 @@ export const FLIGHT = {
   // short of him), its guns pointing that way first so he can read where it'll go.
   guns: { drawS: 0.7, count: 6, everyS: 0.75, blowS: 0.9, launch: 150, accel: 220, top: 340, scale: 1.17, reach: 68, barrel: 190, lifeS: 7, picture: 'feather-3', tip: -46,
     backBarrel: 150, backLower: 24, pattern: [-9, 7, -3, 12, -13, 4] },
-  // Hit while open: how long it flinches, how far it's knocked back (px) and up; then its rage (the
-  // owner's wish, 2026-11-29): how long it shakes and shouts at the cat, how far it shakes (px).
+  // Hit while open: first its rage (the owner's wish, 2026-11-29): how long it shakes and shouts at
+  // the cat, how far it shakes (px); then how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 0.8, back: 160, up: 120, rageS: 1.2, shake: 4 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
   glide: { s: 2.4, sink: 70, drift: 90 },
@@ -383,7 +383,7 @@ export class OwlFlight {
   hit() {
     if (!this.open) return false;
     this.hits++;
-    this.state = { name: 'hurt', s: 0, from: { x: this.x, y: this.y }, dir: -this.facing };
+    this.state = { name: 'hurt', s: 0, from: { x: this.x, y: this.y } };
     this.pending.push({ type: 'hurt', x: this.x, y: this.y, hits: this.hits });
     return true;
   }
@@ -771,22 +771,24 @@ export class OwlFlight {
       move = m; moveS = st.s;
       if (st.s >= R[st.mood]) this.next();
     } else if (st.name === 'hurt') {
-      // Hit: knocked back and up, flinching; then, furious, it turns on the cat, shaking with rage and
-      // shouting at him; then on with its flight.
+      // Hit: first, furious, it turns on the cat where it is, shaking with rage and shouting at him;
+      // then it's knocked back and up, flinching (the owner's order, 2026-11-29: the cry first); then
+      // on with its flight.
       const U = FLIGHT.hurt;
-      if (st.s < U.s) {
-        const k = ease(clamp01(st.s / U.s));
-        this.x = st.from.x + st.dir * U.back * k;
-        this.y = st.from.y - U.up * k;
-        move = 'hurt'; moveS = st.s;
-      } else {
-        const r = st.s - U.s;
-        if (!st.raging) { st.raging = true; st.at = { x: this.x, y: this.y }; events.push({ type: 'rage', x: this.x, y: this.y }); }
+      if (st.s < U.rageS) {
+        if (!st.raging) { st.raging = true; events.push({ type: 'rage', x: this.x, y: this.y }); }
         this.face(catX < this.x ? -1 : 1);
-        this.x = st.at.x + Math.sin(r * 70) * U.shake * (1 - r / U.rageS);
-        this.y = st.at.y + Math.sin(r * 53) * U.shake * 0.4;
-        move = 'hurtRage'; moveS = r;
-        if (r >= U.rageS) this.next();
+        this.x = st.from.x + Math.sin(st.s * 70) * U.shake * (1 - st.s / U.rageS);
+        this.y = st.from.y + Math.sin(st.s * 53) * U.shake * 0.4;
+        move = 'hurtRage'; moveS = st.s;
+      } else {
+        const r = st.s - U.rageS, k = ease(clamp01(r / U.s));
+        // Knocked back away from the cat (it faces him as it shouts).
+        st.away = st.away ?? -this.facing;
+        this.x = st.from.x + st.away * U.back * k;
+        this.y = st.from.y - U.up * k;
+        move = 'hurt'; moveS = r;
+        if (r >= U.s) this.next();
       }
     } else if (st.name === 'perch') {
       const R = FLIGHT.perch, b = this.branch;
