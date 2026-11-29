@@ -460,7 +460,9 @@ export class AdventureMoves {
       struck = true;
     }
     if (boss?.strikeParts?.(CLAW.boss, area)) struck = true; // a boss's own parts (the Rootbreaker's arms)
-    this.scene.audio.playSfx(struck ? 'punch' : 'lungeMiss');
+    // The swish of his paw through the air, and a scratch if it struck (data/adventure/sounds.js).
+    this.scene.audio.playSfx('clawSwish');
+    if (struck) this.scene.audio.playSfx('clawHit');
   }
 
   // The slash: the glowing crescent swung down through the area in front of him, growing and

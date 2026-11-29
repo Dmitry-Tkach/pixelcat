@@ -75,6 +75,18 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'sine', from: 95, to: 60, duration: 0.3, gain: 0.18, attack: 0.08 },
   ],
   // A mace at the end of its swing: the chain creaking under the weight.
+  // The cat's claw swipe (the owner's wish, 2026-11-29: "shooh", his paw cutting the air, not a
+  // "pew"): a quick swish of air, rising as his paw sweeps through and falling away, a breathy hiss
+  // over it. Every swipe makes it.
+  clawSwish: [
+    { kind: 'noise', filter: 'bandpass', cutoff: 700, sweepTo: 2600, q: 1.4, duration: 0.17, gain: 0.42, attack: 0.05 },
+    { kind: 'noise', filter: 'highpass', cutoff: 3200, sweepTo: 1800, at: 0.05, duration: 0.13, gain: 0.16, attack: 0.03 },
+  ],
+  // ...and when it strikes something: a sharp scratch and a soft thud under it.
+  clawHit: [
+    { kind: 'noise', filter: 'bandpass', cutoff: 3600, sweepTo: 1300, q: 3, at: 0.06, duration: 0.09, gain: 0.38 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 600, at: 0.06, duration: 0.08, gain: 0.3 },
+  ],
   // The squirrel's throw: a quick, light swish of air.
   acornThrow: [
     { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 3600, q: 2, duration: 0.12, gain: 0.25 },
