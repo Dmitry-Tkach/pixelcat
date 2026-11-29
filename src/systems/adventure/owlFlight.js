@@ -84,7 +84,10 @@ export const FLIGHT = {
   order: ['hover', 'feathers', 'glide', 'hover', 'guns', 'hover', 'swoop', 'hover', 'pass', 'hover', 'ram', 'hover', 'depth', 'perch'],
   // Its attacks: the wind-up (windS), then the attack. feathers: how many in the fan, how wide it is
   // (degrees), how fast they fly (px a second), how long they last; swoop: how high it rises first
-  // (px), how long its dive takes, how far past the cat it goes (a share of the screen); ram: where it
+  // (px), how long its dive takes, how far past the cat it goes (a share of the screen); before it, it
+  // backs off from the cat (the owner's wish, 2026-11-29: diving from near him, there was no time to
+  // dodge): away, how far (a share of the screen's width), high (a share of its height), taking at most
+  // backS seconds, on its own side of him if there's room there; ram: where it
   // waits (a share of the screen in from its side), how fast it charges. The feathers are big and slow
   // (the owner's wish), so the cat can see them coming and dodge between them; size: their size, a
   // share of their drawn size (never bigger than drawn). Before it shoots it backs off far from the cat
@@ -97,7 +100,7 @@ export const FLIGHT = {
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
-  swoop: { windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
+  swoop: { away: 0.42, high: 0.2, backS: 1.2, windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
   ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
   // Its chase (chase: true): its size far away (its depth), how far behind the cat it trails (a share of
   // the view's width) and how high (a share of its height), how quickly it follows; how long it trails
@@ -571,10 +574,23 @@ export class OwlFlight {
         if (st.s >= G.blowS) { if (this.attack) this.attack.loading = false; this.next(); }
       }
     } else if (st.name === 'swoop') {
-      // It rises and tucks its wings (its wind-up), then dives in a curve to the cat's height and
-      // climbs away on the far side.
+      // It backs off from the cat first, then rises and tucks its wings (its wind-up), then dives in a
+      // curve to the cat's height and climbs away on the far side.
       const S = st.tune;
-      if (!st.phase && st.s < S.windS) {
+      if (st.phase === undefined) {
+        st.phase = 'back';
+        const room = (side) => catX + side * S.away * w >= w * 0.08 && catX + side * S.away * w <= w * 0.92;
+        const own = this.x >= catX ? 1 : -1;
+        st.side = room(own) ? own : -own;
+      }
+      if (st.phase === 'back') {
+        // Off to a spot away from him and high, then its wind-up from there.
+        const spot = { x: Math.max(w * 0.08, Math.min(w * 0.92, catX + st.side * S.away * w)), y: h * S.high };
+        if (Math.abs(spot.x - this.x) > 40) this.face(spot.x < this.x ? -1 : 1);
+        this.x += (spot.x - this.x) * Math.min(1, 3 * dt);
+        this.y += (spot.y - this.y) * Math.min(1, 3 * dt);
+        if (Math.hypot(spot.x - this.x, spot.y - this.y) < 20 || st.s >= S.backS) { st.phase = null; st.s = 0; st.from = { x: this.x, y: this.y }; }
+      } else if (!st.phase && st.s < S.windS) {
         const k = ease(st.s / S.windS);
         this.y = st.from.y - S.rise * k;
         this.face(catX < this.x ? -1 : 1);

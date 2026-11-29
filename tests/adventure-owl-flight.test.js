@@ -152,6 +152,17 @@ describe('the Storm Owl\'s weak moments', () => {
     expect(frames[crash].x - STONE.right).toBeCloseTo(FLIGHT.ram.stoneGap, 0);
     expect(frames.filter((f) => f.move === 'dizzy').every((f) => f.open)).toBe(true);
   });
+  it('backs off from the cat before its dive, so he has time to dodge', () => {
+    const CAT = 300;
+    for (const start of [{ x: 350, y: 300 }, { x: 900, y: 300 }, { x: 150, y: 200 }]) {
+      const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: GROUND, trees: [], order: ['swoop', 'hover'], start });
+      const frames = [];
+      for (let t = 0; t < 6; t += 1 / 60) frames.push(f.update(1 / 60, { catX: CAT, catY: GROUND - 40 }));
+      const windUp = frames.find((fr) => fr.move === 'swoopTuck');
+      expect(windUp).toBeDefined();
+      expect(Math.abs(windUp.x - CAT)).toBeGreaterThan(VIEW.w * FLIGHT.swoop.away * 0.8); // far from him as it winds up
+    }
+  });
   it('counts a hit only while it\'s open, and flies off hurt', () => {
     const results = [];
     const frames = run(40, {}, (f, now) => { results.push({ open: now.open, hit: f.hit() }); });
