@@ -118,13 +118,13 @@ later.put(134, 19, 'V')
 // island), which its rockets break (the owner's wish, 2026-11-29: islands in every fight), a heart on
 // the last; a checkpoint after it.
 later.put(154, 19, 'C')
-  .rock([{ cols: [159, 161], rows: [17, 19] }]).put(159, 16, 'o').put(160, 16, '*').put(161, 16, 'o')
+  .rock([{ cols: [159, 161], rows: [17, 19] }], { look: 'rune' }).put(159, 16, 'o').put(160, 16, '*').put(161, 16, 'o')
   .island(164, 166, HIGH).coins(164, 166, HIGH - 1).island(169, 171, LOW)
   .coins(163, 166, 19)
-  .rock([{ cols: [175, 177], rows: [17, 19] }]).coins(175, 177, 16)
+  .rock([{ cols: [175, 177], rows: [17, 19] }], { look: 'rune' }).coins(175, 177, 16)
   .island(180, 182, HIGH - 1).island(185, 187, LOW - 1).coins(185, 185, LOW - 2).put(186, LOW - 2, '+').coins(187, 187, LOW - 2)
   .coins(181, 184, 19)
-  .rock([{ cols: [191, 193], rows: [17, 19] }])
+  .rock([{ cols: [191, 193], rows: [17, 19] }], { look: 'rune' })
   .put(197, 19, 'C');
 
 // ----- 7. Crushers and logs: two crushers slamming on the path, the gap on moving logs, a dart idol.
@@ -155,9 +155,9 @@ later.gap(286, 295)
   .put(297, 19, 'C')
   // Fight 3, between edges at 298 and 336 (wider than the screen): its stones, for its rams to crash
   // into (one in the middle), and its islands at different heights, for its rockets and storm to break.
-  .rock([{ cols: [301, 303], rows: [17, 19] }])
-  .rock([{ cols: [316, 318], rows: [17, 19] }])
-  .rock([{ cols: [330, 332], rows: [17, 19] }])
+  .rock([{ cols: [301, 303], rows: [17, 19] }], { look: 'rune' })
+  .rock([{ cols: [316, 318], rows: [17, 19] }], { look: 'rune' })
+  .rock([{ cols: [330, 332], rows: [17, 19] }], { look: 'rune' })
   .island(306, 307, LOW - 1).island(310, 311, HIGH - 1).island(321, 322, HIGH).island(325, 326, LOW)
   .coins(305, 310, 19).coins(321, 326, 19)
   .put(339, 19, 'E');
@@ -181,7 +181,8 @@ export const AUTUMN_OAK_LEVEL = {
   movers: level.movers(),
   birds: level.birds(),
   ropes: level.ropes(),
-  rocks: level.rocks(), // the fights' stones
+  rocks: level.rocks(), // the fights' stones: the owner's rune stones (data/adventure/rocks.js)
+  hiddenTiles: level.hiddenTiles(), // their tops, stood on, not shown: the stone's picture is what he stands on
   // The Storm Owl: the columns it chases him between, the stretch where it may come forward and attack
   // as it chases (the hill), and its three fights: the columns of each place's edges (data/adventure/
   // owl.js). Elsewhere it only follows him in the background.

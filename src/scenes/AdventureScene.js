@@ -46,6 +46,7 @@ import { AdventureDrawbridges } from '../systems/adventure/AdventureDrawbridges.
 import { AdventureFish } from '../systems/adventure/AdventureFish.js';
 import { AdventureStairs } from '../systems/adventure/AdventureStairs.js';
 import { AdventureRocks } from '../systems/adventure/AdventureRocks.js';
+import { AdventureRuneStones } from '../systems/adventure/AdventureRuneStones.js';
 import { AdventureScaffolds } from '../systems/adventure/AdventureScaffolds.js';
 import { AdventureBricks } from '../systems/adventure/AdventureBricks.js';
 import { AdventureFlood } from '../systems/adventure/AdventureFlood.js';
@@ -170,6 +171,7 @@ export class AdventureScene extends Phaser.Scene {
     this.scenery = new AdventureScenery(this, level, this.art); // waterfalls, caves, covers (Mill Falls)
     const spikeCells = new Set(this.layout.objects.filter((o) => o.type === 'spike').map(({ col, row }) => `${col},${row}`));
     this.rocks = new AdventureRocks(this, level.rocks ?? [], { art: this.art, keepClear: (c, r) => spikeCells.has(`${c},${r}`) }); // cliffs from the rock kit, nothing hiding its spikes
+    this.runeStones = new AdventureRuneStones(this, level.rocks ?? []); // the owner's rune stones, for the owl to crash into
     new AdventureScaffolds(this, level.walkways ?? [], { art: this.art, groundLayer: this.groundLayer, tiles: this.layout.tiles }); // timber walkways
     new AdventureBricks(this, level.masonry ?? [], { art: this.art, groundLayer: this.groundLayer }); // stone brick walls and pillars
     this.buildSecretCovers();

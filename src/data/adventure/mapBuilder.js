@@ -81,9 +81,9 @@ export function mapBuilder(cols, rows) {
     // top of its shape, not shown (hiddenTiles), so its own picture is what he stands on. A top cell
     // that's taken, or has ground, an island or a ladder over it (resting on the rock), is left as it
     // is; a pickup over it stands on it.
-    rock(parts, { foot } = {}) {
+    rock(parts, { foot, look } = {}) {
       for (const { cols: [c0, c1], rows: [r0, r1] } of parts) { inside(c0, r0); inside(c1, r1); }
-      rocks.push({ parts: parts.map((p) => ({ cols: [...p.cols], rows: [...p.rows] })), ...(foot ? { foot } : {}) });
+      rocks.push({ parts: parts.map((p) => ({ cols: [...p.cols], rows: [...p.rows] })), ...(foot ? { foot } : {}), ...(look ? { look } : {}) });
       for (const { row, from, to } of rockLayout({ parts }).tops) {
         let run = null;
         for (let c = from; c <= to; c++) {

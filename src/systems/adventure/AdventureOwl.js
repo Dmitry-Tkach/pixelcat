@@ -275,6 +275,8 @@ export class AdventureOwl {
     }
     this.fires?.update(s, cat); // (after a fight, they burn out)
     this.owlets?.update(s, cat);
+    // Its ram crashing into a stone: a rune stone cracks (AdventureRuneStones.js).
+    for (const e of f.events) if (e.type === 'crash' && e.into === 'stone') this.scene.runeStones?.crack(v.x + e.x, v.x + f.x);
     // In a fight, where its rockets and storm feathers land (they break islands).
     if (this.fight) for (const e of f.events) {
       if ((e.type === 'boom' && e.on !== 'cat') || (e.type === 'stick' && e.storm)) this.onImpact(v.x + e.x, v.y + e.y);

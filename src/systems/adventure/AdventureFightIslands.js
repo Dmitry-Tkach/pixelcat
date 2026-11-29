@@ -1,6 +1,7 @@
 import { ONE_WAY, TILE } from '../adventureMap.js';
 import { OWL_FIGHT, owlFxKey } from '../../data/adventure/owl.js';
 import { FightIslands, placeIslands } from './fightIslands.js';
+import { rockLayout } from './rockLayout.js';
 
 // The floating islands in the Storm Owl's fight places (the owner's wish, 2026-11-29): its rockets
 // break them, OWL_FIGHT.islands.hits shots each (fightIslands.js keeps count). (Its storm's feathers
@@ -29,7 +30,10 @@ export class AdventureFightIslands {
   constructor(scene, places, { dropFeathers = () => {} } = {}) {
     this.scene = scene;
     this.dropFeathers = dropFeathers;
-    this.rules = new FightIslands(places.map((p) => placeIslands(scene.layout.tiles, p, ONE_WAY)), OWL_FIGHT.islands.hits);
+    // (A rock's top is island cells too, but never breaks.)
+    const rocks = new Set();
+    for (const rock of scene.level.rocks ?? []) for (const { row, from, to } of rockLayout(rock).tops) for (let c = from; c <= to; c++) rocks.add(`${c},${row}`);
+    this.rules = new FightIslands(places.map((p) => placeIslands(scene.layout.tiles, p, ONE_WAY, (c, r) => rocks.has(`${c},${r}`))), OWL_FIGHT.islands.hits);
     this.looks = new Map(); // island -> { tiles (their numbers, saved to mend it), cracks (image), pieces }
   }
 

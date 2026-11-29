@@ -4,13 +4,14 @@
 // islands each place has, and their hits. The game shows them (AdventureFightIslands.js).
 
 // The islands (runs of one-way island tiles side by side in a row: `oneWay`, their tile numbers) inside
-// a fight place, between its edges `left` and `right` (columns). [{ row, left, right }].
-export function placeIslands(tiles, { left, right }, oneWay) {
+// a fight place, between its edges `left` and `right` (columns). [{ row, left, right }]. Not a stone's
+// top (`rock(col, row)`: its cells are island tiles too, but it's a rock, and never breaks).
+export function placeIslands(tiles, { left, right }, oneWay, rock = () => false) {
   const found = [];
   tiles.forEach((cells, row) => {
     let from = null;
     for (let col = left + 1; col <= right; col++) {
-      const island = col < right && oneWay.has(cells[col]);
+      const island = col < right && oneWay.has(cells[col]) && !rock(col, row);
       if (island && from === null) from = col;
       if (!island && from !== null) { found.push({ row, left: from, right: col - 1 }); from = null; }
     }

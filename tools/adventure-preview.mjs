@@ -40,6 +40,7 @@ import { poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
+import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
@@ -83,6 +84,14 @@ const at_ = (input, p) => at(input, p.x, p.y, 0.5, 0.5);
 if (millArt) {
   // Rocks from the world's rock kit (tools/rockPicture.mjs draws them the game's way, at full size).
   for (const rock of level.rocks ?? []) {
+    // A rune stone (data/adventure/rocks.js, RUNE_STONE): the owner's picture, standing on the rock's foot.
+    if (rock.look === 'rune') {
+      const dir = join('public', RUNE_STONE.path), part = JSON.parse(readFileSync(join(dir, 'rune-stone.json'), 'utf8')).parts.whole;
+      const s = RUNE_STONE.scale * SCALE, c0 = Math.min(...rock.parts.map((p) => p.cols[0])), c1 = Math.max(...rock.parts.map((p) => p.cols[1]));
+      const foot = { x: ((c0 + c1 + 1) / 2) * TILE * SCALE, y: ((Math.max(...rock.parts.map((p) => p.rows[1])) + 1) * TILE + RUNE_STONE.sink) * SCALE };
+      comps.push({ input: await sharp(join(dir, 'whole.png')).resize(Math.round(part.w * s)).png().toBuffer(), left: Math.round(foot.x - part.foot.x * s), top: Math.round(foot.y - part.foot.y * s) });
+      continue;
+    }
     const picture = await rockPicture(rock, art, TILE, { keepClear: (c, r) => layout.objects.some((o) => o.type === 'spike' && o.col === c && o.row === r) });
     if (!picture) continue;
     const { width } = await sharp(picture.input).metadata();

@@ -12,6 +12,7 @@ import { adventureHomePictures } from '../ui/adventureHome.js';
 import { adventureRoadmapPictures } from '../ui/adventureRoadmap.js';
 import { GIANT_ART, GIANT_PATH, OAK_FRAMES, giantKey, oakFrameKey } from '../data/adventure/giant.js';
 import { OWL_PATH, owlFxKey, owlPartKey, owletPartKey } from '../data/adventure/owl.js';
+import { RUNE_STONE, runeStoneKey } from '../data/adventure/rocks.js';
 
 // Loads the adventure's own art and makes its animations: its tiles and pickups, enemies, gunners,
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
@@ -52,6 +53,11 @@ export function loadAdventureArt(scene) {
     for (const [move, { frames }] of Object.entries(manifest.anims)) for (let i = 0; i < frames; i++) scene.load.image(oakFrameKey(move, i), `${OAK_FRAMES}/${move}-${i}.png`);
   });
   scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
+  // The rune stone (data/adventure/rocks.js, RUNE_STONE): its looks and its chunks, as its list says.
+  scene.load.once('filecomplete-json-rune-stone', (key, type, { parts, chunks = [] }) => {
+    for (const name of [...Object.keys(parts), ...chunks.map((c) => c.key)]) scene.load.image(runeStoneKey(name), `${RUNE_STONE.path}/${name}.png`);
+  });
+  scene.load.json('rune-stone', `${RUNE_STONE.path}/rune-stone.json`);
   // The Storm Owl (data/adventure/owl.js): its parts and its effects, whatever its lists say.
   scene.load.once('filecomplete-json-owl-parts', (key, type, { parts }) => {
     for (const name of Object.keys(parts)) scene.load.image(owlPartKey(name), `${OWL_PATH}/${name}.png`);

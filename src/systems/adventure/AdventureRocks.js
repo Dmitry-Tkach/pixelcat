@@ -19,6 +19,7 @@ export class AdventureRocks {
     const size = (name) => scene.textures.get(art(name)).getSourceImage();
     const depth = (layer) => ROCK.depth + LAYER[layer];
     for (const rock of rocks) {
+      if (rock.look) continue; // drawn by its own picture (a rune stone: AdventureRuneStones.js)
       const { fills, tops, sides, waterline, decor } = rockLayout(rock, { keepClear });
       for (const box of fills) {
         const { x, y, w, h } = fillBox(box, TILE);

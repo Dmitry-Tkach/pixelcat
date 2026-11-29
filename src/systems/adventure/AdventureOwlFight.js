@@ -120,6 +120,8 @@ export class AdventureOwlFight {
     if (!this.rules.fighting) return;
     this.rules.cancel();
     this.islands.mend(this.place); // to start again from scratch
+    const place = this.places[this.place];
+    if (place) this.scene.runeStones?.mend(place.left * TILE, (place.right + 1) * TILE); // its stones whole again
     this.islands.fight(-1);
     this.place = -1;
     this.openWay();
