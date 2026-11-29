@@ -82,6 +82,14 @@ describe('the owl\'s fights: its own owl', () => {
     expect(hits).toBeGreaterThanOrEqual(3);
   });
 
+  it('fires its feather rockets in the second fight too', () => {
+    const S = OWL_FIGHT.stages[1];
+    const owl = new OwlFlight({ view, ground: 600, order: S.order, patterns: S.patterns, random: () => 0.5 });
+    let fired = 0;
+    for (let t = 0; t < 90; t += 0.05) fired += owl.update(0.05, { catX: 400, catY: 560 }).events.filter((e) => e.type === 'fire').length;
+    expect(fired).toBeGreaterThan(0);
+  });
+
   it('is enraged from the start in the last fight, and stays so', () => {
     const S = OWL_FIGHT.stages.at(-1);
     const owl = new OwlFlight({ view, ground: 600, order: S.order, patterns: S.patterns, enraged: S.enraged });

@@ -36,6 +36,7 @@ export const OWL_CHASE = {
 //   stages: each fight's own owl, in order: its behaviours, round and round (FLIGHT.order's names), and
 //   which of its swoops and rams go wrong (patterns: true, the nth time); the last one enraged from the
 //   start. The first is gentle, for learning it: only its feathers and its swoop, every swoop a miss.
+//   The second adds its pass, its charge and its feather rockets (the owner's wish, 2026-11-29).
 export const OWL_FIGHT = {
   hits: 3,
   wake: 3,
@@ -44,7 +45,7 @@ export const OWL_FIGHT = {
   name: 'Storm Owl',
   stages: [
     { order: ['hover', 'swoop', 'glide', 'feathers', 'hover'], patterns: { stuck: [true] } },
-    { order: ['hover', 'feathers', 'hover', 'swoop', 'pass', 'ram', 'hover'], patterns: { stuck: [true, false], crash: [true] } },
+    { order: ['hover', 'feathers', 'hover', 'swoop', 'pass', 'guns', 'hover', 'ram', 'hover'], patterns: { stuck: [true, false], crash: [true] } },
     { order: ['hover', 'guns', 'hover', 'swoop', 'hover', 'ram', 'depth', 'feathers'], patterns: { stuck: [true, false], crash: [true, false] }, enraged: true },
   ],
 };
