@@ -9,7 +9,7 @@
 // a shocked cry as it's beaten (a thump as it lands on its back, its sheepish mumble as it sits up); cackling as it shows off
 // (zooming, looping, taunting); its laugh, fume or embarrassment after an attack; "found you!" when it
 // spies him; a hoot now and then as it trails far behind.
-// Its effects: a crash as its missed dive slams into the ground; wing beats while it hovers near (its flips round are silent: the owner's choice), a
+// Its effects: a crash as its missed dive slams into the ground, a rockier one as its charge hits a stone; wing beats while it hovers near (its flips round are silent: the owner's choice), a
 // whoosh as it zooms or comes forward, its loop's whirl; its feathers' wind-up, throw and thunk into
 // the ground; its guns' draw, each rocket's launch and burst, the smoke it blows; its charge's growl
 // and rush.
@@ -55,6 +55,8 @@ export class OwlSounds {
       if (e.type === 'thud') play({ sfx: 'boom' }, V.boom);
       // Its missed dive crashing into the ground (not its fall when beaten: that has its own thump).
       if (e.type === 'crash' && e.into === 'ground' && !f.events.some((o) => o.type === 'thud')) play({ sfx: 'owlGroundCrash' }, V.crash);
+      // Its charge crashing into a stone.
+      if (e.type === 'crash' && e.into === 'stone') play({ sfx: 'owlStoneCrash' }, V.crash);
       if (e.type === 'hurt') play({ sfx: 'owlPunch' }, V.punch);
       if (EVENTS[e.type]) play({ sfx: EVENTS[e.type] }, e.type === 'stick' ? V.stick : e.type === 'boom' ? V.boom : 1);
     }

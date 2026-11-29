@@ -121,6 +121,20 @@ describe('the bosses\' voices, played', () => {
     expect(crashes).toBe(stuck);
     expect(SOUNDS.owlGroundCrash).toBeDefined();
   });
+  it('crashes into a stone with a rockier sound each time its charge hits one', () => {
+    const owl = new OwlFlight({ view: VIEW, ground: 600, order: ['ram', 'hover'], mistakes: true, random: () => 0.5 });
+    owl.stones = [{ left: 80, right: 140 }, { left: 1140, right: 1200 }];
+    const sounds = new OwlSounds({ random: () => 0.5 });
+    let rocky = 0, hits = 0;
+    for (let t = 0; t < 60; t += 0.05) {
+      const f = owl.update(0.05, { catX: 640, catY: 560 });
+      hits += f.events.filter((e) => e.type === 'crash' && e.into === 'stone').length;
+      rocky += sounds.update(0.05, f).filter((c) => c.sfx === 'owlStoneCrash').length;
+    }
+    expect(hits).toBeGreaterThan(0);
+    expect(rocky).toBe(hits);
+    expect(SOUNDS.owlStoneCrash).toBeDefined();
+  });
   it('stays quiet until the browser allows sound', () => {
     const voices = new AdventureVoices(() => null);
     expect(() => voices.play('owl', 'laugh')).not.toThrow();

@@ -228,6 +228,15 @@ export const ADVENTURE_SOUNDS = {
     { kind: 'noise', filter: 'bandpass', at: 0.02, cutoff: 900, sweepTo: 500, q: 1.5, duration: 0.12, gain: 0.45, attack: 0.002 },
     ...[0, 1, 2, 3].map((i) => ({ kind: 'noise', filter: 'highpass', at: 0.14 + i * 0.07, cutoff: 2800 - i * 300, duration: 0.04, gain: 0.12 - i * 0.02, attack: 0.002 })),
   ],
+  // Its charge slamming into a stone (the owner's wish: harder and rockier than the ground): a hard
+  // crack of rock, a deep thump of its body, a gritty grind of stone, and pebbles clattering down.
+  owlStoneCrash: [
+    { kind: 'noise', filter: 'bandpass', cutoff: 2600, q: 2.5, duration: 0.05, gain: 0.7, attack: 0.001 },
+    { wave: 'square', from: 420, to: 180, duration: 0.06, gain: 0.12, cutoff: 1800, attack: 0.001 },
+    { wave: 'sine', from: 140, to: 40, duration: 0.36, gain: 0.55, attack: 0.002 },
+    { kind: 'noise', filter: 'bandpass', at: 0.02, cutoff: 700, sweepTo: 300, q: 1.2, duration: 0.3, gain: 0.5, attack: 0.004 },
+    ...[0, 1, 2, 3, 4].map((i) => ({ kind: 'noise', filter: 'bandpass', at: 0.12 + i * 0.06, cutoff: 3400 - i * 250, q: 4, duration: 0.035, gain: 0.3 - i * 0.04, attack: 0.001 })),
+  ],
   // The cat hits it in a weak moment (the owner's wish: it sounds like a punch): a sharp slap of a
   // fist landing, a deep thump into its round body, a meaty smack in the middle, and a puff of feathers.
   owlPunch: [
