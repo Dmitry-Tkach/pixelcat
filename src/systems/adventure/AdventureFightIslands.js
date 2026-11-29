@@ -2,8 +2,9 @@ import { ONE_WAY, TILE } from '../adventureMap.js';
 import { OWL_FIGHT, owlFxKey } from '../../data/adventure/owl.js';
 import { FightIslands, placeIslands } from './fightIslands.js';
 
-// The floating islands in the Storm Owl's fight places (the owner's wish, 2026-11-29): its rockets and
-// its storm's feathers break them, OWL_FIGHT.islands.hits shots each (fightIslands.js keeps count).
+// The floating islands in the Storm Owl's fight places (the owner's wish, 2026-11-29): its rockets
+// break them, OWL_FIGHT.islands.hits shots each (fightIslands.js keeps count). (Its storm's feathers
+// fall through them to the ground: the owner's later wish.)
 // Each hit cracks it more: the owl's own crack art, cut to the island's shape so no crack shows past
 // its edge, fainter after the first hit, all over it after the second. The last hit shakes it, then it
 // breaks: its pieces tumble down with rock chunks and dust, its grass and vines with them, and it's

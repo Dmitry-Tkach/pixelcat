@@ -1,7 +1,7 @@
-// The floating islands in the Storm Owl's fight places, which its rockets and its storm's feathers
-// break (the owner's wish, 2026-11-29): every fight has some, and OWL_FIGHT.islands.hits shots break
-// one (data/adventure/owl.js). Plain code, no Phaser: which islands each place has, and their hits.
-// The game shows them (AdventureFightIslands.js).
+// The floating islands in the Storm Owl's fight places, which its rockets break (the owner's wish,
+// 2026-11-29; its storm's feathers fall through them, the owner's later wish): every fight has some,
+// and OWL_FIGHT.islands.hits shots break one (data/adventure/owl.js). Plain code, no Phaser: which
+// islands each place has, and their hits. The game shows them (AdventureFightIslands.js).
 
 // The islands (runs of one-way island tiles side by side in a row: `oneWay`, their tile numbers) inside
 // a fight place, between its edges `left` and `right` (columns). [{ row, left, right }].

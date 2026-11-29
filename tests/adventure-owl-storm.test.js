@@ -157,3 +157,27 @@ describe('the owl\'s feather storm', () => {
     for (const c of all) if (c.sfx) expect(SOUNDS[c.sfx], c.sfx).toBeDefined();
   });
 });
+
+describe('its storm and the floating islands', () => {
+  it('drops its feathers through floating islands, onto the ground under them (the owner\'s wish)', () => {
+    // An island over the middle of the view (its top at 450); the ground at 680. The ground function
+    // is told whether the feather falls through islands, as the level's is.
+    const island = { left: 500, right: 900, top: 450 };
+    const ground = (x, below, through) => (!through && x > island.left && x < island.right ? island.top : 680);
+    const owl = new OwlFlight({ view: { w: 1422, h: 800 }, ground, order: ['storm', 'hover'], random: () => 0.5 });
+    const sticks = [];
+    for (let t = 0; t < 8; t += 1 / 60) sticks.push(...owl.update(1 / 60, { catX: 200, catY: 630 }).events.filter((e) => e.type === 'stick'));
+    const over = sticks.filter((e) => e.x > island.left && e.x < island.right);
+    expect(over.length).toBeGreaterThan(0);
+    expect(over.every((e) => e.y === 680)).toBe(true); // on the ground, not the island
+  });
+
+  it('still sticks its thrown feathers in islands', () => {
+    const ground = (x, below, through) => (!through ? 450 : 680);
+    const owl = new OwlFlight({ view: { w: 1422, h: 800 }, ground, order: ['feathers', 'hover'], random: () => 0.5 });
+    const sticks = [];
+    for (let t = 0; t < 6; t += 1 / 60) sticks.push(...owl.update(1 / 60, { catX: 300, catY: 400 }).events.filter((e) => e.type === 'stick'));
+    expect(sticks.length).toBeGreaterThan(0);
+    expect(sticks.every((e) => e.y === 450)).toBe(true);
+  });
+});

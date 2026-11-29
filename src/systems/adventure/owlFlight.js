@@ -30,7 +30,8 @@
 //    charges straight across, head first, and off the screen (harmful).
 // 9b. STORM (the owner's choice, 2026-11-29): it shouts (the wind-up), shoots up out of the top of the
 //    screen, and feathers rain down in waves, straight down, a row across the screen with one gap in
-//    it; each wave's gap is somewhere else, so the cat runs from gap to gap. Then it comes back.
+//    it; each wave's gap is somewhere else, so the cat runs from gap to gap. They fall through floating
+//    islands to the ground (the owner's wish), a stone's top stopping them. Then it comes back.
 //
 // Its weak moments (the owner's plan: every attack can go wrong, and then the cat can hit it), on a
 // pattern the player can learn, as Rayman's bosses do:
@@ -405,8 +406,10 @@ export class OwlFlight {
 
   // Where the ground is under x (screen px), or none.
   // The ground under x (screen px), or only from `below` down (an island over it doesn't count).
-  groundAt(x, below) {
-    return typeof this.ground === 'function' ? this.ground(x, below) : this.ground;
+  // through: through floating islands (its storm's feathers, the owner's wish, 2026-11-29: they fall
+  // through them to the ground; a stone's top still stops them).
+  groundAt(x, below, through = false) {
+    return typeof this.ground === 'function' ? this.ground(x, below, through) : this.ground;
   }
 
   // The view moved by (dx, dy) px (a level's camera following the cat): its feathers stay where they
@@ -520,7 +523,7 @@ export class OwlFlight {
     const row = columns.sort((a, b) => Math.abs(a - gap) - Math.abs(b - gap)).slice(F.gap).sort((a, b) => a - b);
     const P = FLIGHT.feathers.pictures, tip = FLIGHT.feathers.tipReach, slowest = F.speed * (1 - F.vary);
     row.forEach((x, i) => {
-      const ground = this.groundAt(x) ?? h, fallS = (ground - (F.from + tip)) / slowest;
+      const ground = this.groundAt(x, undefined, true) ?? h, fallS = (ground - (F.from + tip)) / slowest;
       const speed = F.speed * (1 + F.vary * (this.random() * 2 - 1)), landS = fallS - F.landS * this.random();
       const y = Math.min(F.from, ground - tip - speed * landS);
       this.shots.push({ key: P[(i + n) % P.length], x, y, vx: 0, vy: speed, age: 0, lifeS: fallS + FLIGHT.feathers.lifeS, storm: true });
@@ -620,7 +623,7 @@ export class OwlFlight {
       }
       f.x += f.vx * dt; f.y += f.vy * dt;
       const a = Math.atan2(f.vy, f.vx), tipY = f.y + Math.sin(a) * F.tipReach;
-      const floor = this.groundAt(f.x + Math.cos(a) * F.tipReach);
+      const floor = this.groundAt(f.x + Math.cos(a) * F.tipReach, undefined, Boolean(f.storm)); // its storm's fall through islands
       if (floor != null && tipY >= floor + F.sink) {
         f.stuck = true; f.angle = a; f.age = 0;
         events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: floor, storm: Boolean(f.storm) });
