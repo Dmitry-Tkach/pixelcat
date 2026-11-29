@@ -9,7 +9,7 @@
 // a shocked cry as it's beaten (a thump as it lands on its back, its sheepish mumble as it sits up); cackling as it shows off
 // (zooming, looping, taunting); its laugh, fume or embarrassment after an attack; "found you!" when it
 // spies him; a hoot now and then as it trails far behind.
-// Its effects: a crash as its missed dive slams into the ground, a rockier one as its charge hits a stone; wing beats while it hovers near (its flips round are silent: the owner's choice), a
+// Its effects: its storm's whoosh up and each wave's rush of feathers; a crash as its missed dive slams into the ground, a rockier one as its charge hits a stone; wing beats while it hovers near (its flips round are silent: the owner's choice), a
 // whoosh as it zooms or comes forward, its loop's whirl; its feathers' wind-up, throw and thunk into
 // the ground; its guns' draw, each rocket's launch and burst, the smoke it blows; its charge's growl
 // and rush.
@@ -27,7 +27,7 @@ export const OWL_SOUNDS = {
 // Its voices for its feelings after an attack.
 const FEELINGS = { laugh: 'laugh', fume: 'fume', embarrassed: 'embarrassed' };
 // Effects for its flight's events.
-const EVENTS = { feathers: 'owlFeathersThrow', stick: 'owlFeatherStick', draw: 'owlGunsDraw', fire: 'owlRocketLaunch', boom: 'owlRocketBoom', blow: 'owlGunsBlow' };
+const EVENTS = { feathers: 'owlFeathersThrow', rain: 'owlFeatherRain', rise: 'owlWhoosh', stick: 'owlFeatherStick', draw: 'owlGunsDraw', fire: 'owlRocketLaunch', boom: 'owlRocketBoom', blow: 'owlGunsBlow' };
 // Effects (or voices) as it starts a move.
 const MOVES = { featherWindup: { sfx: 'owlFeathersWindup' }, ramWindup: { sfx: 'owlRamWindup' }, ram: { sfx: 'owlRamCharge' }, shout: { voice: 'shout' }, cackle: { voice: 'cackle' }, hurtRage: { voice: 'angry' } };
 // Whooshes as it starts some behaviours.
@@ -48,7 +48,9 @@ export class OwlSounds {
     const S = OWL_SOUNDS, V = S.volume, cues = [];
     const near = f.far ? S.far : 1;
     const play = (cue, volume = 1) => cues.push({ ...cue, volume: volume * near });
+    let stuck = false; // one thunk a frame, however many feathers land at once (a storm's row)
     for (const e of f.events) {
+      if (e.type === 'stick') { if (stuck) continue; stuck = true; }
       if (e.type === 'react' && FEELINGS[e.mood]) play({ voice: FEELINGS[e.mood] });
       if (e.type === 'found') play({ voice: 'foundYou' });
       if (e.type === 'defeated') play({ voice: 'defeated' });

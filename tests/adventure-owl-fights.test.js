@@ -98,7 +98,7 @@ describe('the owl\'s fights: its own owl', () => {
   });
 
   it('has a stage for each fight, using only behaviours it has', () => {
-    const known = new Set([...FLIGHT.order, 'guns']);
+    const known = new Set([...FLIGHT.order, 'guns', 'storm']);
     for (const { order } of OWL_FIGHT.stages) for (const name of order) expect(known).toContain(name);
   });
 });

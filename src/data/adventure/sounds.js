@@ -219,6 +219,12 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'sawtooth', from: 70, to: 120, duration: 0.75, gain: 0.242, cutoff: 700, attack: 0.3 },
     { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 2600, q: 4, duration: 0.7, gain: 0.202, attack: 0.25 },
   ],
+  // A wave of its feather storm (the owner's choice) falling from the sky: a soft rush of air from high
+  // above, and feathers whistling down one after another, each a little lower.
+  owlFeatherRain: [
+    { kind: 'noise', filter: 'bandpass', cutoff: 4200, sweepTo: 1600, q: 1.4, duration: 0.9, gain: 0.55, attack: 0.25 },
+    ...[0, 1, 2, 3, 4, 5].map((i) => ({ wave: 'sine', at: 0.05 + i * 0.09, from: 2400 - i * 120, to: 1100 - i * 60, duration: 0.3, gain: 0.03, attack: 0.03 })),
+  ],
   // Its missed dive slamming into the ground, its talons stuck fast (the owner's wish: a crash): a heavy
   // thump of its body, a crunch of dirt, its talons' thunk into the earth, and clods pattering down.
   owlGroundCrash: [

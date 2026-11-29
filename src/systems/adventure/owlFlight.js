@@ -28,6 +28,9 @@
 //    height, talons spread, and climbs away on the other side (harmful: touching it hurts).
 // 9. RAM: from the side of the screen, at the cat's height, it shakes and shouts (the wind-up), then
 //    charges straight across, head first, and off the screen (harmful).
+// 9b. STORM (the owner's choice, 2026-11-29): it shouts (the wind-up), shoots up out of the top of the
+//    screen, and feathers rain down in waves, straight down, a row across the screen with one gap in
+//    it; each wave's gap is somewhere else, so the cat runs from gap to gap. Then it comes back.
 //
 // Its weak moments (the owner's plan: every attack can go wrong, and then the cat can hit it), on a
 // pattern the player can learn, as Rayman's bosses do:
@@ -35,6 +38,8 @@
 //     they stick. It heaves and flaps to pull free (open: the cat can hit it), then pops out.
 // 11. DIZZY: a ram into a tree (if there's one in its way): it crashes into the trunk, slides down it
 //     dazed, its eyes spinning (open), then shakes it off and flies up.
+// 11b. WORN OUT: after its storm it drops out of the sky, exhausted, onto the ground away from the cat,
+//     and sits there dizzy (open), then shakes it off and flies up.
 // 13. DEFEATED (defeat(), its last fight won): shocked, it drops, tumbling onto its back, lies
 //     knocked out (dizzy, stars round its head, legs twitching), sits up embarrassed and flaps away
 //     weakly into the distance (the owner's choice); then it's gone.
@@ -115,6 +120,19 @@ export const FLIGHT = {
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
   swoop: { away: 0.58, high: 0.2, backS: 2, flySpeed: 560, accelS: 0.3, upTo: 70, windS: 0.6, rise: 90, diveS: 1.5, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
   ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
+  // Its feather storm: its shout first (windS seconds, where it is), then up out of the view (rise: px a
+  // second); a moment later (waitS), `waves` waves of feathers, one every everyS seconds. A wave is a
+  // row of feathers across the view, `spacing` px apart (none nearer its edges than `edge` px), all
+  // falling straight down at `speed` px a second from `from` px (their middles: above the view's top);
+  // the `gap` feathers nearest the wave's gap are left out, for the cat to stand in. The gaps are at
+  // these shares of the view's width, in turn, so he runs from one to the next: he must stay in a gap
+  // till its wave lands, so everyS is his time to run to the next (each wave shows before the last one
+  // lands, so he sees where to go first); enraged, they fall faster, never closer. afterS after its last
+  // wave it comes back: worn out (a mistake, the pattern `dizzy` says when) it drops (gravity, px a
+  // second each second) onto the ground at `land` of the view's width from its far side from him, and
+  // sits dizzy (dizzyS), then shakes it off (shakeS); otherwise it flies back in to hover.
+  storm: { windS: 1, rise: 1100, waitS: 0.5, waves: 4, everyS: 1.9, spacing: 105, edge: 40, gap: 2, gaps: [0.5, 0.25, 0.62, 0.35], speed: 300, from: -70,
+    afterS: 1.4, gravity: 1400, land: 0.28, dizzyS: 3, shakeS: 0.6, dizzy: [true] },
   // Its chase (chase: true): its size far away (its depth), how far behind the cat it trails (a share of
   // the view's width) and how high (a share of its height), how quickly it follows; how long it trails
   // (seconds, at least and at most), how often it then overtakes him, how far ahead (a share) and for
@@ -286,10 +304,12 @@ export class OwlFlight {
   beginAttack(name) {
     if (name === 'feathers' || name === 'swoop' || name === 'guns') this.state.from = { x: this.x, y: this.y };
     if (name === 'ram') this.state.phase = 'get';
-    if (!['feathers', 'guns', 'swoop', 'ram'].includes(name)) return;
+    if (name === 'storm') this.state.phase = 'shout';
+    if (!['feathers', 'guns', 'swoop', 'ram', 'storm'].includes(name)) return;
     // Does this one go wrong? Its pattern says.
     const times = this.times[name] = (this.times[name] ?? 0) + 1;
-    const pattern = name === 'swoop' ? this.patterns.stuck ?? FLIGHT.swoop.stuck : name === 'ram' ? this.patterns.crash ?? FLIGHT.ram.crash : null;
+    const pattern = name === 'swoop' ? this.patterns.stuck ?? FLIGHT.swoop.stuck : name === 'ram' ? this.patterns.crash ?? FLIGHT.ram.crash
+      : name === 'storm' ? this.patterns.dizzy ?? FLIGHT.storm.dizzy : null;
     if (pattern && this.mistakes) this.state.mistake = pattern[(times - 1) % pattern.length];
     this.attack = { name, scored: false };
     this.state.tune = this.tuned(name);
@@ -384,6 +404,7 @@ export class OwlFlight {
       ...(name === 'feathers' && { count: R.feathers, fan: R.fan }),
       ...(name === 'swoop' && { diveS: base.diveS / R.speed, missS: base.missS / R.speed }),
       ...(name === 'ram' && { speed: base.speed * R.speed }),
+      ...(name === 'storm' && { speed: base.speed * R.speed }),
     };
   }
 
@@ -403,6 +424,16 @@ export class OwlFlight {
     const G = FLIGHT.guns, target = st.target ?? { x: this.x + this.facing * 400, y: this.y + 200 };
     const at = Math.atan2(target.y - this.y, target.x - this.x);
     return at + this.facing * ((G.pattern[n % G.pattern.length] * Math.PI) / 180);
+  }
+
+  // Wave `n` of its storm: a row of feathers above the view, falling straight down, with its gap.
+  rain(n, F) {
+    const { w } = this.view, gap = F.gaps[n % F.gaps.length] * w, columns = [];
+    for (let x = F.edge; x <= w - F.edge; x += F.spacing) columns.push(x);
+    const left = columns.sort((a, b) => Math.abs(a - gap) - Math.abs(b - gap)).slice(F.gap).sort((a, b) => a - b);
+    const P = FLIGHT.feathers.pictures;
+    left.forEach((x, i) => this.shots.push({ key: P[(i + n) % P.length], x, y: F.from, vx: 0, vy: F.speed, age: 0 }));
+    return { type: 'rain', wave: n, gap, count: left.length };
   }
 
   // Beaten (its last fight won): its defeat (FLIGHT.defeat) plays out, then it's gone (an event:
@@ -442,7 +473,7 @@ export class OwlFlight {
   // radians, while it draws and fires them; aimGuns),
   // events (what just happened: { type: 'react' (mood: 'laugh' or 'fume'), 'found' (spying, it found
   // him), 'crash' (into: 'ground' or
-  // 'tree' or 'stone'), 'free', 'hurt',
+  // 'tree' or 'stone'), 'free', 'hurt', 'rise' and 'rain' (its storm: up it goes, a wave falls),
   // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
   // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
   // harmful (flying: stuck ones don't hurt), alpha }) }.
@@ -742,6 +773,57 @@ export class OwlFlight {
           this.next();
         }
       }
+    } else if (st.name === 'storm') {
+      // Its shout, up out of the view, its waves of feathers, and back: worn out, or flying.
+      const F = st.tune;
+      if (st.phase === 'shout') {
+        this.face(catX < this.x ? -1 : 1);
+        this.x += Math.sin(st.s * 40) * 1.5;
+        move = 'shout'; moveS = st.s;
+        if (st.s >= F.windS) { st.phase = 'rise'; st.s = 0; events.push({ type: 'rise', x: this.x, y: this.y }); }
+      } else if (st.phase === 'rise') {
+        this.y -= F.rise * dt;
+        if (this.y < -FLIGHT.margin) { st.phase = 'rain'; st.s = 0; st.wave = 0; }
+      } else if (st.phase === 'rain') {
+        this.y = -FLIGHT.margin;
+        if (st.wave < F.waves && st.s >= F.waitS + st.wave * F.everyS) {
+          events.push(this.rain(st.wave++, F));
+          if (this.attack) this.attack.thrown = true;
+        }
+        if (st.wave >= F.waves && st.s >= F.waitS + (F.waves - 1) * F.everyS + F.afterS) {
+          st.s = 0;
+          if (st.mistake) {
+            // Worn out: it drops on the far side from him.
+            st.phase = 'drop'; st.vy = 0;
+            this.x = catX < w / 2 ? w * (1 - F.land) : w * F.land;
+            this.face(catX < this.x ? -1 : 1);
+          } else {
+            // Back in from the top, to hover.
+            this.settle(); this.next();
+          }
+        }
+      } else if (st.phase === 'drop') {
+        st.vy += F.gravity * dt;
+        this.y += st.vy * dt;
+        move = 'shock'; moveS = st.s;
+        const ground = this.groundAt(this.x) ?? h * 0.8, floor = ground - STUCK_SWOOP.feet;
+        if (this.y >= floor) {
+          this.y = floor;
+          st.phase = 'dizzy'; st.s = 0;
+          this.puff = true;
+          events.push({ type: 'crash', x: this.x, y: ground, into: 'ground' });
+        }
+      } else if (st.phase === 'dizzy') {
+        open = true;
+        move = 'dizzy'; moveS = st.s;
+        if (st.s >= F.dizzyS) { st.phase = 'shake'; st.s = 0; }
+      } else {
+        // Shaking it off, turning to the cat, and up.
+        this.face(catX < this.x ? -1 : 1);
+        this.y -= 200 * dt;
+        move = 'shock'; moveS = st.s;
+        if (st.s >= F.shakeS) { this.settle(); this.next(); }
+      }
     } else if (st.name === 'trail' || st.name === 'overtake') {
       // Far behind the cat (or, overtaking, ahead of him), small and misty, keeping up, facing him.
       const C = FLIGHT.chase, ahead = st.name === 'overtake';
@@ -920,8 +1002,8 @@ export class OwlFlight {
     const { wide, tall } = this.turnShape(dt);
     const facing = this.facing;
     this.open = open;
-    // Never off the top of the view.
-    this.y = Math.max(this.y, this.lowestTop());
+    // Never off the top of the view (but in its storm, up out of it and dropping back in).
+    if (!(st.name === 'storm' && ['rise', 'rain', 'drop'].includes(st.phase))) this.y = Math.max(this.y, this.lowestTop());
     return {
       x: this.x, y: this.y, size: this.depth, facing, shown: facing, wide, tall, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS: Math.max(0, moveS), state: st.name,
       roll: this.roll ?? 0, gunAim, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
