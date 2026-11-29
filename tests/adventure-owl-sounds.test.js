@@ -106,6 +106,21 @@ describe('the bosses\' voices, played', () => {
     expect(punches).toBe(hits);
     expect(SOUNDS.owlPunch).toBeDefined();
   });
+  it('crashes into the ground with a sound each time its dive misses and sticks', () => {
+    const owl = new OwlFlight({ view: VIEW, ground: 600, order: ['swoop', 'hover'], mistakes: true, random: () => 0.5 });
+    const sounds = new OwlSounds({ random: () => 0.5 });
+    let crashes = 0, stuck = 0, was = false;
+    for (let t = 0; t < 60; t += 0.05) {
+      const f = owl.update(0.05, { catX: 400, catY: 560 });
+      crashes += sounds.update(0.05, f).filter((c) => c.sfx === 'owlGroundCrash').length;
+      const now = f.move === 'stuck';
+      if (now && !was) stuck++;
+      was = now;
+    }
+    expect(stuck).toBeGreaterThan(0);
+    expect(crashes).toBe(stuck);
+    expect(SOUNDS.owlGroundCrash).toBeDefined();
+  });
   it('stays quiet until the browser allows sound', () => {
     const voices = new AdventureVoices(() => null);
     expect(() => voices.play('owl', 'laugh')).not.toThrow();

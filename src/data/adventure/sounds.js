@@ -219,6 +219,15 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'sawtooth', from: 70, to: 120, duration: 0.75, gain: 0.242, cutoff: 700, attack: 0.3 },
     { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 2600, q: 4, duration: 0.7, gain: 0.202, attack: 0.25 },
   ],
+  // Its missed dive slamming into the ground, its talons stuck fast (the owner's wish: a crash): a heavy
+  // thump of its body, a crunch of dirt, its talons' thunk into the earth, and clods pattering down.
+  owlGroundCrash: [
+    { wave: 'sine', from: 120, to: 34, duration: 0.42, gain: 0.6, attack: 0.002 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 1600, sweepTo: 180, duration: 0.38, gain: 0.55, attack: 0.002 },
+    { wave: 'sine', at: 0.015, from: 320, to: 130, duration: 0.08, gain: 0.25, attack: 0.002 },
+    { kind: 'noise', filter: 'bandpass', at: 0.02, cutoff: 900, sweepTo: 500, q: 1.5, duration: 0.12, gain: 0.45, attack: 0.002 },
+    ...[0, 1, 2, 3].map((i) => ({ kind: 'noise', filter: 'highpass', at: 0.14 + i * 0.07, cutoff: 2800 - i * 300, duration: 0.04, gain: 0.12 - i * 0.02, attack: 0.002 })),
+  ],
   // The cat hits it in a weak moment (the owner's wish: it sounds like a punch): a sharp slap of a
   // fist landing, a deep thump into its round body, a meaty smack in the middle, and a puff of feathers.
   owlPunch: [
