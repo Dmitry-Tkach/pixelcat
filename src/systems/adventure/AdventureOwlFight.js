@@ -2,6 +2,7 @@ import { TILE } from '../adventureMap.js';
 import { OWL_FIGHT } from '../../data/adventure/owl.js';
 import { AdventureBossBar } from '../../ui/AdventureBossBar.js';
 import { OwlFights, placeStones } from './owlFights.js';
+import { AdventureFightIslands } from './AdventureFightIslands.js';
 
 // The Storm Owl's fights in its chase (the owner's plan, 2026-11-28; data/adventure/owl.js, OWL_FIGHT;
 // its rules in owlFights.js). The level names its fight places (owl.fights: the columns of each one's
@@ -18,6 +19,9 @@ import { OwlFights, placeStones } from './owlFights.js';
 // Its stones (the owner's wish): the level's rocks inside a place. When the owl's ram goes wrong it
 // crashes head first into one, and lies dizzy against it: a moment to hit it. The cat can stand on
 // their tops, and the ram flies under him there.
+//
+// Its islands (the owner's wish, 2026-11-29): every place has floating islands, which its rockets and
+// storm feathers break (AdventureFightIslands.js); whole again if the fight starts over.
 
 export class AdventureOwlFight {
   // owl: the level's AdventureOwl. map: the level's map (its letters), for each place's floor. rocks:
@@ -42,6 +46,8 @@ export class AdventureOwlFight {
     });
     this.bar = null;
     this.told = false;
+    this.islands = new AdventureFightIslands(scene, spots, { dropFeathers: (left, right, y) => owl.dropFeathers(left, right, y) });
+    this.place = -1; // the place being fought in
   }
 
   // Starting again from a checkpoint at column `col` (a retry): the fights behind him are won.
@@ -60,6 +66,8 @@ export class AdventureOwlFight {
   start(i) {
     const place = this.places[i];
     this.rules.start(i);
+    this.place = i;
+    this.islands.fight(i);
     const floorY = place.floor * TILE;
     for (const col of [place.left, place.right]) this.addEdge(col, place.floor);
     this.camera.lock({ left: place.left * TILE, right: (place.right + 1) * TILE, top: floorY - OWL_FIGHT.frame.above, bottom: floorY + OWL_FIGHT.frame.below });
@@ -88,6 +96,8 @@ export class AdventureOwlFight {
     if (!result) return;
     this.bar?.update(0, this.rules.health);
     if (result === 'hit') return;
+    this.islands.fight(-1); // won: its islands stay as they are
+    this.place = -1;
     this.openWay();
     this.camera.unlock();
     this.bar.hide();
@@ -102,6 +112,9 @@ export class AdventureOwlFight {
   cancel() {
     if (!this.rules.fighting) return;
     this.rules.cancel();
+    this.islands.mend(this.place); // to start again from scratch
+    this.islands.fight(-1);
+    this.place = -1;
     this.openWay();
     this.camera.unlock();
     this.bar?.hide();

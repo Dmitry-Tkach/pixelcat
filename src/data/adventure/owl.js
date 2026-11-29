@@ -40,6 +40,9 @@ export const OWL_CHASE = {
 //   The third opens with its feather storm (the owner's choice, 2026-11-29), worn out after every one.
 export const OWL_FIGHT = {
   hits: 3,
+  // The floating islands in its fight places: how many of its rockets or storm feathers break one
+  // (the owner's wish, 2026-11-29; systems/adventure/AdventureFightIslands.js).
+  islands: { hits: 3 },
   wake: 3,
   frame: { above: 600, below: 120 },
   comeS: 2.5,

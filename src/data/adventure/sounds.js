@@ -214,6 +214,21 @@ export const ADVENTURE_SOUNDS = {
     { kind: 'noise', filter: 'lowpass', at: 0.12, cutoff: 380, sweepTo: 80, duration: 1.3, gain: 0.3, attack: 0.08 },
     ...[0, 1, 2, 3, 4].map((i) => ({ kind: 'noise', filter: 'highpass', at: 0.22 + i * 0.08, cutoff: 3200 - i * 250, duration: 0.03, gain: 0.09 - i * 0.012, attack: 0.001 })),
   ],
+  // A floating island in an owl fight cracking under a shot: a sharp crackle of splitting stone and
+  // a little grit trickling off.
+  islandCrack: [
+    { kind: 'noise', filter: 'bandpass', cutoff: 2400, q: 3, duration: 0.06, gain: 0.5, attack: 0.001 },
+    { kind: 'noise', filter: 'bandpass', at: 0.05, cutoff: 1700, q: 3, duration: 0.05, gain: 0.35, attack: 0.001 },
+    { wave: 'square', from: 300, to: 140, duration: 0.07, gain: 0.08, cutoff: 1200, attack: 0.001 },
+    ...[0, 1, 2].map((i) => ({ kind: 'noise', filter: 'highpass', at: 0.12 + i * 0.07, cutoff: 3200, duration: 0.03, gain: 0.08 - i * 0.02, attack: 0.001 })),
+  ],
+  // An island breaking apart and falling: a big crack, a crunching rumble of rock, pieces clattering away.
+  islandBreak: [
+    { kind: 'noise', filter: 'bandpass', cutoff: 2000, q: 2, duration: 0.08, gain: 0.6, attack: 0.001 },
+    { wave: 'sine', from: 120, to: 38, duration: 0.6, gain: 0.45, attack: 0.003 },
+    { kind: 'noise', filter: 'lowpass', at: 0.03, cutoff: 1400, sweepTo: 180, duration: 0.8, gain: 0.5, attack: 0.01 },
+    ...[0, 1, 2, 3, 4, 5].map((i) => ({ kind: 'noise', filter: 'bandpass', at: 0.2 + i * 0.09, cutoff: 3000 - i * 200, q: 4, duration: 0.04, gain: 0.25 - i * 0.03, attack: 0.001 })),
+  ],
   // A burning storm feather exploding as it hits the ground (the owner's wish): the rocket's
   // explosion, smaller and shorter, as a whole row of them goes off together.
   owlFeatherBlast: [

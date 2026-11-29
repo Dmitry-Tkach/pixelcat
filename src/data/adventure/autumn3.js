@@ -14,17 +14,19 @@
 //   1. The edge of the wood: the start, the minigun. The owl flies in behind him.
 //   2. Spike pits to jump, a pumpkin to stomp, a mushroom to bounce up for coins.
 //   3. FIGHT 1: the way shut, low islands to jump onto. Gentle: only its feathers and its swoop.
+//   In every fight its rockets and storm feathers break the islands, three shots each.
 //   4. The crumbling canopy: a long drop crossed on crumbling leaves and two islands. Don't stop. Then
 //      a zip line over the rest of the drop (data/adventure/ropes.js), as Rayman Legends': from a tall
 //      pole on the crystal's island down to one on the far ground. He jumps up to catch it, slides
 //      down by himself through a line of coins, and is flung off its end onto the ground.
 //   5. The boar run: a charging boar, spikes to hop, a mole popping up.
-//   6. FIGHT 2 (a checkpoint before it): islands up to a crystal. Its feathers, swoop, pass and ram.
+//   6. FIGHT 2 (a checkpoint before it): a crystal on a stone, two low islands. Its feathers, swoop,
+//      pass, rockets and ram.
 //   7. Crushers and logs: two stone crushers slamming on the path, a gap crossed on moving logs, a
 //      dart idol at its far side.
 //   8. OPEN GROUND, the hill: its attacks with a squirrel throwing acorns from above; a high crystal.
 //   9. The last dash (its last attack over the spike pit): a spike pit and crumbling leaves over a gap,
-//      a diving bird; then FIGHT 3 in the clearing, the owl enraged, with everything it has. Beaten,
+//      a diving bird; then FIGHT 3 in the clearing (two low islands), the owl enraged, with everything it has. Beaten,
 //      it's gone, and the portal is just past the clearing.
 // Every coin, crystal and pickup can be reached, and no edge is a blind drop (tests check the routes:
 // systems/adventureRoutes.js). To see it as a picture, run
@@ -91,12 +93,13 @@ level.put(134, 19, 'V')
   .put(153, 19, 'M')
   .coins(157, 160, 19);
 
-// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): open ground (the owner: too
-// many platforms, 2026-11-29: its two islands gone), only a stone at each side for its rams to crash
-// into, the crystal on the first; a heart after it.
+// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): a stone at each side for its
+// rams to crash into, the crystal on the first; two low islands between them, which its rockets break
+// (the owner's wish, 2026-11-29: islands in every fight); a heart after it.
 level.put(162, 19, 'C')
   .rock([{ cols: [166, 168], rows: [17, 19] }]).put(166, 16, 'o').put(167, 16, '*').put(168, 16, 'o')
-  .coins(172, 177, 19)
+  .island(170, 172, LOW).island(177, 179, LOW)
+  .coins(173, 176, 19)
   .rock([{ cols: [181, 183], rows: [17, 19] }]).coins(181, 183, 16)
   .island(186, 188, LOW).coins(186, 188, LOW - 1)
   .put(191, 19, '+')
@@ -130,6 +133,7 @@ level.gap(286, 295)
   .put(298, 19, 'C')
   .rock([{ cols: [301, 303], rows: [17, 19] }]) // fight 3's stones, for its rams to crash into
   .rock([{ cols: [312, 314], rows: [17, 19] }])
+  .island(305, 306, LOW).island(309, 310, LOW) // its islands, for its rockets and storm to break
   .coins(305, 310, 19)
   .put(321, 19, 'E');
 

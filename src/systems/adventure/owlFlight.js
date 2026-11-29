@@ -429,6 +429,19 @@ export class OwlFlight {
     return at + this.facing * ((G.pattern[n % G.pattern.length] * Math.PI) / 180);
   }
 
+  // What held its feathers stuck between `left` and `right` (screen px) at height `y` is gone (an
+  // island broken under them): they fall again, straight down, onto whatever is below.
+  dropStuck(left, right, y) {
+    const F = FLIGHT.feathers;
+    for (const f of this.shots) {
+      if (!f.stuck) continue;
+      const tip = { x: f.x + Math.cos(f.angle) * F.tipReach, y: f.y + Math.sin(f.angle) * F.tipReach };
+      if (tip.x < left || tip.x > right || Math.abs(tip.y - F.sink - y) > F.sink + 4) continue;
+      f.stuck = false; f.vx = 0; f.vy = FLIGHT.storm.speed; f.age = 0;
+      f.y = y - F.tipReach - 2; // its tip just over where it stood, so it falls on
+    }
+  }
+
   // Wave `n` of its storm: a row of feathers above the view, falling straight down, with its gap. Each
   // at its own speed, starting as high as it must to land with the others: the slowest from `from`,
   // reaching the ground in `fallS`; each lands up to landS sooner.

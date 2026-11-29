@@ -277,7 +277,7 @@ export class AdventureScene extends Phaser.Scene {
     this.giant = new AdventureGiant(this, level.giant, { art: this.art, groundLayer: this.groundLayer, hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet) });
     this.giant.addColliders(this.cat, () => !this.holdingOn);
     // The Storm Owl chasing him, if the level has it (data/adventure/owl.js): it says if a hit landed.
-    this.owl = new AdventureOwl(this, level.owl, { groundLayer: this.groundLayer, hurt: (fromX) => { const was = this.hurtMs; this.hurt(fromX); return this.hurtMs > was; }, onHit: () => this.owlFight?.hit() });
+    this.owl = new AdventureOwl(this, level.owl, { groundLayer: this.groundLayer, hurt: (fromX) => { const was = this.hurtMs; this.hurt(fromX); return this.hurtMs > was; }, onHit: () => this.owlFight?.hit(), onImpact: (x, y) => this.owlFight?.islands.impact(x, y) });
     // Its fights on the way (systems/adventure/AdventureOwlFight.js): the way shut till he's won.
     this.owlFight = level.owl?.fights ? new AdventureOwlFight(this, this.owl, {
       spots: level.owl.fights, map: level.map, rocks: level.rocks, startCol: this.respawnAt.x / TILE, cat: this.cat,

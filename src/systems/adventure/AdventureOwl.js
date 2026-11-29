@@ -31,13 +31,15 @@ const LEAVE = { x: 700, y: -260 };
 export class AdventureOwl {
   // def: the level's owl ({ from, to }), or none. hurt(fromX): hurts the cat, saying whether it did
   // (not while he's blinking from a hit).
-  // onHit: he hit it in a fight (its weak moment).
-  constructor(scene, def, { hurt, groundLayer, onHit = () => {} }) {
+  // onHit: he hit it in a fight (its weak moment). onImpact(x, y): in a fight, one of its rockets or
+  // storm feathers landed there (world px, on the top of what's there), to break islands.
+  constructor(scene, def, { hurt, groundLayer, onHit = () => {}, onImpact = () => {} }) {
     this.def = def;
     if (!def) return;
     this.scene = scene;
     this.hurt = hurt;
     this.onHit = onHit;
+    this.onImpact = onImpact;
     this.fight = null; // fighting: { stones (world px: [{ left, right }]) }
     this.gone = false; // beaten: it never comes back
     // Its body, for his claws and rounds in its fights (if the level has any): a box over its middle,
@@ -124,6 +126,12 @@ export class AdventureOwl {
     else this.leaving = true;
   }
 
+  // An island under its stuck feathers broke (world px: from left to right, its top at y): they fall.
+  dropFeathers(left, right, y) {
+    const v = this.view;
+    this.flight?.dropStuck(left - v.x, right - v.x, y - v.y);
+  }
+
   // His claws or a round reached its body in a fight: a hit, if it's in a weak moment.
   struck() {
     if (this.fight && this.flight?.hit()) this.onHit();
@@ -183,6 +191,10 @@ export class AdventureOwl {
     for (const cue of this.sounds.update(s, f)) {
       if (cue.voice) this.voices.play('owl', cue.voice, { volume: cue.volume });
       else this.scene.audio?.playSfx(cue.sfx, cue.volume);
+    }
+    // In a fight, where its rockets and storm feathers land (they break islands).
+    if (this.fight) for (const e of f.events) {
+      if ((e.type === 'boom' && e.on !== 'cat') || (e.type === 'stick' && e.storm)) this.onImpact(v.x + e.x, v.y + e.y);
     }
     // Beaten, and its defeat played out: gone for good.
     if (f.events.some((e) => e.type === 'gone')) {
