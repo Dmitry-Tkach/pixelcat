@@ -203,11 +203,24 @@ export const ADVENTURE_SOUNDS = {
     { kind: 'noise', filter: 'bandpass', at: 0.05, cutoff: 1400, sweepTo: 4200, q: 3, duration: 0.8, gain: 0.176, attack: 0.05 },
     { kind: 'noise', filter: 'lowpass', at: 0.1, cutoff: 700, sweepTo: 150, duration: 2.4, gain: 0.304, attack: 0.06 },
   ],
-  // A rocket bursting in the dirt: a soft "boomf", dirt and pebbles pattering.
+  // A rocket exploding (the owner's wish, 2026-11-29: an explosion, not a soft "boomf"): a sharp crack,
+  // a deep boom you feel, a roar of fire and dirt thrown up, a rumble rolling away, and dirt and pebbles
+  // raining back down.
   owlRocketBoom: [
-    { wave: 'sine', from: 130, to: 42, duration: 0.38, gain: 0.394 },
-    { kind: 'noise', filter: 'lowpass', cutoff: 1300, sweepTo: 220, duration: 0.4, gain: 0.322 },
-    { kind: 'noise', filter: 'highpass', at: 0.08, cutoff: 3500, duration: 0.28, gain: 0.072 },
+    { kind: 'noise', filter: 'highpass', cutoff: 1800, duration: 0.05, gain: 0.42, attack: 0.001 },
+    { wave: 'sine', from: 115, to: 30, duration: 0.65, gain: 0.5, attack: 0.002 },
+    { wave: 'sawtooth', from: 160, to: 45, duration: 0.18, gain: 0.07, cutoff: 700, attack: 0.001 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 2600, sweepTo: 160, duration: 0.7, gain: 0.48, attack: 0.002 },
+    { kind: 'noise', filter: 'lowpass', at: 0.12, cutoff: 380, sweepTo: 80, duration: 1.3, gain: 0.3, attack: 0.08 },
+    ...[0, 1, 2, 3, 4].map((i) => ({ kind: 'noise', filter: 'highpass', at: 0.22 + i * 0.08, cutoff: 3200 - i * 250, duration: 0.03, gain: 0.09 - i * 0.012, attack: 0.001 })),
+  ],
+  // A burning storm feather exploding as it hits the ground (the owner's wish): the rocket's
+  // explosion, smaller and shorter, as a whole row of them goes off together.
+  owlFeatherBlast: [
+    { kind: 'noise', filter: 'highpass', cutoff: 2200, duration: 0.04, gain: 0.32, attack: 0.001 },
+    { wave: 'sine', from: 140, to: 40, duration: 0.4, gain: 0.4, attack: 0.002 },
+    { kind: 'noise', filter: 'lowpass', cutoff: 2200, sweepTo: 200, duration: 0.42, gain: 0.38, attack: 0.002 },
+    { kind: 'noise', filter: 'highpass', at: 0.14, cutoff: 3000, duration: 0.03, gain: 0.06, attack: 0.001 },
   ],
   // Blowing the smoke off its guns: a smug little breath, and a hum.
   owlGunsBlow: [

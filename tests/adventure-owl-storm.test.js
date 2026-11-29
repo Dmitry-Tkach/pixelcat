@@ -148,7 +148,12 @@ describe('the owl\'s feather storm', () => {
     expect(all.filter((c) => c.sfx === 'owlFeatherRain')).toHaveLength(FLIGHT.storm.waves);
     expect(all.some((c) => c.sfx === 'owlWhoosh')).toBe(true);
     expect(all.some((c) => c.sfx === 'owlGroundCrash')).toBe(true);
-    expect(heard.every((cues) => cues.filter((c) => c.sfx === 'owlFeatherStick').length <= 1)).toBe(true);
+    // Each landing storm feather explodes, one blast a frame however many land: never a thunk.
+    expect(all.some((c) => c.sfx === 'owlFeatherStick')).toBe(false);
+    const blasts = heard.filter((cues) => cues.some((c) => c.sfx === 'owlFeatherBlast')).length;
+    const landing = frames.filter(({ f }) => f.events.some((e) => e.type === 'stick')).length;
+    expect(blasts).toBe(landing);
+    expect(heard.every((cues) => cues.filter((c) => c.sfx === 'owlFeatherBlast').length <= 1)).toBe(true);
     for (const c of all) if (c.sfx) expect(SOUNDS[c.sfx], c.sfx).toBeDefined();
   });
 });

@@ -135,6 +135,22 @@ describe('the bosses\' voices, played', () => {
     expect(rocky).toBe(hits);
     expect(SOUNDS.owlStoneCrash).toBeDefined();
   });
+  it('explodes with each rocket that hits the ground, and thunks with its thrown feathers', () => {
+    const guns = new OwlFlight({ view: VIEW, ground: 600, order: ['guns', 'feathers', 'hover'], random: () => 0.5 });
+    const sounds = new OwlSounds({ random: () => 0.5 });
+    let booms = 0, explosions = 0, thunks = 0;
+    for (let t = 0; t < 20; t += 1 / 60) {
+      const f = guns.update(1 / 60, { catX: 400, catY: 560 });
+      booms += f.events.filter((e) => e.type === 'boom').length;
+      const cues = sounds.update(1 / 60, f);
+      explosions += cues.filter((c) => c.sfx === 'owlRocketBoom').length;
+      thunks += cues.filter((c) => c.sfx === 'owlFeatherStick').length;
+    }
+    expect(booms).toBeGreaterThan(0);
+    expect(explosions).toBe(booms);
+    expect(thunks).toBeGreaterThan(0);
+    expect(SOUNDS.owlFeatherBlast).toBeDefined();
+  });
   it('stays quiet until the browser allows sound', () => {
     const voices = new AdventureVoices(() => null);
     expect(() => voices.play('owl', 'laugh')).not.toThrow();

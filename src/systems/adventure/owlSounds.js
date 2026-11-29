@@ -9,7 +9,8 @@
 // a shocked cry as it's beaten (a thump as it lands on its back, its sheepish mumble as it sits up); cackling as it shows off
 // (zooming, looping, taunting); its laugh, fume or embarrassment after an attack; "found you!" when it
 // spies him; a hoot now and then as it trails far behind.
-// Its effects: its storm's whoosh up and each wave's rush of feathers; a crash as its missed dive slams into the ground, a rockier one as its charge hits a stone; wing beats while it hovers near (its flips round are silent: the owner's choice), a
+// Its effects: its storm's whoosh up, each wave's rush of feathers, and each one exploding as it
+// lands (the owner's wish: so does each rocket); a crash as its missed dive slams into the ground, a rockier one as its charge hits a stone; wing beats while it hovers near (its flips round are silent: the owner's choice), a
 // whoosh as it zooms or comes forward, its loop's whirl; its feathers' wind-up, throw and thunk into
 // the ground; its guns' draw, each rocket's launch and burst, the smoke it blows; its charge's growl
 // and rush.
@@ -21,7 +22,7 @@ export const OWL_SOUNDS = {
   far: 0.5,
   hootS: [9, 15],
   flapS: 0.55,
-  volume: { flap: 0.5, stick: 0.7, boom: 0.85, hoot: 0.75, punch: 1, crash: 1 },
+  volume: { flap: 0.5, stick: 0.7, boom: 0.85, hoot: 0.75, punch: 1, crash: 1, blast: 0.7 },
 };
 
 // Its voices for its feelings after an attack.
@@ -48,8 +49,10 @@ export class OwlSounds {
     const S = OWL_SOUNDS, V = S.volume, cues = [];
     const near = f.far ? S.far : 1;
     const play = (cue, volume = 1) => cues.push({ ...cue, volume: volume * near });
-    let stuck = false; // one thunk a frame, however many feathers land at once (a storm's row)
+    let stuck = false, blasted = false; // one a frame, however many feathers land at once (a storm's row)
     for (const e of f.events) {
+      // A storm feather explodes as it lands (the owner's wish); a thrown one thunks.
+      if (e.type === 'stick' && e.storm) { if (!blasted) play({ sfx: 'owlFeatherBlast' }, V.blast); blasted = true; continue; }
       if (e.type === 'stick') { if (stuck) continue; stuck = true; }
       if (e.type === 'react' && FEELINGS[e.mood]) play({ voice: FEELINGS[e.mood] });
       if (e.type === 'found') play({ voice: 'foundYou' });

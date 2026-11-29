@@ -441,7 +441,7 @@ export class OwlFlight {
       const ground = this.groundAt(x) ?? h, fallS = (ground - (F.from + tip)) / slowest;
       const speed = F.speed * (1 + F.vary * (this.random() * 2 - 1)), landS = fallS - F.landS * this.random();
       const y = Math.min(F.from, ground - tip - speed * landS);
-      this.shots.push({ key: P[(i + n) % P.length], x, y, vx: 0, vy: speed, age: 0, lifeS: fallS + FLIGHT.feathers.lifeS });
+      this.shots.push({ key: P[(i + n) % P.length], x, y, vx: 0, vy: speed, age: 0, lifeS: fallS + FLIGHT.feathers.lifeS, storm: true });
     });
     return { type: 'rain', wave: n, gap, count: left.length };
   }
@@ -484,7 +484,7 @@ export class OwlFlight {
   // events (what just happened: { type: 'react' (mood: 'laugh' or 'fume'), 'found' (spying, it found
   // him), 'crash' (into: 'ground' or
   // 'tree' or 'stone'), 'free', 'hurt', 'rise' and 'rain' (its storm: up it goes, a wave falls),
-  // 'feathers', 'stick' (a feather in the ground, at its tip), 'land' and 'takeoff' (on its branch) }),
+  // 'feathers', 'stick' (a feather in the ground, at its tip; storm: one of its storm's), 'land' and 'takeoff' (on its branch) }),
   // shots (its feathers: { key, x, y, angle (the way it flies), rotation (to draw it tip first), stuck,
   // harmful (flying: stuck ones don't hurt), alpha }) }.
   // attacks: in a chase, whether it may attack here (the level's say).
@@ -519,7 +519,7 @@ export class OwlFlight {
       const floor = this.groundAt(f.x + Math.cos(a) * F.tipReach);
       if (floor != null && tipY >= floor + F.sink) {
         f.stuck = true; f.angle = a; f.age = 0;
-        events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: floor });
+        events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: floor, storm: Boolean(f.storm) });
       }
     }
     // Gone once they're old, or off the screen.
