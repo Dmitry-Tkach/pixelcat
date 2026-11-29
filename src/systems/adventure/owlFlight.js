@@ -82,7 +82,7 @@
 //   long it's stuck, and how long pulling free takes;
 // - a ram's crash: how far its middle stops from the trunk (px), or from a stone's face (stoneGap),
 //   how far it slides down it, how long it's dizzy, and how long it takes to shake it off.
-const STUCK_SWOOP = { stuck: [true, false], miss: 0.14, missS: 1, feet: 95, stuckS: 2.6, freeS: 0.6 };
+const STUCK_SWOOP = { stuck: [true, false], miss: 0.14, missS: 1.3, feet: 95, stuckS: 2.6, freeS: 0.6 };
 const DIZZY_RAM = { crash: [true, false], reach: 80, stoneGap: 70, slide: 70, dizzyS: 2.8, shakeS: 0.6 };
 
 export const FLIGHT = {
@@ -91,7 +91,8 @@ export const FLIGHT = {
   // (degrees), how fast they fly (px a second), how long they last; swoop: how high it rises first
   // (px), how long its dive takes, how far past the cat it goes (a share of the screen); before it, it
   // backs off from the cat (the owner's wish, 2026-11-29: diving from near him, there was no time to
-  // dodge): away, how far (a share of the screen's width), high (a share of its height), on its own side
+  // dodge; then more distance still): away, how far (a share of the screen's width; at most to the
+  // screen's edge, where it dives from if there's no more room), high (a share of its height), on its own side
   // of him if there's room there, taking at most backS seconds. It flies there as it flies (the owner:
   // not settling into a spot, adjusting itself): picking up to flySpeed (px a second) in accelS
   // seconds, climbing as it goes, and it attacks the moment it's far and high enough (within `upTo`
@@ -108,7 +109,7 @@ export const FLIGHT = {
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
-  swoop: { away: 0.42, high: 0.2, backS: 1.6, flySpeed: 560, accelS: 0.3, upTo: 70, windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
+  swoop: { away: 0.58, high: 0.2, backS: 2, flySpeed: 560, accelS: 0.3, upTo: 70, windS: 0.6, rise: 90, diveS: 1.5, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
   ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
   // Its chase (chase: true): its size far away (its depth), how far behind the cat it trails (a share of
   // the view's width) and how high (a share of its height), how quickly it follows; how long it trails
