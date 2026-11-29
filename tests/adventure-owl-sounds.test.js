@@ -24,7 +24,9 @@ const listen = (seconds, options) => {
 
 describe('the Storm Owl\'s sounds', () => {
   it('has a prepared file for every take of its voice', () => {
-    for (const [voice, takes] of Object.entries(VOICES.owl)) takes.forEach((_, i) => expect(existsSync(new URL(`../public/${VOICE_PATH}/${voiceKey('owl', voice, i)}.m4a`, import.meta.url)), `${voice} ${i + 1}`).toBe(true));
+    // (The owl's, and its little owls'.)
+    for (const boss of Object.keys(VOICES)) for (const [voice, takes] of Object.entries(VOICES[boss])) takes.forEach((_, i) => expect(existsSync(new URL(`../public/${VOICE_PATH}/${voiceKey(boss, voice, i)}.m4a`, import.meta.url)), `${boss} ${voice} ${i + 1}`).toBe(true));
+    expect(VOICES.owlets.gang).toEqual(['owl-gang-voice.wav']);
   });
   it('only asks for sounds the game has: its effects in SOUNDS, its voices in VOICES', () => {
     const heard = [...listen(60, {}), ...listen(80, { chase: true })];

@@ -16,9 +16,10 @@ export const owletPartKey = (colour, name) => `owlet-${colour}-${name}`;
 // Its little owls (the owner's idea, 2026-11-29; systems/adventure/owletFlight.js flies them,
 // AdventureOwlets.js shows them): its own design, each green, yellow or blue (the owner's choice; the
 // colours cut-storm-owl.mjs makes), at `size` of its parts' drawn size (a little over a third of the
-// owl's: the owner, smaller); their voices its own, played `rate` times faster (higher: small owls), at `volume`; and
-// now and then one chatters as they circle (seconds between, at least and at most).
-export const OWLETS = { size: 0.22, voice: { rate: 1.65, volume: 0.7 }, chatterS: [3, 6] };
+// owl's: the owner, smaller); their own voice (data/adventure/voices.js, owlets: the owner's recording),
+// at `rate` (1: as recorded; its squawk a touch higher, `squawk` times) and `volume`; and now and then
+// one chatters as they circle (seconds between, at least and at most).
+export const OWLETS = { size: 0.22, voice: { rate: 1, squawk: 1.15, volume: 0.7 }, chatterS: [3, 6] };
 
 export const OWL_CHASE = {
   // Its size in the level: a share of its pictures' drawn size (as on the preview page).

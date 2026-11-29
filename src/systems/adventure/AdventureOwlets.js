@@ -9,7 +9,7 @@ import { AdventureVoices } from './AdventureVoices.js';
 // own colour's parts (green, yellow or blue: data/adventure/owl.js, OWLETS). His claws, blasts and bolt reach them through strike
 // (the owl's `asBoss.strikeParts`), his rounds through their bodies here; one hit knocks one out.
 // Touching one in its run hurts him, unless he's dashing or raging: then it's knocked out. They yell as
-// they go (the owl's own voice, faster and higher), squawk when hit, and chatter now and then.
+// they go, squawk when hit, and chatter now and then, in their own voice (the owner's recording).
 // The owl (AdventureOwl.js) makes them when it orders them in, and hears what happens: onScored (one
 // hurt him), onOut (one knocked out), onCleared (all out).
 
@@ -35,7 +35,7 @@ export class AdventureOwlets {
     this.untilChatter = this.between(OWLETS.chatterS);
     const audio = this.scene.audio;
     this.voices = new AdventureVoices(() => (audio?.ctx ? { ctx: audio.ctx, bus: audio.soundBus } : null));
-    this.voices.load('owl');
+    this.voices.load('owlets');
     // Their bodies, for his rounds.
     const { moves } = this.scene;
     this.bodies = this.scene.physics.add.group({ allowGravity: false, immovable: true });
@@ -110,13 +110,13 @@ export class AdventureOwlets {
   hear(events, v, s) {
     const V = OWLETS.voice, audio = this.scene.audio;
     for (const e of events) {
-      if (e.type === 'yell') this.voices.play('owl', 'shout', { rate: V.rate, volume: V.volume });
+      if (e.type === 'yell') this.voices.play('owlets', 'gang', { rate: V.rate, volume: V.volume });
       if (e.type === 'run' || e.type === 'enter') audio?.playSfx('owlWhoosh', VOLUME.run);
       if (e.type === 'crash') { audio?.playSfx('owlGroundCrash', VOLUME.crash); this.fx('cloud-1', v.x + e.x, v.y + e.y - 20, 0.35, { vx: -60 }); this.fx('cloud-2', v.x + e.x, v.y + e.y - 20, 0.35, { vx: 60 }); }
       if (e.type === 'out') {
         // Knocked out: a punch, a squawk, a flash, a puff and stars.
         audio?.playSfx('owlPunch', VOLUME.punch);
-        this.voices.play('owl', 'angry', { rate: V.rate * 1.1, volume: V.volume });
+        this.voices.play('owlets', 'gang', { rate: V.rate * V.squawk, volume: V.volume });
         const L = LOOK.hit;
         this.fx('impact', v.x + e.x, v.y + e.y, L.flash, { add: true, life: 250 });
         this.fx('puff-1', v.x + e.x, v.y + e.y, L.puff, { vy: -40, life: 500 });
@@ -127,7 +127,7 @@ export class AdventureOwlets {
     // Now and then one chatters as they circle (never over another's yell).
     if ((this.untilChatter -= s) <= 0) {
       this.untilChatter = this.between(OWLETS.chatterS);
-      if (this.squad.owlets.some((o) => o.state.name === 'circle') && !this.voices.speaking) this.voices.play('owl', 'cackle', { rate: V.rate, volume: V.volume * 0.6 });
+      if (this.squad.owlets.some((o) => o.state.name === 'circle') && !this.voices.speaking) this.voices.play('owlets', 'gang', { rate: V.rate, volume: V.volume * 0.6 });
     }
   }
 

@@ -31,6 +31,12 @@ export const VOICES = {
     // A mischievous hoot now and then from far behind.
     hoot: ['hoho.wav'],
   },
+  // Its little owls (systems/adventure/AdventureOwlets.js): their own voice (the owner's recording,
+  // 2026-11-29), one for their yell as they lock on, their squawk when knocked out (higher), and their
+  // chatter (quieter).
+  owlets: {
+    gang: ['owl-gang-voice.wav'],
+  },
 };
 
 // A voice take's file in the game: `owl-cackle-1` and so on.
