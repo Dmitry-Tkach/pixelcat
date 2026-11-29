@@ -87,8 +87,11 @@ export const FLIGHT = {
   // (degrees), how fast they fly (px a second), how long they last; swoop: how high it rises first
   // (px), how long its dive takes, how far past the cat it goes (a share of the screen); before it, it
   // backs off from the cat (the owner's wish, 2026-11-29: diving from near him, there was no time to
-  // dodge): away, how far (a share of the screen's width), high (a share of its height), taking at most
-  // backS seconds, on its own side of him if there's room there; ram: where it
+  // dodge): away, how far (a share of the screen's width), high (a share of its height), on its own side
+  // of him if there's room there, taking at most backS seconds. It flies there as it flies (the owner:
+  // not settling into a spot, adjusting itself): picking up to flySpeed (px a second) in accelS
+  // seconds, climbing as it goes, and it attacks the moment it's far and high enough (within `upTo`
+  // px of its height); already there, it attacks at once; ram: where it
   // waits (a share of the screen in from its side), how fast it charges. The feathers are big and slow
   // (the owner's wish), so the cat can see them coming and dodge between them; size: their size, a
   // share of their drawn size (never bigger than drawn). Before it shoots it backs off far from the cat
@@ -101,7 +104,7 @@ export const FLIGHT = {
     // Which way each feather's tip points as drawn (degrees, 0 to the right, up negative), so it flies
     // tip first, its quill trailing.
     tips: { 'feather-1': -55, 'feather-2': -55, 'feather-3': -45, 'feather-4': -20 } },
-  swoop: { away: 0.42, high: 0.2, backS: 1.2, windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
+  swoop: { away: 0.42, high: 0.2, backS: 1.6, flySpeed: 560, accelS: 0.3, upTo: 70, windS: 0.6, rise: 90, diveS: 1.2, past: 0.35, catHeight: 0.62, ...STUCK_SWOOP },
   ram: { windS: 0.8, from: 0.08, speed: 820, getS: 0.9, catHeight: 0.66, ...DIZZY_RAM },
   // Its chase (chase: true): its size far away (its depth), how far behind the cat it trails (a share of
   // the view's width) and how high (a share of its height), how quickly it follows; how long it trails
@@ -587,12 +590,18 @@ export class OwlFlight {
         st.side = room(own) ? own : -own;
       }
       if (st.phase === 'back') {
-        // Off to a spot away from him and high, then its wind-up from there.
-        const spot = { x: Math.max(w * 0.08, Math.min(w * 0.92, catX + st.side * S.away * w)), y: h * S.high };
-        if (Math.abs(spot.x - this.x) > 40) this.face(spot.x < this.x ? -1 : 1);
-        this.x += (spot.x - this.x) * Math.min(1, 3 * dt);
-        this.y += (spot.y - this.y) * Math.min(1, 3 * dt);
-        if (Math.hypot(spot.x - this.x, spot.y - this.y) < 20 || st.s >= S.backS) { st.phase = null; st.s = 0; st.from = { x: this.x, y: this.y }; }
+        // Flying off, away from him and up, at its flying speed; its wind-up as soon as it's far and
+        // high enough (or at the screen's edge), wherever that is.
+        const far = Math.abs(this.x - catX) >= S.away * w * 0.92, edge = this.x <= w * 0.08 || this.x >= w * 0.92;
+        const top = Math.max(h * S.high, this.lowestTop()); // as high as it can go and still show
+        const high = this.y <= top + S.upTo;
+        if (!far && !edge) {
+          const speed = S.flySpeed * Math.min(1, st.s / S.accelS);
+          this.face(st.side);
+          this.x += st.side * speed * dt;
+        }
+        this.y += (top - this.y) * Math.min(1, 2.5 * dt);
+        if (((far || edge) && high) || st.s >= S.backS) { st.phase = null; st.s = 0; st.from = { x: this.x, y: this.y }; }
       } else if (!st.phase && st.s < S.windS) {
         const k = ease(st.s / S.windS);
         this.y = st.from.y - S.rise * k;
