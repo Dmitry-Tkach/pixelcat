@@ -33,8 +33,9 @@ export class AdventureVoices {
     });
   }
 
-  // Says one of a boss's voices (at `volume`, 0 to 1), cutting short whatever it was saying.
-  play(boss, voice, { volume = 1, random = Math.random } = {}) {
+  // Says one of a boss's voices (at `volume`, 0 to 1; `rate` times faster and higher: a little owl's),
+  // cutting short whatever it was saying.
+  play(boss, voice, { volume = 1, rate = 1, random = Math.random } = {}) {
     const out = this.sound();
     if (!out) return;
     this.load(boss);
@@ -44,7 +45,7 @@ export class AdventureVoices {
     const { ctx, bus } = out;
     const source = ctx.createBufferSource();
     source.buffer = takes[Math.floor(random() * takes.length) % takes.length];
-    source.playbackRate.value = 1 + (random() * 2 - 1) * VARY;
+    source.playbackRate.value = rate * (1 + (random() * 2 - 1) * VARY);
     const gain = ctx.createGain();
     gain.gain.value = volume;
     source.connect(gain).connect(bus);

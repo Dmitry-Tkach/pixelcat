@@ -40,6 +40,11 @@
 //     dazed, its eyes spinning (open), then shakes it off and flies up.
 // 11b. WORN OUT: after its storm it drops out of the sky, exhausted, onto the ground away from the cat,
 //     and sits there dizzy (open), then shakes it off and flies up.
+// 14. COMMAND (summon(), the owner's idea, 2026-11-29): in a fight it calls its little owls
+//     (owletFlight.js): it flies back into the background, high up, shouts its order, and WATCHES them
+//     attack the cat from there, laughing now and then, laughing harder when one hits him (cheer) and
+//     embarrassed when one is knocked out. With them all out (release), FURIOUS, it comes forward and
+//     charges at him itself, and crashes: its ram always goes wrong (a moment to hit it).
 // 13. DEFEATED (defeat(), its last fight won): shocked, it drops, tumbling onto its back, lies
 //     knocked out (dizzy, stars round its head, legs twitching), sits up embarrassed and flaps away
 //     weakly into the distance (the owner's choice); then it's gone.
@@ -179,6 +184,11 @@ export const FLIGHT = {
   // short of him), its guns pointing that way first so he can read where it'll go.
   guns: { drawS: 0.7, count: 6, everyS: 0.75, blowS: 0.9, launch: 150, accel: 220, top: 340, scale: 1.17, reach: 68, barrel: 190, lifeS: 7, picture: 'feather-3', tip: -46,
     backBarrel: 150, backLower: 24, pattern: [-9, 7, -3, 12, -13, 4] },
+  // Commanding its little owls: where it watches from (shares of the view: across, down), how far
+  // away (its depth: in the background), how long it takes to get there, its order (seconds: its
+  // shout), its laughs now and then (seconds between, at least and at most), and coming back forward
+  // when they're out.
+  command: { spot: { x: 0.74, y: 0.26 }, depth: 0.62, backS: 1.2, orderS: 1.4, laughS: [4, 7], comeS: 1 },
   // Hit while open: first its rage (the owner's wish, 2026-11-29): how long it shakes and shouts at
   // the cat, how far it shakes (px); then how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 0.8, back: 160, up: 120, rageS: 1.2, shake: 4 },
@@ -257,6 +267,13 @@ export class OwlFlight {
   between([least, most]) { return least + (most - least) * this.random(); }
 
   next() {
+    // Called to command its little owls (summon): that, before anything else.
+    if (this.summoning) {
+      this.summoning = false;
+      this.attack = null;
+      this.state = { name: 'command', phase: 'back', s: 0, from: { x: this.x, y: this.y }, depthFrom: this.depth };
+      return;
+    }
     if (this.chase) { this.nextInChase(); return; }
     const { order } = this;
     do this.step = (this.step + 1) % order.length; while (order[this.step] === 'perch' && !this.branch);
@@ -478,6 +495,25 @@ export class OwlFlight {
     this.state = { name: 'hurt', s: 0, from: { x: this.x, y: this.y } };
     this.pending.push({ type: 'hurt', x: this.x, y: this.y, hits: this.hits });
     return true;
+  }
+
+  // It calls its little owls (in a fight): once what it's doing is over, it commands them.
+  summon() { this.summoning = true; }
+
+  get commanding() { return this.state?.name === 'command'; }
+
+  // Watching its little owls: one hit him (laugh) or was knocked out (embarrassed).
+  cheer(mood) {
+    const st = this.state;
+    if (!this.commanding || st.phase !== 'watch') return;
+    st.mood = mood; st.moodS = 0;
+    this.pending.push({ type: 'react', mood, x: this.x, y: this.y });
+  }
+
+  // Its little owls are all out: furious, it comes forward and charges at him itself.
+  release() {
+    if (!this.commanding) return;
+    this.state = { name: 'command', phase: 'come', s: 0, from: { x: this.x, y: this.y }, depthFrom: this.depth };
   }
 
   // Turns it to face the cat, but only when he's clearly on its other side and it hasn't just turned.
@@ -847,6 +883,46 @@ export class OwlFlight {
         this.y -= 200 * dt;
         move = 'shock'; moveS = st.s;
         if (st.s >= F.shakeS) { this.settle(); this.next(); }
+      }
+    } else if (st.name === 'command') {
+      const C = FLIGHT.command, spot = { x: w * C.spot.x, y: h * C.spot.y };
+      if (st.phase === 'back') {
+        // Back into the background, high up, to watch from.
+        const k = ease(clamp01(st.s / C.backS));
+        this.x = st.from.x + (spot.x - st.from.x) * k; this.y = st.from.y + (spot.y - st.from.y) * k;
+        this.depth = st.depthFrom + (C.depth - st.depthFrom) * k;
+        this.faceCat(catX);
+        if (st.s >= C.backS) { st.phase = 'order'; st.s = 0; }
+      } else if (st.phase === 'order') {
+        // Its order: a shout at them, pointing them at him.
+        this.face(catX < this.x ? -1 : 1);
+        move = 'shout'; moveS = st.s;
+        if (st.s >= C.orderS) { st.phase = 'watch'; st.s = 0; st.untilLaugh = this.between(C.laughS); events.push({ type: 'order', x: this.x, y: this.y }); }
+      } else if (st.phase === 'watch') {
+        // Watching, bobbing; a feeling to show, or a laugh now and then.
+        this.x = spot.x + Math.sin(this.time * 0.8) * 20; this.y = spot.y + Math.sin(this.time * 1.7) * H.bob;
+        this.faceCat(catX);
+        if (st.mood) {
+          move = st.mood; moveS = st.moodS;
+          st.moodS += dt;
+          if (st.moodS >= FLIGHT.react[st.mood]) { st.mood = null; st.untilLaugh = this.between(C.laughS); }
+        } else if ((st.untilLaugh -= dt) <= 0) {
+          st.mood = 'laugh'; st.moodS = 0;
+          events.push({ type: 'react', mood: 'laugh', x: this.x, y: this.y });
+        }
+      } else {
+        // Furious, forward to its full size, shouting; then its ram, which goes wrong.
+        const k = ease(clamp01(st.s / C.comeS));
+        this.depth = st.depthFrom + (1 - st.depthFrom) * k;
+        this.y = st.from.y + (h * H.height - st.from.y) * k;
+        this.face(catX < this.x ? -1 : 1);
+        move = 'shout'; moveS = st.s;
+        if (st.s >= C.comeS) {
+          this.depth = 1;
+          this.state = { name: 'ram', s: 0 };
+          this.beginAttack('ram');
+          this.state.mistake = true;
+        }
       }
     } else if (st.name === 'trail' || st.name === 'overtake') {
       // Far behind the cat (or, overtaking, ahead of him), small and misty, keeping up, facing him.

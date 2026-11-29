@@ -6,6 +6,7 @@ import { OwlEffects } from './owlEffects.js';
 import { OwlSounds } from './owlSounds.js';
 import { owlBodyBox } from './owlHitBox.js';
 import { AdventureVoices } from './AdventureVoices.js';
+import { AdventureOwlets } from './AdventureOwlets.js';
 
 // The Storm Owl chasing the cat through a level (data/adventure/owl.js): the same owl as on the preview
 // page (owl-preview.html), its flight (owlFlight.js), body (owlRig.js) and effects (owlEffects.js),
@@ -24,6 +25,10 @@ import { AdventureVoices } from './AdventureVoices.js';
 // into the place's stones. Its body is then something his claws and rounds can hit (`asBoss`, for
 // AdventureMoves, as a boss is): a hit counts only in its weak moments (OwlFlight.hit), and tells
 // onHit. Won, it flies off (endFight), and comes back to chase him, or, beaten, is gone.
+//
+// Called to (summonOwlets, the owner's idea, 2026-11-29), it commands its little owls
+// (AdventureOwlets.js): from the background it orders them in, watches, laughs when one hurts him and
+// is embarrassed when one is knocked out; with them all out it charges at him itself, furious.
 
 // Its leaving: how fast it flies off (px a second, across and up).
 const LEAVE = { x: 700, y: -260 };
@@ -50,7 +55,9 @@ export class AdventureOwl {
       scene.physics.add.existing(this.body);
       this.body.body.setAllowGravity(false).setEnable(false);
       const owl = this;
-      this.asBoss = { sprite: this.body, brain: { get isDefeated() { return !owl.fight; } }, takeHit: () => this.struck() };
+      // His claws, blasts and bolt reach its little owls too (strikeParts, as a boss's parts).
+      this.asBoss = { sprite: this.body, brain: { get isDefeated() { return !owl.fight; } }, takeHit: () => this.struck(),
+        strikeParts: (kind, box, seen) => owl.owlets?.strike(box, seen) ?? false };
     }
     this.groundLayer = groundLayer;
     this.parts = scene.cache.json.get('owl-parts').parts;
@@ -70,6 +77,7 @@ export class AdventureOwl {
     this.leaving = false;
     this.fight = null;
     this.body?.body.setEnable(false);
+    this.dismissOwlets();
     this.wait = this.gone ? Infinity : OWL_CHASE.afterRespawnS;
     this.voices.hush();
     for (const pool of Object.values(this.pools)) for (const img of pool) img.setVisible(false);
@@ -122,6 +130,7 @@ export class AdventureOwl {
     this.fight = null;
     this.gone = beaten;
     this.body?.body.setEnable(false);
+    this.dismissOwlets();
     if (beaten && this.flight) this.flight.defeat();
     else this.leaving = true;
   }
@@ -130,6 +139,24 @@ export class AdventureOwl {
   dropFeathers(left, right, y) {
     const v = this.view;
     this.flight?.dropStuck(left - v.x, right - v.x, y - v.y);
+  }
+
+  // In a fight: it calls its little owls, once it's done what it's doing (OwlFlight.summon).
+  summonOwlets() { this.flight?.summon(); }
+
+  // They're sent in (its order given): they fight him; it hears how it goes.
+  sendOwlets() {
+    this.dismissOwlets();
+    this.owlets = new AdventureOwlets(this, {
+      onScored: () => this.flight?.cheer('laugh'),
+      onOut: () => this.flight?.cheer('embarrassed'),
+      onCleared: () => { this.flight?.release(); this.dismissOwlets(); },
+    });
+  }
+
+  dismissOwlets() {
+    this.owlets?.destroy();
+    this.owlets = null;
   }
 
   // His claws or a round reached its body in a fight: a hit, if it's in a weak moment.
@@ -192,6 +219,9 @@ export class AdventureOwl {
       if (cue.voice) this.voices.play('owl', cue.voice, { volume: cue.volume });
       else this.scene.audio?.playSfx(cue.sfx, cue.volume);
     }
+    // Its order to its little owls: in they come.
+    if (f.events.some((e) => e.type === 'order')) this.sendOwlets();
+    this.owlets?.update(s, cat);
     // In a fight, where its rockets and storm feathers land (they break islands).
     if (this.fight) for (const e of f.events) {
       if ((e.type === 'boom' && e.on !== 'cat') || (e.type === 'stick' && e.storm)) this.onImpact(v.x + e.x, v.y + e.y);

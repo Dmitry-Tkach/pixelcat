@@ -1,7 +1,7 @@
 // Draws the Storm Owl's puppet (systems/adventure/owlRig.js) into a picture, with no browser: a move
 // at a few moments, side by side, the cat beside it at his own size, to check its poses (and show the
 // owner) without running the game.
-// Run: node tools/owl-render.mjs out.png [move[@seconds][:face] ...]   (OWL_SIZE=2 draws it twice as big)
+// Run: node tools/owl-render.mjs out.png [move[@seconds][:face] ...]   (OWL_SIZE=2 draws it twice as big; OWL_LOOK=owlet a little owl)
 //   OWL_MODE=level flies it as in a level's chase (the background, its acts); OWL_MODE=fight gives it its weak moments (the chase has none); OWL_CAT=hit lets its attacks hurt
 //   the cat (so it laughs), as the preview page does. OWL_MODE=defeat beats it at once (its defeat,
 //   owlFlight.js): flight@seconds draws it that long into it.
@@ -19,6 +19,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
 const CAT = join(ROOT, 'public', 'assets', 'sprites', 'paws-cat', 'idle-1.png');
 const SIZE = Number(process.env.OWL_SIZE ?? 1); // the owl drawn at this share of its pictures' size
+// OWL_LOOK=owlet draws one of its little owls: its recoloured parts (owlet/, cut-storm-owl.mjs) where it has them.
+const OWLET = process.env.OWL_LOOK === 'owlet' ? JSON.parse(readFileSync(join(DIR, 'owlet', 'owlet.json'), 'utf8')).parts : {};
+const partFile = (key) => (OWLET[key] ? join(DIR, 'owlet', `${key}.png`) : join(DIR, `${key}.png`));
 const MOMENTS = 6;
 const CELL = { w: Math.round(560 * SIZE), h: Math.round(480 * SIZE) };
 const BACKDROP = [246, 214, 170];
@@ -122,7 +125,7 @@ async function drawFlight(cx, cy, t) {
     draw(pic, { alpha: shot.alpha, x: cx + shot.x * k, y: cy + shot.y * k, rotation: shot.rotation, scaleX: shot.scale * 0.6 * k, scaleY: shot.scale * 0.6 * k, pivot: { x: pic.w / 2, y: pic.h / 2 } });
   }
   for (const p of rollParts(facingParts(owlPose(owl.parts, pose, undefined, t, { x: (SCREEN.cat - f.x) * (f.shown < 0 ? -1 : 1), y: SCREEN.ground - 40 - f.y }, now), f.facing, f.wide, f.tall), f.roll)) {
-    const pic = await load(join(DIR, `${p.key}.png`));
+    const pic = await load(partFile(p.key));
     draw(pic, { ...p, x: cx + f.x * k + p.x * size, y: cy + f.y * k + p.y * size, scaleX: p.scaleX * size, scaleY: p.scaleY * size });
   }
   await drawFx('front');
@@ -144,7 +147,7 @@ for (const [r, row] of rows.entries()) for (const [c, [move, t, face]] of row.en
   for (let s = 0; s <= t; s += 1 / 60) { const p = OWL_MOVES[move].pose(s); now = stepOwlMotion(motion, { bob: p.bob, headAngle: p.head?.angle ?? 0, lookAt, head: p.head, burst: p.burst }, 1 / 60); }
   const list = owlPose(owl.parts, pose, undefined, t, lookAt, now);
   for (const p of list) {
-    const pic = await load(join(DIR, `${p.key}.png`));
+    const pic = await load(partFile(p.key));
     draw(pic, { ...p, x: mid.x + p.x * SIZE, y: mid.y + p.y * SIZE, scaleX: p.scaleX * SIZE, scaleY: p.scaleY * SIZE });
   }
 }

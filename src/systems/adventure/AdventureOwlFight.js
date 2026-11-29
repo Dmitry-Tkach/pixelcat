@@ -95,6 +95,9 @@ export class AdventureOwlFight {
     const result = this.rules.hit();
     if (!result) return;
     this.bar?.update(0, this.rules.health);
+    // This fight's owl calls its little owls after so many hits (data/adventure/owl.js, OWL_FIGHT.stages).
+    const owlets = OWL_FIGHT.stages[this.place]?.owlets;
+    if (result === 'hit' && owlets && this.rules.hits === owlets.afterHits) this.owl.summonOwlets();
     if (result === 'hit') return;
     this.islands.fight(-1); // won: its islands stay as they are
     this.place = -1;

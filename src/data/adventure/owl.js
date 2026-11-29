@@ -9,6 +9,14 @@
 export const OWL_PATH = 'assets/adventure/autumn/storm-owl';
 export const owlPartKey = (name) => `owl-${name}`;
 export const owlFxKey = (name) => `owl-fx-${name}`;
+// Its little owls' recoloured parts (owlet/, cut-storm-owl.mjs); the rest are its own.
+export const owletPartKey = (name) => `owlet-${name}`;
+
+// Its little owls (the owner's idea, 2026-11-29; systems/adventure/owletFlight.js flies them,
+// AdventureOwlets.js shows them): its own design, grey-blue, at `size` of its parts' drawn size (half
+// the owl's); their voices its own, played `rate` times faster (higher: small owls), at `volume`; and
+// now and then one chatters as they circle (seconds between, at least and at most).
+export const OWLETS = { size: 0.3, voice: { rate: 1.65, volume: 0.7 }, chatterS: [3, 6] };
 
 export const OWL_CHASE = {
   // Its size in the level: a share of its pictures' drawn size (as on the preview page).
@@ -36,7 +44,8 @@ export const OWL_CHASE = {
 //   stages: each fight's own owl, in order: its behaviours, round and round (FLIGHT.order's names), and
 //   which of its swoops and rams go wrong (patterns: true, the nth time); the last one enraged from the
 //   start. The first is gentle, for learning it: only its feathers and its swoop, every swoop a miss.
-//   The second adds its pass, its charge and its feather rockets (the owner's wish, 2026-11-29).
+//   The second adds its pass, its charge and its feather rockets (the owner's wish, 2026-11-29), and
+//   after its second hit it calls its little owls (owlets: { afterHits }) and watches them fight.
 //   The third opens with its feather storm (the owner's choice, 2026-11-29), worn out after every one.
 export const OWL_FIGHT = {
   hits: 3,
@@ -49,7 +58,7 @@ export const OWL_FIGHT = {
   name: 'Storm Owl',
   stages: [
     { order: ['hover', 'swoop', 'glide', 'feathers', 'hover'], patterns: { stuck: [true] } },
-    { order: ['hover', 'feathers', 'hover', 'swoop', 'pass', 'guns', 'hover', 'ram', 'hover'], patterns: { stuck: [true, false], crash: [true] } },
+    { order: ['hover', 'feathers', 'hover', 'swoop', 'pass', 'guns', 'hover', 'ram', 'hover'], patterns: { stuck: [true, false], crash: [true] }, owlets: { afterHits: 2 } },
     { order: ['hover', 'storm', 'hover', 'guns', 'hover', 'swoop', 'hover', 'ram', 'depth', 'feathers'], patterns: { stuck: [true, false], crash: [true, false], dizzy: [true] }, enraged: true },
   ],
 };
