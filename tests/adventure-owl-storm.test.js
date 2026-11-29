@@ -13,8 +13,10 @@ const VIEW = { w: 1422, h: 800 }, GROUND = 680;
 const RUN = 420, SAFE = 50 + 14;
 
 // Plays one storm, the cat standing at catX; gathers each frame.
-const storm = ({ mistakes = true, enraged = false, catX = 400 } = {}) => {
-  const owl = new OwlFlight({ view: VIEW, ground: GROUND, order: ['storm', 'hover'], mistakes, enraged, random: () => 0.5 });
+// Its "random" picks: a fixed sequence, the same every run.
+const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const storm = ({ mistakes = true, enraged = false, catX = 400, random = () => 0.5 } = {}) => {
+  const owl = new OwlFlight({ view: VIEW, ground: GROUND, order: ['storm', 'hover'], mistakes, enraged, random });
   const frames = [];
   for (let t = 0; t < 20; t += 1 / 60) {
     const f = owl.update(1 / 60, { catX, catY: GROUND - 40 });
@@ -42,7 +44,7 @@ describe('the owl\'s feather storm', () => {
     expect(new Set(waves.map((w) => Math.round(w.gap))).size).toBe(waves.length);
     for (const wave of waves) {
       const at = frames.find(({ t }) => t >= wave.t);
-      const row = at.shots.filter((s) => Math.abs(s.y - FLIGHT.storm.from) < 1).map((s) => s.x);
+      const row = at.shots.filter((s) => s.age === 0).map((s) => s.x); // just dropped
       expect(row).toHaveLength(wave.count);
       // Feathers all the way across but for the gap: none near enough to touch a cat standing in it.
       expect(row.every((x) => Math.abs(x - wave.gap) > SAFE)).toBe(true);
@@ -60,17 +62,45 @@ describe('the owl\'s feather storm', () => {
     expect(frames.flatMap(({ f }) => f.shots).filter((s) => s.stuck).every((s) => !s.harmful)).toBe(true);
   });
 
+  it('drops each feather at its own speed, yet each wave lands all at once', () => {
+    const { frames } = storm({ random: seeded() });
+    const waves = events(frames, 'rain');
+    const speeds = new Set(frames.flatMap(({ shots }) => shots.map((s) => Math.round(s.vy))));
+    expect(speeds.size).toBeGreaterThan(20);
+    const F = FLIGHT.storm;
+    expect(Math.min(...speeds)).toBeGreaterThanOrEqual(Math.floor(F.speed * (1 - F.vary)));
+    expect(Math.max(...speeds)).toBeLessThanOrEqual(Math.ceil(F.speed * (1 + F.vary)));
+    // Each feather followed from its drop to its landing: a wave's land within landS of each other.
+    const owl = new OwlFlight({ view: VIEW, ground: GROUND, order: ['storm', 'hover'], random: seeded() });
+    const waveOf = new Map(), landed = new Map();
+    let wave = -1;
+    for (let t = 0; t < 20; t += 1 / 60) {
+      const f = owl.update(1 / 60, { catX: 400, catY: GROUND - 40 });
+      if (f.events.some((e) => e.type === 'rain')) wave++;
+      for (const sh of owl.shots) {
+        if (!waveOf.has(sh)) waveOf.set(sh, wave);
+        if (sh.stuck && !landed.has(sh)) landed.set(sh, t);
+      }
+    }
+    for (let i = 0; i < F.waves; i++) {
+      const times = [...landed].filter(([sh]) => waveOf.get(sh) === i).map(([, t]) => t);
+      expect(times.length).toBe(waves[i].count);
+      expect(Math.max(...times) - Math.min(...times), `wave ${i}`).toBeLessThanOrEqual(F.landS + 1 / 30);
+    }
+  });
+
   it('gives the cat time to run from one gap to the next, and shows him where first', () => {
     for (const enraged of [false, true]) {
       const F = new OwlFlight({ view: VIEW, enraged }).tuned('storm');
-      const fallS = (GROUND - (F.from + FLIGHT.feathers.tipReach)) / F.speed;
+      const fallS = (GROUND - (F.from + FLIGHT.feathers.tipReach)) / (F.speed * (1 - F.vary)) - F.landS;
       // Each wave shows before the one before it lands, so he knows where to run as he's freed.
       expect(F.everyS).toBeLessThan(fallS);
       const gaps = F.gaps.map((g) => g * VIEW.w);
       for (let i = 1; i < gaps.length; i++) {
         // He stays in the last gap till its wave lands; then everyS to the next, with half a second to react.
+        // (A wave may land up to landS early.)
         const runS = Math.abs(gaps[i] - gaps[i - 1]) / RUN + 0.5;
-        expect(F.everyS, `wave ${i}, enraged ${enraged}`).toBeGreaterThan(runS);
+        expect(F.everyS - F.landS, `wave ${i}, enraged ${enraged}`).toBeGreaterThan(runS);
       }
     }
   });

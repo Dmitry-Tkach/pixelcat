@@ -125,13 +125,16 @@ export const FLIGHT = {
   // row of feathers across the view, `spacing` px apart (none nearer its edges than `edge` px), all
   // falling straight down at `speed` px a second from `from` px (their middles: above the view's top);
   // the `gap` feathers nearest the wave's gap are left out, for the cat to stand in. The gaps are at
-  // these shares of the view's width, in turn, so he runs from one to the next: he must stay in a gap
+  // these shares of the view's width, in turn, so he runs from one to the next. Each feather falls at
+  // its own speed (the owner's wish: not all in a line), up to `vary` of `speed` slower or faster; the
+  // faster start higher above the view, so a wave still lands all at once (within landS seconds),
+  // keeping his time to run between gaps. He must stay in a gap
   // till its wave lands, so everyS is his time to run to the next (each wave shows before the last one
   // lands, so he sees where to go first); enraged, they fall faster, never closer. afterS after its last
   // wave it comes back: worn out (a mistake, the pattern `dizzy` says when) it drops (gravity, px a
   // second each second) onto the ground at `land` of the view's width from its far side from him, and
   // sits dizzy (dizzyS), then shakes it off (shakeS); otherwise it flies back in to hover.
-  storm: { windS: 1, rise: 1100, waitS: 0.5, waves: 4, everyS: 1.9, spacing: 105, edge: 40, gap: 2, gaps: [0.5, 0.25, 0.62, 0.35], speed: 300, from: -70,
+  storm: { windS: 1, rise: 1100, waitS: 0.5, waves: 4, everyS: 1.9, spacing: 105, edge: 40, gap: 2, gaps: [0.5, 0.25, 0.62, 0.35], speed: 300, from: -70, vary: 0.25, landS: 0.12,
     afterS: 1.4, gravity: 1400, land: 0.28, dizzyS: 3, shakeS: 0.6, dizzy: [true] },
   // Its chase (chase: true): its size far away (its depth), how far behind the cat it trails (a share of
   // the view's width) and how high (a share of its height), how quickly it follows; how long it trails
@@ -426,13 +429,20 @@ export class OwlFlight {
     return at + this.facing * ((G.pattern[n % G.pattern.length] * Math.PI) / 180);
   }
 
-  // Wave `n` of its storm: a row of feathers above the view, falling straight down, with its gap.
+  // Wave `n` of its storm: a row of feathers above the view, falling straight down, with its gap. Each
+  // at its own speed, starting as high as it must to land with the others: the slowest from `from`,
+  // reaching the ground in `fallS`; each lands up to landS sooner.
   rain(n, F) {
-    const { w } = this.view, gap = F.gaps[n % F.gaps.length] * w, columns = [];
+    const { w, h } = this.view, gap = F.gaps[n % F.gaps.length] * w, columns = [];
     for (let x = F.edge; x <= w - F.edge; x += F.spacing) columns.push(x);
     const left = columns.sort((a, b) => Math.abs(a - gap) - Math.abs(b - gap)).slice(F.gap).sort((a, b) => a - b);
-    const P = FLIGHT.feathers.pictures;
-    left.forEach((x, i) => this.shots.push({ key: P[(i + n) % P.length], x, y: F.from, vx: 0, vy: F.speed, age: 0 }));
+    const P = FLIGHT.feathers.pictures, tip = FLIGHT.feathers.tipReach, slowest = F.speed * (1 - F.vary);
+    left.forEach((x, i) => {
+      const ground = this.groundAt(x) ?? h, fallS = (ground - (F.from + tip)) / slowest;
+      const speed = F.speed * (1 + F.vary * (this.random() * 2 - 1)), landS = fallS - F.landS * this.random();
+      const y = Math.min(F.from, ground - tip - speed * landS);
+      this.shots.push({ key: P[(i + n) % P.length], x, y, vx: 0, vy: speed, age: 0, lifeS: fallS + FLIGHT.feathers.lifeS });
+    });
     return { type: 'rain', wave: n, gap, count: left.length };
   }
 
@@ -513,8 +523,9 @@ export class OwlFlight {
       }
     }
     // Gone once they're old, or off the screen.
-    const off = (f) => f.x < -F.offscreen || f.x > this.view.w + F.offscreen || f.y < -F.offscreen || f.y > this.view.h + F.offscreen;
-    this.shots = this.shots.filter((f) => !f.dead && (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < (f.kind === 'rocket' ? FLIGHT.guns.lifeS : F.lifeS) && !off(f)));
+    // (Above the view and falling, a storm's feather is on its way in.)
+    const off = (f) => f.x < -F.offscreen || f.x > this.view.w + F.offscreen || (f.y < -F.offscreen && !(f.vy > 0 && f.vx === 0)) || f.y > this.view.h + F.offscreen;
+    this.shots = this.shots.filter((f) => !f.dead && (f.stuck ? f.age < F.stuckS + F.fadeS : f.age < (f.lifeS ?? (f.kind === 'rocket' ? FLIGHT.guns.lifeS : F.lifeS)) && !off(f)));
     // Its feathers all landed or gone, none of them hurting the cat: it fumes.
     if (['feathers', 'guns'].includes(this.attack?.name) && this.attack.thrown && !this.attack.loading && !this.shots.some((f) => !f.stuck)) this.settle();
     // A feeling to show: as soon as it's calmly flying on the screen.
