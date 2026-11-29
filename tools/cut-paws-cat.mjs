@@ -29,9 +29,9 @@ const SPECK = 30; // loose dots smaller than this many pixels, not touching the 
 const FOOT_ROWS = 10;
 const VALLEY = 70; // how far from a cell's edge `byValleys` looks for the emptiest column
 const GAP = 12; // empty columns narrower than this are inside a drawing, for `byGaps`
-// The rope strips: hang and grab shrunk so his head, ear tip to chin, is the idle cat's (about 72 px
-// in his frame).
-const ROPE_SCALE = 0.5;
+// The rope strips: hang and grab shrunk so he's the idle cat's size: his head as wide, his eyes and his
+// collar's bell as big (measured 2026-11-29, the owner saw him bigger on the zip line at 0.5).
+const ROPE_SCALE = 0.4;
 const HEAD_ROWS = 40; // how far down from the top of his head it's measured, for `steadyHead` (his ears and brow) // how far up from his lowest row his feet are measured, for `planted`
 const SKY = '#9fd3f0'; // the review pictures' background
 // Hanging from a rope: how far down from the top of his paws the rope runs, in his frame's px (about

@@ -97,10 +97,10 @@ export const PAWS_FRAME = { w: 236, h: 235, pad: 64, feet: 224, middle: 117 };
 // Hanging from a rope (data/adventure/ropes.js): the row of his frame where his paws close round the
 // rope, the same in both looks. tools/cut-paws-cat.mjs puts the paws of every rope frame on it.
 export const ROPE_GRIP = 34;
-// His body as he hangs (the rope frames: his head just under his paws, his feet about 170 px lower), for
-// what touches him there (coins, enemies, the owl's attacks): systems/adventure/AdventureRopes.js
-// switches to it while he hangs.
-const HANG_HITBOX = { x: 89, y: 44, w: 58, h: 140 };
+// His body as he hangs (the rope frames: his head just under his paws, his feet about 125 px lower, at
+// his own size since 2026-11-29), for what touches him there (coins, enemies, the owl's attacks):
+// systems/adventure/AdventureRopes.js switches to it while he hangs.
+const HANG_HITBOX = { x: 89, y: 42, w: 58, h: 124 }; // as wide as when he runs, so his middle stays put
 
 // A battle cat look moved down into the taller frame: the same moves, from `folder`.
 function padded(look, folder) {
