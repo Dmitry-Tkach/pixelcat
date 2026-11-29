@@ -77,12 +77,13 @@
 // - perch: how fast it flies to its branch, how long it sits (taunting for tauntS of it), and how it
 //   takes off (up, px).
 // Its mistakes, on a pattern (each attack's nth time, round and round: true, it goes wrong):
-// - a swoop's miss: how far past the cat it slams down (a share of the screen), how long its dive to
+// - a swoop's miss: it slams down where the cat stood as it dived (aimed then, the owner's rule: so he
+//   can dodge it); how long its dive to
 //   the ground takes, where its talons' tips are under its middle (px, at its size in the game), how
 //   long it's stuck, and how long pulling free takes;
 // - a ram's crash: how far its middle stops from the trunk (px), or from a stone's face (stoneGap),
 //   how far it slides down it, how long it's dizzy, and how long it takes to shake it off.
-const STUCK_SWOOP = { stuck: [true, false], miss: 0.14, missS: 1.3, feet: 95, stuckS: 2.6, freeS: 0.6 };
+const STUCK_SWOOP = { stuck: [true, false], missS: 1.3, feet: 95, stuckS: 2.6, freeS: 0.6 };
 const DIZZY_RAM = { crash: [true, false], reach: 80, stoneGap: 70, slide: 70, dizzyS: 2.8, shakeS: 0.6 };
 
 export const FLIGHT = {
@@ -329,6 +330,9 @@ export class OwlFlight {
   // are in the world (it flies along with the view).
   pan(dx, dy) {
     for (const f of this.shots) { f.x -= dx; f.y -= dy; }
+    // Its dive's aim is a place in the world too.
+    const aim = this.state?.aim;
+    if (aim) { aim.x -= dx; aim.y -= dy; }
   }
 
   // The game says an attack of its hurt the cat. Its feathers have done their job at once: it laughs
@@ -625,15 +629,17 @@ export class OwlFlight {
         move = 'swoopTuck'; moveS = st.s;
         st.dir = this.facing;
         st.top = { x: this.x, y: this.y };
+        // Its aim: where he is as it dives, fixed then (the owner's rule, 2026-11-29: it doesn't follow
+        // him as it dives, so he can dodge it).
+        st.aim = { x: catX, y: catY };
       } else if (st.mistake && this.groundAt(this.x) != null && !st.phase) {
-        // A miss: it dives past the cat and slams into the ground, talons first.
+        // A miss: it slams into the ground, talons first, right where he stood as it dived (on the
+        // screen): if he's moved, it's missed him. It slams into what he stood on (his middle then),
+        // not an island over him (the owner's bug, 2026-11-29: on the ground, he saw it stuck in the
+        // island above him).
         const k = clamp01((st.s - S.windS) / S.missS);
-        // Just past the cat, but always on the screen.
-        // It slams into what he stands on (as it dives: his middle then), not an island over him (the
-        // owner's bug, 2026-11-29: on the ground, he saw it stuck in the island above him).
-        st.catAt = st.catAt ?? catY;
-        const endX = Math.max(w * 0.1, Math.min(w * 0.9, catX + st.dir * w * S.miss));
-        const floor = (this.groundAt(endX, st.catAt) ?? this.groundAt(endX)) - S.feet;
+        const endX = Math.max(w * 0.1, Math.min(w * 0.9, st.aim.x));
+        const floor = (this.groundAt(endX, st.aim.y) ?? this.groundAt(endX)) - S.feet;
         this.x = st.top.x + (endX - st.top.x) * k;
         this.y = st.top.y + (floor - st.top.y) * Math.sin((k * Math.PI) / 2);
         harmful = k > 0.25;
@@ -652,7 +658,8 @@ export class OwlFlight {
         if (st.s >= S.freeS) { this.settle(); this.next(); }
       } else {
         const k = clamp01((st.s - S.windS) / S.diveS);
-        const endX = catX + st.dir * w * S.past, low = h * S.catHeight;
+        // Through where he stood as it dived, and on past it.
+        const endX = st.aim.x + st.dir * w * S.past, low = h * S.catHeight;
         this.x = st.top.x + (endX - st.top.x) * k;
         this.y = st.top.y + (low - st.top.y) * Math.sin(k * Math.PI) - (k > 0.5 ? (k - 0.5) * 2 * 40 : 0);
         harmful = k > 0.25 && k < 0.8;

@@ -180,6 +180,19 @@ describe('the Storm Owl\'s weak moments', () => {
       }
     }
   });
+  it('aims its dive where the cat is as it dives, and doesn\'t follow him: he can dodge it', () => {
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: GROUND, trees: [], order: ['swoop', 'hover'], patterns: { stuck: [true] }, start: { x: 900, y: 250 } });
+    let catX = 400, aimed = null, stuck = null;
+    for (let t = 0; t < 8 && !stuck; t += 1 / 60) {
+      const now = f.update(1 / 60, { catX, catY: GROUND - 40 });
+      if (now.move === 'swoopDive' && aimed === null) aimed = catX; // where he was as it dived
+      if (now.move === 'swoopDive') catX += 6; // he runs off as it comes
+      if (now.move === 'stuck') stuck = now;
+    }
+    expect(stuck).not.toBeNull();
+    expect(stuck.x).toBeCloseTo(aimed, 0); // where he stood, not where he ran to
+    expect(Math.abs(catX - stuck.x)).toBeGreaterThan(100);
+  });
   it('slams into what the cat stands on: the ground under him, not an island over him', () => {
     const ISLAND = 330; // an island's top over the whole screen, above the ground (GROUND)
     const ground = (x, below = -Infinity) => (below <= ISLAND ? ISLAND : GROUND);
