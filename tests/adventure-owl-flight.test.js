@@ -152,6 +152,17 @@ describe('the Storm Owl\'s weak moments', () => {
     expect(frames[crash].x - STONE.right).toBeCloseTo(FLIGHT.ram.stoneGap, 0);
     expect(frames.filter((f) => f.move === 'dizzy').every((f) => f.open)).toBe(true);
   });
+  it('slams into what the cat stands on: the ground under him, not an island over him', () => {
+    const ISLAND = 330; // an island's top over the whole screen, above the ground (GROUND)
+    const ground = (x, below = -Infinity) => (below <= ISLAND ? ISLAND : GROUND);
+    for (const [catY, floor] of [[GROUND - 40, GROUND], [ISLAND - 40, ISLAND]]) {
+      const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground, trees: [], order: ['swoop', 'hover'], patterns: { stuck: [true] } });
+      let stuck = null;
+      for (let t = 0; t < 8 && !stuck; t += 1 / 60) { const now = f.update(1 / 60, { catX: 300, catY }); if (now.move === 'stuck') stuck = now; }
+      expect(stuck, `cat at ${catY}`).not.toBeNull();
+      expect(stuck.y).toBeCloseTo(floor - FLIGHT.swoop.feet, 0);
+    }
+  });
   it('backs off from the cat before its dive, so he has time to dodge', () => {
     const CAT = 300;
     for (const start of [{ x: 350, y: 300 }, { x: 900, y: 300 }, { x: 150, y: 200 }]) {

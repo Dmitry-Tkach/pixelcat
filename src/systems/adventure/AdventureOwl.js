@@ -83,11 +83,12 @@ export class AdventureOwl {
     return { w: cam.width / cam.zoom, h: cam.height / cam.zoom };
   }
 
-  // Where the ground is under x (px in the view): the top of the first tile under the view's top, in
-  // that column (the ground, or an island); none over a gap.
-  groundAt(x) {
+  // Where the ground is under x (px in the view): the top of the first tile in that column (the
+  // ground, or an island) under the view's top, or only from `below` down (px in the view: what's
+  // higher, an island over the cat, doesn't count); none over a gap.
+  groundAt(x, below = -Infinity) {
     const v = this.view, col = Math.floor((v.x + x) / TILE);
-    const top = Math.max(0, Math.floor(v.y / TILE)), rows = this.groundLayer.tilemap.height;
+    const top = Math.max(0, Math.floor(v.y / TILE), Math.ceil((v.y + below) / TILE)), rows = this.groundLayer.tilemap.height;
     for (let row = top; row < rows; row++) {
       const tile = this.groundLayer.getTileAt(col, row);
       if (tile && tile.index >= 0) return row * TILE - v.y;
@@ -102,7 +103,7 @@ export class AdventureOwl {
     this.fight = { stones };
     this.leaving = false;
     this.flight = new OwlFlight({
-      view: this.screen, ground: (x) => this.groundAt(x), mistakes: true,
+      view: this.screen, ground: (x, below) => this.groundAt(x, below), mistakes: true,
       order: S.order, patterns: S.patterns, enraged: Boolean(S.enraged), start: { x: this.screen.w + 160, y: this.screen.h * 0.25 },
     });
     this.effects ??= new OwlEffects();
@@ -128,7 +129,7 @@ export class AdventureOwl {
   // In it comes, from behind him (off the left of the view), far away.
   start() {
     const v = this.view;
-    this.flight = new OwlFlight({ view: this.screen, ground: (x) => this.groundAt(x), mistakes: false, chase: true, start: { x: -200, y: this.screen.h * 0.22 } });
+    this.flight = new OwlFlight({ view: this.screen, ground: (x, below) => this.groundAt(x, below), mistakes: false, chase: true, start: { x: -200, y: this.screen.h * 0.22 } });
     this.effects = new OwlEffects();
     this.sounds = new OwlSounds();
     this.voices.load('owl');

@@ -312,8 +312,9 @@ export class OwlFlight {
   }
 
   // Where the ground is under x (screen px), or none.
-  groundAt(x) {
-    return typeof this.ground === 'function' ? this.ground(x) : this.ground;
+  // The ground under x (screen px), or only from `below` down (an island over it doesn't count).
+  groundAt(x, below) {
+    return typeof this.ground === 'function' ? this.ground(x, below) : this.ground;
   }
 
   // The view moved by (dx, dy) px (a level's camera following the cat): its feathers stay where they
@@ -603,7 +604,11 @@ export class OwlFlight {
         // A miss: it dives past the cat and slams into the ground, talons first.
         const k = clamp01((st.s - S.windS) / S.missS);
         // Just past the cat, but always on the screen.
-        const endX = Math.max(w * 0.1, Math.min(w * 0.9, catX + st.dir * w * S.miss)), floor = this.groundAt(endX) - S.feet;
+        // It slams into what he stands on (as it dives: his middle then), not an island over him (the
+        // owner's bug, 2026-11-29: on the ground, he saw it stuck in the island above him).
+        st.catAt = st.catAt ?? catY;
+        const endX = Math.max(w * 0.1, Math.min(w * 0.9, catX + st.dir * w * S.miss));
+        const floor = (this.groundAt(endX, st.catAt) ?? this.groundAt(endX)) - S.feet;
         this.x = st.top.x + (endX - st.top.x) * k;
         this.y = st.top.y + (floor - st.top.y) * Math.sin((k * Math.PI) / 2);
         harmful = k > 0.25;
