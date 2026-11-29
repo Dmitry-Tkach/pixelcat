@@ -62,7 +62,11 @@
 // Its behaviours' numbers (seconds, px a second, shares of the screen):
 // - order: the behaviours it goes through, round and round (a perch is skipped where there's no branch);
 // - hover: how long (at least, at most), where (ahead of the cat: a share of the screen's width; how
-//   high: a share of its height), how quickly it follows (a share of the way a second), its bob;
+//   high: a share of its height), how quickly it follows (a share of the way a second), its bob. Its
+//   spot further than `travel` px away, it flies there facing the way it goes, at `speed` px a second,
+//   till it's within `arrive` px, then turns to the cat (the owner: never sliding backwards to it,
+//   facing him); it doesn't attack on the way. Nearer, it creeps to it, at most `creep` px a second,
+//   but only forwards: a spot behind it waits, till it's far enough to fly to;
 // - glide: how long, how far it sinks (px), how fast it drifts forwards (px a second);
 // - pass: how fast it flies (px a second), how high it flies across (shares of the screen's height:
 //   start, lowest), how long it waits off-screen;
@@ -152,7 +156,7 @@ export const FLIGHT = {
   // Hit while open: first its rage (the owner's wish, 2026-11-29): how long it shakes and shouts at
   // the cat, how far it shakes (px); then how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 0.8, back: 160, up: 120, rageS: 1.2, shake: 4 },
-  hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10 },
+  hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10, travel: 140, arrive: 20, speed: 480, creep: 60 },
   glide: { s: 2.4, sink: 70, drift: 90 },
   pass: { speed: 620, from: 0.28, low: 0.42, waitS: 0.7 },
   depth: { s: 3.2, near: 1.35, far: 0.55 },
@@ -465,12 +469,21 @@ export class OwlFlight {
     const H = FLIGHT.hover;
     let move = 'fly', moveS = this.time;
     if (st.name === 'hover') {
-      // Near a spot ahead of the cat, facing him, bobbing gently.
+      // Near a spot ahead of the cat, facing him, bobbing gently. Far from it, it flies there first,
+      // facing the way it goes, then turns to him.
       const spot = { x: Math.max(w * 0.12, Math.min(w * 0.88, catX + H.ahead * w)), y: h * H.height + Math.sin(this.time * 1.7) * H.bob };
-      this.x += (spot.x - this.x) * Math.min(1, H.follow * dt);
+      const dx = spot.x - this.x;
+      if (Math.abs(dx) > H.travel) st.travelling = true;
+      if (st.travelling && Math.abs(dx) < H.arrive) { st.travelling = false; this.face(catX < this.x ? -1 : 1); }
+      if (st.travelling) {
+        this.face(Math.sign(dx));
+        this.x += Math.sign(dx) * Math.min(Math.abs(dx), H.speed * dt * Math.min(1, 0.4 + Math.abs(dx) / 200));
+      } else {
+        this.faceCat(catX);
+        if (Math.sign(dx) === this.facing) this.x += Math.sign(dx) * Math.min(Math.abs(dx) * H.follow * dt, H.creep * dt);
+      }
       this.y += (spot.y - this.y) * Math.min(1, H.follow * dt);
-      this.faceCat(catX);
-      if (st.s >= st.forS) this.next();
+      if (st.s >= st.forS && !st.travelling) this.next();
     } else if (st.name === 'glide') {
       // Wings still, sinking and drifting the way it faces.
       const G = FLIGHT.glide, k = clamp01(st.s / G.s);
@@ -510,7 +523,9 @@ export class OwlFlight {
       this.depth = keys;
       // It drifts lower as it comes close, higher as it goes far (the horizon).
       this.y = st.from.y + (this.depth - 1) * h * 0.25;
-      this.x = st.from.x + Math.sin(k * Math.PI * 2) * w * 0.08;
+      // A little way forwards as it goes (never back: the owner, no flying backwards), kept on screen.
+      st.dir = st.dir ?? (st.from.x + this.facing * w * 0.08 > w * 0.9 || st.from.x + this.facing * w * 0.08 < w * 0.1 ? 0 : this.facing);
+      this.x = st.from.x + st.dir * w * 0.08 * ease(k);
       if (st.s >= D.s) { this.depth = 1; this.next(); }
     } else if (st.name === 'feathers') {
       // First it backs off, far from the cat (on whichever side has room; in a chase always ahead of

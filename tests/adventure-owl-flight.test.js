@@ -163,6 +163,23 @@ describe('the Storm Owl\'s weak moments', () => {
     // Never still before it attacks: each moment it's moving on.
     for (let i = 12; i < before.length - 1; i++) expect(Math.hypot(before[i].x - before[i - 1].x, before[i].y - before[i - 1].y)).toBeGreaterThan(0.5);
   });
+  it('never flies backwards in its fights as it moves between attacks', async () => {
+    const { OWL_FIGHT } = await import('../src/data/adventure/owl.js');
+    for (const [i, S] of OWL_FIGHT.stages.entries()) {
+      let seed = i * 977 + 5;
+      const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const f = new OwlFlight({ view: VIEW, random, ground: 600, trees: [], stones: [{ left: 64, right: 256 }, { left: 1024, right: 1216 }], order: S.order, patterns: S.patterns, enraged: Boolean(S.enraged), start: { x: 1440, y: 180 } });
+      let was = null;
+      for (let t = 0; t < 60; t += 1 / 60) {
+        const now = f.update(1 / 60, { catX: 400 + Math.sin(t * 0.7) * 250, catY: 560 });
+        if (was && ['hover', 'depth', 'glide'].includes(now.state) && now.x > 0 && now.x < VIEW.w) {
+          const vx = (now.x - was.x) * 60;
+          expect(Math.abs(vx) <= 20 || Math.sign(vx) === now.facing, `stage ${i + 1} ${now.state} at ${t.toFixed(2)} s`).toBe(true);
+        }
+        was = now;
+      }
+    }
+  });
   it('slams into what the cat stands on: the ground under him, not an island over him', () => {
     const ISLAND = 330; // an island's top over the whole screen, above the ground (GROUND)
     const ground = (x, below = -Infinity) => (below <= ISLAND ? ISLAND : GROUND);
