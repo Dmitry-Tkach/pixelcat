@@ -219,6 +219,15 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'sawtooth', from: 70, to: 120, duration: 0.75, gain: 0.242, cutoff: 700, attack: 0.3 },
     { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 2600, q: 4, duration: 0.7, gain: 0.202, attack: 0.25 },
   ],
+  // The cat hits it in a weak moment (the owner's wish: it sounds like a punch): a sharp slap of a
+  // fist landing, a deep thump into its round body, a meaty smack in the middle, and a puff of feathers.
+  owlPunch: [
+    { kind: 'noise', filter: 'highpass', cutoff: 2800, duration: 0.03, gain: 0.5, attack: 0.001 },
+    { wave: 'sine', from: 170, to: 48, duration: 0.2, gain: 0.55, attack: 0.002 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1100, sweepTo: 420, q: 1.2, duration: 0.1, gain: 0.7, attack: 0.002 },
+    { wave: 'square', from: 110, to: 60, duration: 0.07, gain: 0.12, cutoff: 600, attack: 0.002 },
+    { kind: 'noise', filter: 'highpass', at: 0.05, cutoff: 3600, sweepTo: 2200, duration: 0.22, gain: 0.08, attack: 0.03 },
+  ],
   // Its charge: a rushing roar of wind and wings, passing close.
   owlRamCharge: [
     { kind: 'noise', filter: 'bandpass', cutoff: 300, sweepTo: 1500, q: 0.6, duration: 1, gain: 0.953, attack: 0.15 },

@@ -4,7 +4,8 @@
 // { voice: a name in VOICES.owl } or { sfx: a name in SOUNDS }, each with its volume (0 to 1).
 // Far away in the background it's quieter.
 //
-// Its voice: a shout before every attack and at the cat as it taunts him; an angry cry when he hits it;
+// Its voice: a shout before every attack and at the cat as it taunts him; a punch, then an angry cry,
+// when he hits it;
 // a shocked cry as it's beaten (a thump as it lands on its back, its sheepish mumble as it sits up); cackling as it shows off
 // (zooming, looping, taunting); its laugh, fume or embarrassment after an attack; "found you!" when it
 // spies him; a hoot now and then as it trails far behind.
@@ -20,7 +21,7 @@ export const OWL_SOUNDS = {
   far: 0.5,
   hootS: [9, 15],
   flapS: 0.55,
-  volume: { flap: 0.5, stick: 0.7, boom: 0.85, hoot: 0.75 },
+  volume: { flap: 0.5, stick: 0.7, boom: 0.85, hoot: 0.75, punch: 1 },
 };
 
 // Its voices for its feelings after an attack.
@@ -52,6 +53,7 @@ export class OwlSounds {
       if (e.type === 'found') play({ voice: 'foundYou' });
       if (e.type === 'defeated') play({ voice: 'defeated' });
       if (e.type === 'thud') play({ sfx: 'boom' }, V.boom);
+      if (e.type === 'hurt') play({ sfx: 'owlPunch' }, V.punch);
       if (EVENTS[e.type]) play({ sfx: EVENTS[e.type] }, e.type === 'stick' ? V.stick : e.type === 'boom' ? V.boom : 1);
     }
     // A new move, a new behaviour (a cackle once as its show begins, not on every loop of it).

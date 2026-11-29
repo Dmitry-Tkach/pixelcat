@@ -91,6 +91,21 @@ describe('the bosses\' voices, played', () => {
     expect(played[1].buffer.take).toBe('fume0');
     expect(played[1].playbackRate.value).toBeLessThan(1);
   });
+  it('sounds like a punch the moment the cat hits it in a weak moment, and only then', () => {
+    const owl = new OwlFlight({ view: VIEW, ground: 600, order: ['swoop', 'hover'], mistakes: true, random: () => 0.5 });
+    const sounds = new OwlSounds({ random: () => 0.5 });
+    let punches = 0, hits = 0;
+    for (let t = 0; t < 60; t += 0.05) {
+      const f = owl.update(0.05, { catX: 400, catY: 560 });
+      punches += sounds.update(0.05, f).filter((c) => c.sfx === 'owlPunch').length;
+      if (owl.hit()) hits++; // he tries every frame: only the weak moments count
+    }
+    // A hit is told on the owl's next frame.
+    punches += sounds.update(0.05, owl.update(0.05, { catX: 400, catY: 560 })).filter((c) => c.sfx === 'owlPunch').length;
+    expect(hits).toBeGreaterThan(0);
+    expect(punches).toBe(hits);
+    expect(SOUNDS.owlPunch).toBeDefined();
+  });
   it('stays quiet until the browser allows sound', () => {
     const voices = new AdventureVoices(() => null);
     expect(() => voices.play('owl', 'laugh')).not.toThrow();
