@@ -23,7 +23,7 @@ export const ADVENTURE_LEVELS = [
 // Every image a world uses, by its name in public/assets/adventure/<world>.
 export const ADVENTURE_ART = {
   wood: [
-    'tiles', 'back-far', 'back-near', 'ladder', 'spike', 'bonus', 'bonus-used', 'box', 'stone', 'roots',
+    'tiles', 'back-far', 'back-near', 'ladder', 'spike', 'steel-spike-1', 'steel-spike-2', 'steel-spike-3', 'bonus', 'bonus-used', 'box', 'stone', 'roots',
     'coin-1', 'coin-2', 'coin-3', 'coin-4', 'coin-5', 'coin-6', 'gem', 'key', 'chest-locked', 'chest-open',
     'heart', 'bush-1', 'plant-1', 'statue', 'sign-right', 'sign-up', 'mushroom', 'bullet', 'enemy-bullet',
     'pillar-cap', 'pillar-middle', 'pillar-base', 'minigun',
