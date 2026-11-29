@@ -184,8 +184,10 @@ export const FLIGHT = {
   // owner's wish): the far wing's from `backBarrel` px out (its shoulder further back), `backLower` px
   // lower. Its rockets fly straight (the owner's wish: so the cat can dodge them): it aims at where he
   // was as it drew, each shot turned by the next of `pattern` (degrees: below 0 over him, above 0
-  // short of him), its guns pointing that way first so he can read where it'll go.
-  guns: { drawS: 0.7, count: 6, everyS: 0.75, blowS: 0.9, launch: 150, accel: 220, top: 340, scale: 1.17, reach: 68, barrel: 190, lifeS: 7, picture: 'feather-3', tip: -46,
+  // short of him), its guns pointing that way first so he can read where it'll go. If he gets to its
+  // other side as it fires, it turns and aims again, following him for reaimS, then fires at where he
+  // was then.
+  guns: { drawS: 0.7, count: 6, everyS: 0.75, blowS: 0.9, reaimS: 0.4, launch: 150, accel: 220, top: 340, scale: 1.17, reach: 68, barrel: 190, lifeS: 7, picture: 'feather-3', tip: -46,
     backBarrel: 150, backLower: 24, pattern: [-9, 7, -3, 12, -13, 4] },
   // Commanding its little owls: where it watches from (shares of the view: across, down), how far
   // away (its depth: in the background), how long it takes to get there, its order (seconds: its
@@ -748,12 +750,18 @@ export class OwlFlight {
         move = 'gunsDraw'; moveS = st.s;
         if (st.s >= G.drawS) { st.phase = 'fire'; st.s = 0; }
       } else if (st.phase === 'fire') {
+        // He ran under it to its other side: it turns, and aims again at where he is now, its next shot
+        // a moment later (the owner's bug, 2026-11-29: it went on firing at where he'd been, behind it).
+        const was = this.facing;
         this.face(catX < this.x ? -1 : 1);
-        move = 'gunsFire'; moveS = st.s;
+        if (this.facing !== was) { st.held = (st.held ?? 0) + G.reaimS; st.aimUntil = st.s + G.reaimS; }
+        if (st.s < (st.aimUntil ?? 0)) st.target = { x: catX, y: catY }; // following him as it aims again, then fixed
+        const t = st.s - (st.held ?? 0); // its firing's own time, held while it turns and aims again
+        move = 'gunsFire'; moveS = Math.max(0, t);
         // Its guns pointing where its next shot will go (a moment after a shot, they swing on to it).
-        gunAim = this.shotAim(st, Math.min(G.count - 1, st.fired - (st.s - (st.fired - 1) * G.everyS < G.everyS * 0.35 ? 1 : 0)));
+        gunAim = this.shotAim(st, Math.max(0, Math.min(G.count - 1, st.fired - (t - (st.fired - 1) * G.everyS < G.everyS * 0.35 ? 1 : 0))));
         // Its next shot, when its time comes: from the wing whose turn it is, straight along its aim.
-        if (st.fired < G.count && st.s >= st.fired * G.everyS) {
+        if (st.fired < G.count && t >= st.fired * G.everyS) {
           const side = st.fired % 2 ? 'front' : 'back';
           const aim = this.shotAim(st, st.fired);
           const reach = (side === 'front' ? G.barrel : G.backBarrel) * this.depth, lower = side === 'back' ? G.backLower * this.depth : 0;
@@ -763,7 +771,7 @@ export class OwlFlight {
           st.fired++;
           if (this.attack) this.attack.thrown = true;
         }
-        if (st.s >= G.count * G.everyS + 0.25) { st.phase = 'blow'; st.s = 0; events.push({ type: 'blow', x: this.x, y: this.y, facing: this.facing }); }
+        if (t >= G.count * G.everyS + 0.25) { st.phase = 'blow'; st.s = 0; events.push({ type: 'blow', x: this.x, y: this.y, facing: this.facing }); }
       } else {
         move = 'gunsBlow'; moveS = st.s;
         if (st.s >= G.blowS) { if (this.attack) this.attack.loading = false; this.next(); }

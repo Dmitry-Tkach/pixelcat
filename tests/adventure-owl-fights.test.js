@@ -149,3 +149,26 @@ describe('the owl\'s fights in the Hollow Oak', () => {
     }
   });
 });
+
+describe('the owl\'s rockets when the cat runs under it', () => {
+  it('turns and aims again at him on its other side, a moment later (the owner\'s bug)', () => {
+    const view = { w: 1422, h: 800 };
+    const owl = new OwlFlight({ view, ground: 680, order: ['guns', 'hover'], random: () => 0.5 });
+    let catX = 300, turned = null, run = false;
+    const fired = [];
+    for (let t = 0; t < 10; t += 1 / 60) {
+      const before = owl.facing, f = owl.update(1 / 60, { catX, catY: 630 });
+      for (const e of f.events.filter((ev) => ev.type === 'fire')) fired.push({ t, angle: e.angle });
+      if (fired.length >= 2) run = true; // after its second shot, he runs under it to its other side
+      if (run && catX < owl.x + 450) catX += 900 / 60;
+      if (turned === null && run && owl.facing !== before) turned = t;
+    }
+    expect(turned).not.toBeNull();
+    const after = fired.filter((s) => s.t > turned);
+    expect(after.length).toBeGreaterThan(0);
+    // Every rocket after it turned flies his way (right, where he is now), not back where he was...
+    for (const s of after) expect(Math.cos(s.angle)).toBeGreaterThan(0.3);
+    // ...and not at once: it takes a moment to aim again.
+    expect(after[0].t - turned).toBeGreaterThanOrEqual(FLIGHT.guns.reaimS - 1 / 60);
+  });
+});
