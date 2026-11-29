@@ -24,7 +24,7 @@ import { AdventureScenery } from '../systems/adventure/AdventureScenery.js';
 import { AdventureBird } from '../entities/AdventureBird.js';
 import { AdventureRootbreaker } from '../entities/AdventureRootbreaker.js';
 import { devPlace } from '../systems/adventure/devPlaces.js';
-import { cellKey, fromCheckpoint, restore, snapshot } from '../systems/adventure/bossRetry.js';
+import { atCheckpoint, cellKey, fromCheckpoint, restore, snapshot } from '../systems/adventure/bossRetry.js';
 import { AdventureCameraShots } from '../systems/adventure/AdventureCameraShots.js';
 import { FLASH, FLASH_KEY } from '../data/adventure/gunners.js';
 import { BOSS_FIGHTS } from '../data/adventure/bossFights.js';
@@ -555,6 +555,7 @@ export class AdventureScene extends Phaser.Scene {
     this.enemies = this.physics.add.group({ gravityY: MOVEMENT.GRAVITY, maxVelocityY: MAX_FALL_SPEED });
     this.totals = { coins: 0, gems: 0, enemies: 0 };
     this.done = new Set(); // the cells of what he's taken, opened and knocked out (bossRetry.js)
+    this.checkpointAmmo = null; // his minigun as he lit his last checkpoint (bossRetry.js)
     this.lit = new Set(); // and of the checkpoints he's lit
     this.spikeCells = new Set(this.layout.objects.filter((o) => o.type === 'spike').map(({ col, row }) => `${col},${row}`));
     for (const object of this.layout.objects) {
@@ -1324,6 +1325,7 @@ export class AdventureScene extends Phaser.Scene {
     this.lit.add(lantern.cell);
     this.gates.raise(lantern);
     this.respawnAt = lantern.respawn;
+    this.checkpointAmmo = atCheckpoint(this.moves); // "Try again" starts with at least this
     this.audio.playSfx('checkpoint');
     this.effects.sparkle(lantern.x, lantern.y - 50);
     this.showHint('Checkpoint');
