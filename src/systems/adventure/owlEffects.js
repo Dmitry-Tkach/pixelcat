@@ -4,9 +4,11 @@
 // - its SHADOW on the ground, bigger and darker as it comes low;
 // - a small AIR PUFF under its wings now and then as it hovers, and thin WIND LINES as it glides;
 // - SPEED LINES (air swooshes) behind it when it flies fast: a pass, a dive, a ram;
-// - its FEATHERS: a flash of light and air as it throws them; each one SHINING (a twinkling glint at
-//   its tip) with a little WIND TRAIL; where one sticks in the ground, a puff of dust, a pebble or two
-//   and a last glint;
+// - its FEATHERS: a flash of light and air as it throws them; each one BURNING (the owner's wish,
+//   2026-11-29: every feather wrapped in fire), its fire flickering round it and streaming behind it,
+//   sparks and a wisp of smoke trailing off it; where one sticks in the ground, a puff of dust, a pebble
+//   or two and a spray of sparks, and it burns on there, dying down as it fades. (Not burning, a
+//   feather SHINES instead, a twinkling glint at its tip, with a little WIND TRAIL.)
 // - its SWOOP, skimming low: dust trailing along the ground and leaves kicked up;
 // - its RAM: a bow wave of wind in front of it;
 // - LANDING on its branch and TAKING OFF: a puff and a few leaves shaken down;
@@ -48,6 +50,16 @@ export const OWL_FX = {
   speed: { min: 480, everyS: 0.05, pictures: ['swoosh-1', 'swoosh-3', 'curl-2'], size: 0.95, lifeS: 0.3, alpha: 0.8, behind: 170, scatter: 70 },
   shine: { size: 0.32, twinkleS: 0.3, spin: 90 },
   trail: { everyS: 0.06, pictures: ['curl-4', 'swoosh-3'], size: 0.4, lifeS: 0.3, alpha: 0.6, behind: 70 },
+  // - fire: which of its shots burn (their kind: every feather; its rockets have their own flame);
+  //   its pictures (fire-back-N behind a feather, fire-front-N over it, `frames` of each, drawn by
+  //   tools/cut-storm-owl.mjs at the feather's size), shown in turn every flickerS seconds, each
+  //   feather at its own moment; how much it wobbles (a share of its size); `behind`: px from the
+  //   picture's middle back to the feather's middle (as drawn); stuck in the ground, the size it dies
+  //   down to as the feather fades. Its sparks: how often (seconds, each feather), their size, life, how
+  //   fast they rise and drift back; its smoke: how often, size, life; on landing, how many sparks fly.
+  fire: { kinds: ['feather'], frames: 4, flickerS: 0.08, wobble: 0.08, behind: 35, dying: 0.55,
+    emberEveryS: 0.15, ember: 0.7, emberS: 0.5, emberRise: 90, emberBack: 70,
+    smokeEveryS: 0.3, smoke: 0.35, smokeS: 0.6, landEmbers: 5 },
   throw: { flash: 0.95, flashS: 0.25, swoosh: 0.45, speed: 260, lifeS: 0.3 },
   stick: { dust: 0.5, dustS: 0.55, pebbles: 2, pebble: 0.45, glint: 0.4 },
   skim: { height: 190, everyS: 0.07, pictures: ['dust-trail-2', 'puff-1', 'puff-2'], size: 0.9, leaves: 1, kick: 380 },
@@ -104,6 +116,7 @@ export class OwlEffects {
     this.time = 0;
     this.shadow = null;
     this.glints = [];
+    this.fires = [];
     this.stars = [];
     this.shaking = { left: 0, size: 0 };
     this.offset = { x: 0, y: 0 }; // the screen's shake now (px): the game moves its camera by it
@@ -203,6 +216,11 @@ export class OwlEffects {
         this.add({ key: 'puff-1', x: e.x, y: e.y - 8, vy: -30, size: S.dust * scale, grow: 1.2, alpha: 0.8, life: S.dustS });
         for (let i = 0; i < S.pebbles; i++) this.add({ key: 'pebble', x: e.x, y: e.y - 4, vx: (r() - 0.5) * 220, vy: -160 - r() * 120, fall: X.gravity, spin: (r() - 0.5) * 12, size: S.pebble * scale, life: 0.6 });
         this.add({ key: 'glint', x: e.x, y: e.y - 10, size: S.glint * scale, grow: -S.glint * scale * 2.5, add: true, layer: 'front', life: 0.35 });
+        // Burning, a spray of sparks.
+        if (X.fire.kinds.includes('feather')) {
+          const Fi = X.fire;
+          for (let i = 0; i < Fi.landEmbers; i++) this.add({ key: 'ember', x: e.x + (r() - 0.5) * 20, y: e.y - 6, vx: (r() - 0.5) * 260, vy: -120 - r() * 160, fall: X.gravity * 0.6, size: Fi.ember * scale * (0.6 + 0.4 * r()), add: true, layer: 'front', life: Fi.emberS });
+        }
       }
       if (e.type === 'crash' && e.into === 'ground') {
         // Talons first into the ground: a flash, cracks, dust both ways, rocks flying, a shake.
@@ -322,7 +340,7 @@ export class OwlEffects {
     } else this.offset = { x: 0, y: 0 };
     // Its feathers: each with a little wind trail behind it.
     if (this.every('trail', X.trail.everyS, dt)) for (const s of f.shots) {
-      if (s.stuck || s.kind === 'rocket') continue;
+      if (s.stuck || s.kind === 'rocket' || this.burns(s)) continue;
       const T = X.trail;
       this.line(this.pick(T.pictures), s.x - Math.cos(s.angle) * T.behind * scale, s.y - Math.sin(s.angle) * T.behind * scale, s.angle, { size: T.size * scale, alpha: T.alpha, life: T.lifeS });
     }
@@ -344,7 +362,9 @@ export class OwlEffects {
         { key: 'glint', x: tail.x, y: tail.y, rotation: this.time * 6, scaleX: G.glow * scale * flicker, scaleY: G.glow * scale * flicker, alpha: 0.9, add: true, layer: 'front' },
       ];
     }).flat();
-    this.glints = f.shots.filter((s) => !s.stuck && s.kind !== 'rocket').map((s, i) => {
+    // Its burning feathers: their fire, sparks and smoke.
+    this.fires = this.burn(f.shots, scale, dt);
+    this.glints = f.shots.filter((s) => !s.stuck && s.kind !== 'rocket' && !this.burns(s)).map((s, i) => {
       const twinkle = 0.7 + 0.3 * Math.sin(((this.time / Sh.twinkleS) + i * 0.37) * Math.PI * 2);
       return { key: 'glint', x: s.x + Math.cos(s.angle) * reach * 0.6, y: s.y + Math.sin(s.angle) * reach * 0.6, rotation: (this.time * Sh.spin + i * 40) * DEG, scaleX: Sh.size * scale * twinkle, scaleY: Sh.size * scale * twinkle, alpha: s.alpha, add: true, layer: 'front' };
     });
@@ -360,6 +380,34 @@ export class OwlEffects {
       if (b.sway) b.x += Math.sin((b.age + b.sway) * 3) * 40 * dt;
     }
     this.bits = this.bits.filter((b) => b.age < b.life && b.size > 0);
+  }
+
+  // Whether a shot burns (OWL_FX.fire.kinds).
+  burns(s) { return OWL_FX.fire.kinds.includes(s.kind ?? 'feather'); }
+
+  // Its burning shots' fire (what to draw: behind each and over it), and their sparks and smoke,
+  // moved on by dt. Flying, the fire streams back from it, the way it flies; stuck in the ground, it
+  // rises straight up and dies down as the feather fades.
+  burn(shots, scale, dt) {
+    const Fi = OWL_FX.fire, r = () => this.random(), out = [];
+    const sparks = this.every('embers', Fi.emberEveryS, dt), smoke = this.every('fireSmoke', Fi.smokeEveryS, dt);
+    shots.forEach((s, i) => {
+      if (!this.burns(s) || s.alpha <= 0) return;
+      const size = scale * s.scale * (s.stuck ? Fi.dying + (1 - Fi.dying) * s.alpha : 1);
+      const rotation = s.stuck ? 0 : s.angle - Math.PI / 2; // its picture drawn falling: tip down, flames up
+      const frame = 1 + (Math.floor(this.time / Fi.flickerS + i * 1.7) % Fi.frames);
+      const wob = 1 + Fi.wobble * Math.sin((this.time / Fi.flickerS + i) * 2.1);
+      // Its picture's middle: `behind` px back from the feather's middle (up, in the picture).
+      const x = s.x + Math.sin(rotation) * Fi.behind * size, y = s.y - Math.cos(rotation) * Fi.behind * size;
+      const piece = (key, layer) => ({ key, x, y, rotation, scaleX: size * (2 - wob), scaleY: size * wob, alpha: s.alpha, add: false, layer });
+      out.push(piece(`fire-back-${frame}`, 'back'), piece(`fire-front-${frame}`, 'front'));
+      if (s.stuck) return;
+      // Flying: sparks and a wisp of smoke streaming off its back.
+      const bx = -Math.cos(s.angle), by = -Math.sin(s.angle);
+      if (sparks) this.add({ key: 'ember', x: s.x + bx * 30 * size + (r() - 0.5) * 30 * size, y: s.y + by * 30 * size, vx: bx * Fi.emberBack + (r() - 0.5) * 60, vy: by * Fi.emberBack - Fi.emberRise, size: Fi.ember * scale * (0.5 + 0.5 * r()), add: true, layer: 'front', life: Fi.emberS });
+      if (smoke) this.add({ key: 'puff-4', x: s.x + bx * 70 * size, y: s.y + by * 70 * size, vy: -40, size: Fi.smoke * scale, grow: 1.4, alpha: 0.35, life: Fi.smokeS });
+    });
+    return out;
   }
 
   // Rocks and pebbles flying out of the ground at (x, y): up and outwards, spinning, falling back.
@@ -387,6 +435,6 @@ export class OwlEffects {
       const left = 1 - b.age / b.life, alpha = b.alpha * Math.min(1, left * 3, b.age / 0.05 + 0.3);
       out.push({ key: b.key, x: b.x, y: b.y, rotation: b.rotation, scaleX: b.size * (b.flipX ? -1 : 1), scaleY: b.size * (b.flipY ? -1 : 1), alpha, add: b.add, layer: b.layer });
     }
-    return out.concat(this.glints, this.flames ?? [], this.stars);
+    return out.concat(this.fires ?? [], this.glints, this.flames ?? [], this.stars);
   }
 }

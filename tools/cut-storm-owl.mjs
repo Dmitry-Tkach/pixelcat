@@ -21,7 +21,8 @@
 // Its effects (FX: the owner's effect art from their owl sheets: wind, air swooshes, dust, puffs,
 // leaves, an impact flash, cracks, the dizzy halo and stars, rocks) are cut the same way into its fx
 // folder, for systems/adventure/owlEffects.js, with two drawn here: a soft shadow and a glint (a
-// four-pointed sparkle, for its shining feathers) and a rocket's engine flame.
+// four-pointed sparkle, for its shining feathers), a rocket's engine flame, and its burning feathers'
+// fire (flickering frames, behind and over a feather) and embers.
 // Writes owl.json: each piece's size and pivots; fx/fx.json: each effect's size.
 // Run: node tools/cut-storm-owl.mjs
 import sharp from 'sharp';
@@ -90,6 +91,15 @@ const GLINT = { size: 160, core: '#ffffff', glow: '#fff3b0' }; // drawn big: it'
 // its round base at the top (where it leaves the rocket), its point at the bottom; px across and long;
 // its colours from the middle out: white-hot, yellow, orange, its edge red and fading.
 const FLAME = { w: 70, h: 170, colours: ['#fffbe0', '#ffe14a', '#ffa21f', '#ff5a1a'] };
+// Its burning feathers' fire (the owner's wish, 2026-11-29: every feather wrapped in fire), in the
+// rocket flame's colours and soft edge, so they're one style. Drawn as a feather flies, tip down: the
+// feather's middle at `middle` (px from the top), its body `body` px long and `wide` px across; flames
+// lick up off it, behind it, the way the wind blows them. `frames` pictures, each a little different,
+// shown in turn to flicker. back: the big fire behind the feather (a glow round its body and tongues
+// rising off its sides and quill: `tongues` of them, `long` px long at most); front: small licks over
+// its edges (`licks`, `lick` px long at most), its middle left clear so the feather shows. ember: a
+// glowing spark (px across), drifting off it.
+const FIRE = { w: 140, h: 270, middle: 170, body: 150, wide: 70, frames: 4, tongues: 12, long: 150, licks: 8, lick: 60, ember: 24 };
 const DIR = join(OUT, 'storm-owl');
 const MIN_PIXELS = 500; // smaller blobs are specks
 const BLANK_EYES = ['eye-plain-back', 'eye-plain-front']; // its plain eyes, cleaned for the game's pupils
@@ -258,8 +268,58 @@ async function cutFx() {
   const flame = `<svg xmlns="http://www.w3.org/2000/svg" width="${fl.w}" height="${fl.h}"><defs><filter id="b"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g filter="url(#b)">${layers}</g></svg>`;
   await sharp(Buffer.from(flame)).png().toFile(join(dir, 'flame.png'));
   manifest.parts.flame = { w: fl.w, h: fl.h };
+  await drawFire(dir, manifest);
   writeFileSync(join(dir, 'fx.json'), JSON.stringify(manifest, null, 2));
   console.log(`Storm Owl effects: ${Object.keys(manifest.parts).length}`);
+}
+
+// The burning feathers' fire (FIRE): fire-back-N and fire-front-N for each frame, and an ember.
+async function drawFire(dir, manifest) {
+  const F = FIRE, colours = FLAME.colours, cx = F.w / 2, top = F.middle - F.body / 2, bottom = F.middle + F.body / 2;
+  // The same picture every run: a fixed sequence of "random" numbers for each frame.
+  const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  // A flame tongue: a teardrop with its round base at (x, y), `w` px wide, `len` long, rising, its point
+  // leaning `lean` px sideways; drawn in each colour, each inside the last (as the rocket flame).
+  // It bends like a real flame: out one way, its point flicking back (`lean` px at its widest bend).
+  const tongue = (x, y, w, len, lean) => [...colours].reverse().map((c, i, all) => {
+    const k = 1 - (i / all.length) * 0.75, r = w * k, l = len * k, b = lean * k;
+    return `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} C${x + r * 1.1 + b} ${y - l * 0.35} ${x + r * 0.3 + b * 1.2} ${y - l * 0.7} ${x - b * 0.3} ${y - l} C${x - r * 0.4 + b * 0.9} ${y - l * 0.7} ${x - r * 1.1 + b} ${y - l * 0.35} ${x - r} ${y} Z" fill="${c}" opacity="${i === 0 ? 0.85 : 1}"/>`;
+  }).join('');
+  const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" width="${F.w}" height="${F.h}"><defs><filter id="b"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g filter="url(#b)">${inner}</g></svg>`;
+  for (let n = 1; n <= F.frames; n++) {
+    const r = seeded(n * 7919);
+    // Behind: a glow round its body, tongues off its sides (longer towards its quill, where the wind
+    // pulls them) and the longest off its quill end.
+    const glow = [...colours].reverse().map((c, i, all) => {
+      const k = 1 - (i / all.length) * 0.7;
+      return `<ellipse cx="${cx}" cy="${F.middle - 8}" rx="${(F.wide / 2 + 4) * k}" ry="${(F.body / 2) * k}" fill="${c}" opacity="${i === 0 ? 0.7 : 0.9}"/>`;
+    }).join('');
+    let back = '';
+    for (let i = 0; i < F.tongues; i++) {
+      const along = i / (F.tongues - 1), side = i % 2 ? 1 : -1;
+      // Their round bases tucked inside the glow, so only their points show past it; small at its tip,
+      // bigger towards its quill.
+      const y = bottom - 20 - along * F.body * 0.8, x = cx + side * (F.wide / 2) * (0.15 + 0.3 * r());
+      const len = F.long * (0.4 + 0.6 * along) * (0.75 + 0.25 * r());
+      back += tongue(x, y, (10 + 10 * along) * (0.8 + 0.4 * r()), Math.min(len, y - 6), side * (10 + 14 * r()));
+    }
+    back += tongue(cx + (r() - 0.5) * 8, top + 14, 16, Math.min(F.long * 0.75, top + 10), (r() - 0.5) * 20);
+    await sharp(Buffer.from(svg(back + glow))).png().toFile(join(dir, `fire-back-${n}.png`));
+    manifest.parts[`fire-back-${n}`] = { w: F.w, h: F.h };
+    // Over it: small licks along its edges, its middle clear.
+    let front = '';
+    for (let i = 0; i < F.licks; i++) {
+      const side = i % 2 ? 1 : -1, along = i / (F.licks - 1), y = bottom - 25 - along * F.body * 0.75;
+      front += tongue(cx + side * (F.wide / 2 - 12), y, 5 + 3 * r(), F.lick * (0.4 + 0.6 * along) * (0.6 + 0.4 * r()), side * (6 + 8 * r()));
+    }
+    await sharp(Buffer.from(svg(front))).png().toFile(join(dir, `fire-front-${n}.png`));
+    manifest.parts[`fire-front-${n}`] = { w: F.w, h: F.h };
+  }
+  // An ember: a hot spark, white in its middle, glowing orange.
+  const e = F.ember / 2;
+  const ember = `<svg xmlns="http://www.w3.org/2000/svg" width="${F.ember}" height="${F.ember}"><defs><radialGradient id="g"><stop offset="0" stop-color="${colours[0]}"/><stop offset="0.35" stop-color="${colours[1]}"/><stop offset="0.7" stop-color="${colours[2]}" stop-opacity="0.7"/><stop offset="1" stop-color="${colours[3]}" stop-opacity="0"/></radialGradient></defs><circle cx="${e}" cy="${e}" r="${e}" fill="url(#g)"/></svg>`;
+  await sharp(Buffer.from(ember)).png().toFile(join(dir, 'ember.png'));
+  manifest.parts.ember = { w: F.ember, h: F.ember };
 }
 
 function save(px, w, h, file) {

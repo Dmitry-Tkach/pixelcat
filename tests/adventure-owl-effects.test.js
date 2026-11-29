@@ -50,11 +50,30 @@ describe('the Storm Owl\'s effects', () => {
     expect(waves.length).toBeGreaterThan(0);
     expect(Math.min(...waves)).toBeGreaterThan(0); // in front of it
   });
-  it('makes its flying feathers shine, a glint on each, and flashes as it throws them', () => {
-    const feathers = (f) => f.shots.filter((s) => !s.stuck && s.kind === 'feather');
-    const flying = frames.filter(({ f }) => feathers(f).length);
-    for (const { f, fx } of flying) expect(fx.filter((e) => e.key === 'glint' && e.add).length).toBeGreaterThanOrEqual(feathers(f).length);
-    expect(during((f) => feathers(f).length > 0).some((k) => OWL_FX.trail.pictures.includes(k))).toBe(true);
+  it('wraps every feather in fire, behind it and over it, streaming back the way it flies', () => {
+    const feathers = (f) => f.shots.filter((s) => s.kind === 'feather' && s.alpha > 0);
+    const flying = frames.filter(({ f }) => feathers(f).some((s) => !s.stuck));
+    expect(flying.length).toBeGreaterThan(0);
+    for (const { f, fx } of flying) {
+      const back = fx.filter((e) => /^fire-back-\d$/.test(e.key) && e.layer === 'back'), front = fx.filter((e) => /^fire-front-\d$/.test(e.key) && e.layer === 'front');
+      expect(back).toHaveLength(feathers(f).length);
+      expect(front).toHaveLength(feathers(f).length);
+      // A flying one's flames point back from it: its picture turned so its tip leads.
+      const s = feathers(f).find((x) => !x.stuck), i = feathers(f).indexOf(s);
+      expect(back[i].rotation).toBeCloseTo(s.angle - Math.PI / 2);
+      // Never shown bigger than drawn.
+      for (const e of [...back, ...front]) expect(Math.max(Math.abs(e.scaleX), Math.abs(e.scaleY))).toBeLessThanOrEqual(1);
+    }
+    // Burning, they leave sparks behind them, and no glint shines on them.
+    expect(during((f) => feathers(f).some((s) => !s.stuck))).toContain('ember');
+    for (const { f, fx } of flying) {
+      const tips = feathers(f).filter((s) => !s.stuck).map((s) => ({ x: s.x + Math.cos(s.angle) * 33 * 0.6, y: s.y + Math.sin(s.angle) * 33 * 0.6 }));
+      expect(fx.some((e) => e.key === 'glint' && tips.some((t) => Math.hypot(e.x - t.x, e.y - t.y) < 1))).toBe(false);
+    }
+  });
+  it('flickers its fire through all its pictures', () => {
+    const keys = new Set(frames.flatMap(({ fx }) => fx.map((e) => e.key)).filter((k) => k.startsWith('fire-back-')));
+    expect(keys.size).toBe(OWL_FX.fire.frames);
   });
   it('shakes leaves and dust off its branch as it lands', () => {
     const landed = frames.findIndex(({ f }) => f.events.some((e) => e.type === 'land'));
