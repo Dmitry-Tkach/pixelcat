@@ -165,6 +165,7 @@ const SHY = { length: 2.2, flap: 0.7, droop: 14, shrink: 0.06, turn: 10, blinkS:
 // `kickS` seconds). Its draw twirls its guns round `twirls` times. A gun in each wing, both pointing
 // forwards at the cat, both held in front of its body (the owner's wish): its far wing reaches across
 // in front of it from its other side, its gun a little lower (`farLower` degrees) than the near one's.
+// Its feather attack aims its wings the same way, bare (held: false: no feather in its tip).
 // The wing picture's tip is `wingDir` degrees from its shoulder as drawn, the feather's tip `featherTip`.
 const GUNS = { farLower: 10, wingDir: 83, forward: -83, tip: { x: 50, y: 178 }, aimMin: -25, aimMax: 45, picture: 'feather-3', grip: { x: 14, y: 125 }, featherTip: -46, size: 0.95, kick: 22, kickS: 0.14, twirls: 2 };
 // Stuck in the ground: how long each heave takes (seconds), how fast its wings beat (times its flight),
@@ -300,24 +301,27 @@ export const OWL_MOVES = {
     pose: (t) => perched(t, OWL_MOVES.laugh.pose(t)),
   },
   // Its attacks (systems/adventure/owlFlight.js), each with a clear wind-up the cat can read:
-  // The feathers' wind-up: it puffs up and raises its wings high and wide, trembling with effort,
-  // glaring, its beak open, its talons clenched.
+  // The feathers' wind-up: it puffs up and brings both wings round in front of it, aiming them at the
+  // cat (the owner's wish, 2026-11-29: as its guns aim, but bare, no feather held), trembling with
+  // effort, glaring, its beak open, its talons clenched.
   featherWindup: {
     loop: 0.7,
     pose: (t) => {
-      const wing = { angle: keyed([[0, 0], [0.3, ATTACK.raised]], t) + wave(t, 0.07) * 3, squash: 1 };
-      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: wave(t, 0.07) * 1.5, breath: 0.02, tilt: -4, face: 'shout',
-        beak: 'beak-open', claws: 'clench', puff: keyed([[0, 1], [0.3, 1.1]], t),
+      const raise = keyed([[0, 0], [0.3, 1]], t), tremble = wave(t, 0.07) * 3;
+      const aimed = { raise, kick: -tremble, held: false };
+      return { ...flyPose(0), bob: wave(t, 0.07) * 1.5, breath: 0.02, tilt: -4, face: 'shout',
+        beak: 'beak-open', claws: 'clench', puff: keyed([[0, 1], [0.3, 1.1]], t), guns: { back: aimed, front: aimed },
         head: { angle: keyed([[0, 0], [0.3, -6]], t), x: 0, y: 0, squash: keyed([[0, 1], [0.3, 1.04]], t) } };
     },
   },
-  // ...then it snaps its wings forwards and down, flinging the feathers, beak wide, and settles.
+  // ...then, still aimed at the cat, its wings kick as it flings the feathers at him, beak wide, and
+  // they settle back down to its sides.
   featherThrow: {
     loop: 0.35,
     pose: (t) => {
-      const wing = { angle: keyed([[0, ATTACK.raised], [0.08, FLAP.low - 5], [0.35, FLAP.low + 10]], t), squash: keyed([[0, 1], [0.08, 0.85], [0.35, 1]], t) };
-      return { ...flyPose(0), wings: { back: wing, front: wing }, bob: keyed([[0, 0], [0.08, -6], [0.35, 0]], t), tilt: keyed([[0, -4], [0.08, 10], [0.35, 4]], t), face: 'shout',
-        beak: 'beak-wide', claws: 'spread', puff: keyed([[0, 1.1], [0.35, 1]], t),
+      const aimed = { raise: keyed([[0, 1], [0.2, 1], [0.35, 0]], t), kick: keyed([[0, 0], [0.05, GUNS.kick * 1.4], [0.2, 0]], t), held: false };
+      return { ...flyPose(0), bob: keyed([[0, 0], [0.08, -6], [0.35, 0]], t), tilt: keyed([[0, -4], [0.08, 6], [0.35, 2]], t), face: 'shout',
+        beak: 'beak-wide', claws: 'spread', puff: keyed([[0, 1.1], [0.35, 1]], t), guns: { back: aimed, front: aimed },
         head: { angle: keyed([[0, -6], [0.08, 10], [0.35, 2]], t), x: keyed([[0, 0], [0.08, 8], [0.35, 0]], t), y: 0, squash: 1 } };
     },
   },
@@ -663,7 +667,7 @@ export function owlPose(parts, pose, rig = OWL_RIG, t = 0, lookAt = null, motion
       const barrel = tilt + rad(pointing - GUNS.featherTip) + (gun.twirl ?? 0);
       const shade = back ? rig.shade.back : 1;
       inFront.push({ key: rig.wing.picture, x: shoulder.x, y: shoulder.y, rotation, scaleX: sx, scaleY: sy, pivot: wing.pivots.shoulder, shade });
-      if (gun.raise > 0.2) inFront.push({ key: GUNS.picture, x: shoulder.x + tip.x, y: shoulder.y + tip.y, rotation: barrel, scaleX: GUNS.size, scaleY: GUNS.size, pivot: GUNS.grip, shade });
+      if (gun.raise > 0.2 && gun.held !== false) inFront.push({ key: GUNS.picture, x: shoulder.x + tip.x, y: shoulder.y + tip.y, rotation: barrel, scaleX: GUNS.size, scaleY: GUNS.size, pivot: GUNS.grip, shade });
       continue;
     }
     const angle = rad(lifted(w.angle));

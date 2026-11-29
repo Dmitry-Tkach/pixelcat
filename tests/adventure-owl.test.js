@@ -157,3 +157,15 @@ describe('the Storm Owl turning round', () => {
     expect(m.lean.angle).toBeCloseTo(-lean, 0);
   });
 });
+
+describe('the Storm Owl throwing its feathers', () => {
+  it('aims both wings at the cat, bare (no feather held), as it winds up and throws', () => {
+    for (const [move, t] of [['featherWindup', 0.6], ['featherThrow', 0.1]]) {
+      const pose = OWL_MOVES[move].pose(t);
+      expect(pose.guns.back.held).toBe(false);
+      expect(pose.guns.front.raise).toBeGreaterThan(0.9);
+      expect(owlPose(parts, pose, undefined, 0, { x: 300, y: 100 }).some((p) => p.key === 'feather-3')).toBe(false);
+    }
+  });
+});
+
