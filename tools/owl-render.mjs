@@ -3,7 +3,8 @@
 // owner) without running the game.
 // Run: node tools/owl-render.mjs out.png [move[@seconds][:face] ...]   (OWL_SIZE=2 draws it twice as big)
 //   OWL_MODE=level flies it as in a level's chase (the background, its acts); OWL_MODE=fight gives it its weak moments (the chase has none); OWL_CAT=hit lets its attacks hurt
-//   the cat (so it laughs), as the preview page does.
+//   the cat (so it laughs), as the preview page does. OWL_MODE=defeat beats it at once (its defeat,
+//   owlFlight.js): flight@seconds draws it that long into it.
 //   flight@seconds draws its free flight (systems/adventure/owlFlight.js) at that moment: the whole
 //   screen, small, the cat on the left, its perch on the right (a dot).
 import sharp from 'sharp';
@@ -93,6 +94,7 @@ async function drawFlight(cx, cy, t) {
   const effects = new OwlEffects({ random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
   const motion = owlMotion(() => 0.5);
   let f, now, pose;
+  if (process.env.OWL_MODE === 'defeat') flight.defeat();
   for (let s = 0; s <= t; s += 1 / 60) {
     f = flight.update(1 / 60, { catX: SCREEN.cat, catY: SCREEN.ground - 40 });
     blink = Math.max(0, blink - 1 / 60);

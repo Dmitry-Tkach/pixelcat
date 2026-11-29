@@ -35,6 +35,9 @@
 //     they stick. It heaves and flaps to pull free (open: the cat can hit it), then pops out.
 // 11. DIZZY: a ram into a tree (if there's one in its way): it crashes into the trunk, slides down it
 //     dazed, its eyes spinning (open), then shakes it off and flies up.
+// 13. DEFEATED (defeat(), its last fight won): shocked, it drops, tumbling onto its back, lies
+//     knocked out (dizzy, stars round its head, legs twitching), sits up embarrassed and flaps away
+//     weakly into the distance (the owner's choice); then it's gone.
 // 12. HURT: hit while it's open (hit()): it turns on the cat, shaking with rage and shouting at him,
 //     then flinches, knocked back, losing feathers (the owner's wish and order), and flies on.
 // Its weak moments are for its boss fight: in the chase it makes no mistakes (mistakes: false).
@@ -158,6 +161,14 @@ export const FLIGHT = {
   // Hit while open: first its rage (the owner's wish, 2026-11-29): how long it shakes and shouts at
   // the cat, how far it shakes (px); then how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 0.8, back: 160, up: 120, rageS: 1.2, shake: 4 },
+  // Beaten (the owner's choice, 2026-11-29: knocked out and falling): shocked a moment (shockS,
+  // jolted up `jolt` px), it goes limp and drops (gravity, px a second each second), tumbling back
+  // onto its back (lie: how far it's turned, radians; it gets there at `tumble` of the way a second),
+  // lands with a thump (its middle `lieUp` px over the ground, lying), lies knocked out (lieS), sits up,
+  // embarrassed (sitS, its middle `feet` over the ground, as stuck), then flaps away weakly (leaveS),
+  // away from the cat and up, shrinking into the distance (to `far`), wobbling.
+  defeat: { shockS: 0.6, jolt: 40, gravity: 1500, lie: 1.75, tumble: 5, lieUp: 80, lieS: 2.4, sitS: 1.2, leaveS: 3,
+    leave: { x: 300, y: -120 }, far: 0.45, wobble: 30 },
   hover: { minS: 2.2, maxS: 3.4, ahead: 0.22, height: 0.3, follow: 1.6, bob: 10, travel: 140, arrive: 20, speed: 480, creep: 60 },
   glide: { s: 2.4, sink: 70, drift: 90 },
   pass: { speed: 620, from: 0.28, low: 0.42, waitS: 0.7 },
@@ -330,9 +341,11 @@ export class OwlFlight {
   // are in the world (it flies along with the view).
   pan(dx, dy) {
     for (const f of this.shots) { f.x -= dx; f.y -= dy; }
-    // Its dive's aim is a place in the world too.
+    // Its dive's aim is a place in the world too; and beaten, falling to the ground and lying there,
+    // so is it.
     const aim = this.state?.aim;
     if (aim) { aim.x -= dx; aim.y -= dy; }
+    if (this.defeated && this.state.phase !== 'leave') { this.x -= dx; this.y -= dy; }
   }
 
   // The game says an attack of its hurt the cat. Its feathers have done their job at once: it laughs
@@ -391,6 +404,18 @@ export class OwlFlight {
     const at = Math.atan2(target.y - this.y, target.x - this.x);
     return at + this.facing * ((G.pattern[n % G.pattern.length] * Math.PI) / 180);
   }
+
+  // Beaten (its last fight won): its defeat (FLIGHT.defeat) plays out, then it's gone (an event:
+  // 'gone'). It's harmless and can't be hit all the while.
+  defeat() {
+    this.state = { name: 'defeated', phase: 'shock', s: 0, from: { x: this.x, y: this.y } };
+    this.attack = null;
+    this.roll = 0;
+    this.puff = true; // a burst of feathers as it's struck
+    this.pending.push({ type: 'defeated', x: this.x, y: this.y });
+  }
+
+  get defeated() { return this.state?.name === 'defeated'; }
 
   // The cat hits it: counted only while it's open (stuck or dizzy). Says whether it counted.
   hit() {
@@ -826,6 +851,49 @@ export class OwlFlight {
         this.y = st.from.y - U.up * k;
         move = 'hurt'; moveS = r;
         if (r >= U.s) this.next();
+      }
+    } else if (st.name === 'defeated') {
+      const D = FLIGHT.defeat, back = -this.facing; // it falls backwards, away from the way it faces
+      if (st.phase === 'shock') {
+        // Struck: frozen in shock, jolted up.
+        this.y = st.from.y - D.jolt * Math.sin(Math.min(1, st.s / D.shockS) * Math.PI * 0.5);
+        move = 'shock'; moveS = st.s;
+        if (st.s >= D.shockS) { st.phase = 'fall'; st.s = 0; st.vy = -120; }
+      } else if (st.phase === 'fall') {
+        // Limp, tumbling back as it drops.
+        st.vy += D.gravity * dt;
+        this.y += st.vy * dt;
+        this.x += back * 60 * dt;
+        this.roll = (this.roll ?? 0) + (back * D.lie - (this.roll ?? 0)) * Math.min(1, D.tumble * dt);
+        move = 'koFall'; moveS = st.s;
+        const floor = this.groundAt(this.x, st.from.y);
+        if (floor != null && this.y >= floor - D.lieUp) {
+          this.y = floor - D.lieUp;
+          st.phase = 'lie'; st.s = 0; st.floor = floor;
+          this.puff = true;
+          events.push({ type: 'crash', x: this.x, y: floor, into: 'ground' }, { type: 'thud', x: this.x, y: floor });
+        } else if (floor == null && this.y > h + 200) { st.phase = 'gone'; events.push({ type: 'gone' }); }
+      } else if (st.phase === 'lie') {
+        // On its back, knocked out, a little bounce as it lands.
+        this.roll = back * D.lie + back * 0.12 * Math.sin(st.s * 14) * Math.max(0, 1 - st.s / 0.5);
+        move = 'ko'; moveS = st.s;
+        if (st.s >= D.lieS) { st.phase = 'sit'; st.s = 0; events.push({ type: 'react', mood: 'embarrassed' }); }
+      } else if (st.phase === 'sit') {
+        // Up again, sheepish.
+        const k = ease(clamp01(st.s / 0.4));
+        this.roll = back * D.lie * (1 - k);
+        this.y = st.floor - D.lieUp + (D.lieUp - STUCK_SWOOP.feet) * k;
+        move = 'embarrassed'; moveS = st.s;
+        if (st.s >= D.sitS) { st.phase = 'leave'; st.s = 0; st.from = { x: this.x, y: this.y }; st.away = catX < this.x ? 1 : -1; }
+      } else if (st.phase === 'leave') {
+        // Off it flaps, weakly, away from him and up, shrinking into the distance.
+        const k = clamp01(st.s / D.leaveS);
+        this.face(st.away);
+        this.x = st.from.x + st.away * D.leave.x * st.s;
+        this.y = st.from.y + D.leave.y * st.s + Math.sin(st.s * 5) * D.wobble;
+        this.depth = 1 + (D.far - 1) * ease(k);
+        move = 'weakFly'; moveS = st.s;
+        if (k >= 1) { st.phase = 'gone'; events.push({ type: 'gone' }); }
       }
     } else if (st.name === 'perch') {
       const R = FLIGHT.perch, b = this.branch;

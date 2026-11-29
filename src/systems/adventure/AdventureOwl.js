@@ -113,12 +113,15 @@ export class AdventureOwl {
     this.last = { x: v.x, y: v.y };
   }
 
-  // A fight won: it flies off hurt; back to chase him after a while, or, beaten, gone for good.
+  // A fight won: it flies off hurt; back to chase him after a while. Beaten (the last), its defeat
+  // plays out (owlFlight.js, defeat: knocked out, on its back, then off into the distance), and it's
+  // gone for good.
   endFight(beaten) {
     this.fight = null;
     this.gone = beaten;
-    this.leaving = true;
     this.body?.body.setEnable(false);
+    if (beaten && this.flight) this.flight.defeat();
+    else this.leaving = true;
   }
 
   // His claws or a round reached its body in a fight: a hit, if it's in a weak moment.
@@ -144,7 +147,7 @@ export class AdventureOwl {
     this.wait = Math.max(0, this.wait - s);
     if (!this.flight && !this.wait && !this.gone && col >= this.def.from && col < this.def.to) this.start();
     if (!this.flight) return;
-    if (col >= this.def.to && !this.fight) this.leaving = true;
+    if (col >= this.def.to && !this.fight && !this.flight.defeated) this.leaving = true;
     const v = this.view, size = OWL_CHASE.size;
     // The view moved: its feathers and effects stay where they are in the world.
     this.flight.pan(v.x - this.last.x, v.y - this.last.y);
@@ -180,6 +183,12 @@ export class AdventureOwl {
     for (const cue of this.sounds.update(s, f)) {
       if (cue.voice) this.voices.play('owl', cue.voice, { volume: cue.volume });
       else this.scene.audio?.playSfx(cue.sfx, cue.volume);
+    }
+    // Beaten, and its defeat played out: gone for good.
+    if (f.events.some((e) => e.type === 'gone')) {
+      this.respawned();
+      this.wait = Infinity;
+      return;
     }
 
     // Does it hurt the cat? Its body as it dives or charges, or a flying feather's tip in his box.

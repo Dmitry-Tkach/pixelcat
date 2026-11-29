@@ -543,3 +543,30 @@ describe('the Storm Owl in a chase, drawn', () => {
     }
   });
 });
+
+describe('the Storm Owl beaten', () => {
+  // The owner's choice (2026-11-29): knocked out and falling.
+  it('is shocked, falls onto its back, lies knocked out, sits up embarrassed, flaps off and is gone', () => {
+    const GROUND = 600;
+    const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground: GROUND, trees: [], order: ['hover'], start: { x: 640, y: 250 } });
+    f.update(1 / 60, { catX: 300, catY: 560 });
+    f.defeat();
+    const frames = [];
+    for (let t = 0; t < 12; t += 1 / 60) {
+      const now = f.update(1 / 60, { catX: 300, catY: 560 });
+      frames.push(now);
+      if (now.events.some((e) => e.type === 'gone')) break;
+    }
+    const moves = frames.map((fr) => fr.move).filter((m, i, all) => m !== all[i - 1]);
+    expect(moves).toEqual(['shock', 'koFall', 'ko', 'embarrassed', 'weakFly']);
+    expect(frames.at(-1).events.some((e) => e.type === 'gone')).toBe(true);
+    expect(frames.every((fr) => !fr.harmful && !fr.open)).toBe(true); // harmless, and can't be hit
+    // It lands on the ground, on its back (turned back from the way it faces), with a thump.
+    const landed = frames.findIndex((fr) => fr.events.some((e) => e.type === 'thud'));
+    expect(frames[landed].y).toBeCloseTo(GROUND - FLIGHT.defeat.lieUp, 0);
+    const lying = frames.filter((fr) => fr.move === 'ko');
+    expect(Math.abs(lying.at(-1).roll)).toBeCloseTo(FLIGHT.defeat.lie, 1);
+    // Away into the distance: smaller as it goes.
+    expect(frames.at(-1).size).toBeLessThan(0.6);
+  });
+});

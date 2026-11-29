@@ -20,6 +20,8 @@ export const VOICES = {
     // Its angry cry when the cat hits it (the owner's wish, 2026-11-29): its battle cry for now, till
     // the owner records one of its own.
     angry: ['Firefly_audio_use_varint_2_as_a_reference._Create_an_angry_carto_variation1.wav'],
+    // Beaten (the owner's choice, 2026-11-29): a shocked cry as it's knocked out.
+    defeated: ['surprised.wav'],
     // Grumbling when the cat gets away, ending "hmph!".
     fume: ['frustrated.wav'],
     // Embarrassed: a sheepish mumble and a sigh.

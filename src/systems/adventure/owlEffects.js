@@ -10,6 +10,7 @@
 // - its SWOOP, skimming low: dust trailing along the ground and leaves kicked up;
 // - its RAM: a bow wave of wind in front of it;
 // - LANDING on its branch and TAKING OFF: a puff and a few leaves shaken down;
+// - beaten: knocked out on its back, the same halo and stars round its head, wherever it lies;
 // - its weak moments: CRASHING into the ground (a flash, cracks under it, dust clouds both ways, rocks
 //   flying, the screen shaking), dust at its feet on each heave as it's STUCK, a burst of dirt as it
 //   pulls FREE; crashing into a TREE (a flash on the trunk, leaves raining down, a shake) or a STONE (a flash, chips
@@ -302,8 +303,10 @@ export class OwlEffects {
     if (f.move !== 'embarrassed') this.sighed = false;
     // Dizzy: the halo and stars circling its head (in front of it as they come round, behind as they go).
     this.stars = [];
-    if (f.move === 'dizzy') {
-      const D = X.dizzy, hx = f.x + way * D.head.forward * k, hy = f.y - D.head.up * k;
+    if (f.move === 'dizzy' || f.move === 'ko') {
+      // Round its head, wherever its head is: turned with it, lying on its back beaten (its roll).
+      const D = X.dizzy, r = f.roll ?? 0, ox = way * D.head.forward * k, oy = -D.head.up * k;
+      const hx = f.x + ox * Math.cos(r) - oy * Math.sin(r), hy = f.y + ox * Math.sin(r) + oy * Math.cos(r);
       this.stars.push({ key: 'halo', x: hx, y: hy - 10 * k, rotation: Math.sin(this.time * 3) * 0.1, scaleX: D.halo * k, scaleY: D.halo * k, alpha: see, add: false, layer: 'front' });
       for (let i = 0; i < 3; i++) {
         const a = (this.time / D.roundS + i / 3) * Math.PI * 2;

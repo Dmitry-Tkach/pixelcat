@@ -263,6 +263,41 @@ export const OWL_MOVES = {
         lookDir: { x: Math.cos((t / 0.5) * Math.PI * 2), y: Math.sin((t / 0.5) * Math.PI * 2) } };
     },
   },
+  // Beaten (owlFlight.js, defeat): falling limp, knocked out, its wings flung up and flopping, its
+  // eyes spinning, its legs dangling.
+  koFall: {
+    loop: 0.6,
+    pose: (t) => {
+      const flop = (k) => ({ angle: FLAP.up - 10 + wave(t + k, 0.3) * 8, squash: 1 });
+      return { ...flyPose(0), face: 'dizzy', beak: 'beak-open', claws: 'dangle', bob: 0, breath: 0,
+        wings: { back: flop(0.1), front: flop(0) }, puff: 0.98,
+        head: { angle: -12 + wave(t, 0.3) * 4, x: 0, y: 0, squash: 1 },
+        lookDir: { x: Math.cos((t / 0.5) * Math.PI * 2), y: Math.sin((t / 0.5) * Math.PI * 2) } };
+    },
+  },
+  // ...lying on its back, out cold: its wings spread out flat, its eyes spinning, its tongue out,
+  // its legs up and twitching now and then.
+  ko: {
+    loop: 2,
+    pose: (t) => {
+      const twitch = t % 0.9 < 0.12;
+      const flat = { angle: FLAP.low + 25, squash: 1 };
+      return { ...flyPose(0), face: 'dizzy', beak: 'beak-tongue', claws: twitch ? 'spread' : 'curl', bob: 0, breath: wave(t, 1.6) * 0.02,
+        wings: { back: flat, front: flat }, puff: 1,
+        head: { angle: wave(t, 2) * 3, x: 0, y: 0, squash: 1 },
+        lookDir: { x: Math.cos((t / 0.5) * Math.PI * 2), y: Math.sin((t / 0.5) * Math.PI * 2) } };
+    },
+  },
+  // ...and flapping away beaten: tired, slow, droopy beats, its nose down.
+  weakFly: {
+    loop: 1,
+    pose: (t) => {
+      const fly = flyPose(t * 0.55);
+      const droop = (w) => ({ ...w, angle: w.angle * 0.7 - 10 });
+      return { ...fly, face: 'tired', claws: 'dangle', wings: { back: droop(fly.wings.back), front: droop(fly.wings.front) },
+        tilt: (fly.tilt ?? 0) + 10, bob: (fly.bob ?? 0) * 1.6 };
+    },
+  },
   // Hurt: struck: it shrinks back from the blow, squashed, a few loose feathers popping off, its
   // talons curling up, a quick shake, wincing.
   hurt: {
