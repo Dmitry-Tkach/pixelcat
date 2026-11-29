@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { HANG, ROPE } from '../../data/adventure/ropes.js';
+import { HANG, ROPE, ROPE_OBSTACLES } from '../../data/adventure/ropes.js';
 import { ROPE_GRIP } from '../../data/adventure/heroes.js';
 import { animKey } from '../../data/characters.js';
 import { TILE } from '../adventureMap.js';
-import { clampAlong, crosses, dropAt, ropeLength, ropePost, ropePoints, ropeSpan, ropeY, settled, slideWay, stepDip, stepSlide, stepSwing, swungCentre } from './ropes.js';
+import { branchHit, clampAlong, crosses, dropAt, inGap, knotAt, piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, ropeY, restY, settled, slideWay, stepDip, stepSlide, stepSwing, swungCentre } from './ropes.js';
+import { makeBranch, makeKnot } from './ropeObstacleArt.js';
 
 // The level's ropes (data/adventure/ropes.js; their rules in ropes.js): drawn, tied to their posts,
 // and slid along, hanging, as Rayman Legends' zip lines are. The scene calls update every frame. While
@@ -18,6 +19,12 @@ import { clampAlong, crosses, dropAt, ropeLength, ropePost, ropePoints, ropeSpan
 // He swings from his paws like a pendulum (stepSwing): his speed as he catches the rope swings him, it
 // dies down; sliding, his body trails behind his paws, more the faster he goes.
 // The game turns his picture round his paws for it, so the drawings needn't move his body: calm.
+//
+// A zip line's obstacles (the owner's zip-line runs, 2026-11-29; data/adventure/ropes.js, ROPE_OBSTACLES):
+// thorny knots on it (sliding into one hurts him: he hops over), low branches over it (hopping there he
+// hits one), and gaps where it's broken (sliding in, he falls; he hops across and catches it past it).
+// A hit costs him a heart, but he holds on and slides on (hurt with holdOn): the ride goes on. The rope
+// is drawn in pieces between its gaps, their broken ends drooping.
 
 const BRAID = 9; // px between the braid's twists, along the rope
 const KNOT = { r: 9 }; // a plain knot where a rope is tied, in a world with no post picture
@@ -26,8 +33,10 @@ const WRAP = { over: 4 }; // px the rope wound round a tall pole stands out past
 export class AdventureRopes {
   // defs: the level's ropes. art(name): a picture's key for the level's world. groundAt(x, y): whether
   // there's ground (or an island) at that point, for where his feet meet it.
-  constructor(scene, cat, defs, { world, art, groundAt }) {
+  // hurt(fromX, options): hurts him (the scene's), for its obstacles.
+  constructor(scene, cat, defs, { world, art, groundAt, hurt = () => {} }) {
     this.groundAt = groundAt;
+    this.hurt = hurt;
     this.scene = scene;
     this.cat = cat;
     this.rope = null; // the rope he hangs from, or null
@@ -47,7 +56,8 @@ export class AdventureRopes {
   build(def, i, world, art) {
     const { scene } = this;
     const span = ropeSpan(def, world);
-    const rope = { span, dip: 0, speed: 0, loadX: (span.x1 + span.x2) / 2 };
+    const obstacles = ropeObstacles(def);
+    const rope = { span, obstacles, pieces: ropePieces(span, obstacles), dip: 0, speed: 0, loadX: (span.x1 + span.x2) / 2 };
     // Its posts, standing on their cells' floors (a short right-hand one flipped), with the rope wound
     // round a tall pole; or a knot, in a world without posts.
     const knots = scene.add.graphics().setDepth(ROPE.depth + 0.02);
@@ -58,14 +68,21 @@ export class AdventureRopes {
       scene.add.image(col * TILE + TILE / 2, (row + 1) * TILE, art(post.picture)).setOrigin(0.5, 1).setFlipX(side === 1 && !post.wrap).setDepth(ROPE.depth + 0.01);
       if (post.wrap) drawWrap(knots, end.x, end.y, post.w);
     });
+    // A bent picture for each piece of it (one, unless it's broken).
     if (scene.renderer.type === Phaser.WEBGL) {
-      const key = `adventure-rope-${i}`;
-      makeBraid(scene, key, Math.ceil(ropeLength(span)) + BRAID);
-      const points = ropePoints(span, rope.loadX, 0).map(({ x, y }) => new Phaser.Math.Vector2(x - span.x1, y - span.y1));
-      rope.view = scene.add.rope(span.x1, span.y1, key, null, points, true).setDepth(ROPE.depth);
+      rope.views = rope.pieces.map((piece, n) => {
+        const points = this.piecePoints(rope, piece);
+        const key = `adventure-rope-${i}-${n}`;
+        makeBraid(scene, key, Math.ceil(pathLength(points)) + BRAID * 2);
+        return scene.add.rope(span.x1, span.y1, key, null, points.map(({ x, y }) => new Phaser.Math.Vector2(x - span.x1, y - span.y1)), true).setDepth(ROPE.depth);
+      });
     } else {
       rope.lines = scene.add.graphics().setDepth(ROPE.depth); // the canvas renderer can't bend a picture
     }
+    // Its knots, riding on it; its branches, hanging over it (their tips `clear` px above it).
+    const B = ROPE_OBSTACLES.branch;
+    rope.knots = obstacles.knots.map((x) => ({ x, image: scene.add.image(x, restY(span, x), makeKnot(scene, 'rope-knot')).setDepth(ROPE.depth + 0.03) }));
+    obstacles.branches.forEach((x) => scene.add.image(x, restY(span, x) - B.clear, makeBranch(scene, `rope-branch-${B.tall}`, B.tall)).setOrigin(0.5, 1).setDepth(ROPE.depth + 0.04));
     this.draw(rope);
     return rope;
   }
@@ -81,7 +98,10 @@ export class AdventureRopes {
   update(ms, { canGrab, still }) {
     const grip = this.grip();
     if (this.rope) this.slide(still ? 0 : ms);
-    else if (canGrab && this.lastGrip) this.tryCatch(this.lastGrip, grip);
+    else {
+      this.underBranches();
+      if (canGrab && this.lastGrip) this.tryCatch(this.lastGrip, grip);
+    }
     if (this.left && Math.abs(grip.y - heightNow(this.left, grip.x)) > HANG.leaveBand) this.left = null;
     this.lastGrip = this.rope ? null : grip;
     for (const rope of this.ropes) this.spring(rope, ms);
@@ -91,7 +111,7 @@ export class AdventureRopes {
   tryCatch(from, to) {
     for (const rope of this.ropes) {
       if (rope === this.left) continue;
-      if (crosses(rope.span, to.x, from.y, to.y, { inset: HANG.endInset, margin: HANG.catchMargin, loadX: rope.loadX, dip: rope.dip })) {
+      if (crosses(rope.span, to.x, from.y, to.y, { inset: HANG.endInset, margin: HANG.catchMargin, loadX: rope.loadX, dip: rope.dip, obstacles: rope.obstacles })) {
         this.grab(rope, to.x);
         return;
       }
@@ -111,6 +131,8 @@ export class AdventureRopes {
     cat.setFlipX(this.way < 0);
     this.rope = rope;
     this.left = null;
+    this.struck = knotAt(rope.obstacles, x); // caught right on a knot: it pricks him once, below
+    if (this.struck !== null) this.hurt(x, { soft: true, holdOn: true });
     cat.endSlide();
     cat.useHitbox('hang'); // his body where it hangs
     cat.body.setAllowGravity(false);
@@ -136,6 +158,10 @@ export class AdventureRopes {
     this.swing = stepSwing(this.swing, this.way * swing.lean * (this.speed / slide.max), ms, swing);
     cat.play(animKey(cat.character, this.grabMs > 0 ? 'ropeGrab' : 'ropeHang'), true);
     this.hold();
+    // Its obstacles: sliding into a knot pricks him (once each), holding on; into a gap, he falls.
+    const knot = knotAt(rope.obstacles, rope.loadX);
+    if (knot !== null && knot !== this.struck) { this.struck = knot; this.hurt(rope.loadX, { soft: true, holdOn: true }); }
+    if (inGap(rope.obstacles, rope.loadX + this.way * HANG.catchMargin)) { this.letGoMoving(0); return; }
     const feet = heightNow(rope, rope.loadX) + (cat.manifest.hitboxes.hang.y + cat.manifest.hitboxes.hang.h - ROPE_GRIP) * cat.scaleY;
     if (this.groundAt(rope.loadX, feet)) this.letGoMoving(0);
     else if ((rope.loadX - (this.way > 0 ? rope.span.x2 - HANG.endInset : rope.span.x1 + HANG.endInset)) * this.way >= 0) this.letGoMoving(HANG.endPop * cat.airSpeed);
@@ -160,6 +186,15 @@ export class AdventureRopes {
     cat.setVelocity(0, 0);
     cat.setRotation(angle);
     cat.setPosition(centre.x, centre.y);
+  }
+
+  // Not hanging: a hop up into a branch over a rope hits it (he falls back onto the rope).
+  underBranches() {
+    const b = this.cat.body;
+    for (const rope of this.ropes) {
+      const hit = branchHit(rope.obstacles, { left: b.left, right: b.right, top: b.top, bottom: b.bottom }, (x) => heightNow(rope, x));
+      if (hit) { this.hurt(hit.x, { soft: true }); return; }
+    }
   }
 
   // Jump while hanging: a hop off, up, carrying on at his sliding speed.
@@ -209,18 +244,29 @@ export class AdventureRopes {
     this.draw(rope);
   }
 
+  // A piece of the rope's points as it is now (its broken ends drooping).
+  piecePoints(rope, piece) {
+    return piecePoints(rope.span, rope.loadX, rope.dip, piece, ROPE_OBSTACLES.gap);
+  }
+
   draw(rope) {
     const { span } = rope;
-    const points = ropePoints(span, rope.loadX, rope.dip);
-    if (rope.view) {
-      rope.view.points.forEach((p, i) => p.set(points[i].x - span.x1, points[i].y - span.y1));
-      rope.view.setDirty();
+    for (const k of rope.knots ?? []) k.image.setPosition(k.x, heightNow(rope, k.x));
+    if (rope.views) {
+      rope.views.forEach((view, n) => {
+        const points = this.piecePoints(rope, rope.pieces[n]);
+        view.points.forEach((p, i) => p.set(points[i].x - span.x1, points[i].y - span.y1));
+        view.setDirty();
+      });
       return;
     }
     const { lines } = rope;
     lines.clear();
-    for (const [width, colour] of [[ROPE.thickness + 3, ROPE.colours.outline], [ROPE.thickness - 1, ROPE.colours.base]]) {
-      lines.lineStyle(width, colour).strokePoints(points);
+    for (const piece of rope.pieces) {
+      const points = this.piecePoints(rope, piece);
+      for (const [width, colour] of [[ROPE.thickness + 3, ROPE.colours.outline], [ROPE.thickness - 1, ROPE.colours.base]]) {
+        lines.lineStyle(width, colour).strokePoints(points);
+      }
     }
   }
 }
@@ -242,6 +288,13 @@ function drawWrap(g, x, y, width) {
     g.fillStyle(base).fillRoundedRect(x - w / 2, y + dy - h / 2, w, h, h / 2);
     g.fillStyle(light).fillRoundedRect(x - w / 2 + 4, y + dy - h / 2 + 2, w - 8, h / 4, h / 8);
   }
+}
+
+// A line of points' length, px.
+function pathLength(points) {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  return length;
 }
 
 // The rope's height at x, as it is now.

@@ -212,12 +212,15 @@ describe('the route checker\'s ropes', () => {
 
 describe('the Hollow Oak\'s rope', () => {
   const routes = adventureRoutes(AUTUMN_OAK_LEVEL);
-  it('has its rope, a good level, every rope reached all along', () => {
+  it('has its ropes, a good level, every rope reached all along (but where it\'s broken)', () => {
     expect(AUTUMN_OAK_LEVEL.ropes.length).toBeGreaterThan(0);
     expect(checkAdventureLevel(AUTUMN_OAK_LEVEL)).toEqual([]);
     const hung = [...routes.reached].filter((k) => k.endsWith(',h')).map((k) => Number(k.split(',')[0]));
-    for (const { from, to } of AUTUMN_OAK_LEVEL.ropes) {
-      for (let c = Math.min(from[0], to[0]) + 1; c < Math.max(from[0], to[0]); c++) expect(hung).toContain(c);
+    for (const { from, to, gaps = [] } of AUTUMN_OAK_LEVEL.ropes) {
+      for (let c = Math.min(from[0], to[0]) + 1; c < Math.max(from[0], to[0]); c++) {
+        if (gaps.some(([a, b]) => c >= a && c <= b)) expect(hung).not.toContain(c);
+        else expect(hung).toContain(c);
+      }
     }
   });
   it('can still be finished, with nothing out of reach and no blind drops', () => {

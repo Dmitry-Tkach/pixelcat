@@ -72,6 +72,22 @@ export const HANG = {
   swing: { period: 1.5, damping: 1.8, catchKick: 0.0007, maxAngle: 0.3, lean: 0.16 },
 };
 
+// A zip line's obstacles (the owner's zip-line runs, 2026-11-29; a level gives them by column,
+// mapBuilder's rope()), drawn in code for now (systems/adventure/ropeObstacles.js), till the owner's art:
+// - knot: a thorny knot on the rope. Sliding into it, hanging, hurts him (he holds on and slides on):
+//   he hops over it. reach: px either side of its middle his paws mustn't pass; size: px across.
+// - branch: a low branch hanging over the rope, its tip `clear` px over it: hanging, he passes under
+//   it; hopping there, he hits it (hurt, he falls back onto the rope). width: px across what hurts;
+//   tall: px up from its tip it's drawn (off the top of the view).
+// - gap: the rope broken: sliding into it he falls; he hops across and catches it past it. Its ends
+//   fray and droop (px), drawn.
+// Hit, he loses a heart but keeps hold and slides on (the owner's choice): the ride goes on.
+export const ROPE_OBSTACLES = {
+  knot: { reach: 26, size: 60 },
+  branch: { width: 50, clear: 20, tall: 520 },
+  gap: { fray: 16, droop: 22 },
+};
+
 // The route checker's share of what he can really do, as for its jumps (systems/adventureRoutes.js),
 // so a player who isn't perfect still makes it.
 export const JUMP_REACH_SAFE_SHARE = 0.8;

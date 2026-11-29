@@ -39,9 +39,9 @@ import { masonryCells } from '../src/systems/adventure/brickLayout.js';
 import { poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
-import { ROPE } from '../src/data/adventure/ropes.js';
+import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
-import { ropePoints, ropePost, ropeSpan } from '../src/systems/adventure/ropes.js';
+import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
@@ -252,7 +252,8 @@ for (const bridge of level.drawbridges ?? []) {
   if (bridge.switch) comps.push({ input: await sharp(art('switch-off')).resize(CELL, CELL).toBuffer(), left: bridge.switch.col * CELL, top: bridge.switch.row * CELL });
 }
 // Ropes (data/adventure/ropes.js): each post at its size in the game, and the rope between them
-// resting, in the rope's colours.
+// resting, in the rope's colours, in pieces where it's broken; its obstacles marked: a thorny knot (a
+// spiked ring), a low branch (a brown bough down to its tip over the rope).
 for (const rope of level.ropes ?? []) {
   const span = ropeSpan(rope, level.world);
   for (const [i, [col, row, kind]] of [rope.from, rope.to].sort((a, b) => a[0] - b[0]).entries()) {
@@ -262,10 +263,20 @@ for (const rope of level.ropes ?? []) {
     const { width, height } = await sharp(picture).metadata();
     comps.push({ input: picture, left: Math.round((col + 0.5) * CELL - width / 2), top: Math.round((row + 1) * CELL - height) });
   }
-  const path = ropePoints(span, 0, 0).map(({ x, y }, i) => `${i ? 'L' : 'M'}${(x * SCALE).toFixed(1)} ${(y * SCALE).toFixed(1)}`).join(' ');
+  const obstacles = ropeObstacles(rope);
+  const path = ropePieces(span, obstacles).map((piece) => piecePoints(span, 0, 0, piece, ROPE_OBSTACLES.gap).map(({ x, y }, i) => `${i ? 'L' : 'M'}${(x * SCALE).toFixed(1)} ${(y * SCALE).toFixed(1)}`).join(' ')).join(' ');
   const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
   const width = Math.max(2, ROPE.thickness * SCALE);
-  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/></svg>`), left: 0, top: 0 });
+  const knots = obstacles.knots.map((x) => {
+    const cx = x * SCALE, cy = restY(span, x) * SCALE, r = (ROPE_OBSTACLES.knot.size / 2) * SCALE;
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#3a2414" stroke-width="${Math.max(2, r * 0.5)}" stroke-dasharray="${Math.max(1.5, r * 0.4)} ${Math.max(1, r * 0.25)}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.55}" fill="${hex(ROPE.colours.base)}" stroke="#3a2414"/>`;
+  }).join('');
+  const B = ROPE_OBSTACLES.branch;
+  const branches = obstacles.branches.map((x) => {
+    const tip = (restY(span, x) - B.clear) * SCALE;
+    return `<path d="M${x * SCALE} ${tip} L${(x - 6) * SCALE} ${tip - B.tall * SCALE}" stroke="#5a3418" stroke-width="${Math.max(3, 28 * SCALE)}" stroke-linecap="round"/><circle cx="${x * SCALE}" cy="${tip}" r="${Math.max(2, 8 * SCALE)}" fill="#c4462a"/>`;
+  }).join('');
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${branches}<path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/>${knots}</svg>`), left: 0, top: 0 });
 }
 // The owl's fight places (data/adventure/owl.js, OWL_FIGHT): the screen the camera holds while it
 // fights, outlined (dashed), as nothing in the level marks it.

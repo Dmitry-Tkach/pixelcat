@@ -265,6 +265,7 @@ export class AdventureScene extends Phaser.Scene {
     // Ropes he slides along, hanging, as Rayman Legends' zip lines (systems/adventure/AdventureRopes.js).
     this.ropes = new AdventureRopes(this, this.cat, level.ropes ?? [], {
       world: level.world, art: this.art, groundAt: (x, y) => Boolean(this.groundLayer.getTileAtWorldXY(x, y)),
+      hurt: (fromX, options) => this.hurt(fromX, options), // its zip lines' obstacles
     });
     this.footsteps = new Footsteps(); // his light, soft footsteps
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
@@ -1329,7 +1330,9 @@ export class AdventureScene extends Phaser.Scene {
   }
 
   // soft: no knock sideways (a bird's hit: over a wheel or the river, it would cost a second heart).
-  hurt(fromX, { soft = false } = {}) {
+  // soft: no knock-back. holdOn: he keeps hold of a rope he's hanging from (a zip line's obstacle: the
+  // ride goes on).
+  hurt(fromX, { soft = false, holdOn = false } = {}) {
     // Not while a camera shot holds him: a film pause pauses the danger too.
     if (this.hurtMs > 0 || !this.playing || this.moves.isFiringSpecial || this.shots?.playing) return;
     this.moves.endDash();
@@ -1338,7 +1341,7 @@ export class AdventureScene extends Phaser.Scene {
     if (!this.playing) return;
     const away = this.cat.x < fromX ? -1 : 1;
     if (this.climbing) this.stopClimbing();
-    this.ropes.release();
+    if (!holdOn) this.ropes.release();
     this.cat.applyPenalty(PENALTY);
     if (soft) return;
     this.cat.moveVelocity = away * HURT.knockX;

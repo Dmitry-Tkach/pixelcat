@@ -33,7 +33,7 @@ import { drawbridgeCells } from './adventure/drawbridges.js';
 import { poolAt, poolSurface } from './adventure/pools.js';
 import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
-import { hangCells, hopUpCells, ropeSpan, slideWay } from './adventure/ropes.js';
+import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
 import { ADVENTURE_HERO } from '../data/adventure/index.js';
 
@@ -133,7 +133,7 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   for (const rope of level.ropes ?? []) {
     const span = ropeSpan(rope, level.world);
     const way = slideWay(span, 0, 0, HANG.slide); // 0: a level rope, slid either way
-    const cells = hangCells(span, { inset: HANG.endInset, hangDepth })
+    const cells = hangCells(span, { inset: HANG.endInset, hangDepth, obstacles: ropeObstacles(rope) }) // none where it's broken
       .filter(({ col, row }) => inside(col, row) && !solid(col, row) && !solid(col, row - 1));
     cells.forEach(({ col, row }, i) => {
       hangAt.add(key(col, row));

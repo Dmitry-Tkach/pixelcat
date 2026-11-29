@@ -9,7 +9,7 @@
 import { TILE } from '../adventureMap.js';
 import { MOVEMENT } from '../../config/gameConfig.js';
 import { HERO_JUMP } from '../../data/adventure/heroJump.js';
-import { JUMP_REACH_SAFE_SHARE, ROPE, ROPE_KNOT_HEIGHT, ROPE_POSTS } from '../../data/adventure/ropes.js';
+import { JUMP_REACH_SAFE_SHARE, ROPE, ROPE_KNOT_HEIGHT, ROPE_OBSTACLES, ROPE_POSTS } from '../../data/adventure/ropes.js';
 
 // The post a rope's end is tied to in this world ('short' or 'tall'), or none (a plain knot).
 export const ropePost = (world, kind = 'short') => ROPE_POSTS[world]?.[kind] ?? null;
@@ -33,6 +33,34 @@ export function ropeSpan(def, world) {
   const left = end(a, 1), right = end(b, -1);
   const sag = def.sag ?? Math.min(ROPE.sagMax, ROPE.sagShare * (right.x - left.x));
   return { x1: left.x, y1: left.y, x2: right.x, y2: right.y, sag };
+}
+
+// A rope's obstacles in px (data/adventure/ropes.js, ROPE_OBSTACLES; the level gives them by column):
+// { knots: [x], branches: [x] (their middles), gaps: [[from, to]] (where it's broken) }.
+export function ropeObstacles(def) {
+  const middle = (col) => col * TILE + TILE / 2;
+  return {
+    knots: (def.knots ?? []).map(middle),
+    branches: (def.branches ?? []).map(middle),
+    gaps: (def.gaps ?? []).map(([a, b]) => [a * TILE, (b + 1) * TILE]),
+  };
+}
+
+// Whether x is in one of a rope's gaps (obstacles: ropeObstacles'), give or take `margin` px.
+export const inGap = (obstacles, x, margin = 0) => (obstacles?.gaps ?? []).some(([a, b]) => x > a - margin && x < b + margin);
+
+// The knot his paws reach at x, hanging (within the knot's reach), or none.
+export const knotAt = (obstacles, x) => (obstacles?.knots ?? []).find((k) => Math.abs(k - x) <= ROPE_OBSTACLES.knot.reach) ?? null;
+
+// Whether a box ({ left, right, top, bottom }) reaches into a branch over the rope (its tip at the
+// rope's height there less `clear`): { x } of the branch hit, or none.
+export function branchHit(obstacles, box, ropeHeightAt) {
+  const B = ROPE_OBSTACLES.branch;
+  for (const x of obstacles?.branches ?? []) {
+    if (box.right < x - B.width / 2 || box.left > x + B.width / 2) continue;
+    if (box.top < ropeHeightAt(x) - B.clear) return { x };
+  }
+  return null;
 }
 
 // How far along the rope x is, from 0 at its left end to 1 at its right.
@@ -70,6 +98,30 @@ export function ropePoints(span, loadX, dip, segmentPx = ROPE.segmentPx) {
   return points;
 }
 
+// The lengths of rope there are, end to end, between its gaps (obstacles: ropeObstacles'): [[from, to]],
+// px across. One for a rope that isn't broken.
+export function ropePieces(span, obstacles) {
+  const pieces = [];
+  let from = span.x1;
+  for (const [a, b] of [...(obstacles?.gaps ?? [])].sort((p, q) => p[0] - q[0])) { pieces.push([from, a]); from = b; }
+  pieces.push([from, span.x2]);
+  return pieces.filter(([a, b]) => b - a > 1);
+}
+
+// The points to draw one piece through (from `a` to `b` px across), as ropePoints; where it ends at a
+// gap (broken: not at a post) it frays and droops, `droop` px at its very end, over its last `fray` px.
+export function piecePoints(span, loadX, dip, [a, b], { fray, droop }, segmentPx = ROPE.segmentPx) {
+  const count = Math.max(2, Math.ceil((b - a) / segmentPx));
+  const brokenLeft = a > span.x1 + 0.5, brokenRight = b < span.x2 - 0.5;
+  const sink = (d) => (d < fray ? droop * (1 - d / fray) ** 2 : 0);
+  const points = [];
+  for (let i = 0; i <= count; i++) {
+    const x = a + ((b - a) * i) / count;
+    points.push({ x, y: ropeY(span, x, loadX, dip) + (brokenLeft ? sink(x - a) : 0) + (brokenRight ? sink(b - x) : 0) });
+  }
+  return points;
+}
+
 // Its length resting, along the curve: for its picture, so the braid isn't stretched.
 export function ropeLength(span) {
   const points = ropePoints(span, 0, 0, 4);
@@ -84,9 +136,10 @@ export function clampAlong(span, x, inset) {
 }
 
 // Whether his paws, at x, going from fromY to toY this step, cross the rope (as it is, with its load
-// and dip), give or take `margin` px. Only between the insets: never at a post.
-export function crosses(span, x, fromY, toY, { inset, margin, loadX = x, dip = 0 }) {
+// and dip), give or take `margin` px. Only between the insets: never at a post, nor where it's broken.
+export function crosses(span, x, fromY, toY, { inset, margin, loadX = x, dip = 0, obstacles = null }) {
   if (x < span.x1 + inset || x > span.x2 - inset) return false;
+  if (inGap(obstacles, x, margin)) return false;
   const y = ropeY(span, x, loadX, dip);
   return y >= Math.min(fromY, toY) - margin && y <= Math.max(fromY, toY) + margin;
 }
@@ -108,12 +161,14 @@ export function stepDip({ dip, speed }, target, ms, { stiffness = ROPE.stiffness
 export const settled = ({ dip, speed }, target) => Math.abs(dip - target) < 0.2 && Math.abs(speed) < 2;
 
 // For the route checker: the cells where his feet are as he hangs from the rope, one in each column
-// he can hang in, with his weight on it. hangDepth: px from his paws down to his feet.
-export function hangCells(span, { inset, hangDepth }) {
+// he can hang in, with his weight on it (none where it's broken). hangDepth: px from his paws down to
+// his feet.
+export function hangCells(span, { inset, hangDepth, obstacles = null }) {
   const cells = [];
   for (let col = Math.floor(span.x1 / TILE); col <= Math.floor(span.x2 / TILE); col++) {
     const x = col * TILE + TILE / 2;
     if (x < span.x1 + inset || x > span.x2 - inset) continue;
+    if (inGap(obstacles, x)) continue;
     const feet = ropeY(span, x, x, ROPE.loadDip) + hangDepth;
     cells.push({ col, row: Math.ceil(feet / TILE) - 1 });
   }

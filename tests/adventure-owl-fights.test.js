@@ -139,7 +139,8 @@ describe('the owl\'s fights in the Hollow Oak', () => {
   it('has a stone on each side of the fights whose rams go wrong, for it to crash into', () => {
     const { rocks, ...noStones } = AUTUMN_OAK_LEVEL;
     expect(owlFightProblems(noStones).filter((e) => /stone/.test(e))).toHaveLength(2); // fights 2 and 3
-    expect(placeStones(rocks, 156, 196)).toEqual([[159, 161], [175, 177], [191, 193]]);
+    const second = AUTUMN_OAK_LEVEL.owl.fights[1], at = (c) => c - second.left; // its stones, from its left edge
+    expect(placeStones(rocks, second.left, second.right).map(([a, b]) => [at(a), at(b)])).toEqual([[3, 5], [19, 21], [35, 37]]);
     // In a place wider than the screen, a stone is never far from him: its ram crashes near him.
     for (const [i, { left, right }] of AUTUMN_OAK_LEVEL.owl.fights.entries()) {
       if (!OWL_FIGHT.stages[i].patterns.crash?.some(Boolean)) continue;

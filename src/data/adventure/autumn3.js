@@ -37,7 +37,7 @@
 // % crumbling leaves, > sign. Ropes aren't letters: rope() lists them.
 import { mapBuilder } from './mapBuilder.js';
 
-const COLS = 346;
+const COLS = 376;
 const ROWS = 26;
 const GROUND = 20; // the ground's top row: the cat stands on row 19
 const PIT = 23; // a spike pit's floor: three rows down, its spikes on row 22
@@ -45,13 +45,17 @@ const HILL = 18; // the hill in part 8
 const LOW = 17; // low islands, an easy hop from the ground
 const HIGH = 15; // higher islands, two hops up
 const CRUSHER = 12; // where a crusher waits, high over the path (room to jump under it)
+// The zip-line run (part 4) made the level this many columns longer: everything after it, written from
+// its own columns, is placed this much further on (mapBuilder's shifted).
+const ZIP_RUN = 30;
 
 const level = mapBuilder(COLS, ROWS).ground(0, COLS - 1, GROUND);
-// A spike pit, from column `from` to `to`, spikes all along its floor.
-const spikePit = (from, to) => {
-  level.ground(from, to, PIT);
-  for (let c = from; c <= to; c++) level.put(c, PIT - 1, '^');
-  return level;
+// A spike pit, from column `from` to `to`, spikes all along its floor (built with `b`: the level, or a
+// shifted part of it).
+const spikePit = (from, to, b = level) => {
+  b.ground(from, to, PIT);
+  for (let c = from; c <= to; c++) b.put(c, PIT - 1, '^');
+  return b;
 };
 
 // ----- 1. The edge of the wood: the start, the minigun, coins. The owl comes in behind.
@@ -78,20 +82,30 @@ level.island(59, 61, LOW)
   .island(87, 89, LOW)
   .coins(86, 89, 19);
 
-// ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across, then a
-// zip line from the crystal's island to the far ground, coins along where he slides.
-level.gap(93, 121)
+// ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across. Then
+// the zip-line run (the owner's wish, 2026-11-29): three zip lines down over the drop, each from a
+// tall pole on a small island, as Rayman Legends' rides go: slide, land, jump up to the next, slide.
+// Each has its obstacles (data/adventure/ropes.js): a thorny knot on the first (hop over it); a low
+// branch on the second (don't hop under it) and a knot after it; the third broken (hop across the
+// gap). Coins in arcs over each, for a good hop. A checkpoint on the crystal's island before it.
+level.gap(93, 151)
   .put(94, 18, '%').put(95, 18, '%')
   .put(98, 17, '%').put(99, 17, '%')
   .island(102, 104, 16).coins(102, 104, 15)
   .put(107, 16, '%').put(108, 16, '%')
-  .island(111, 113, 15).put(112, 14, '*')
-  .rope([111, 14, 'tall'], [127, 19, 'tall'], { sag: 30 })
-  .put(114, 13, 'o').put(116, 14, 'o').put(118, 14, 'o').put(120, 15, 'o').put(122, 15, 'o')
-  .put(125, 19, 'C');
+  .island(111, 113, 15).put(112, 14, '*').put(113, 14, 'C')
+  .rope([111, 14, 'tall'], [124, 16, 'tall'], { knots: [118] }).arc(116, 120, 11, 1)
+  .island(124, 127, 17)
+  .rope([127, 16, 'tall'], [140, 18, 'tall'], { branches: [132], knots: [136] }).arc(135, 137, 13, 1)
+  .island(140, 143, 19)
+  .rope([143, 18, 'tall'], [153, 19, 'tall'], { gaps: [[147, 148]] }).arc(146, 149, 14, 1)
+  .put(155, 19, 'C');
+
+// Everything after the run, written from its own columns, ZIP_RUN further on.
+const later = level.shifted(ZIP_RUN);
 
 // ----- 5. The boar run: a charging boar, spikes to hop, a mole.
-level.put(134, 19, 'V')
+later.put(134, 19, 'V')
   .put(139, 19, '^').arc(138, 140, 17, 1)
   .put(144, 19, '^').arc(143, 145, 17, 1)
   .island(147, 149, LOW).put(148, LOW - 1, 'a')
@@ -103,7 +117,7 @@ level.put(134, 19, 'V')
 // on the first; islands at different heights between them (high ones reached from a stone or a lower
 // island), which its rockets break (the owner's wish, 2026-11-29: islands in every fight), a heart on
 // the last; a checkpoint after it.
-level.put(154, 19, 'C')
+later.put(154, 19, 'C')
   .rock([{ cols: [159, 161], rows: [17, 19] }]).put(159, 16, 'o').put(160, 16, '*').put(161, 16, 'o')
   .island(164, 166, HIGH).coins(164, 166, HIGH - 1).island(169, 171, LOW)
   .coins(163, 166, 19)
@@ -114,7 +128,7 @@ level.put(154, 19, 'C')
   .put(197, 19, 'C');
 
 // ----- 7. Crushers and logs: two crushers slamming on the path, the gap on moving logs, a dart idol.
-level.trap('crusher', 199, CRUSHER).coins(198, 200, 19)
+later.trap('crusher', 199, CRUSHER).coins(198, 200, 19)
   .trap('crusher', 204, CRUSHER, { phaseMs: 900 }).coins(203, 205, 19)
   .gap(209, 222)
   .mover(209, 18, { across: 5, width: 3 })
@@ -125,7 +139,7 @@ level.trap('crusher', 199, CRUSHER).coins(198, 200, 19)
   .put(237, 19, 'C');
 
 // ----- 8. Open ground, the hill: its attacks, a squirrel throwing acorns from above, a high crystal.
-level.coins(241, 244, 19)
+later.coins(241, 244, 19)
   .ground(248, 266, HILL).coins(249, 252, HILL - 1)
   .put(256, HILL - 1, 'P')
   .island(258, 261, 13).put(259, 12, '4')
@@ -133,8 +147,8 @@ level.coins(241, 244, 19)
   .coins(269, 272, 19);
 
 // ----- 9. The last dash: a spike pit, crumbling leaves over a gap, a diving bird; the clearing.
-spikePit(277, 280).arc(276, 281, 16, 2);
-level.gap(286, 295)
+spikePit(277, 280, later).arc(276, 281, 16, 2);
+later.gap(286, 295)
   .put(287, 18, '%').put(288, 18, '%')
   .put(291, 17, '%').put(292, 17, '%')
   .bird('diver', 290, 11)
@@ -159,7 +173,8 @@ export const AUTUMN_OAK_LEVEL = {
     { col: 14, text: 'The owl is after you: keep running!' },
     { col: 91, text: 'The leaves crumble: don\'t stop!' },
     { col: 109, text: 'Jump up to the rope and zip down it!\nSpace jumps off · ↓ lets go' },
-    { col: 196, text: 'Time the crushers' },
+    { col: 113, text: 'Space hops over thorns and gaps\nDon\'t hop under branches!' },
+    { col: 196 + ZIP_RUN, text: 'Time the crushers' },
   ],
   map: level.rows(),
   traps: level.traps(),
@@ -170,7 +185,10 @@ export const AUTUMN_OAK_LEVEL = {
   // The Storm Owl: the columns it chases him between, the stretch where it may come forward and attack
   // as it chases (the hill), and its three fights: the columns of each place's edges (data/adventure/
   // owl.js). Elsewhere it only follows him in the background.
-  owl: { from: 10, to: 338, attacks: [[234, 282]], fights: [{ left: 55, right: 92 }, { left: 156, right: 196 }, { left: 298, right: 336 }] },
+  owl: {
+    from: 10, to: 338 + ZIP_RUN, attacks: [[234 + ZIP_RUN, 282 + ZIP_RUN]],
+    fights: [{ left: 55, right: 92 }, { left: 156 + ZIP_RUN, right: 196 + ZIP_RUN }, { left: 298 + ZIP_RUN, right: 336 + ZIP_RUN }],
+  },
   // Places to start at in development (?at=...).
-  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlRope: { col: 111, row: 14 }, owlCrushers: { col: 195, row: 19 }, owlFight1: { col: 53, row: 19 }, owlFight2: { col: 154, row: 19 }, owlFight3: { col: 296, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
+  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlRope: { col: 111, row: 14 }, owlCrushers: { col: 195 + ZIP_RUN, row: 19 }, owlFight1: { col: 53, row: 19 }, owlFight2: { col: 154 + ZIP_RUN, row: 19 }, owlFight3: { col: 296 + ZIP_RUN, row: 19 }, owlHill: { col: 239 + ZIP_RUN, row: 19 }, owlEnd: { col: 274 + ZIP_RUN, row: 19 }, owlZip: { col: 112, row: 14 } },
 };

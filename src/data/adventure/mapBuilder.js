@@ -14,9 +14,15 @@
 //                          long. drawbridges() lists them.
 //   ropeBridge(from, to, row, look)  a bridge that's simply there, of rope planks: a drawbridge with
 //                          no switch, down from the start.
-//   rope(from, to, { sag })  a rope he slides along, hanging, a zip line (data/adventure/ropes.js),
-//                          tied to a post at each end: from and to are [col, row], the cells the
-//                          posts stand in, or [col, row, 'tall'] for a tall pole. ropes() lists them.
+//   rope(from, to, { sag, knots, branches, gaps })  a rope he slides along, hanging, a zip line
+//                          (data/adventure/ropes.js), tied to a post at each end: from and to are
+//                          [col, row], the cells the posts stand in, or [col, row, 'tall'] for a tall
+//                          pole. Its obstacles (the owner's zip-line runs, 2026-11-29), by column:
+//                          knots (thorny knots on it: hop over them), branches (low branches over it:
+//                          don't hop there), gaps ([from, to]: where it's broken: hop across).
+//                          ropes() lists them.
+//   shifted(cols)          the same builder, everything placed `cols` columns further on: for a
+//                          section that moved along the map, written from its own columns.
 //   put(col, row, letter)  one thing: a coin, an enemy, a sign...
 //   coins(from, to, row)   a line of coins; arc(from, to, row, rise) coins over a jump
 //   mover(col, row, { across, up, width, speed })  a moving log: it starts at (col, row), its left
@@ -128,14 +134,42 @@ export function mapBuilder(cols, rows) {
       return builder;
     },
     // Its posts stand on the floor of their cells, so the cells must be empty.
-    rope(from, to, { sag } = {}) {
+    rope(from, to, { sag, knots, branches, gaps } = {}) {
       for (const [c, r, kind] of [from, to]) {
         if (kind !== undefined && kind !== 'tall') throw new Error(`a rope's end is [col, row] or [col, row, 'tall'], not '${kind}'`);
         inside(c, r);
         if (grid[r][c] !== '.') throw new Error(`(${c}, ${r}) already has ${grid[r][c]}, so a rope's post can't go there`);
       }
-      ropes.push({ from: [...from], to: [...to], ...(sag !== undefined ? { sag } : {}) });
+      const [left, right] = [Math.min(from[0], to[0]), Math.max(from[0], to[0])];
+      const on = (c) => { if (!(c > left && c < right)) throw new Error(`a rope's obstacle at column ${c} must be between its posts (${left} to ${right})`); };
+      for (const c of [...(knots ?? []), ...(branches ?? []), ...(gaps ?? []).flat()]) on(c);
+      ropes.push({
+        from: [...from], to: [...to], ...(sag !== undefined ? { sag } : {}),
+        ...(knots?.length ? { knots: [...knots] } : {}), ...(branches?.length ? { branches: [...branches] } : {}), ...(gaps?.length ? { gaps: gaps.map((g) => [...g]) } : {}),
+      });
       return builder;
+    },
+    // The same builder, everything placed `dc` columns further on (its columns shifted; rows as they are).
+    shifted(dc) {
+      const c = (col) => col + dc;
+      const end = ([col, ...rest]) => [c(col), ...rest];
+      const view = {};
+      const wrap = (name, shift) => { view[name] = (...args) => { builder[name](...shift(...args)); return view; }; };
+      for (const name of ['ground', 'island', 'bridge', 'cracked', 'trapdoor', 'coins', 'arc', 'hollow', 'fill', 'wall']) wrap(name, (a, b, ...rest) => [c(a), c(b), ...rest]);
+      wrap('gap', (a, b) => [c(a), c(b)]);
+      wrap('ropeBridge', (a, b, ...rest) => [c(a), c(b), ...rest]);
+      wrap('walkway', (a, b, row, opts = {}) => [c(a), c(b), row, opts.posts ? { ...opts, posts: opts.posts.map(c) } : opts]);
+      for (const name of ['brickPillar', 'ladder', 'vine', 'put', 'mover']) wrap(name, (col, ...rest) => [c(col), ...rest]);
+      wrap('wheel', (col, ...rest) => [c(col), ...rest]);
+      wrap('trap', (kind, col, ...rest) => [kind, c(col), ...rest]);
+      wrap('bird', (kind, col, row, opts = {}) => [kind, c(col), row, opts.wake !== undefined ? { ...opts, wake: c(opts.wake) } : opts]);
+      wrap('rock', (parts, opts) => [parts.map((p) => ({ ...p, cols: p.cols.map(c) })), opts]);
+      wrap('drawbridge', (sc, sr, a, b, ...rest) => [c(sc), sr, c(a), c(b), ...rest]);
+      wrap('rope', (from, to, opts = {}) => [end(from), end(to), {
+        ...opts, ...(opts.knots ? { knots: opts.knots.map(c) } : {}), ...(opts.branches ? { branches: opts.branches.map(c) } : {}), ...(opts.gaps ? { gaps: opts.gaps.map((g) => g.map(c)) } : {}),
+      }]);
+      view.shifted = (more) => builder.shifted(dc + more);
+      return view;
     },
     put(col, row, letter) { place(col, row, letter); return builder; },
     coins(from, to, row) { span(from, to, (c) => place(c, row, 'o')); return builder; },
@@ -183,7 +217,7 @@ export function mapBuilder(cols, rows) {
     hiddenTiles: () => hiddenTiles.map((h) => ({ cols: [...h.cols], row: h.row })),
     walkways: () => walkways.map((w) => ({ ...w, ...(w.posts ? { posts: [...w.posts] } : {}) })),
     masonry: () => masonry.map((m) => ({ ...m, cols: [...m.cols], rows: [...m.rows] })),
-    ropes: () => ropes.map((r) => ({ ...r, from: [...r.from], to: [...r.to] })),
+    ropes: () => ropes.map((r) => ({ ...r, from: [...r.from], to: [...r.to], ...(r.knots ? { knots: [...r.knots] } : {}), ...(r.branches ? { branches: [...r.branches] } : {}), ...(r.gaps ? { gaps: r.gaps.map((g) => [...g]) } : {}) })),
     drawbridges: () => drawbridges.map((d) => ({ ...d, ...(d.switch ? { switch: { ...d.switch } } : {}) })),
   };
   return builder;
