@@ -139,3 +139,24 @@ describe('the Storm Owl commanding its little owls', () => {
     expect(FLIGHT.command.depth).toBeLessThan(FLIGHT.chase.nearAt);
   });
 });
+
+describe('the little owls\' colours', () => {
+  it('come in each colour the art has, the ones on the screen together never the same', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { colours, parts } = JSON.parse(readFileSync(new URL('../public/assets/adventure/autumn/storm-owl/owlet/owlet.json', import.meta.url), 'utf8'));
+    expect(colours).toEqual(['green', 'yellow', 'blue']);
+    expect(Object.keys(parts)).toContain('body');
+    for (const pick of [0, 0.4, 0.9]) {
+      const squad = new OwletSquad({ view: VIEW, ground: GROUND, random: () => pick, colours });
+      const seen = new Set();
+      for (let t = 0; t < 40 && !squad.cleared; t += STEP) {
+        const r = squad.update(STEP, { catX: 400, catY: CAT_Y });
+        const now = r.owlets.filter((f) => f.state !== 'out').map((f) => f.colour);
+        expect(new Set(now).size).toBe(now.length);
+        now.forEach((c) => seen.add(c));
+        for (const f of r.owlets) if (f.state === 'circle') f.owlet.hit(400);
+      }
+      expect(seen.size).toBe(colours.length);
+    }
+  });
+});

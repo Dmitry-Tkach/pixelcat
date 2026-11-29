@@ -9,14 +9,16 @@
 export const OWL_PATH = 'assets/adventure/autumn/storm-owl';
 export const owlPartKey = (name) => `owl-${name}`;
 export const owlFxKey = (name) => `owl-fx-${name}`;
-// Its little owls' recoloured parts (owlet/, cut-storm-owl.mjs); the rest are its own.
-export const owletPartKey = (name) => `owlet-${name}`;
+// Its little owls' recoloured parts, in each colour (owlet/<colour>/, cut-storm-owl.mjs); the rest are
+// its own.
+export const owletPartKey = (colour, name) => `owlet-${colour}-${name}`;
 
 // Its little owls (the owner's idea, 2026-11-29; systems/adventure/owletFlight.js flies them,
-// AdventureOwlets.js shows them): its own design, grey-blue, at `size` of its parts' drawn size (half
-// the owl's); their voices its own, played `rate` times faster (higher: small owls), at `volume`; and
+// AdventureOwlets.js shows them): its own design, each green, yellow or blue (the owner's choice; the
+// colours cut-storm-owl.mjs makes), at `size` of its parts' drawn size (a little over a third of the
+// owl's: the owner, smaller); their voices its own, played `rate` times faster (higher: small owls), at `volume`; and
 // now and then one chatters as they circle (seconds between, at least and at most).
-export const OWLETS = { size: 0.3, voice: { rate: 1.65, volume: 0.7 }, chatterS: [3, 6] };
+export const OWLETS = { size: 0.22, voice: { rate: 1.65, volume: 0.7 }, chatterS: [3, 6] };
 
 export const OWL_CHASE = {
   // Its size in the level: a share of its pictures' drawn size (as on the preview page).

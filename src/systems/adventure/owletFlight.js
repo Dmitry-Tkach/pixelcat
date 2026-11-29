@@ -1,6 +1,6 @@
 // The Storm Owl's little owls (the owner's idea, 2026-11-29): in a fight it calls them to attack the
-// cat while it watches from the background, laughing. They're the boss's own design, small and grey-blue
-// (tools/cut-storm-owl.mjs recolours its parts), and they do one thing, the way interceptors fly:
+// cat while it watches from the background, laughing. They're the boss's own design, small, each green,
+// yellow or blue (tools/cut-storm-owl.mjs recolours its parts), and they do one thing, the way interceptors fly:
 // 1. ENTER: in from the top of the screen to a spot high up, where it CIRCLES, waiting its turn.
 // 2. LOCK: its turn: it stops, stares at the cat and yells (its eyes flash): the warning.
 // 3. RUN: it flies at him, aiming where he'll be (ahead of him: his speed times how long it'll take,
@@ -33,9 +33,9 @@ export const OWLET = {
   lock: { s: 0.75 },
   run: { speed: 320, top: 620, accel: 700, turn: 130, lead: 0.7, commit: 170, near: 260, away: 120, maxS: 2.6 },
   climb: { speed: 460, turn: 240 },
-  stuck: { steep: 0.55, feet: 46, s: 1.6, freeS: 0.4 },
+  stuck: { steep: 0.55, feet: 34, s: 1.6, freeS: 0.4 },
   out: { up: 380, across: 160, gravity: 1500, spin: 9 },
-  body: 34,
+  body: 25,
 };
 
 // The squad's numbers: how many come in all, how many at once, how many may be at the cat at once
@@ -50,9 +50,11 @@ const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export class Owlet {
   // view: the screen ({ w, h }); spot: where it circles ({ x, y }); from: where it flies in from;
-  // phase: where round its circle it starts (radians); ground(x): the ground's top under x, or none.
-  constructor({ view, spot, from, phase = 0, ground = null, random = Math.random }) {
+  // phase: where round its circle it starts (radians); ground(x): the ground's top under x, or none;
+  // colour: how it looks.
+  constructor({ view, spot, from, phase = 0, ground = null, random = Math.random, colour = null }) {
     this.view = view;
+    this.colour = colour;
     this.spot = spot;
     this.ground = ground;
     this.random = random;
@@ -185,7 +187,7 @@ export class Owlet {
       const along = this.facing > 0 ? this.heading : Math.PI - this.heading;
       roll = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(along), Math.cos(along)))) * this.facing;
     }
-    return { x: this.x, y: this.y, facing: this.facing, heading: this.heading, move, moveS: Math.max(0, moveS), roll, state: this.state.name, harmful, events };
+    return { x: this.x, y: this.y, colour: this.colour, facing: this.facing, heading: this.heading, move, moveS: Math.max(0, moveS), roll, state: this.state.name, harmful, events };
   }
 
   circle() {
@@ -199,8 +201,11 @@ export class Owlet {
 }
 
 export class OwletSquad {
-  // view: the screen ({ w, h }); ground(x): the ground's top under x; count, together: OWLET_SQUAD's.
-  constructor({ view, ground = null, random = Math.random, count = OWLET_SQUAD.count, together = OWLET_SQUAD.together }) {
+  // view: the screen ({ w, h }); ground(x): the ground's top under x; count, together: OWLET_SQUAD's;
+  // colours: their looks, given in turn from a random one, so those in together always differ.
+  constructor({ view, ground = null, random = Math.random, count = OWLET_SQUAD.count, together = OWLET_SQUAD.together, colours = [null] }) {
+    this.colours = colours;
+    this.firstColour = Math.floor(random() * colours.length) % colours.length;
     this.view = view;
     this.ground = ground;
     this.random = random;
@@ -224,7 +229,8 @@ export class OwletSquad {
       const side = this.sent % 2 ? -1 : 1, n = this.sent++;
       const spot = { x: w * (0.5 + side * 0.2), y: h * C.height };
       const from = { x: side > 0 ? w + 120 : -120, y: -80 };
-      this.owlets.push(new Owlet({ view: this.view, spot, from, phase: n * 1.7, ground: this.ground, random: this.random }));
+      const colour = this.colours[(this.firstColour + n) % this.colours.length];
+      this.owlets.push(new Owlet({ view: this.view, spot, from, phase: n * 1.7, ground: this.ground, random: this.random, colour }));
       this.pending.push({ type: 'enter', side });
     }
   }

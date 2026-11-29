@@ -101,12 +101,19 @@ const FLAME = { w: 70, h: 170, colours: ['#fffbe0', '#ffe14a', '#ffa21f', '#ff5a
 // glowing spark (px across), drifting off it.
 const FIRE = { w: 140, h: 270, middle: 170, body: 150, wide: 70, frames: 4, tongues: 12, long: 150, licks: 8, lick: 60, ember: 24 };
 const DIR = join(OUT, 'storm-owl');
-// Its little owls' colour (the owner's choice, 2026-11-29: grey-blue, like a storm cloud): which hues
-// count as its feathers' (degrees either side of red; its pale peaches further round, as far as
-// pale.from, when lighter than pale.light: its feet's orange shading is as orange, but darker), what's
-// too grey to be (saturation), the new
-// hue, and how its feathers' saturation and lightness change; the parts kept as they are.
-const OWLET_COLOUR = { from: 22, pale: { from: 42, light: 0.68 }, grey: 0.12, hue: 212, saturation: 0.42, light: 1.06, keep: /^(beak|tongue|eye|pupil|feather)/ };
+// Its little owls' colours (the owner's choice, 2026-11-29: green, yellow and blue, one at random each):
+// which hues count as its feathers' (degrees either side of red; its pale peaches further round, as far
+// as pale.from, when lighter than pale.light: its feet's orange shading is as orange, but darker), what's
+// too grey to be (saturation), and each colour: its hue (its darker shades turned towards darkHue, if
+// it has one), and how its feathers' saturation and lightness change; the parts kept as they are.
+const OWLET_COLOUR = {
+  from: 22, pale: { from: 42, light: 0.68 }, grey: 0.12, keep: /^(beak|tongue|eye|pupil|feather)/,
+  colours: {
+    green: { hue: 112, saturation: 0.55, light: 1.02 },
+    yellow: { hue: 50, darkHue: 32, saturation: 1.35, light: 1.14 }, // its shadows warmer, golden, not olive
+    blue: { hue: 212, saturation: 0.62, light: 1.04 },
+  },
+};
 const MIN_PIXELS = 500; // smaller blobs are specks
 const BLANK_EYES = ['eye-plain-back', 'eye-plain-front']; // its plain eyes, cleaned for the game's pupils
 // Pieces borrowed from another sheet (at their drawn size, with their white's middle and size): the
@@ -210,30 +217,33 @@ async function cut() {
   await recolourOwlets(Object.keys(manifest.parts));
 }
 
-// Its little owls (the owner's wish, 2026-11-29: the boss's own design, small, in another colour): its
-// feathered parts recoloured into owlet/ (owlet.json lists them; the game uses the boss's own for the
-// rest). Only its feathers' colours change, pixel by pixel: the reds, browns and peaches (OWLET_COLOUR)
-// turn grey-blue (`hue`, their saturation times `saturation`,
-// lightness times `light`); yellows (its feet), whites and blacks stay. Its beaks, tongues, eyes and
-// thrown feathers aren't its feathers, and stay as they are.
+// Its little owls (the owner's wish, 2026-11-29: the boss's own design, small, in other colours): its
+// feathered parts recoloured into owlet/<colour>/ for each of OWLET_COLOUR.colours (owlet/owlet.json
+// lists the parts and the colours; the game uses the boss's own for the rest). Only its feathers'
+// colours change, pixel by pixel: the reds, browns and peaches turn the colour's `hue`, their
+// saturation times its `saturation`, lightness times its `light`; yellows (its feet), whites and blacks
+// stay. Its beaks, tongues, eyes and thrown feathers aren't its feathers, and stay as they are.
 async function recolourOwlets(names) {
   const C = OWLET_COLOUR, dir = join(DIR, 'owlet'), parts = {};
-  mkdirSync(dir, { recursive: true });
-  for (const name of names.filter((n) => !C.keep.test(n))) {
-    const { data, info } = await sharp(join(DIR, `${name}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    for (let i = 0; i < data.length; i += 4) {
-      const [h, s, l] = toHsl(data[i], data[i + 1], data[i + 2]);
-      const fromRed = Math.min(Math.abs(h), Math.abs(360 - h));
-      const feather = fromRed <= C.from || (fromRed <= C.pale.from && l >= C.pale.light);
-      if (!feather || s < C.grey) continue;
-      const [r, g, b] = fromHsl(C.hue, s * C.saturation, Math.min(1, l * C.light));
-      data[i] = r; data[i + 1] = g; data[i + 2] = b;
+  for (const [colour, look] of Object.entries(C.colours)) {
+    mkdirSync(join(dir, colour), { recursive: true });
+    for (const name of names.filter((n) => !C.keep.test(n))) {
+      const { data, info } = await sharp(join(DIR, `${name}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (let i = 0; i < data.length; i += 4) {
+        const [h, s, l] = toHsl(data[i], data[i + 1], data[i + 2]);
+        const fromRed = Math.min(Math.abs(h), Math.abs(360 - h));
+        const feather = fromRed <= C.from || (fromRed <= C.pale.from && l >= C.pale.light);
+        if (!feather || s < C.grey) continue;
+        const hue = look.darkHue == null ? look.hue : look.darkHue + (look.hue - look.darkHue) * Math.min(1, l * look.light);
+        const [r, g, b] = fromHsl(hue, Math.min(1, s * look.saturation), Math.min(1, l * look.light));
+        data[i] = r; data[i + 1] = g; data[i + 2] = b;
+      }
+      await sharp(data, { raw: info }).png().toFile(join(dir, colour, `${name}.png`));
+      parts[name] = { w: info.width, h: info.height };
     }
-    await sharp(data, { raw: info }).png().toFile(join(dir, `${name}.png`));
-    parts[name] = { w: info.width, h: info.height };
   }
-  writeFileSync(join(dir, 'owlet.json'), JSON.stringify({ parts }, null, 2));
-  console.log(`Owlets: ${Object.keys(parts).length} parts recoloured`);
+  writeFileSync(join(dir, 'owlet.json'), JSON.stringify({ parts, colours: Object.keys(C.colours) }, null, 2));
+  console.log(`Owlets: ${Object.keys(parts).length} parts recoloured, ${Object.keys(C.colours).length} colours`);
 }
 
 function toHsl(r, g, b) {

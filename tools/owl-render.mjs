@@ -20,8 +20,10 @@ const DIR = join(ROOT, 'public', 'assets', 'adventure', 'autumn', 'storm-owl');
 const CAT = join(ROOT, 'public', 'assets', 'sprites', 'paws-cat', 'idle-1.png');
 const SIZE = Number(process.env.OWL_SIZE ?? 1); // the owl drawn at this share of its pictures' size
 // OWL_LOOK=owlet draws one of its little owls: its recoloured parts (owlet/, cut-storm-owl.mjs) where it has them.
+// (OWLET_COLOUR=green, yellow or blue: its colour; green if not given.)
 const OWLET = process.env.OWL_LOOK === 'owlet' ? JSON.parse(readFileSync(join(DIR, 'owlet', 'owlet.json'), 'utf8')).parts : {};
-const partFile = (key) => (OWLET[key] ? join(DIR, 'owlet', `${key}.png`) : join(DIR, `${key}.png`));
+const OWLET_COLOUR = process.env.OWLET_COLOUR ?? 'green';
+const partFile = (key) => (OWLET[key] ? join(DIR, 'owlet', OWLET_COLOUR, `${key}.png`) : join(DIR, `${key}.png`));
 const MOMENTS = 6;
 const CELL = { w: Math.round(560 * SIZE), h: Math.round(480 * SIZE) };
 const BACKDROP = [246, 214, 170];

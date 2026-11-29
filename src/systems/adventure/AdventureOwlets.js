@@ -6,7 +6,7 @@ import { AdventureVoices } from './AdventureVoices.js';
 
 // The Storm Owl's little owls in a fight (the owner's idea, 2026-11-29): their squad (owletFlight.js)
 // flown in the camera's view, drawn with the owl's own puppet (owlRig.js) at their size, in their
-// grey-blue parts (data/adventure/owl.js, OWLETS). His claws, blasts and bolt reach them through strike
+// own colour's parts (green, yellow or blue: data/adventure/owl.js, OWLETS). His claws, blasts and bolt reach them through strike
 // (the owl's `asBoss.strikeParts`), his rounds through their bodies here; one hit knocks one out.
 // Touching one in its run hurts him, unless he's dashing or raging: then it's knocked out. They yell as
 // they go (the owl's own voice, faster and higher), squawk when hit, and chatter now and then.
@@ -28,8 +28,9 @@ export class AdventureOwlets {
     this.onOut = onOut;
     this.onCleared = onCleared;
     this.parts = owl.parts;
-    this.own = this.scene.cache.json.get('owlet-parts')?.parts ?? {}; // its recoloured parts
-    this.squad = new OwletSquad({ view: owl.screen, ground: (x) => owl.groundAt(x) });
+    const own = this.scene.cache.json.get('owlet-parts');
+    this.own = own?.parts ?? {}; // their recoloured parts, in each of their colours
+    this.squad = new OwletSquad({ view: owl.screen, ground: (x) => owl.groundAt(x), colours: own?.colours ?? [null] });
     this.looks = new Map(); // owlet -> { images, body }
     this.untilChatter = this.between(OWLETS.chatterS);
     const audio = this.scene.audio;
@@ -155,7 +156,7 @@ export class AdventureOwlets {
       const lookAt = { x: ((cat.x - v.x - f.x) / size) * f.facing, y: (cat.body.center.y - v.y - f.y) / size };
       const parts = rollParts(facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt), f.facing), f.roll);
       parts.forEach((p, i) => {
-        const picture = this.parts[p.key], texture = this.own[p.key] ? owletPartKey(p.key) : owlPartKey(p.key);
+        const picture = this.parts[p.key], texture = this.own[p.key] && f.colour ? owletPartKey(f.colour, p.key) : owlPartKey(p.key);
         const img = look.images[i] ?? (look.images[i] = this.scene.add.image(0, 0, texture));
         img.setTexture(texture).setDepth(D.owl + 0.01).setPosition(v.x + f.x + p.x * size, v.y + f.y + p.y * size).setRotation(p.rotation)
           .setScale(p.scaleX * size, p.scaleY * size).setOrigin(p.pivot.x / picture.w, p.pivot.y / picture.h).setAlpha(p.alpha ?? 1).setVisible(true);

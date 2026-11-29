@@ -60,8 +60,8 @@ export function loadAdventureArt(scene) {
     for (const name of Object.keys(parts)) scene.load.image(owlFxKey(name), `${OWL_PATH}/fx/${name}.png`);
   });
   // Its little owls' recoloured parts (data/adventure/owl.js, OWLETS).
-  scene.load.once('filecomplete-json-owlet-parts', (key, type, { parts }) => {
-    for (const name of Object.keys(parts)) scene.load.image(owletPartKey(name), `${OWL_PATH}/owlet/${name}.png`);
+  scene.load.once('filecomplete-json-owlet-parts', (key, type, { parts, colours }) => {
+    for (const colour of colours) for (const name of Object.keys(parts)) scene.load.image(owletPartKey(colour, name), `${OWL_PATH}/owlet/${colour}/${name}.png`);
   });
   scene.load.json('owl-parts', `${OWL_PATH}/owl.json`);
   scene.load.json('owlet-parts', `${OWL_PATH}/owlet/owlet.json`);

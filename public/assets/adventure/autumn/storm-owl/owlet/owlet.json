@@ -152,5 +152,10 @@
       "w": 65,
       "h": 29
     }
-  }
+  },
+  "colours": [
+    "green",
+    "yellow",
+    "blue"
+  ]
 }
