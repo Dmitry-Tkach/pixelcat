@@ -91,12 +91,12 @@ level.put(134, 19, 'V')
   .put(153, 19, 'M')
   .coins(157, 160, 19);
 
-// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): a stone at each side for
-// its rams to crash into (the owner's wish), islands up to a crystal; a heart after it.
+// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): open ground (the owner: too
+// many platforms, 2026-11-29: its two islands gone), only a stone at each side for its rams to crash
+// into, the crystal on the first; a heart after it.
 level.put(162, 19, 'C')
-  .rock([{ cols: [166, 168], rows: [17, 19] }]).coins(166, 168, 16)
-  .island(170, 172, LOW).island(174, 177, HIGH).coins(174, 176, HIGH - 1).put(177, HIGH - 1, '*')
-  .coins(177, 179, 19)
+  .rock([{ cols: [166, 168], rows: [17, 19] }]).put(166, 16, 'o').put(167, 16, '*').put(168, 16, 'o')
+  .coins(172, 177, 19)
   .rock([{ cols: [181, 183], rows: [17, 19] }]).coins(181, 183, 16)
   .island(186, 188, LOW).coins(186, 188, LOW - 1)
   .put(191, 19, '+')
