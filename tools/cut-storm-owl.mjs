@@ -99,6 +99,9 @@ const FLAME = { w: 70, h: 170, colours: ['#fffbe0', '#ffe14a', '#ffa21f', '#ff5a
 // rising off its sides and quill: `tongues` of them, `long` px long at most); front: small licks over
 // its edges (`licks`, `lick` px long at most), its middle left clear so the feather shows. ember: a
 // glowing spark (px across), drifting off it.
+// Its ground fires (its last fight): px across and high, its glow along the ground (px: half across,
+// half high), how many flames and how tall the tallest.
+const GROUND_FIRE_ART = { w: 130, h: 130, glow: { rx: 46, ry: 12 }, tongues: 7, tall: 108 };
 const FIRE = { w: 140, h: 270, middle: 170, body: 150, wide: 70, frames: 4, tongues: 12, long: 150, licks: 8, lick: 60, ember: 24 };
 const DIR = join(OUT, 'storm-owl');
 // Its little owls' colours (the owner's choice, 2026-11-29: green, yellow and blue, one at random each):
@@ -372,6 +375,26 @@ async function drawFire(dir, manifest) {
     }
     await sharp(Buffer.from(svg(front))).png().toFile(join(dir, `fire-front-${n}.png`));
     manifest.parts[`fire-front-${n}`] = { w: F.w, h: F.h };
+  }
+  // A fire burning on the ground (its last fight's, where a burning feather or rocket lands: the owner's
+  // choice, 2026-11-29), `frames` of it to flicker: a low glow along the ground, and flames of all
+  // heights licking up from it, the tallest in its middle. Its base is the picture's bottom.
+  const G = GROUND_FIRE_ART;
+  for (let n = 1; n <= F.frames; n++) {
+    const r = seeded(n * 104729), base = G.h - G.glow.ry;
+    const glow = [...colours].reverse().map((c, i, all) => {
+      const k = 1 - (i / all.length) * 0.7;
+      return `<ellipse cx="${G.w / 2}" cy="${base}" rx="${G.glow.rx * k}" ry="${G.glow.ry * k}" fill="${c}" opacity="${i === 0 ? 0.7 : 0.95}"/>`;
+    }).join('');
+    let flames = '';
+    for (let i = 0; i < G.tongues; i++) {
+      const along = i / (G.tongues - 1) - 0.5, x = G.w / 2 + along * G.glow.rx * 1.5 + (r() - 0.5) * 8;
+      const len = G.tall * (1 - Math.abs(along) * 1.2) * (0.6 + 0.4 * r());
+      flames += tongue(x, base, 9 + 7 * r() * (1 - Math.abs(along)), Math.max(14, len), (r() - 0.5) * 16 + along * 14);
+    }
+    const svgG = `<svg xmlns="http://www.w3.org/2000/svg" width="${G.w}" height="${G.h}"><defs><filter id="b"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g filter="url(#b)">${flames}${glow}</g></svg>`;
+    await sharp(Buffer.from(svgG)).png().toFile(join(dir, `ground-fire-${n}.png`));
+    manifest.parts[`ground-fire-${n}`] = { w: G.w, h: G.h };
   }
   // An ember: a hot spark, white in its middle, glowing orange.
   const e = F.ember / 2;

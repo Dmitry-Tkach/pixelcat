@@ -212,7 +212,12 @@ export class Owlet {
 export class OwletSquad {
   // view: the screen ({ w, h }); ground(x): the ground's top under x; count, together: OWLET_SQUAD's;
   // colours: their looks, given in turn from a random one, so those in together always differ.
-  constructor({ view, ground = null, random = Math.random, count = OWLET_SQUAD.count, together = OWLET_SQUAD.together, colours = [null] }) {
+  // attacking, gapS: how many may be at him at once, and the wait between (OWLET_SQUAD's, or a fight's
+  // own: fewer and slower beside the owl in its last stand).
+  constructor({ view, ground = null, random = Math.random, count = OWLET_SQUAD.count, together = OWLET_SQUAD.together, colours = [null],
+    attacking = OWLET_SQUAD.attacking, gapS = OWLET_SQUAD.gapS }) {
+    this.attacking = attacking;
+    this.gapS = gapS;
     this.colours = colours;
     this.firstColour = Math.floor(random() * colours.length) % colours.length;
     this.view = view;
@@ -268,7 +273,7 @@ export class OwletSquad {
     this.last = { x: catX, y: catY };
     // Its next one's turn: when few enough are at him, and long enough after the last went.
     const at = this.owlets.filter((o) => o.attacking).length, next = this.owlets.find((o) => o.ready);
-    if (next && at < OWLET_SQUAD.attacking && this.sinceGo >= OWLET_SQUAD.gapS) { next.lockOn(); this.sinceGo = 0; }
+    if (next && at < this.attacking && this.sinceGo >= this.gapS) { next.lockOn(); this.sinceGo = 0; }
     const flown = this.owlets.map((o) => ({ ...o.update(dt, { catX, catY, catVx: vx, catVy: vy, time: this.time }), owlet: o }));
     const events = [...this.pending, ...flown.flatMap((f) => f.events)];
     this.pending = [];

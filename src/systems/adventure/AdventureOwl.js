@@ -7,6 +7,7 @@ import { OwlSounds } from './owlSounds.js';
 import { owlBodyBox } from './owlHitBox.js';
 import { AdventureVoices } from './AdventureVoices.js';
 import { AdventureOwlets } from './AdventureOwlets.js';
+import { AdventureGroundFires } from './AdventureGroundFires.js';
 
 // The Storm Owl chasing the cat through a level (data/adventure/owl.js): the same owl as on the preview
 // page (owl-preview.html), its flight (owlFlight.js), body (owlRig.js) and effects (owlEffects.js),
@@ -29,6 +30,12 @@ import { AdventureOwlets } from './AdventureOwlets.js';
 // Called to (summonOwlets, the owner's idea, 2026-11-29), it commands its little owls
 // (AdventureOwlets.js): from the background it orders them in, watches, laughs when one hurts him and
 // is embarrassed when one is knocked out; with them all out it charges at him itself, furious.
+// In its last fight (the owner's choice, 2026-11-29: the hardest) its feathers and rockets light fires
+// where they land (AdventureGroundFires.js), and its last stand (rally) brings its fury, glowing red,
+// and little owls fighting beside it.
+
+// Its fury's glow: its colours times this (red), pulsing (how fast, seconds a pulse, and how much).
+const FURY = { tint: { r: 255, g: 175, b: 160 }, pulseS: 0.5, pulse: 0.35 };
 
 // Its leaving: how fast it flies off (px a second, across and up).
 const LEAVE = { x: 700, y: -260 };
@@ -78,6 +85,7 @@ export class AdventureOwl {
     this.fight = null;
     this.body?.body.setEnable(false);
     this.dismissOwlets();
+    this.fires?.clear();
     this.wait = this.gone ? Infinity : OWL_CHASE.afterRespawnS;
     this.voices.hush();
     for (const pool of Object.values(this.pools)) for (const img of pool) img.setVisible(false);
@@ -115,8 +123,11 @@ export class AdventureOwl {
     this.leaving = false;
     this.flight = new OwlFlight({
       view: this.screen, ground: (x, below) => this.groundAt(x, below), mistakes: true,
-      order: S.order, patterns: S.patterns, enraged: Boolean(S.enraged), start: { x: this.screen.w + 160, y: this.screen.h * 0.25 },
+      order: S.order, patterns: S.patterns, enraged: Boolean(S.enraged), weak: S.weak ?? 1, start: { x: this.screen.w + 160, y: this.screen.h * 0.25 },
     });
+    this.fires?.clear();
+    if (S.groundFire) this.fires ??= new AdventureGroundFires(this.scene, { hurt: (fromX) => this.hurt(fromX) });
+    this.burns = Boolean(S.groundFire);
     this.effects ??= new OwlEffects();
     this.sounds ??= new OwlSounds();
     this.motion ??= owlMotion();
@@ -139,6 +150,7 @@ export class AdventureOwl {
   // An island under its stuck feathers broke (world px: from left to right, its top at y): they fall.
   dropFeathers(left, right, y) {
     const v = this.view;
+    this.fires?.putOut(left, right, y); // its fires on the island go with it
     this.flight?.dropStuck(left - v.x, right - v.x, y - v.y);
   }
 
@@ -146,13 +158,22 @@ export class AdventureOwl {
   summonOwlets() { this.flight?.summon(); }
 
   // They're sent in (its order given): they fight him; it hears how it goes.
-  sendOwlets() {
+  // (rally: its last stand, they fight beside it: nothing to release it from when they're out.)
+  sendOwlets({ squad = {}, rally = false } = {}) {
     this.dismissOwlets();
     this.owlets = new AdventureOwlets(this, {
+      squad,
       onScored: () => this.flight?.cheer('laugh'),
       onOut: () => this.flight?.cheer('embarrassed'),
-      onCleared: () => { this.flight?.release(); this.dismissOwlets(); },
+      onCleared: () => { if (!rally) this.flight?.release(); this.dismissOwlets(); },
     });
+  }
+
+  // Its last stand: once it's done what it's doing, its fury; then its little owls (`squad`: their
+  // settings) fight beside it.
+  rally(squad) {
+    this.rallySquad = squad;
+    this.flight?.rally();
   }
 
   dismissOwlets() {
@@ -222,8 +243,19 @@ export class AdventureOwl {
       if (cue.voice) this.voices.play('owl', cue.voice, { volume: cue.volume });
       else this.scene.audio?.playSfx(cue.sfx, cue.volume);
     }
-    // Its order to its little owls: in they come.
-    if (f.events.some((e) => e.type === 'order')) this.sendOwlets();
+    // Its order to its little owls: in they come (beside it, in its last stand).
+    const order = f.events.find((e) => e.type === 'order');
+    if (order) this.sendOwlets(order.rally ? { squad: this.rallySquad, rally: true } : {});
+    // Its fury: a scream, the screen shaking.
+    if (f.events.some((e) => e.type === 'fury')) {
+      this.voices.play('owl', 'angry');
+      this.scene.cameras.main.shake(400, 0.006);
+    }
+    // In its last fight: fires where its burning feathers and rockets land (not its storm's).
+    if (this.fight && this.burns) for (const e of f.events) {
+      if ((e.type === 'boom' && e.on !== 'cat') || (e.type === 'stick' && !e.storm)) this.fires.light(v.x + e.x, v.y + e.y);
+    }
+    this.fires?.update(s, cat); // (after a fight, they burn out)
     this.owlets?.update(s, cat);
     // In a fight, where its rockets and storm feathers land (they break islands).
     if (this.fight) for (const e of f.events) {
@@ -263,6 +295,13 @@ export class AdventureOwl {
     this.body.body.reset(v.x + (box.left + box.right) / 2, v.y + (box.top + box.bottom) / 2);
   }
 
+  // Its fury's glow now: red, pulsing.
+  furyGlow() {
+    const k = 1 - FURY.pulse * (0.5 + 0.5 * Math.sin((this.scene.time.now / 1000 / FURY.pulseS) * Math.PI * 2)); // always red, more and less
+    const towards = (c) => Math.round(255 - (255 - FURY.tint[c]) * k);
+    return { r: towards('r'), g: towards('g'), b: towards('b') };
+  }
+
   // Draws it: its body's parts, its feathers, its effects behind and in front. Returns its parts.
   draw(f, v, cat, s) {
     const size = OWL_CHASE.size, drawSize = size * f.size, D = OWL_CHASE.depth;
@@ -273,7 +312,7 @@ export class AdventureOwl {
     const owl = rollParts(facingParts(owlPose(this.parts, pose, undefined, f.moveS, lookAt, life), f.facing, f.wide ?? 1, f.tall ?? 1), f.roll ?? 0).map((p) => {
       const picture = this.parts[p.key];
       return { key: p.key, w: picture.w, h: picture.h, texture: owlPartKey(p.key), x: f.x + p.x * drawSize, y: f.y + p.y * drawSize, rotation: p.rotation, scaleX: p.scaleX * drawSize, scaleY: p.scaleY * drawSize,
-        origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: p.alpha ?? 1, tint: shaded(p.shade ?? 1) };
+        origin: { x: p.pivot.x / picture.w, y: p.pivot.y / picture.h }, alpha: p.alpha ?? 1, tint: shaded(p.shade ?? 1, f.furious ? this.furyGlow() : null) };
     });
     const fx = this.effects.list().map((e) => ({ texture: owlFxKey(e.key), x: e.x, y: e.y, rotation: e.rotation, scaleX: e.scaleX, scaleY: e.scaleY, alpha: e.alpha, add: e.add, layer: e.layer }));
     const shots = f.shots.map((sh) => ({ texture: owlPartKey(sh.key), x: sh.x, y: sh.y, rotation: sh.rotation, scaleX: size * sh.scale, scaleY: size * sh.scale, alpha: sh.alpha }));
@@ -299,9 +338,9 @@ export class AdventureOwl {
   }
 }
 
-// Its tint: darker for its far side (shade, 0 to 1). It's solid however far away it is (the owner's
-// wish: never see-through or washed out).
-function shaded(shade) {
-  const v = Math.round(255 * shade);
-  return (v << 16) | (v << 8) | v;
+// Its tint: darker for its far side (shade, 0 to 1), times its fury's glow, if it's furious ({ r, g, b }).
+// It's solid however far away it is (the owner's wish: never see-through or washed out).
+function shaded(shade, glow = null) {
+  const c = (k) => Math.round(shade * (glow ? glow[k] : 255));
+  return (c('r') << 16) | (c('g') << 8) | c('b');
 }

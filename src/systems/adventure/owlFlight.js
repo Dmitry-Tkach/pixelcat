@@ -45,6 +45,9 @@
 //     attack the cat from there, laughing now and then, laughing harder when one hits him (cheer) and
 //     embarrassed when one is knocked out. With them all out (release), FURIOUS, it comes forward and
 //     charges at him itself, and crashes: its ram always goes wrong (a moment to hit it).
+// 15. FURY (rally(), the owner's choice, 2026-11-29: its last stand in the last fight): it shakes with
+//     rage, glowing, and screams, calling its little owls to fight beside it (an 'order', rally: true);
+//     then on it goes with its own attacks, while they attack too.
 // 13. DEFEATED (defeat(), its last fight won): shocked, it drops, tumbling onto its back, lies
 //     knocked out (dizzy, stars round its head, legs twitching), sits up embarrassed and flaps away
 //     weakly into the distance (the owner's choice); then it's gone.
@@ -189,6 +192,8 @@ export const FLIGHT = {
   // shout), its laughs now and then (seconds between, at least and at most), and coming back forward
   // when they're out.
   command: { spot: { x: 0.74, y: 0.26 }, depth: 0.62, backS: 1.2, orderS: 1.4, laughS: [4, 7], comeS: 1 },
+  // Its fury: how long it rages and screams (seconds), how far it shakes (px), how far it rises (px).
+  fury: { s: 1.6, shake: 5, rise: 60 },
   // Hit while open: first its rage (the owner's wish, 2026-11-29): how long it shakes and shouts at
   // the cat, how far it shakes (px); then how long it flinches, how far it's knocked back (px) and up.
   hurt: { s: 0.8, back: 160, up: 120, rageS: 1.2, shake: 4 },
@@ -212,6 +217,8 @@ export const FLIGHT = {
   room: { above: 210, margin: 20 },
 };
 
+// Its shout's length (owlRig.js, OWL_MOVES.shout), stretched over its fury's scream.
+const OWL_MOVES_SHOUT_S = 1.8;
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
@@ -228,7 +235,8 @@ export class OwlFlight {
   // A fight can set its own: order (its behaviours, round and round, in place of FLIGHT.order),
   // patterns ({ stuck, crash }: which of its swoops and rams go wrong, in place of FLIGHT's), and
   // enraged (quicker and fiercer from the start).
-  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], stones = [], mistakes = true, chase = false, order = FLIGHT.order, patterns = {}, enraged = false } = {}) {
+  constructor({ view, branch = null, random = Math.random, start = null, ground = null, trees = [], stones = [], mistakes = true, chase = false, order = FLIGHT.order, patterns = {}, enraged = false, weak = 1 } = {}) {
+    this.weak = weak; // its weak moments' length, a share (a fight's: the last, shorter)
     this.chase = chase;
     this.order = order;
     this.patterns = patterns;
@@ -268,6 +276,15 @@ export class OwlFlight {
   between([least, most]) { return least + (most - least) * this.random(); }
 
   next() {
+    // Its fury (rally): before anything else.
+    if (this.rallying) {
+      this.rallying = false;
+      this.attack = null;
+      this.furious = true;
+      this.state = { name: 'fury', s: 0, from: { x: this.x, y: this.y } };
+      this.pending.push({ type: 'fury', x: this.x, y: this.y });
+      return;
+    }
     // Called to command its little owls (summon): that, before anything else.
     if (this.summoning) {
       this.summoning = false;
@@ -438,8 +455,15 @@ export class OwlFlight {
   }
 
   // An attack's settings, enraged or not.
+  // (A fight's `weak` share shortens its weak moments: stuck, dizzy, worn out.)
   tuned(name) {
-    const base = FLIGHT[name];
+    const raw = FLIGHT[name], weak = this.weak;
+    const base = weak === 1 ? raw : {
+      ...raw,
+      ...(name === 'swoop' && { stuckS: raw.stuckS * weak }),
+      ...(name === 'ram' && { dizzyS: raw.dizzyS * weak }),
+      ...(name === 'storm' && { dizzyS: raw.dizzyS * weak }),
+    };
     if (!this.enraged) return base;
     const R = FLIGHT.mood.rage;
     return {
@@ -525,6 +549,9 @@ export class OwlFlight {
 
   // It calls its little owls (in a fight): once what it's doing is over, it commands them.
   summon() { this.summoning = true; }
+
+  // Its last stand: once what it's doing is over, its fury, calling them to fight beside it.
+  rally() { this.rallying = true; }
 
   get commanding() { return this.state?.name === 'command'; }
 
@@ -913,6 +940,14 @@ export class OwlFlight {
         move = 'shock'; moveS = st.s;
         if (st.s >= F.shakeS) { this.settle(); this.next(); }
       }
+    } else if (st.name === 'fury') {
+      // Shaking with rage, rising a little, screaming; then its order, and on with its attacks.
+      const U = FLIGHT.fury, k = clamp01(st.s / U.s);
+      this.face(catX < this.x ? -1 : 1);
+      this.x = st.from.x + Math.sin(st.s * 60) * U.shake;
+      this.y = st.from.y - U.rise * ease(Math.min(1, k * 2));
+      move = 'shout'; moveS = st.s * (OWL_MOVES_SHOUT_S / U.s);
+      if (st.s >= U.s) { events.push({ type: 'order', x: this.x, y: this.y, rally: true }); this.next(); }
     } else if (st.name === 'command') {
       const C = FLIGHT.command, spot = { x: w * C.spot.x, y: h * C.spot.y };
       if (st.phase === 'back') {
@@ -1135,7 +1170,7 @@ export class OwlFlight {
     if (!(st.name === 'storm' && ['rise', 'rain', 'drop'].includes(st.phase))) this.y = Math.max(this.y, this.lowestTop());
     return {
       x: this.x, y: this.y, size: this.depth, facing, shown: facing, wide, tall, burst: this.puff, haze: clamp01((1 - this.depth) / (1 - FLIGHT.depth.far)), move, moveS: Math.max(0, moveS), state: st.name,
-      roll: this.roll ?? 0, gunAim, harmful, open, enraged: this.enraged, far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
+      roll: this.roll ?? 0, gunAim, harmful, open, enraged: this.enraged, furious: Boolean(this.furious), far: this.depth < FLIGHT.chase.nearAt, events, shots: this.shots.map((f) => {
         if (f.kind === 'rocket') {
           const G = FLIGHT.guns;
           return { key: f.key, kind: 'rocket', x: f.x, y: f.y, angle: f.angle, rotation: f.angle - (G.tip * Math.PI) / 180, stuck: false, harmful: true, alpha: 1, scale: G.scale, reach: G.reach, speed: f.speed };

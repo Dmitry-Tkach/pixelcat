@@ -20,8 +20,9 @@ const LOOK = { flash: 0.28, eyes: { forward: 40, up: 150 }, hit: { flash: 0.45, 
 const VOLUME = { run: 0.45, crash: 0.5, punch: 0.8 };
 
 export class AdventureOwlets {
-  // owl: the AdventureOwl (its scene, view, screen, ground and cat's hurt). Callbacks as above.
-  constructor(owl, { onScored = () => {}, onOut = () => {}, onCleared = () => {} } = {}) {
+  // owl: the AdventureOwl (its scene, view, screen, ground and cat's hurt). Callbacks as above. squad:
+  // the squad's own settings (OwletSquad: count, together, attacking, gapS), if not the usual.
+  constructor(owl, { onScored = () => {}, onOut = () => {}, onCleared = () => {}, squad = {} } = {}) {
     this.owl = owl;
     this.scene = owl.scene;
     this.onScored = onScored;
@@ -30,7 +31,7 @@ export class AdventureOwlets {
     this.parts = owl.parts;
     const own = this.scene.cache.json.get('owlet-parts');
     this.own = own?.parts ?? {}; // their recoloured parts, in each of their colours
-    this.squad = new OwletSquad({ view: owl.screen, ground: (x) => owl.groundAt(x), colours: own?.colours ?? [null] });
+    this.squad = new OwletSquad({ view: owl.screen, ground: (x) => owl.groundAt(x), colours: own?.colours ?? [null], ...squad });
     this.looks = new Map(); // owlet -> { images, body }
     this.untilChatter = this.between(OWLETS.chatterS);
     const audio = this.scene.audio;

@@ -49,7 +49,11 @@ export const OWL_CHASE = {
 //   start. The first is gentle, for learning it: only its feathers and its swoop, every swoop a miss.
 //   The second adds its pass, its charge and its feather rockets (the owner's wish, 2026-11-29), and
 //   after its second hit it calls its little owls (owlets: { afterHits }) and watches them fight.
-//   The third opens with its feather storm (the owner's choice, 2026-11-29), worn out after every one.
+//   The third opens with its feather storm (the owner's choice, 2026-11-29), worn out after every one;
+//   and it's the hardest (the owner's choice, 2026-11-29): its weak moments shorter (weak: a share of
+//   their length), its feathers and rockets lighting fires on the ground where they land (groundFire:
+//   systems/adventure/groundFires.js), and after its second hit its last stand (rally: its fury, and
+//   little owls fighting beside it, `squad`: OwletSquad's settings, fewer and slower).
 export const OWL_FIGHT = {
   hits: 3,
   // The floating islands in its fight places: how many of its rockets or storm feathers break one
@@ -62,6 +66,7 @@ export const OWL_FIGHT = {
   stages: [
     { order: ['hover', 'swoop', 'glide', 'feathers', 'hover'], patterns: { stuck: [true] } },
     { order: ['hover', 'feathers', 'hover', 'swoop', 'pass', 'guns', 'hover', 'ram', 'hover'], patterns: { stuck: [true, false], crash: [true] }, owlets: { afterHits: 2 } },
-    { order: ['hover', 'storm', 'hover', 'guns', 'hover', 'swoop', 'hover', 'ram', 'depth', 'feathers'], patterns: { stuck: [true, false], crash: [true, false], dizzy: [true] }, enraged: true },
+    { order: ['hover', 'storm', 'hover', 'guns', 'hover', 'swoop', 'hover', 'ram', 'depth', 'feathers'], patterns: { stuck: [true, false], crash: [true, false], dizzy: [true] }, enraged: true,
+      weak: 0.7, groundFire: true, rally: { afterHits: 2, squad: { count: 2, together: 2, attacking: 1, gapS: 2 } } },
   ],
 };
