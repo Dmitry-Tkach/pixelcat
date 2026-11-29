@@ -70,11 +70,12 @@ export class AdventureOwlFight {
     this.islands.fight(i);
     const floorY = place.floor * TILE;
     for (const col of [place.left, place.right]) this.addEdge(col, place.floor);
+    // (A place wider than the screen: the camera slides with him inside it, the owner's wish.)
     this.camera.lock({ left: place.left * TILE, right: (place.right + 1) * TILE, top: floorY - OWL_FIGHT.frame.above, bottom: floorY + OWL_FIGHT.frame.below });
     this.bar?.hide();
     this.bar = new AdventureBossBar(this.scene, { name: OWL_FIGHT.name, marks: [1 / 3, 2 / 3] });
     this.bar.update(0, this.rules.health);
-    this.owl.startFight(i, place.stones);
+    this.owl.startFight(i, place.stones, { left: (place.left + 1) * TILE, right: place.right * TILE });
     if (!this.told) this.showHint('The owl blocks the way!\nDodge it, and hit it when it\'s stuck or dizzy', 3600);
     this.told = true;
   }

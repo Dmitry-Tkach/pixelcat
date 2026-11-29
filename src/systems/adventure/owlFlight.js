@@ -243,6 +243,7 @@ export class OwlFlight {
     this.ground = ground;
     this.trees = trees;
     this.stones = stones;
+    this.arena = null; // a fight place's edges (view px: { left, right }), the level updates it as its camera moves
     this.view = view;
     this.branch = branch;
     this.random = random;
@@ -346,6 +347,18 @@ export class OwlFlight {
     return ahead.sort((a, b) => (a.stop - this.x) * dir - (b.stop - this.x) * dir)[0] ?? null;
   }
 
+  // The way (1 right, -1 left) whose first stone or tree past the cat (at catX, view px) is nearest
+  // him, or none if there's none either way.
+  nearestCrashWay(catX, R) {
+    const was = this.x, best = [1, -1].map((dir) => {
+      this.x = catX;
+      const crash = this.crashAhead(dir, R);
+      return crash ? { dir, far: Math.abs(crash.stop - catX) } : null;
+    }).filter(Boolean).sort((a, b) => a.far - b.far)[0];
+    this.x = was;
+    return best?.dir ?? null;
+  }
+
   // Its bounce after a turn, moved on by dt: wide (its width, as a share) and tall; wide and short
   // first, then tall and thin, settling.
   turnShape(dt) {
@@ -378,14 +391,24 @@ export class OwlFlight {
   }
 
   // The view moved by (dx, dy) px (a level's camera following the cat): its feathers stay where they
-  // are in the world (it flies along with the view).
+  // are in the world. In a chase it flies along with the view; in a fight (the owner's wish,
+  // 2026-11-29: fight places wider than the screen, the camera sliding with him) it's in the world
+  // too, and so is every place its moves keep (where it dives from and to, where it's stuck or dizzy,
+  // where its ram crashes), so running from it really gets him away.
   pan(dx, dy) {
     for (const f of this.shots) { f.x -= dx; f.y -= dy; }
+    const st = this.state;
+    if (!this.chase) {
+      this.x -= dx; this.y -= dy;
+      for (const kept of Object.values(st ?? {})) if (kept && typeof kept === 'object' && Number.isFinite(kept.x) && Number.isFinite(kept.y)) { kept.x -= dx; kept.y -= dy; }
+      if (st?.crash) { st.crash.x -= dx; st.crash.stop -= dx; }
+      return;
+    }
     // Its dive's aim is a place in the world too; and beaten, falling to the ground and lying there,
     // so is it.
-    const aim = this.state?.aim;
+    const aim = st?.aim;
     if (aim) { aim.x -= dx; aim.y -= dy; }
-    if (this.defeated && this.state.phase !== 'leave') { this.x -= dx; this.y -= dy; }
+    if (this.defeated && st.phase !== 'leave') { this.x -= dx; this.y -= dy; }
   }
 
   // The game says an attack of its hurt the cat. Its feathers have done their job at once: it laughs
@@ -462,18 +485,21 @@ export class OwlFlight {
   // Wave `n` of its storm: a row of feathers above the view, falling straight down, with its gap. Each
   // at its own speed, starting as high as it must to land with the others: the slowest from `from`,
   // reaching the ground in `fallS`; each lands up to landS sooner.
+  // In a fight place wider than the view (`arena`: its edges, view px), the row covers all of it, so he
+  // can't get away from it by running off the screen; its gap is still where he can see it.
   rain(n, F) {
     const { w, h } = this.view, gap = F.gaps[n % F.gaps.length] * w, columns = [];
-    for (let x = F.edge; x <= w - F.edge; x += F.spacing) columns.push(x);
-    const left = columns.sort((a, b) => Math.abs(a - gap) - Math.abs(b - gap)).slice(F.gap).sort((a, b) => a - b);
+    const left = this.arena ? Math.min(0, this.arena.left) : 0, right = this.arena ? Math.max(w, this.arena.right) : w;
+    for (let x = left + F.edge; x <= right - F.edge; x += F.spacing) columns.push(x);
+    const row = columns.sort((a, b) => Math.abs(a - gap) - Math.abs(b - gap)).slice(F.gap).sort((a, b) => a - b);
     const P = FLIGHT.feathers.pictures, tip = FLIGHT.feathers.tipReach, slowest = F.speed * (1 - F.vary);
-    left.forEach((x, i) => {
+    row.forEach((x, i) => {
       const ground = this.groundAt(x) ?? h, fallS = (ground - (F.from + tip)) / slowest;
       const speed = F.speed * (1 + F.vary * (this.random() * 2 - 1)), landS = fallS - F.landS * this.random();
       const y = Math.min(F.from, ground - tip - speed * landS);
       this.shots.push({ key: P[(i + n) % P.length], x, y, vx: 0, vy: speed, age: 0, lifeS: fallS + FLIGHT.feathers.lifeS, storm: true });
     });
-    return { type: 'rain', wave: n, gap, count: left.length };
+    return { type: 'rain', wave: n, gap, count: row.length };
   }
 
   // Beaten (its last fight won): its defeat (FLIGHT.defeat) plays out, then it's gone (an event:
@@ -786,7 +812,9 @@ export class OwlFlight {
       // To the side of the screen behind it, at the cat's height; a shake and a shout; then across.
       const R = st.tune;
       if (st.phase === 'get') {
-        st.dir = st.dir ?? (catX < w / 2 ? -1 : 1); // it charges towards the cat from the far side
+        // It charges towards the cat from the far side; one that'll go wrong, the way with a stone
+        // nearest past him (in a place wider than the view, the crash near him, where he can reach it).
+        st.dir = st.dir ?? ((st.mistake && this.nearestCrashWay(catX, R)) || (catX < w / 2 ? -1 : 1));
         const spot = { x: st.dir > 0 ? w * R.from : w * (1 - R.from), y: h * R.catHeight };
         if (Math.abs(spot.x - this.x) > 40) this.face(spot.x < this.x ? -1 : 1);
         this.x += (spot.x - this.x) * Math.min(1, 3 * dt);
@@ -825,7 +853,8 @@ export class OwlFlight {
         }
         harmful = true;
         move = 'ram'; moveS = st.s;
-        if (this.x < -FLIGHT.margin || this.x > w + FLIGHT.margin) {
+        // Off the screen (and not on its way to a crash further on, in a place wider than the view).
+        if (!st.crash && (this.x < -FLIGHT.margin || this.x > w + FLIGHT.margin)) {
           // Off the screen: it comes back in from the side it charged to, turned round.
           this.facing = -st.dir; this.turning = null;
           this.y = h * FLIGHT.hover.height;

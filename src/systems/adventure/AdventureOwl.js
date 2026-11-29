@@ -108,9 +108,10 @@ export class AdventureOwl {
 
   // A fight: in it flies from the right, near, to fight with stage's behaviours and mistakes. stones:
   // the place's stones (world px: [{ left, right }]), for its rams to crash into.
-  startFight(stage, stones) {
+  // arena: the place's edges (world px: { left, right }), for its storm to cover it all.
+  startFight(stage, stones, arena = null) {
     const v = this.view, S = OWL_FIGHT.stages[stage];
-    this.fight = { stones };
+    this.fight = { stones, arena };
     this.leaving = false;
     this.flight = new OwlFlight({
       view: this.screen, ground: (x, below) => this.groundAt(x, below), mistakes: true,
@@ -187,6 +188,7 @@ export class AdventureOwl {
     // The view moved: its feathers and effects stay where they are in the world.
     this.flight.pan(v.x - this.last.x, v.y - this.last.y);
     this.effects.pan(v.x - this.last.x, v.y - this.last.y);
+    this.owlets?.squad.pan(v.x - this.last.x, v.y - this.last.y);
     this.last = { x: v.x, y: v.y };
 
     // Its flight (or its leaving: off up and away, then gone).
@@ -208,6 +210,7 @@ export class AdventureOwl {
       }
     } else if (this.fight) {
       this.flight.stones = this.fight.stones.map((st) => ({ left: st.left - v.x, right: st.right - v.x })); // its rams crash into them
+      this.flight.arena = this.fight.arena && { left: this.fight.arena.left - v.x, right: this.fight.arena.right - v.x }; // its storm covers it
       f = this.flight.update(s, { catX, catY });
     } else {
       const attacks = !this.def.attacks || this.def.attacks.some(([a, b]) => col >= a && col <= b);

@@ -105,12 +105,14 @@ describe('the owl\'s fights: its own owl', () => {
 
 describe('the owl\'s fights in the Hollow Oak', () => {
   const { owl, map } = AUTUMN_OAK_LEVEL;
-  it('has three fights, inside its chase, each a screen wide, on flat open ground', () => {
+  it('has three fights, inside its chase, each wider than the screen, on flat open ground', () => {
     expect(owl.fights).toHaveLength(3);
     expect(owlFightProblems(AUTUMN_OAK_LEVEL)).toEqual([]);
     expect(checkAdventureLevel(AUTUMN_OAK_LEVEL)).toEqual([]);
     for (const { left, right } of owl.fights) {
-      expect(right - left + 1).toBeLessThanOrEqual(20); // 1280 px: all of it in view
+      // At least one and a half screens (the owner's wish, 2026-11-29: room to fight; the camera slides
+      // with him): the screen is 1280 px at the game's zoom, 0.9.
+      expect((right - left - 1) * 64).toBeGreaterThanOrEqual(1.5 * 1280 / 0.9);
       const floor = map.findIndex((row) => row[left] === '#');
       for (let c = left; c <= right; c++) expect(map.findIndex((row) => row[c] === '#')).toBe(floor); // flat
       for (const c of [left, right]) for (let r = 0; r < floor; r++) expect(map[r][c]).toBe('.'); // its edges' columns clear
@@ -137,6 +139,12 @@ describe('the owl\'s fights in the Hollow Oak', () => {
   it('has a stone on each side of the fights whose rams go wrong, for it to crash into', () => {
     const { rocks, ...noStones } = AUTUMN_OAK_LEVEL;
     expect(owlFightProblems(noStones).filter((e) => /stone/.test(e))).toHaveLength(2); // fights 2 and 3
-    expect(placeStones(rocks, 165, 184)).toEqual([[166, 168], [181, 183]]);
+    expect(placeStones(rocks, 156, 196)).toEqual([[159, 161], [175, 177], [191, 193]]);
+    // In a place wider than the screen, a stone is never far from him: its ram crashes near him.
+    for (const [i, { left, right }] of AUTUMN_OAK_LEVEL.owl.fights.entries()) {
+      if (!OWL_FIGHT.stages[i].patterns.crash?.some(Boolean)) continue;
+      const stones = placeStones(rocks, left, right);
+      for (let k = 1; k < stones.length; k++) expect(stones[k][0] - stones[k - 1][1], `fight ${i + 1}`).toBeLessThanOrEqual(15);
+    }
   });
 });

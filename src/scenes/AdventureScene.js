@@ -82,6 +82,7 @@ const BOSS_WAKE_CELLS = 3;
 const BOSS_CAMERA_PAN_MS = 900; // the camera's glide to frame a boss's arena
 const BOSS_CAMERA_HEADROOM = 120; // px: in a boss fight, the camera rises to keep this much over the cat's head
 const BOSS_CAMERA_EASE_MS = 140; // how fast it rises and settles
+const BOSS_CAMERA_SLIDE_MS = 160; // in an arena wider than the screen: how fast it slides after him
 const PENALTY = { speedMultiplier: 0.6, durationMs: 600 };
 const FALL_OUT_BELOW = 160; // below the bottom of the map, the cat has fallen out
 const MOOD_WASH_DEPTH = 90; // the mood's colour over the screen: over the level, under the HUD (100)
@@ -738,7 +739,15 @@ export class AdventureScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.stopFollow();
     this.bossFrame = frame;
-    cam.pan((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2, BOSS_CAMERA_PAN_MS, 'Sine.easeInOut');
+    cam.pan(this.bossCameraX(frame), (frame.top + frame.bottom) / 2, BOSS_CAMERA_PAN_MS, 'Sine.easeInOut');
+  }
+
+  // Where the camera's middle is held across an arena: its middle; or, wider than the screen (the
+  // owl's fights, the owner's wish), on the cat, but never showing past the arena's edges.
+  bossCameraX(frame) {
+    const cam = this.cameras.main, half = cam.width / cam.zoom / 2;
+    if (frame.right - frame.left <= half * 2) return (frame.left + frame.right) / 2;
+    return Math.max(frame.left + half, Math.min(frame.right - half, this.cat.x));
   }
 
   // Each frame of a boss fight: the camera's held on the arena, but never lets the cat's head come
@@ -751,6 +760,9 @@ export class AdventureScene extends Phaser.Scene {
     const held = (frame.top + frame.bottom) / 2 - viewH / 2; // the arena's own view
     const target = Math.min(held, this.cat.body.top - BOSS_CAMERA_HEADROOM);
     cam.scrollY += (target - cam.scrollY) * (1 - Math.exp(-ms / BOSS_CAMERA_EASE_MS));
+    // An arena wider than the screen: it slides across after him.
+    const across = this.bossCameraX(frame) - cam.width / 2;
+    cam.scrollX += (across - cam.scrollX) * (1 - Math.exp(-ms / BOSS_CAMERA_SLIDE_MS));
   }
 
   unlockCamera() {
@@ -1531,6 +1543,7 @@ export class AdventureScene extends Phaser.Scene {
     for (const enemy of this.enemies.getChildren()) enemy.update(this.cat, ms);
     this.updateEnemyBullets();
     this.updateBossFights();
+    if (!this.boss && this.bossFrame) this.liftBossCamera(ms); // the owl's fights: held, or sliding with him
     if (this.boss) {
       this.liftBossCamera(ms);
       this.boss.update(ms);

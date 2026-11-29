@@ -37,7 +37,7 @@
 // % crumbling leaves, > sign. Ropes aren't letters: rope() lists them.
 import { mapBuilder } from './mapBuilder.js';
 
-const COLS = 330;
+const COLS = 346;
 const ROWS = 26;
 const GROUND = 20; // the ground's top row: the cat stands on row 19
 const PIT = 23; // a spike pit's floor: three rows down, its spikes on row 22
@@ -64,13 +64,16 @@ spikePit(32, 34).arc(31, 35, 17, 2);
 level.put(39, 19, 'P');
 level.trap('mushroom', 45, 19).coins(45, 45, 15).coins(45, 45, 14); // a bounce up for the coins
 spikePit(48, 51).arc(47, 52, 16, 2);
-level.put(58, 19, 'C');
+level.put(53, 19, 'C');
 
-// ----- 3. Fight 1, between edges at 65 and 84: low islands to jump onto over its attacks.
-level.coins(61, 64, 19)
+// ----- 3. Fight 1, between edges at 55 and 92 (wider than the screen: the owner's wish, 2026-11-29,
+// the camera slides with him): low islands to jump onto over its attacks.
+level.island(59, 61, LOW)
+  .coins(61, 64, 19)
   .island(67, 69, LOW).coins(67, 69, LOW - 1)
   .coins(72, 75, 19)
   .island(78, 80, LOW).put(79, LOW - 1, 'a')
+  .island(86, 88, LOW)
   .coins(86, 89, 19);
 
 // ----- 4. The crumbling canopy: the ground falls away; crumbling leaves and two islands across, then a
@@ -90,20 +93,22 @@ level.put(134, 19, 'V')
   .put(139, 19, '^').arc(138, 140, 17, 1)
   .put(144, 19, '^').arc(143, 145, 17, 1)
   .island(147, 149, LOW).put(148, LOW - 1, 'a')
-  .put(153, 19, 'M')
+  .put(151, 19, 'M')
   .coins(157, 160, 19);
 
-// ----- 6. Fight 2, between edges at 165 and 184 (a checkpoint before it): a stone at each side for its
-// rams to crash into, the crystal on the first; two low islands between them, which its rockets break
-// (the owner's wish, 2026-11-29: islands in every fight); a heart after it.
-level.put(162, 19, 'C')
-  .rock([{ cols: [166, 168], rows: [17, 19] }]).put(166, 16, 'o').put(167, 16, '*').put(168, 16, 'o')
-  .island(170, 172, LOW).island(177, 179, LOW)
-  .coins(173, 176, 19)
-  .rock([{ cols: [181, 183], rows: [17, 19] }]).coins(181, 183, 16)
-  .island(186, 188, LOW).coins(186, 188, LOW - 1)
-  .put(191, 19, '+')
-  .put(194, 19, 'C');
+// ----- 6. Fight 2, between edges at 156 and 196 (a checkpoint before it; wider than the screen): three
+// stones for its rams to crash into (one in the middle, so a crash is never far from him), the crystal
+// on the first; low islands between them, which its rockets break (the owner's wish, 2026-11-29:
+// islands in every fight), a heart on the last; a checkpoint after it.
+level.put(154, 19, 'C')
+  .rock([{ cols: [159, 161], rows: [17, 19] }]).put(159, 16, 'o').put(160, 16, '*').put(161, 16, 'o')
+  .island(165, 167, LOW).island(170, 172, LOW)
+  .coins(163, 166, 19)
+  .rock([{ cols: [175, 177], rows: [17, 19] }]).coins(175, 177, 16)
+  .island(180, 182, LOW).island(185, 187, LOW).coins(185, 185, LOW - 1).put(186, LOW - 1, '+').coins(187, 187, LOW - 1)
+  .coins(181, 184, 19)
+  .rock([{ cols: [191, 193], rows: [17, 19] }])
+  .put(197, 19, 'C');
 
 // ----- 7. Crushers and logs: two crushers slamming on the path, the gap on moving logs, a dart idol.
 level.trap('crusher', 199, CRUSHER).coins(198, 200, 19)
@@ -130,12 +135,15 @@ level.gap(286, 295)
   .put(287, 18, '%').put(288, 18, '%')
   .put(291, 17, '%').put(292, 17, '%')
   .bird('diver', 290, 11)
-  .put(298, 19, 'C')
-  .rock([{ cols: [301, 303], rows: [17, 19] }]) // fight 3's stones, for its rams to crash into
-  .rock([{ cols: [312, 314], rows: [17, 19] }])
-  .island(305, 306, LOW).island(309, 310, LOW) // its islands, for its rockets and storm to break
-  .coins(305, 310, 19)
-  .put(321, 19, 'E');
+  .put(297, 19, 'C')
+  // Fight 3, between edges at 298 and 336 (wider than the screen): its stones, for its rams to crash
+  // into (one in the middle), and its islands, for its rockets and storm to break.
+  .rock([{ cols: [301, 303], rows: [17, 19] }])
+  .rock([{ cols: [316, 318], rows: [17, 19] }])
+  .rock([{ cols: [330, 332], rows: [17, 19] }])
+  .island(306, 307, LOW).island(311, 312, LOW).island(321, 322, LOW).island(326, 327, LOW)
+  .coins(305, 310, 19).coins(321, 326, 19)
+  .put(339, 19, 'E');
 
 export const AUTUMN_OAK_LEVEL = {
   id: 'autumn-3',
@@ -159,7 +167,7 @@ export const AUTUMN_OAK_LEVEL = {
   // The Storm Owl: the columns it chases him between, the stretch where it may come forward and attack
   // as it chases (the hill), and its three fights: the columns of each place's edges (data/adventure/
   // owl.js). Elsewhere it only follows him in the background.
-  owl: { from: 10, to: 320, attacks: [[234, 282]], fights: [{ left: 65, right: 84 }, { left: 165, right: 184 }, { left: 299, right: 316 }] },
+  owl: { from: 10, to: 338, attacks: [[234, 282]], fights: [{ left: 55, right: 92 }, { left: 156, right: 196 }, { left: 298, right: 336 }] },
   // Places to start at in development (?at=...).
-  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlRope: { col: 111, row: 14 }, owlCrushers: { col: 195, row: 19 }, owlFight1: { col: 60, row: 19 }, owlFight2: { col: 162, row: 19 }, owlFight3: { col: 297, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
+  places: { owlStart: { col: 12, row: 19 }, owlCanopy: { col: 88, row: 19 }, owlRope: { col: 111, row: 14 }, owlCrushers: { col: 195, row: 19 }, owlFight1: { col: 53, row: 19 }, owlFight2: { col: 154, row: 19 }, owlFight3: { col: 296, row: 19 }, owlHill: { col: 239, row: 19 }, owlEnd: { col: 274, row: 19 } },
 };

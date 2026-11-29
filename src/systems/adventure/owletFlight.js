@@ -91,6 +91,15 @@ export class Owlet {
     return true;
   }
 
+  // The view moved by (dx, dy) px (a fight's camera sliding with the cat): it, and the places its moves
+  // keep, stay where they are in the world (so running from it gets him away); its spot to circle
+  // round stays in the view, high up.
+  pan(dx, dy) {
+    this.x -= dx; this.y -= dy;
+    this.from.x -= dx; this.from.y -= dy;
+    if (Number.isFinite(this.state.y)) this.state.y -= dy;
+  }
+
   // Its spot on its circle now (it goes round it as it waits).
   circleAt(time) {
     const C = OWLET.circle, a = this.phase + time * C.turns * Math.PI * 2;
@@ -236,6 +245,13 @@ export class OwletSquad {
   }
 
   get left() { return this.count - this.sent + this.owlets.filter((o) => !o.out).length; }
+
+  // The view moved by (dx, dy) px: they stay in the world, and so does where it saw the cat last (so
+  // his speed is his own, not the camera's).
+  pan(dx, dy) {
+    for (const o of this.owlets) o.pan(dx, dy);
+    if (this.last) { this.last.x -= dx; this.last.y -= dy; }
+  }
 
   // A hit at (x, y) within `pad` px of an owlet's body (any time): it's knocked out. Says which, or none.
   hitAt(x, y, pad = 0, fromX = x) {
