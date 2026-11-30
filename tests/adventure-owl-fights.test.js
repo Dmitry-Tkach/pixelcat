@@ -172,3 +172,29 @@ describe('the owl\'s rockets when the cat runs under it', () => {
     expect(after[0].t - turned).toBeGreaterThanOrEqual(FLIGHT.guns.reaimS - 1 / 60);
   });
 });
+
+describe('the Hollow Oak after its review (2026-11-30)', () => {
+  const { owl, map } = AUTUMN_OAK_LEVEL;
+  const cells = (ch) => map.flatMap((row, r) => [...row].flatMap((c, col) => (c === ch ? [{ col, row: r }] : [])));
+  it('has no checkpoint inside a fight\'s place (a try again there would start the fight over)', () => {
+    for (const { col } of cells('C')) for (const { left, right } of owl.fights) expect(col >= left && col <= right, `checkpoint at ${col}`).toBe(false);
+  });
+  it('puts no heart or crystal on a fight\'s breakable island (it would float when the island breaks)', () => {
+    for (const ch of ['+', '*']) {
+      for (const { col, row } of cells(ch)) {
+        const inFight = owl.fights.some(({ left, right }) => col > left && col < right);
+        const onIsland = map[row + 1]?.[col] === '=' && !AUTUMN_OAK_LEVEL.hiddenTiles.some((h) => h.row === row + 1 && col >= h.cols[0] && col <= h.cols[1]);
+        expect(inFight && onIsland, `${ch} at ${col}`).toBe(false);
+      }
+    }
+  });
+  it('has a heart and ammo after fight 2, for the last fight', () => {
+    const after = owl.fights[1].right;
+    expect(cells('+').some(({ col }) => col > after)).toBe(true);
+    expect(cells('a').some(({ col }) => col > after)).toBe(true);
+  });
+  it('ends its chase attacks well before the last dash', () => {
+    const last = Math.max(...owl.attacks.map(([, b]) => b));
+    expect(owl.fights[2].left - last).toBeGreaterThanOrEqual(25);
+  });
+});

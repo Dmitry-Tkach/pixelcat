@@ -40,7 +40,7 @@ export const OWLET = {
 
 // The squad's numbers: how many come in all, how many at once, how many may be at the cat at once
 // (locking or running), and how long after one goes before another may (seconds).
-export const OWLET_SQUAD = { count: 4, together: 2, attacking: 2, gapS: 0.9 };
+export const OWLET_SQUAD = { count: 4, together: 2, attacking: 1, gapS: 1.2 }; // one at him at a time (the review, 2026-11-30): their first meeting
 
 const DEG = Math.PI / 180;
 const clamp01 = (t) => Math.max(0, Math.min(1, t));

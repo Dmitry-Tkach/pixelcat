@@ -106,3 +106,11 @@ describe('the Hollow Oak\'s zip-line run', () => {
     expect(checkpoints.some((c) => c <= run[0].from[0] + 3 && c >= run[0].from[0] - 3)).toBe(true);
   });
 });
+
+describe('the zip lines\' fairness (the review, 2026-11-30)', () => {
+  it('leaves room between a branch and a knot after it: time to pass under, then hop', () => {
+    for (const rope of AUTUMN_OAK_LEVEL.ropes) {
+      for (const b of rope.branches ?? []) for (const k of rope.knots ?? []) if (k > b) expect(k - b, `rope at ${rope.from[0]}`).toBeGreaterThanOrEqual(6);
+    }
+  });
+});
