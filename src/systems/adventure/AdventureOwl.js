@@ -1,5 +1,4 @@
 import { ONE_WAY, TILE } from '../adventureMap.js';
-import { rockLayout } from './rockLayout.js';
 import { OWL_CHASE, OWL_FIGHT, owlFxKey, owlPartKey } from '../../data/adventure/owl.js';
 import { OwlFlight, aimGuns, facingParts, rollParts } from './owlFlight.js';
 import { OWL_MOVES, owlMotion, owlPose, stepOwlMotion } from './owlRig.js';
@@ -105,31 +104,18 @@ export class AdventureOwl {
   // Where the ground is under x (px in the view): the top of the first tile in that column (the
   // ground, or an island) under the view's top, or only from `below` down (px in the view: what's
   // higher, an island over the cat, doesn't count); none over a gap.
-  // through: past floating islands (its storm's feathers fall through them), but not a stone's top
-  // (a rock's hidden island cells: the rock itself is solid).
+  // through: past every island, floating ones and the stones' tops alike: its storm's feathers fall
+  // through them all to the ground itself (the owner's wish, 2026-11-30).
   groundAt(x, below = -Infinity, through = false) {
     const v = this.view, col = Math.floor((v.x + x) / TILE);
     const top = Math.max(0, Math.floor(v.y / TILE), Math.ceil((v.y + below) / TILE)), rows = this.groundLayer.tilemap.height;
     for (let row = top; row < rows; row++) {
       const tile = this.groundLayer.getTileAt(col, row);
       if (!tile || tile.index < 0) continue;
-      if (through && ONE_WAY.has(tile.index) && !this.rockTops.has(`${col},${row}`)) continue;
+      if (through && ONE_WAY.has(tile.index)) continue;
       return row * TILE - v.y;
     }
     return null;
-  }
-
-  // The cells of the rocks' tops (the island cells mapBuilder's rock() lays along them, and the level's
-  // other hidden ledges), solid to what falls through islands.
-  get rockTops() {
-    if (!this.rockCells) {
-      const { level } = this.scene, cells = new Set();
-      const add = (a, b, row) => { for (let c = a; c <= b; c++) cells.add(`${c},${row}`); };
-      for (const rock of level.rocks ?? []) for (const { row, from, to } of rockLayout(rock).tops) add(from, to, row);
-      for (const { cols: [a, b], row } of level.hiddenTiles ?? []) add(a, b, row);
-      this.rockCells = cells;
-    }
-    return this.rockCells;
   }
 
   // A fight: in it flies from the right, near, to fight with stage's behaviours and mistakes. stones:

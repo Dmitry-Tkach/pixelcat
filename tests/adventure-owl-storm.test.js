@@ -159,9 +159,9 @@ describe('the owl\'s feather storm', () => {
 });
 
 describe('its storm and the floating islands', () => {
-  it('drops its feathers through floating islands, onto the ground under them (the owner\'s wish)', () => {
-    // An island over the middle of the view (its top at 450); the ground at 680. The ground function
-    // is told whether the feather falls through islands, as the level's is.
+  it('drops its feathers through floating islands and stones, onto the ground under them (the owner\'s wish)', () => {
+    // An island (or a stone's top) over the middle of the view (its top at 450); the ground at 680. The
+    // ground function is told whether the feather falls through them, as the level's is.
     const island = { left: 500, right: 900, top: 450 };
     const ground = (x, below, through) => (!through && x > island.left && x < island.right ? island.top : 680);
     const owl = new OwlFlight({ view: { w: 1422, h: 800 }, ground, order: ['storm', 'hover'], random: () => 0.5 });

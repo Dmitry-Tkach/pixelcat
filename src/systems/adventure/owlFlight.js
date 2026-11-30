@@ -30,8 +30,8 @@
 //    charges straight across, head first, and off the screen (harmful).
 // 9b. STORM (the owner's choice, 2026-11-29): it shouts (the wind-up), shoots up out of the top of the
 //    screen, and feathers rain down in waves, straight down, a row across the screen with one gap in
-//    it; each wave's gap is somewhere else, so the cat runs from gap to gap. They fall through floating
-//    islands to the ground (the owner's wish), a stone's top stopping them. Then it comes back.
+//    it; each wave's gap is somewhere else, so the cat runs from gap to gap. They fall through every
+//    island and stone to the ground itself (the owner's wish). Then it comes back.
 //
 // Its weak moments (the owner's plan: every attack can go wrong, and then the cat can hit it), on a
 // pattern the player can learn, as Rayman's bosses do:
@@ -406,8 +406,8 @@ export class OwlFlight {
 
   // Where the ground is under x (screen px), or none.
   // The ground under x (screen px), or only from `below` down (an island over it doesn't count).
-  // through: through floating islands (its storm's feathers, the owner's wish, 2026-11-29: they fall
-  // through them to the ground; a stone's top still stops them).
+  // through: through every island and stone's top (its storm's feathers, the owner's wish: they fall
+  // through them all to the ground itself).
   groundAt(x, below, through = false) {
     return typeof this.ground === 'function' ? this.ground(x, below, through) : this.ground;
   }
