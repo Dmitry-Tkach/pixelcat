@@ -7,6 +7,7 @@ import { freezeTrap, updateTrapIce } from './adventure/trapIce.js';
 import { drawWheel } from './adventure/wheelLook.js';
 import { ARROW_STONE, arrowAngle, hitsStone, stoneTextures } from './adventure/arrowStones.js';
 import { MILL_SEAT } from '../data/adventure/millArt.js';
+import { CRUMBLING } from '../data/adventure/crumbling.js';
 
 // Platforms that move or fall, in an adventure level:
 //   moving logs (the level's `movers`) glide to and fro along their path, pausing at each end. The
@@ -33,6 +34,15 @@ const LEAVES = { shakeMs: 520, fallMs: 320, backMs: 3200, shake: 3, depth: 2.6 }
 // Cracked floor's chunks as it breaks: pictures, how far apart they fly (px), how high they're thrown
 // and how far they then fall, and how long it all takes.
 const CHUNKS = { pictures: ['chunk-1', 'chunk-2', 'chunk-3'], spread: 22, rise: 40, fall: 180, ms: 700 };
+
+// A crumbling leaf's body: its picture from its surface down (refreshBody makes it the whole picture,
+// and forgets an offset while keeping its number, so it's set afresh).
+function fitBody(leaf) {
+  leaf.refreshBody();
+  leaf.body.offset.set(0, 0);
+  leaf.body.setSize(leaf.displayWidth, leaf.displayHeight - leaf.surface, false);
+  leaf.body.setOffset(0, leaf.surface);
+}
 
 export class AdventurePlatforms {
   constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], canLand }) {
@@ -107,10 +117,13 @@ export class AdventurePlatforms {
     this.leaves = scene.physics.add.staticGroup();
     const byCell = new Map();
     for (const { col, row, type } of leaves) {
-      // Its top where an island's would be, at the top of its cell.
+      // Its top where an island's would be, at the top of its cell: leaves drawn higher by the empty rows
+      // over them (data/adventure/crumbling.js), so he stands on the leaves, not over them.
       const leaf = this.leaves.create(col * TILE + TILE / 2, row * TILE, art(type === 'cracked' ? 'cracked' : 'leaves')).setDepth(LEAVES.depth);
       leaf.cracked = type === 'cracked';
-      leaf.setY(row * TILE + leaf.height / 2).refreshBody();
+      leaf.surface = leaf.cracked ? 0 : CRUMBLING.surface;
+      leaf.setY(row * TILE - leaf.surface + leaf.height / 2);
+      fitBody(leaf);
       leaf.home = { x: leaf.x, y: leaf.y };
       byCell.set(`${col},${row}`, leaf);
     }
@@ -366,7 +379,7 @@ export class AdventurePlatforms {
       for (const leaf of ledge.leaves) {
         leaf.setPosition(leaf.home.x, leaf.home.y).setAlpha(0);
         leaf.enableBody(false, 0, 0, true, true);
-        leaf.refreshBody();
+        fitBody(leaf);
         this.scene.tweens.add({ targets: leaf, alpha: 1, duration: 300 });
       }
       ledge.state = 'still';
