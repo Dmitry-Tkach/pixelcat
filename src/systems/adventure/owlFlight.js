@@ -19,7 +19,8 @@
 //
 // Its attacks are flying moves too (the owner's ideas), each with a clear wind-up first:
 // 7. FEATHERS: it backs off far from the cat, then puffs up and raises its wings wide, glaring (the wind-up), then snaps them forward
-//    and fires a fan of sharp feathers at the cat (shots: they fly on their own, straight).
+//    and fires a fan of sharp feathers at the cat (shots: they fly on their own, straight). They fly
+//    through islands and stones and stick in the ground itself (the owner's wish, 2026-11-30).
 // 7b. GUNS (the owner's idea): it backs off, then draws its wings like a cowboy's pistols, a big
 //    feather in each wing tip twirling, and fires rocket feathers one by one, one wing then the
 //    other, each speeding up with a flame and smoke behind it and bursting where it hits the ground;
@@ -623,7 +624,7 @@ export class OwlFlight {
       }
       f.x += f.vx * dt; f.y += f.vy * dt;
       const a = Math.atan2(f.vy, f.vx), tipY = f.y + Math.sin(a) * F.tipReach;
-      const floor = this.groundAt(f.x + Math.cos(a) * F.tipReach, undefined, Boolean(f.storm)); // its storm's fall through islands
+      const floor = this.groundAt(f.x + Math.cos(a) * F.tipReach, undefined, true); // through islands and stones, to the ground (the owner's wish)
       if (floor != null && tipY >= floor + F.sink) {
         f.stuck = true; f.angle = a; f.age = 0;
         events.push({ type: 'stick', x: f.x + Math.cos(a) * F.tipReach, y: floor, storm: Boolean(f.storm) });

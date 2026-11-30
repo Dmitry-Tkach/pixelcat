@@ -172,12 +172,12 @@ describe('its storm and the floating islands', () => {
     expect(over.every((e) => e.y === 680)).toBe(true); // on the ground, not the island
   });
 
-  it('still sticks its thrown feathers in islands', () => {
+  it('flies its thrown feathers through islands and stones too, into the ground (the owner\'s wish)', () => {
     const ground = (x, below, through) => (!through ? 450 : 680);
     const owl = new OwlFlight({ view: { w: 1422, h: 800 }, ground, order: ['feathers', 'hover'], random: () => 0.5 });
     const sticks = [];
     for (let t = 0; t < 6; t += 1 / 60) sticks.push(...owl.update(1 / 60, { catX: 300, catY: 400 }).events.filter((e) => e.type === 'stick'));
     expect(sticks.length).toBeGreaterThan(0);
-    expect(sticks.every((e) => e.y === 450)).toBe(true);
+    expect(sticks.every((e) => e.y === 680)).toBe(true);
   });
 });
