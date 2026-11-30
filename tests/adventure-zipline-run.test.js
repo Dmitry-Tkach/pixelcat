@@ -1,7 +1,7 @@
 // The zip-line run (the owner's wish, 2026-11-29): zip lines with obstacles (data/adventure/ropes.js,
 // ROPE_OBSTACLES; their rules in systems/adventure/ropes.js): thorny knots to hop over, low branches not
 // to hop under, gaps where the rope is broken to hop across. And mapBuilder's shifted(), which made room
-// for it in the Hollow Oak.
+// for it in Wings of the Storm.
 import { describe, expect, it } from 'vitest';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { HANG, ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
@@ -10,7 +10,7 @@ import { ROPE_GRIP } from '../src/data/adventure/heroes.js';
 import { ADVENTURE_HERO } from '../src/data/adventure/index.js';
 import { MOVEMENT } from '../src/config/gameConfig.js';
 import { HERO_JUMP } from '../src/data/adventure/heroJump.js';
-import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
+import { AUTUMN_STORM_LEVEL } from '../src/data/adventure/autumn3.js';
 import { TILE } from '../src/systems/adventureMap.js';
 
 const DEF = { from: [10, 5, 'tall'], to: [30, 7, 'tall'], knots: [15], branches: [20], gaps: [[24, 25]] };
@@ -91,8 +91,8 @@ describe('a shifted part of a level', () => {
   });
 });
 
-describe('the Hollow Oak\'s zip-line run', () => {
-  const run = AUTUMN_OAK_LEVEL.ropes.filter((r) => r.knots || r.branches || r.gaps);
+describe('Wings of the Storm\'s zip-line run', () => {
+  const run = AUTUMN_STORM_LEVEL.ropes.filter((r) => r.knots || r.branches || r.gaps);
   it('has three zip lines in a row, with knots, a branch and a gap', () => {
     expect(run).toHaveLength(3);
     expect(run.flatMap((r) => r.knots ?? []).length).toBeGreaterThanOrEqual(2);
@@ -102,14 +102,14 @@ describe('the Hollow Oak\'s zip-line run', () => {
   });
 
   it('has a checkpoint just before it', () => {
-    const checkpoints = AUTUMN_OAK_LEVEL.map.flatMap((row) => [...row].flatMap((ch, c) => (ch === 'C' ? [c] : [])));
+    const checkpoints = AUTUMN_STORM_LEVEL.map.flatMap((row) => [...row].flatMap((ch, c) => (ch === 'C' ? [c] : [])));
     expect(checkpoints.some((c) => c <= run[0].from[0] + 3 && c >= run[0].from[0] - 3)).toBe(true);
   });
 });
 
 describe('the zip lines\' fairness (the review, 2026-11-30)', () => {
   it('leaves room between a branch and a knot after it: time to pass under, then hop', () => {
-    for (const rope of AUTUMN_OAK_LEVEL.ropes) {
+    for (const rope of AUTUMN_STORM_LEVEL.ropes) {
       for (const b of rope.branches ?? []) for (const k of rope.knots ?? []) if (k > b) expect(k - b, `rope at ${rope.from[0]}`).toBeGreaterThanOrEqual(6);
     }
   });

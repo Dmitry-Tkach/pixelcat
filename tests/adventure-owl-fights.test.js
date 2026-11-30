@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { OwlFights, owlFightProblems, placeStones } from '../src/systems/adventure/owlFights.js';
 import { FLIGHT, OwlFlight } from '../src/systems/adventure/owlFlight.js';
-import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
+import { AUTUMN_STORM_LEVEL } from '../src/data/adventure/autumn3.js';
 import { checkAdventureLevel } from '../src/systems/adventureMap.js';
 
 const SPOTS = [{ left: 10, right: 29 }, { left: 50, right: 69 }, { left: 90, right: 109 }];
@@ -103,12 +103,12 @@ describe('the owl\'s fights: its own owl', () => {
   });
 });
 
-describe('the owl\'s fights in the Hollow Oak', () => {
-  const { owl, map } = AUTUMN_OAK_LEVEL;
+describe('the owl\'s fights in Wings of the Storm', () => {
+  const { owl, map } = AUTUMN_STORM_LEVEL;
   it('has three fights, inside its chase, each wider than the screen, on flat open ground', () => {
     expect(owl.fights).toHaveLength(3);
-    expect(owlFightProblems(AUTUMN_OAK_LEVEL)).toEqual([]);
-    expect(checkAdventureLevel(AUTUMN_OAK_LEVEL)).toEqual([]);
+    expect(owlFightProblems(AUTUMN_STORM_LEVEL)).toEqual([]);
+    expect(checkAdventureLevel(AUTUMN_STORM_LEVEL)).toEqual([]);
     for (const { left, right } of owl.fights) {
       // At least one and a half screens (the owner's wish, 2026-11-29: room to fight; the camera slides
       // with him): the screen is 1280 px at the game's zoom, 0.9.
@@ -137,12 +137,12 @@ describe('the owl\'s fights in the Hollow Oak', () => {
     expect(errors.some((e) => /inside the owl's chase/.test(e))).toBe(true);
   });
   it('has a stone on each side of the fights whose rams go wrong, for it to crash into', () => {
-    const { rocks, ...noStones } = AUTUMN_OAK_LEVEL;
+    const { rocks, ...noStones } = AUTUMN_STORM_LEVEL;
     expect(owlFightProblems(noStones).filter((e) => /stone/.test(e))).toHaveLength(2); // fights 2 and 3
-    const second = AUTUMN_OAK_LEVEL.owl.fights[1], at = (c) => c - second.left; // its stones, from its left edge
+    const second = AUTUMN_STORM_LEVEL.owl.fights[1], at = (c) => c - second.left; // its stones, from its left edge
     expect(placeStones(rocks, second.left, second.right).map(([a, b]) => [at(a), at(b)])).toEqual([[3, 5], [19, 21], [35, 37]]);
     // In a place wider than the screen, a stone is never far from him: its ram crashes near him.
-    for (const [i, { left, right }] of AUTUMN_OAK_LEVEL.owl.fights.entries()) {
+    for (const [i, { left, right }] of AUTUMN_STORM_LEVEL.owl.fights.entries()) {
       if (!OWL_FIGHT.stages[i].patterns.crash?.some(Boolean)) continue;
       const stones = placeStones(rocks, left, right);
       for (let k = 1; k < stones.length; k++) expect(stones[k][0] - stones[k - 1][1], `fight ${i + 1}`).toBeLessThanOrEqual(15);
@@ -173,8 +173,8 @@ describe('the owl\'s rockets when the cat runs under it', () => {
   });
 });
 
-describe('the Hollow Oak after its review (2026-11-30)', () => {
-  const { owl, map } = AUTUMN_OAK_LEVEL;
+describe('Wings of the Storm after its review (2026-11-30)', () => {
+  const { owl, map } = AUTUMN_STORM_LEVEL;
   const cells = (ch) => map.flatMap((row, r) => [...row].flatMap((c, col) => (c === ch ? [{ col, row: r }] : [])));
   it('has no checkpoint inside a fight\'s place (a try again there would start the fight over)', () => {
     for (const { col } of cells('C')) for (const { left, right } of owl.fights) expect(col >= left && col <= right, `checkpoint at ${col}`).toBe(false);
@@ -183,7 +183,7 @@ describe('the Hollow Oak after its review (2026-11-30)', () => {
     for (const ch of ['+', '*']) {
       for (const { col, row } of cells(ch)) {
         const inFight = owl.fights.some(({ left, right }) => col > left && col < right);
-        const onIsland = map[row + 1]?.[col] === '=' && !AUTUMN_OAK_LEVEL.hiddenTiles.some((h) => h.row === row + 1 && col >= h.cols[0] && col <= h.cols[1]);
+        const onIsland = map[row + 1]?.[col] === '=' && !AUTUMN_STORM_LEVEL.hiddenTiles.some((h) => h.row === row + 1 && col >= h.cols[0] && col <= h.cols[1]);
         expect(inFight && onIsland, `${ch} at ${col}`).toBe(false);
       }
     }

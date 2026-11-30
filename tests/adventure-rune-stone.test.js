@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
-import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
+import { AUTUMN_STORM_LEVEL } from '../src/data/adventure/autumn3.js';
 import { placeStones } from '../src/systems/adventure/owlFights.js';
 
 const dir = new URL(`../public/${RUNE_STONE.path}/`, import.meta.url);
@@ -35,13 +35,13 @@ describe('the rune stone', () => {
     expect(b.rocks()[0].look).toBe('rune');
   });
 
-  it('stands in every place the owl\'s ram can crash, in the Hollow Oak', () => {
-    const { rocks, owl } = AUTUMN_OAK_LEVEL;
+  it('stands in every place the owl\'s ram can crash, in Wings of the Storm', () => {
+    const { rocks, owl } = AUTUMN_STORM_LEVEL;
     for (const { left, right } of owl.fights.slice(1)) {
       const stones = placeStones(rocks, left, right);
       expect(stones.length).toBeGreaterThan(0);
       for (const [c0] of stones) expect(rocks.find((r) => r.parts[0].cols[0] === c0).look).toBe('rune');
     }
-    expect(AUTUMN_OAK_LEVEL.hiddenTiles.length).toBeGreaterThan(0); // their tops not drawn over them
+    expect(AUTUMN_STORM_LEVEL.hiddenTiles.length).toBeGreaterThan(0); // their tops not drawn over them
   });
 });

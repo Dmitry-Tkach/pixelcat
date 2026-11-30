@@ -4,27 +4,27 @@ import { describe, expect, it } from 'vitest';
 import { FightIslands, placeIslands } from '../src/systems/adventure/fightIslands.js';
 import { FLIGHT, OwlFlight } from '../src/systems/adventure/owlFlight.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
-import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
+import { AUTUMN_STORM_LEVEL } from '../src/data/adventure/autumn3.js';
 import { ONE_WAY, readAdventureMap } from '../src/systems/adventureMap.js';
 
 import { rockLayout } from '../src/systems/adventure/rockLayout.js';
 
-const { tiles } = readAdventureMap(AUTUMN_OAK_LEVEL.map);
-const rockCells = new Set(AUTUMN_OAK_LEVEL.rocks.flatMap((rock) => rockLayout(rock).tops.flatMap(({ row, from, to }) => Array.from({ length: to - from + 1 }, (_, i) => `${from + i},${row}`))));
+const { tiles } = readAdventureMap(AUTUMN_STORM_LEVEL.map);
+const rockCells = new Set(AUTUMN_STORM_LEVEL.rocks.flatMap((rock) => rockLayout(rock).tops.flatMap(({ row, from, to }) => Array.from({ length: to - from + 1 }, (_, i) => `${from + i},${row}`))));
 const isRock = (c, r) => rockCells.has(`${c},${r}`);
-const places = AUTUMN_OAK_LEVEL.owl.fights.map((p) => placeIslands(tiles, p, ONE_WAY, isRock));
+const places = AUTUMN_STORM_LEVEL.owl.fights.map((p) => placeIslands(tiles, p, ONE_WAY, isRock));
 
 describe('the islands in the owl\'s fights', () => {
   it('are in every fight, inside its edges', () => {
     places.forEach((islands, i) => {
-      const { left, right } = AUTUMN_OAK_LEVEL.owl.fights[i];
+      const { left, right } = AUTUMN_STORM_LEVEL.owl.fights[i];
       expect(islands.length, `fight ${i + 1}`).toBeGreaterThanOrEqual(2);
       for (const s of islands) expect(s.left > left && s.right < right && s.right >= s.left).toBe(true);
     });
   });
 
   it('never counts a stone\'s top as an island to break', () => {
-    const all = AUTUMN_OAK_LEVEL.owl.fights.flatMap((p) => placeIslands(tiles, p, ONE_WAY));
+    const all = AUTUMN_STORM_LEVEL.owl.fights.flatMap((p) => placeIslands(tiles, p, ONE_WAY));
     const real = places.flat();
     expect(all.length).toBeGreaterThan(real.length); // the stones' tops were among them
     for (const s of real) for (let c = s.left; c <= s.right; c++) expect(isRock(c, s.row)).toBe(false);

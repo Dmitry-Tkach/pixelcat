@@ -1,4 +1,5 @@
-// World 2, the Autumn Forest, level 3: "The Hollow Oak", its first half: the chase, and its fights. The Storm Owl
+// World 2, the Autumn Forest, level 3: "Wings of the Storm" (the owner's name, 2026-11-30; it was "The
+// Hollow Oak", but the oak is gone): the chase, and its fights. The Storm Owl
 // (the owner's boss, 2026-11-27; data/adventure/owl.js) hunts the cat through the forest, the way
 // Rayman Legends' chases go: mostly it's a threat in the background, flying behind him (now and then
 // overtaking and looking back), while he runs and jumps through the forest's obstacles. Only in the
@@ -171,13 +172,13 @@ later.gap(286, 295)
   .coins(305, 310, 19).coins(321, 326, 19)
   .put(339, 19, 'E');
 
-export const AUTUMN_OAK_LEVEL = {
+export const AUTUMN_STORM_LEVEL = {
   id: 'autumn-3',
-  title: 'The Hollow Oak',
+  title: 'Wings of the Storm',
   world: 'autumn',
   cat: { speed: 420 },
   hearts: 3,
-  hint: 'The Hollow Oak\nSomething is hunting you...',
+  hint: 'Wings of the Storm\nSomething is hunting you...',
   hintsAt: [
     { col: 14, text: 'The owl is after you: keep running!' },
     { col: 91, text: 'The leaves crumble: don\'t stop!' },

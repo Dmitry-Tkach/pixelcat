@@ -1,5 +1,5 @@
 // The giant behind the trees (data/adventure/giant.js): its brain (systems/adventure/bosses/giantBrain.js).
-// (The Hollow Oak level is the Storm Owl's chase now: tests/adventure-owl-level.test.js.)
+// (Level 3 of the autumn world, Wings of the Storm, is the Storm Owl's chase now: tests/adventure-owl-level.test.js.)
 import { describe, expect, it } from 'vitest';
 import { GIANT } from '../src/data/adventure/giant.js';
 import { GiantBrain, attackSteps, attacksAt } from '../src/systems/adventure/bosses/giantBrain.js';

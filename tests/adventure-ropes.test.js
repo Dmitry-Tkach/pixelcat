@@ -1,12 +1,12 @@
 // Ropes the cat hangs from (data/adventure/ropes.js, systems/adventure/ropes.js), the route checker's
-// ropes (systems/adventureRoutes.js), and the Hollow Oak's rope (data/adventure/autumn3.js).
+// ropes (systems/adventureRoutes.js), and Wings of the Storm's ropes (data/adventure/autumn3.js).
 import { describe, expect, it } from 'vitest';
 import { HANG, ROPE, ROPE_KNOT_HEIGHT, ROPE_POSTS } from '../src/data/adventure/ropes.js';
 import { clampAlong, crosses, dropAt, give, hangCells, hopUpCells, restY, ropeLength, ropePoints, ropeProblems, ropeSpan, ropeY, settled, slideWay, stepDip, stepSlide, stepSwing, swungCentre, tieHeight } from '../src/systems/adventure/ropes.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { TILE, checkAdventureLevel, readAdventureMap } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
-import { AUTUMN_OAK_LEVEL } from '../src/data/adventure/autumn3.js';
+import { AUTUMN_STORM_LEVEL } from '../src/data/adventure/autumn3.js';
 import { BATTLE_CATS, ROPE_GRIP } from '../src/data/adventure/heroes.js';
 import { existsSync } from 'node:fs';
 
@@ -210,13 +210,13 @@ describe('the route checker\'s ropes', () => {
   });
 });
 
-describe('the Hollow Oak\'s rope', () => {
-  const routes = adventureRoutes(AUTUMN_OAK_LEVEL);
+describe('Wings of the Storm\'s ropes', () => {
+  const routes = adventureRoutes(AUTUMN_STORM_LEVEL);
   it('has its ropes, a good level, every rope reached all along (but where it\'s broken)', () => {
-    expect(AUTUMN_OAK_LEVEL.ropes.length).toBeGreaterThan(0);
-    expect(checkAdventureLevel(AUTUMN_OAK_LEVEL)).toEqual([]);
+    expect(AUTUMN_STORM_LEVEL.ropes.length).toBeGreaterThan(0);
+    expect(checkAdventureLevel(AUTUMN_STORM_LEVEL)).toEqual([]);
     const hung = [...routes.reached].filter((k) => k.endsWith(',h')).map((k) => Number(k.split(',')[0]));
-    for (const { from, to, gaps = [] } of AUTUMN_OAK_LEVEL.ropes) {
+    for (const { from, to, gaps = [] } of AUTUMN_STORM_LEVEL.ropes) {
       for (let c = Math.min(from[0], to[0]) + 1; c < Math.max(from[0], to[0]); c++) {
         if (gaps.some(([a, b]) => c >= a && c <= b)) expect(hung).not.toContain(c);
         else expect(hung).toContain(c);
@@ -229,7 +229,7 @@ describe('the Hollow Oak\'s rope', () => {
     expect(routes.blindEdges).toEqual([]);
   });
   it('names a place to start at its rope, in development', () => {
-    expect(AUTUMN_OAK_LEVEL.places.owlRope).toBeDefined();
+    expect(AUTUMN_STORM_LEVEL.places.owlRope).toBeDefined();
   });
 });
 
