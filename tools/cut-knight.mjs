@@ -26,6 +26,7 @@ const OUT = join(ROOT, 'public/assets/adventure/practice/knight');
 const MIN_PIXELS = 150; // smaller blobs are specks
 const NEAR = 50; // px: how far a piece's middle may be from where PIECES says
 const PAD = 2; // px kept round each piece
+const EDGE = 3; // px of soft edge kept round a piece's solid shape
 
 // The sheet's pieces by their middles (px). "-l" and "-r" are the pieces on the left and the right as
 // we see him (he faces us three-quarters, turned to our left). His legs are two pieces each: the thigh,
@@ -129,31 +130,39 @@ function cut(box) {
     const from = ((y0 + yy) * W + x0 + xx) * 4;
     data.copy(px, (yy * w + xx) * 4, from, from + 4);
   }
-  // Keep only the soft edge joined to this piece's solid shape (a neighbour's edge can reach the box).
-  const keep = new Uint8Array(w * h), st = [];
-  for (let i = 0; i < w * h; i++) if (px[i * 4 + 3] >= 128) { keep[i] = 1; st.push(i); }
-  while (st.length) {
-    const i = st.pop(), xx = i % w;
-    for (const j of [xx > 0 ? i - 1 : -1, xx < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !keep[j] && px[j * 4 + 3] > 0) { keep[j] = 1; st.push(j); }
-  }
-  // A piece's own blob only: a neighbour's solid pixels inside this box are dropped.
-  const own = new Uint8Array(w * h);
-  const seed = (() => { for (let i = 0; i < w * h; i++) { const xx = i % w, yy = (i / w) | 0; if (keep[i] && x0 + xx >= box.x0 && x0 + xx <= box.x1 && y0 + yy >= box.y0 && y0 + yy <= box.y1 && px[i * 4 + 3] >= 128) return i; } return -1; })();
-  const regions = [];
+  // Only this piece: its biggest solid shape (a neighbour's solid bits can reach into the box), and
+  // its soft edge, EDGE px round that shape. (Kept by joined see-through pixels instead, ChatGPT's
+  // faint haze joined neighbours' bits to it: they showed as stray lines.)
+  const solid = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) solid[i] = px[i * 4 + 3] >= 128 ? 1 : 0;
   const seen = new Uint8Array(w * h);
+  let main = [];
   for (let s = 0; s < w * h; s++) {
-    if (seen[s] || !keep[s]) continue;
+    if (seen[s] || !solid[s]) continue;
     const region = [s]; seen[s] = 1; const q = [s];
     while (q.length) {
       const i = q.pop(), xx = i % w;
-      for (const j of [xx > 0 ? i - 1 : -1, xx < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !seen[j] && keep[j]) { seen[j] = 1; q.push(j); region.push(j); }
+      for (const j of [xx > 0 ? i - 1 : -1, xx < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !seen[j] && solid[j]) { seen[j] = 1; q.push(j); region.push(j); }
     }
-    regions.push(region);
+    if (region.length > main.length) main = region;
   }
-  const main = regions.sort((a, b) => b.length - a.length)[0] ?? [];
-  for (const i of main) own[i] = 1;
-  if (seed >= 0 && !own[seed]) console.warn('piece seed outside its main shape');
-  for (let i = 0; i < w * h; i++) if (!own[i]) px[i * 4 + 3] = 0;
+  const own = new Int16Array(w * h).fill(-1);
+  let ring = main;
+  for (const i of main) own[i] = 0;
+  for (let step = 1; step <= EDGE; step++) {
+    const next = [];
+    for (const i of ring) {
+      const xx = i % w, yy = (i / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x2 = xx + dx, y2 = yy + dy;
+        if (x2 < 0 || y2 < 0 || x2 >= w || y2 >= h) continue;
+        const j = y2 * w + x2;
+        if (own[j] < 0 && !solid[j] && px[j * 4 + 3] > 0) { own[j] = step; next.push(j); }
+      }
+    }
+    ring = next;
+  }
+  for (let i = 0; i < w * h; i++) if (own[i] < 0) px[i * 4 + 3] = 0;
   return { px, w, h };
 }
 

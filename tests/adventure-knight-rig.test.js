@@ -1,7 +1,7 @@
 // The practice knight's puppet (systems/adventure/knightRig.js): his rest pose is his parts' rest
 // places, his boots stay planted as he breathes, his thighs still reach his hips, and his idle loops.
 import { describe, expect, it } from 'vitest';
-import { KNIGHT_BONES, KNIGHT_PARTS } from '../src/data/adventure/knight.js';
+import { KNIGHT_BONES, KNIGHT_PARTS, KNIGHT_POSES } from '../src/data/adventure/knight.js';
 import { apply, blendPoses, invert, knightBones, knightEyes, knightPose, KNIGHT_IDLE, multiply, IDENTITY } from '../src/systems/adventure/knightRig.js';
 
 const near = (a, b, d = 1e-6) => Math.abs(a - b) <= d;
@@ -21,8 +21,8 @@ describe('the knight puppet', () => {
 
   it('blends two poses gently, from one to the other', () => {
     expect(blendPoses('stand', 'ready', 0)['arm-l'].turn).toBe(0);
-    expect(blendPoses('stand', 'ready', 1)['arm-l'].turn).toBe(58);
-    expect(blendPoses('stand', 'ready', 0.5)['arm-l'].turn).toBeCloseTo(29, 6);
+    expect(blendPoses('stand', 'ready', 1)['arm-l'].turn).toBe(KNIGHT_POSES.ready['arm-l'].turn);
+    expect(blendPoses('stand', 'ready', 0.5)['arm-l'].turn).toBeCloseTo(KNIGHT_POSES.ready['arm-l'].turn / 2, 6);
   });
 
   it('in the ready stance, his soles stay on the ground and his thighs reach his hips', () => {
@@ -31,9 +31,7 @@ describe('the knight puppet', () => {
       for (const side of ['l', 'r']) {
         const sole = apply(bones[`shin-${side}`], KNIGHT_BONES[`shin-${side}`].pivot);
         expect(near(sole[1], 0)).toBe(true);
-        const reach = KNIGHT_BONES[`thigh-${side}`].reach;
-        const hip = apply(bones.hips, reach.point), top = apply(bones[`thigh-${side}`], reach.point);
-        expect(near(top[0], hip[0], 1e-6) && near(top[1], hip[1], 1e-6)).toBe(true);
+        expect(reachesHip(bones, side)).toBe(true);
       }
     }
   });
@@ -52,15 +50,23 @@ describe('the knight puppet', () => {
     for (const p of KNIGHT_PARTS) expect(KNIGHT_BONES[p.bone]).toBeDefined();
   });
 
+  // A thigh points at its hip: the hip is on the thigh's line, and its top is at or beyond it (slid up
+  // under his tunic), never short of it.
+  const reachesHip = (bones, side) => {
+    const { pivot, reach } = KNIGHT_BONES[`thigh-${side}`];
+    const knee = apply(bones[`thigh-${side}`], pivot), top = apply(bones[`thigh-${side}`], reach.point);
+    const hip = apply(bones.hips, reach.point);
+    const a = [top[0] - knee[0], top[1] - knee[1]], b = [hip[0] - knee[0], hip[1] - knee[1]];
+    const cross = a[0] * b[1] - a[1] * b[0];
+    return near(cross / Math.hypot(...a), 0, 1e-6) && Math.hypot(...a) >= Math.hypot(...b) - 1e-6;
+  };
+
   it('keeps his boots planted and his thighs on his hips as he sinks', () => {
     const half = KNIGHT_IDLE.seconds / 2; // the deepest point of his breath
     const bones = knightBones(half);
     for (const side of ['l', 'r']) {
       expect(apply(bones[`shin-${side}`], [0, 0])).toEqual([0, 0]);
-      const reach = KNIGHT_BONES[`thigh-${side}`].reach;
-      const hip = apply(bones.hips, reach.point);
-      const thighTop = apply(bones[`thigh-${side}`], reach.point);
-      expect(near(thighTop[0], hip[0], 1e-6) && near(thighTop[1], hip[1], 1e-6)).toBe(true);
+      expect(reachesHip(bones, side)).toBe(true);
     }
     expect(near(apply(bones.hips, [0, 0])[1], KNIGHT_IDLE.bob)).toBe(true);
   });

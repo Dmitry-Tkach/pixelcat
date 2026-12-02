@@ -4,9 +4,11 @@
 //
 // How it works: each bone turns about its pivot and carries its children, as in Spine. A bone's place
 // is a 2D transform (a matrix) made from its parent's and its own move; each part follows its bone.
-// His thighs are carried by their shins (their knees), and each reaches up to its hip (on his hips),
-// turning and stretching between them, so his feet never slide as his body sinks and rises, and his
-// legs join his body however a pose moves his hips and feet.
+// His thighs are carried by their shins (their knees), and each turns to point at its hip (on his
+// hips), so his feet never slide as his body sinks and rises, and his legs join his body however a
+// pose moves his hips and feet. A thigh never squashes (squashed, it showed seams): when his hip comes
+// closer than the thigh is long, the thigh's top slides up under his tunic, hidden; only when the hip
+// is further than its length does the thigh stretch to reach it.
 //
 // His poses (KNIGHT_POSES: stand, ready) set where his bones are; his idle breathes on top of the pose
 // he's in; between two poses, each bone's move is eased from the one to the other (blendPoses).
@@ -79,21 +81,25 @@ const poseOf = (pose) => (typeof pose === 'string' ? KNIGHT_POSES[pose] : pose) 
 
 // Between two poses: each bone's move, `mix` of the way from pose a to pose b (0: a, 1: b), eased so
 // it starts and ends gently.
+// A pose's `idle` (how strong his idle is in it, 1 if not said) is blended too.
 export function blendPoses(a, b, mix) {
   const pa = poseOf(a), pb = poseOf(b);
   const k = mix <= 0 ? 0 : mix >= 1 ? 1 : mix * mix * (3 - 2 * mix);
-  const out = {};
-  for (const bone of new Set([...Object.keys(pa), ...Object.keys(pb)])) {
+  const out = { idle: (pa.idle ?? 1) * (1 - k) + (pb.idle ?? 1) * k };
+  for (const bone of bonesOf(pa, pb)) {
     out[bone] = {};
     for (const key of KEYS) out[bone][key] = (pa[bone]?.[key] ?? 0) * (1 - k) + (pb[bone]?.[key] ?? 0) * k;
   }
   return out;
 }
 
-// Two moves of one bone added together.
-function add(m = {}, n = {}) {
+// The bones two poses move (not their `idle`).
+const bonesOf = (...poses) => new Set(poses.flatMap((p) => Object.keys(p)).filter((k) => k !== 'idle'));
+
+// Two moves of one bone added together (the second times `k`).
+function add(m = {}, n = {}, k = 1) {
   const out = {};
-  for (const key of KEYS) out[key] = (m[key] ?? 0) + (n[key] ?? 0);
+  for (const key of KEYS) out[key] = (m[key] ?? 0) + (n[key] ?? 0) * k;
   return out;
 }
 
@@ -102,7 +108,7 @@ export function knightMoves(t, pose = 'stand') {
   const posed = poseOf(pose);
   const idle = idleMoves(t);
   const out = {};
-  for (const bone of new Set([...Object.keys(posed), ...Object.keys(idle)])) out[bone] = add(posed[bone], idle[bone]);
+  for (const bone of bonesOf(posed, idle)) out[bone] = add(posed[bone], idle[bone], posed.idle ?? 1);
   return out;
 }
 
@@ -142,7 +148,8 @@ export function knightEyes(t) {
 }
 
 // Every bone's transform at time t, in a pose: its parent's, then its own move; a reaching bone (the
-// thighs) turned and stretched from its pivot to its point on the bone it reaches.
+// thighs) turned from its pivot to point at its point on the bone it reaches, stretched only if that's
+// further than it is long.
 export function knightBones(t, pose = 'stand') {
   const moves = knightMoves(t, pose);
   const world = {};
@@ -158,7 +165,7 @@ export function knightBones(t, pose = 'stand') {
       const rest = Math.hypot(rx - px, ry - py), now = Math.hypot(target[0] - px, target[1] - py);
       const ux = (rx - px) / rest, uy = (ry - py) / rest;
       const turnBy = (Math.atan2(target[1] - py, target[0] - px) - Math.atan2(ry - py, rx - px)) / RAD;
-      own = multiply(translate(px, py), multiply(rotate(turnBy), multiply(stretch(ux, uy, now / rest), translate(-px, -py))));
+      own = multiply(translate(px, py), multiply(rotate(turnBy), multiply(stretch(ux, uy, Math.max(1, now / rest)), translate(-px, -py))));
     }
     return (world[name] = multiply(parent, own));
   };

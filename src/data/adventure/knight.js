@@ -38,26 +38,33 @@ export const KNIGHT_BONES = {
 // His poses: how each bone is moved from his rest pose (dx, dy: px; turn, skew: degrees, clockwise).
 // His idle breathes on top of whichever pose he's in, and the preview eases from one to the next.
 // - stand: his rest pose, as the sheet draws him.
-// - ready: a fighter's stance, like the owner's example (knight-idle-example.gif): feet wide apart,
-//   body lower (his thighs angle out to his wider feet), leaning forward (to our left, the way he
-//   faces), his head held up to look ahead; his near arm reaching out forward, his other arm a little
-//   back and bent; his cape blown back behind him.
+// - ready: a fighter's stance, as the owner's example (knight-idle-example.gif) stands: feet wide
+//   apart, his body low (his thighs angle out to his feet, their tops sliding up under his tunic; his
+//   boots stay flat),
+//   leaning well forward (to our left, the way he faces), his head low and pushed forward between
+//   his shoulders; his near arm reaching forward and a little down, bent at the elbow, the hand
+//   drooping; his other arm hanging with its forearm forward, as if holding a sword; his cape blown
+//   back. He breathes deeper in it (idle: his idle's moves this many times bigger), as the example's
+//   knight does.
+// A bone's turn is from its parent: his arms, head, cape and shield lean with his chest, so their own
+// turns are set against its lean.
 export const KNIGHT_POSES = {
   stand: {},
   ready: {
-    'shin-l': { dx: -34 },
-    'shin-r': { dx: 34 },
-    hips: { dy: 24 },
-    chest: { turn: -6 },
-    head: { turn: 5, dx: 4 },
-    'arm-l': { turn: 58 },
-    'forearm-l': { turn: 18 },
-    'hand-l': { turn: 12 },
-    'arm-r': { turn: -14 },
-    'forearm-r': { turn: 16 },
-    'hand-r': { turn: 6 },
-    cape: { turn: -3, skew: 9 },
-    shield: { turn: 4 },
+    idle: 1.5,
+    'shin-l': { dx: -48 },
+    'shin-r': { dx: 48 },
+    hips: { dy: 36, turn: -3 },
+    chest: { turn: -14 },
+    head: { turn: 9, dx: -8, dy: 18 },
+    'arm-l': { turn: 60, dy: -4 },
+    'forearm-l': { turn: 22 },
+    'hand-l': { turn: -10 },
+    'arm-r': { turn: 6, dy: -4 },
+    'forearm-r': { turn: 26 },
+    'hand-r': { turn: 10 },
+    cape: { turn: 9, skew: 15 },
+    shield: { turn: 6 },
   },
 };
 

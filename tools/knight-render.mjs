@@ -27,7 +27,7 @@ if (strength !== 1) {
   grow(KNIGHT_IDLE);
 }
 
-const CELL = { w: 760, h: 900 }, FEET = { x: 420, y: 860 }; // room on the left for a reaching arm
+const CELL = { w: 820, h: 900 }, FEET = { x: 480, y: 860 }; // room on the left for a reaching arm
 
 // One picture of the knight at a moment (or at rest): every part, turned and sized, about its middle.
 async function drawKnight(t, background) {
