@@ -95,6 +95,9 @@ export const KNIGHT_PARTS = [
   { part: 'head', bone: 'head', x: -7, y: -668, turn: 0, size: 1 },
   { part: 'eye-l', bone: 'head', x: -75, y: -657, turn: 0, size: 0.55, eye: true },
   { part: 'eye-r', bone: 'head', x: -23, y: -658, turn: 0, size: 0.55, eye: true },
+  // His nose: the head piece has none; cut from the assembled knight's face (tools/cut-knight.mjs),
+  // its edge faded into his skin.
+  { part: 'nose', bone: 'head', x: -59, y: -636, turn: 0, size: 1 },
   { part: 'brow-l', bone: 'head', x: -72, y: -676, turn: 14, size: 0.7, brow: true },
   { part: 'brow-r', bone: 'head', x: -22, y: -678, turn: -14, size: 0.66, brow: true },
   { part: 'mouth', bone: 'head', x: -58, y: -608, turn: 0, size: 0.4 },

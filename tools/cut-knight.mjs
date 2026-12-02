@@ -15,7 +15,7 @@
 // well it matched (0 perfect, 1 nothing alike).
 // The owner's file is only read. Run: node tools/cut-knight.mjs
 import sharp from 'sharp';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blobs } from './sheetPieces.mjs';
@@ -45,6 +45,16 @@ const PIECES = {
   'thigh-r': [473, 750], 'shin-r': [494, 910],
 };
 const ASSEMBLED = [1267, 511]; // the assembled knight's middle (px)
+
+// Pieces the sheet didn't draw apart, cut from the assembled knight instead, with a faded edge so they
+// blend into the part under them (the same style, size and place, as the sheet draws them). Each: its
+// middle (px from his feet's middle, as the parts' places), how far it reaches round that (rx, ry, px),
+// and how wide its faded edge is (px).
+// - nose: the head piece has none (its face is blank, as the rules ask, but the nose wasn't drawn as
+//   a piece); the assembled face's nose, on skin the same colour as the head piece's.
+const FROM_ASSEMBLED = { nose: { x: -59, y: -636, rx: 24, ry: 20, fade: 8 } };
+// KNIGHT_MATCH=0: don't match the parts again (it takes minutes); keep the places the last run found.
+const MATCH = process.env.KNIGHT_MATCH !== '0';
 
 // The match: the search is first coarse (the pictures COARSE times smaller), then fine round the best
 // coarse place. Turns and sizes tried (degrees, shares); a pixel's colour difference counts up to CAP
@@ -94,6 +104,7 @@ const feet = (() => {
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: whole.y1 + 1 };
 })();
 
+const before = existsSync(join(OUT, 'knight.json')) ? JSON.parse(readFileSync(join(OUT, 'knight.json'), 'utf8')) : null;
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const manifest = {
@@ -108,7 +119,9 @@ for (const [name, [x, y]] of Object.entries(PIECES)) {
   taken.add(box);
   const piece = cut(box);
   await sharp(piece.px, { raw: { width: piece.w, height: piece.h, channels: 4 } }).png().toFile(join(OUT, `${name}.png`));
-  const place = match(piece, ZONES[name]);
+  const old = before?.parts?.[name];
+  const place = MATCH || !old ? match(piece, ZONES[name])
+    : { x: old.x + feet.x, y: old.y + feet.y, turn: old.turn, size: old.size, err: old.fit };
   manifest.parts[name] = {
     w: piece.w, h: piece.h,
     x: Math.round(place.x - feet.x), y: Math.round(place.y - feet.y),
@@ -118,6 +131,12 @@ for (const [name, [x, y]] of Object.entries(PIECES)) {
 }
 const left = found.filter((b) => !taken.has(b));
 if (left.length) console.log(`Not named (${left.length}):`, left.map((b) => `${Math.round(b.cx)},${Math.round(b.cy)}`).join(' '));
+for (const [name, cut] of Object.entries(FROM_ASSEMBLED)) {
+  const piece = fromAssembled(cut);
+  await sharp(piece.px, { raw: { width: piece.w, height: piece.h, channels: 4 } }).png().toFile(join(OUT, `${name}.png`));
+  manifest.parts[name] = { w: piece.w, h: piece.h, x: cut.x, y: cut.y, turn: 0, size: 1, fit: 0 };
+  console.log(name.padEnd(14), 'from the assembled knight', JSON.stringify(manifest.parts[name]));
+}
 writeFileSync(join(OUT, 'knight.json'), JSON.stringify(manifest, null, 2));
 console.log(`Knight: ${Object.keys(manifest.parts).length} parts, ${manifest.height}px tall assembled`);
 
@@ -163,6 +182,23 @@ function cut(box) {
     ring = next;
   }
   for (let i = 0; i < w * h; i++) if (own[i] < 0) px[i * 4 + 3] = 0;
+  return { px, w, h };
+}
+
+// A piece cut from the assembled knight: an oval round its middle, solid inside, fading out over its
+// last `fade` px.
+function fromAssembled({ x, y, rx, ry, fade }) {
+  const cx = feet.x + x, cy = feet.y + y;
+  const x0 = Math.round(cx - rx), y0 = Math.round(cy - ry), w = 2 * rx + 1, h = 2 * ry + 1;
+  const px = Buffer.alloc(w * h * 4);
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+    const from = ((y0 + yy) * W + x0 + xx) * 4, to = (yy * w + xx) * 4;
+    data.copy(px, to, from, from + 4);
+    // How far in from the oval's edge (px, about): 0 on it, more inside.
+    const d = (1 - Math.hypot((x0 + xx - cx) / rx, (y0 + yy - cy) / ry)) * Math.min(rx, ry);
+    const k = Math.max(0, Math.min(1, d / fade));
+    px[to + 3] = Math.round(data[from + 3] * k * k * (3 - 2 * k));
+  }
   return { px, w, h };
 }
 
