@@ -1,0 +1,143 @@
+// The practice knight's puppet (data/adventure/knight.js): where each of his parts goes at a moment
+// of his idle. Plain code, no Phaser: the preview page (src/pages/knightPreview.js) and
+// tools/knight-render.mjs draw what knightPose returns.
+//
+// How it works: each bone turns about its pivot and carries its children, as in Spine. A bone's place
+// is a 2D transform (a matrix) made from its parent's and its own move; each part follows its bone.
+// His thighs aren't carried: each reaches from its knee (planted, as his boots are) to its hip (on his
+// hips), turning and stretching between them, so his feet never slide as his body sinks and rises.
+//
+// His idle follows what the owner's example taught (knight-idle-example.gif): the feet stay planted;
+// the body sinks and rises with a breath; the other parts follow it a little later, each later than
+// the one it hangs from (the head after the chest, the forearm after the arm, the hand after that,
+// the cape last), so he looks alive, not stiff; the cape sways and bends like cloth.
+import { KNIGHT_BONES, KNIGHT_PARTS } from '../../data/adventure/knight.js';
+
+// His idle. seconds: one breath (a calm, steady knight: slower than the example's tense fighter).
+// Each part's move: how far (px, or degrees, clockwise), and how late after the breath (lag: a share
+// of the loop's turn, in radians; the further a part hangs from his body, the later).
+// - bob: how far his body sinks (px; about 1% of his height).
+// - chest, head, hair, shield: a small turn each.
+// - arms: each upper arm, forearm and hand swings a little more and later than the one above; the
+//   two arms are out of step by `apart` (radians), so they don't move like a mirror.
+// - cape: its turn from his shoulders, and its bend (skew, degrees): the cloth's wave.
+// - blink: every `every` seconds his eyes close for `closed` seconds, squashed to `squash` of their
+//   height.
+export const KNIGHT_IDLE = {
+  seconds: 2.6,
+  bob: 8,
+  chest: { turn: 0.6, lag: 0.25 },
+  head: { turn: 1.4, lag: 0.6 },
+  hair: { turn: 1.6, lag: 1.1 },
+  shield: { turn: 0.8, lag: 0.9 },
+  arms: { upper: { turn: 1.8, lag: 0.6 }, fore: { turn: 2.4, lag: 1 }, hand: { turn: 3.2, lag: 1.4 }, apart: 0.5 },
+  cape: { turn: 1, skew: 2.5, lag: 1.3 },
+  blink: { every: 3.4, closed: 0.13, squash: 0.12 },
+};
+
+const RAD = Math.PI / 180;
+
+// 2D transforms: [a, b, c, d, e, f] take (x, y) to (a x + c y + e, b x + d y + f), as a canvas's.
+export const IDENTITY = [1, 0, 0, 1, 0, 0];
+export function multiply(m, n) {
+  return [
+    m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+  ];
+}
+export const apply = (m, [x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+const translate = (x, y) => [1, 0, 0, 1, x, y];
+const rotate = (deg) => { const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD); return [c, s, -s, c, 0, 0]; };
+const scale = (sx, sy = sx) => [sx, 0, 0, sy, 0, 0];
+const skewX = (deg) => [1, 0, Math.tan(deg * RAD), 1, 0, 0];
+// A stretch by s along the direction (ux, uy) (a unit vector), nothing across it.
+const stretch = (ux, uy, s) => [1 + (s - 1) * ux * ux, (s - 1) * ux * uy, (s - 1) * ux * uy, 1 + (s - 1) * uy * uy, 0, 0];
+
+// A bone's own move about its pivot: moved by (dx, dy), turned, bent (skewed), sized.
+function about([px, py], { dx = 0, dy = 0, turn = 0, skew = 0 } = {}) {
+  let m = translate(px + dx, py + dy);
+  if (turn) m = multiply(m, rotate(turn));
+  if (skew) m = multiply(m, skewX(skew));
+  return multiply(m, translate(-px, -py));
+}
+
+// Each bone's own move at time t (seconds) of his idle; null: his rest pose, nothing moved.
+export function knightMoves(t) {
+  if (t === null || t === undefined) return {};
+  const I = KNIGHT_IDLE, turn = (2 * Math.PI * t) / I.seconds;
+  const wave = (lag) => Math.sin(turn - lag);
+  const breath = (1 - Math.cos(turn)) / 2; // 0 at the start, 1 halfway: how far he has sunk
+  const A = I.arms;
+  return {
+    hips: { dy: I.bob * breath },
+    chest: { turn: I.chest.turn * wave(I.chest.lag) },
+    head: { turn: I.head.turn * wave(I.head.lag) },
+    hair: { turn: I.hair.turn * wave(I.hair.lag) },
+    shield: { turn: I.shield.turn * wave(I.shield.lag) },
+    cape: { turn: I.cape.turn * wave(I.cape.lag), skew: I.cape.skew * wave(I.cape.lag + 0.5) },
+    // Hanging arms swing outwards and back: our left arm turns clockwise to go out, our right one
+    // the other way.
+    'arm-l': { turn: A.upper.turn * wave(A.upper.lag) },
+    'forearm-l': { turn: A.fore.turn * wave(A.fore.lag) },
+    'hand-l': { turn: A.hand.turn * wave(A.hand.lag) },
+    'arm-r': { turn: -A.upper.turn * wave(A.upper.lag + A.apart) },
+    'forearm-r': { turn: -A.fore.turn * wave(A.fore.lag + A.apart) },
+    'hand-r': { turn: -A.hand.turn * wave(A.hand.lag + A.apart) },
+  };
+}
+
+// How open his eyes are at time t: 1 open, down to blink.squash shut.
+export function knightEyes(t) {
+  if (t === null || t === undefined) return 1;
+  const { every, closed, squash } = KNIGHT_IDLE.blink;
+  const into = ((t % every) + every) % every;
+  if (into >= closed) return 1;
+  // Shut quickly and open again: a smooth dip.
+  return 1 - (1 - squash) * Math.sin((Math.PI * into) / closed);
+}
+
+// Every bone's transform at time t: its parent's, then its own move; a reaching bone (the thighs)
+// turned and stretched from its pivot to its point on the bone it reaches.
+export function knightBones(t) {
+  const moves = knightMoves(t);
+  const world = {};
+  const place = (name) => {
+    if (world[name]) return world[name];
+    const bone = KNIGHT_BONES[name];
+    const parent = bone.parent ? place(bone.parent) : IDENTITY;
+    let own = about(bone.pivot, moves[name]);
+    if (bone.reach) {
+      const target = apply(place(bone.reach.bone), bone.reach.point);
+      const [px, py] = bone.pivot, [rx, ry] = bone.reach.point;
+      const rest = Math.hypot(rx - px, ry - py), now = Math.hypot(target[0] - px, target[1] - py);
+      const ux = (rx - px) / rest, uy = (ry - py) / rest;
+      const turnBy = (Math.atan2(target[1] - py, target[0] - px) - Math.atan2(ry - py, rx - px)) / RAD;
+      own = multiply(translate(px, py), multiply(rotate(turnBy), multiply(stretch(ux, uy, now / rest), translate(-px, -py))));
+    }
+    return (world[name] = multiply(parent, own));
+  };
+  for (const name of Object.keys(KNIGHT_BONES)) place(name);
+  return world;
+}
+
+// His pose at time t (seconds into his idle; null: at rest): his parts in drawing order, each
+// { part, x, y, m, shade }: its middle (px, from his feet's middle) and its transform's turning part
+// (m: [a, b, c, d], to draw the picture about its middle); and his joints (the bones' pivots, where
+// they are now), to check them.
+export function knightPose(t = null) {
+  const bones = knightBones(t);
+  const eyes = knightEyes(t);
+  const parts = KNIGHT_PARTS.map((p) => {
+    const w = bones[p.bone];
+    const [x, y] = apply(w, [p.x, p.y]);
+    let m = multiply([w[0], w[1], w[2], w[3], 0, 0], rotate(p.turn));
+    m = multiply(m, scale(p.size, p.size * (p.eye ? eyes : 1)));
+    return { part: p.part, x, y, m: m.slice(0, 4), shade: 1 };
+  });
+  const joints = Object.entries(KNIGHT_BONES).map(([name, b]) => {
+    const [x, y] = apply(bones[name], b.pivot);
+    return { bone: name, x, y };
+  });
+  return { parts, joints };
+}
