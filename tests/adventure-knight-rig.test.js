@@ -20,9 +20,10 @@ describe('the knight puppet', () => {
   });
 
   it('blends two poses gently, from one to the other', () => {
-    expect(blendPoses('stand', 'ready', 0)['arm-l'].turn).toBe(0);
-    expect(blendPoses('stand', 'ready', 1)['arm-l'].turn).toBe(KNIGHT_POSES.ready['arm-l'].turn);
-    expect(blendPoses('stand', 'ready', 0.5)['arm-l'].turn).toBeCloseTo(KNIGHT_POSES.ready['arm-l'].turn / 2, 6);
+    const from = KNIGHT_POSES.stand['arm-l']?.turn ?? 0, to = KNIGHT_POSES.ready['arm-l'].turn;
+    expect(blendPoses('stand', 'ready', 0)['arm-l'].turn).toBe(from);
+    expect(blendPoses('stand', 'ready', 1)['arm-l'].turn).toBe(to);
+    expect(blendPoses('stand', 'ready', 0.5)['arm-l'].turn).toBeCloseTo((from + to) / 2, 6);
   });
 
   it('in the ready stance, his soles stay on the ground and his thighs reach his hips', () => {
@@ -37,7 +38,7 @@ describe('the knight puppet', () => {
   });
 
   it('puts every part at its rest place when nothing moves', () => {
-    const { parts } = knightPose(null);
+    const { parts } = knightPose(null, {}); // no idle, no pose: his rest pose
     expect(parts.map((p) => p.part)).toEqual(KNIGHT_PARTS.map((p) => p.part));
     parts.forEach((p, i) => {
       expect(near(p.x, KNIGHT_PARTS[i].x)).toBe(true);

@@ -37,7 +37,8 @@ export const KNIGHT_BONES = {
 
 // His poses: how each bone is moved from his rest pose (dx, dy: px; turn, skew: degrees, clockwise).
 // His idle breathes on top of whichever pose he's in, and the preview eases from one to the next.
-// - stand: his rest pose, as the sheet draws him.
+// - stand: his rest pose, as the sheet draws him, his arms held a little out from his chest (the
+//   owner's wish), so they don't cover his chest's strap.
 // - ready: a fighter's stance, as the owner's example (knight-idle-example.gif) stands: feet wide
 //   apart, his body low (his thighs angle out to his feet, their tops sliding up under his tunic; his
 //   boots stay flat),
@@ -51,7 +52,10 @@ export const KNIGHT_BONES = {
 // A bone's turn is from its parent: his arms, head, cape and shield lean with his chest, so their own
 // turns are set against its lean.
 export const KNIGHT_POSES = {
-  stand: {},
+  stand: {
+    'arm-l': { turn: 3, dx: -14 },
+    'arm-r': { turn: -4, dx: 20 },
+  },
   ready: {
     idle: 1.5,
     'shin-l': { dx: -48 },
