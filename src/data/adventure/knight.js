@@ -44,7 +44,8 @@ export const KNIGHT_BONES = {
 //   leaning well forward (to our left, the way he faces), his head low and pushed forward between
 //   his shoulders; his near arm (our left) reaching forward and a little down, its shoulder moved out
 //   from his chest, bent at the elbow, the hand
-//   drooping; his other arm hanging with its forearm forward, as if holding a sword; his cape blown
+//   drooping; his other arm (our right) held out from his chest, its shoulder moved out, so it doesn't
+//   cover his chest's strap or his belt, its forearm forward, as if holding a sword; his cape blown
 //   back. He breathes deeper in it (idle: his idle's moves this many times bigger), as the example's
 //   knight does.
 // A bone's turn is from its parent: his arms, head, cape and shield lean with his chest, so their own
@@ -61,7 +62,7 @@ export const KNIGHT_POSES = {
     'arm-l': { turn: 60, dx: -16, dy: -4 },
     'forearm-l': { turn: 22 },
     'hand-l': { turn: -10 },
-    'arm-r': { turn: 6, dy: -4 },
+    'arm-r': { turn: -6, dx: 22, dy: -4 },
     'forearm-r': { turn: 26 },
     'hand-r': { turn: 10 },
     cape: { turn: 9, skew: 15 },
