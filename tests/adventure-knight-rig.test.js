@@ -2,7 +2,7 @@
 // places, his boots stay planted as he breathes, his thighs still reach his hips, and his idle loops.
 import { describe, expect, it } from 'vitest';
 import { KNIGHT_BONES, KNIGHT_PARTS } from '../src/data/adventure/knight.js';
-import { apply, knightBones, knightEyes, knightPose, KNIGHT_IDLE, multiply, IDENTITY } from '../src/systems/adventure/knightRig.js';
+import { apply, blendPoses, invert, knightBones, knightEyes, knightPose, KNIGHT_IDLE, multiply, IDENTITY } from '../src/systems/adventure/knightRig.js';
 
 const near = (a, b, d = 1e-6) => Math.abs(a - b) <= d;
 
@@ -11,6 +11,31 @@ describe('the knight puppet', () => {
     const move = [1, 0, 0, 1, 10, 0], turn = [0, 1, -1, 0, 0, 0]; // turn a quarter, clockwise on screen
     expect(apply(multiply(move, turn), [1, 0])).toEqual([10, 1]);
     expect(apply(multiply(IDENTITY, move), [0, 0])).toEqual([10, 0]);
+  });
+
+  it('inverts a transform', () => {
+    const m = [0.8, 0.3, -0.2, 1.1, 12, -7];
+    const [x, y] = apply(invert(m), apply(m, [5, 9]));
+    expect(near(x, 5) && near(y, 9)).toBe(true);
+  });
+
+  it('blends two poses gently, from one to the other', () => {
+    expect(blendPoses('stand', 'ready', 0)['arm-l'].turn).toBe(0);
+    expect(blendPoses('stand', 'ready', 1)['arm-l'].turn).toBe(58);
+    expect(blendPoses('stand', 'ready', 0.5)['arm-l'].turn).toBeCloseTo(29, 6);
+  });
+
+  it('in the ready stance, his soles stay on the ground and his thighs reach his hips', () => {
+    for (const t of [null, 0.7, KNIGHT_IDLE.seconds / 2]) {
+      const bones = knightBones(t, 'ready');
+      for (const side of ['l', 'r']) {
+        const sole = apply(bones[`shin-${side}`], KNIGHT_BONES[`shin-${side}`].pivot);
+        expect(near(sole[1], 0)).toBe(true);
+        const reach = KNIGHT_BONES[`thigh-${side}`].reach;
+        const hip = apply(bones.hips, reach.point), top = apply(bones[`thigh-${side}`], reach.point);
+        expect(near(top[0], hip[0], 1e-6) && near(top[1], hip[1], 1e-6)).toBe(true);
+      }
+    }
   });
 
   it('puts every part at its rest place when nothing moves', () => {

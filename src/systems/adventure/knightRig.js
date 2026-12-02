@@ -4,14 +4,18 @@
 //
 // How it works: each bone turns about its pivot and carries its children, as in Spine. A bone's place
 // is a 2D transform (a matrix) made from its parent's and its own move; each part follows its bone.
-// His thighs aren't carried: each reaches from its knee (planted, as his boots are) to its hip (on his
-// hips), turning and stretching between them, so his feet never slide as his body sinks and rises.
+// His thighs are carried by their shins (their knees), and each reaches up to its hip (on his hips),
+// turning and stretching between them, so his feet never slide as his body sinks and rises, and his
+// legs join his body however a pose moves his hips and feet.
+//
+// His poses (KNIGHT_POSES: stand, ready) set where his bones are; his idle breathes on top of the pose
+// he's in; between two poses, each bone's move is eased from the one to the other (blendPoses).
 //
 // His idle follows what the owner's example taught (knight-idle-example.gif): the feet stay planted;
 // the body sinks and rises with a breath; the other parts follow it a little later, each later than
 // the one it hangs from (the head after the chest, the forearm after the arm, the hand after that,
 // the cape last), so he looks alive, not stiff; the cape sways and bends like cloth.
-import { KNIGHT_BONES, KNIGHT_PARTS } from '../../data/adventure/knight.js';
+import { KNIGHT_BONES, KNIGHT_PARTS, KNIGHT_POSES } from '../../data/adventure/knight.js';
 
 // His idle. seconds: one breath (a calm, steady knight: slower than the example's tense fighter).
 // Each part's move: how far (px, or degrees, clockwise), and how late after the breath (lag: a share
@@ -51,6 +55,12 @@ const translate = (x, y) => [1, 0, 0, 1, x, y];
 const rotate = (deg) => { const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD); return [c, s, -s, c, 0, 0]; };
 const scale = (sx, sy = sx) => [sx, 0, 0, sy, 0, 0];
 const skewX = (deg) => [1, 0, Math.tan(deg * RAD), 1, 0, 0];
+// The transform that undoes m.
+export function invert(m) {
+  const det = m[0] * m[3] - m[1] * m[2];
+  const a = m[3] / det, b = -m[1] / det, c = -m[2] / det, d = m[0] / det;
+  return [a, b, c, d, -(a * m[4] + c * m[5]), -(b * m[4] + d * m[5])];
+}
 // A stretch by s along the direction (ux, uy) (a unit vector), nothing across it.
 const stretch = (ux, uy, s) => [1 + (s - 1) * ux * ux, (s - 1) * ux * uy, (s - 1) * ux * uy, 1 + (s - 1) * uy * uy, 0, 0];
 
@@ -62,8 +72,42 @@ function about([px, py], { dx = 0, dy = 0, turn = 0, skew = 0 } = {}) {
   return multiply(m, translate(-px, -py));
 }
 
-// Each bone's own move at time t (seconds) of his idle; null: his rest pose, nothing moved.
-export function knightMoves(t) {
+const KEYS = ['dx', 'dy', 'turn', 'skew'];
+
+// A pose by its name, or a pose itself (bone -> move).
+const poseOf = (pose) => (typeof pose === 'string' ? KNIGHT_POSES[pose] : pose) ?? {};
+
+// Between two poses: each bone's move, `mix` of the way from pose a to pose b (0: a, 1: b), eased so
+// it starts and ends gently.
+export function blendPoses(a, b, mix) {
+  const pa = poseOf(a), pb = poseOf(b);
+  const k = mix <= 0 ? 0 : mix >= 1 ? 1 : mix * mix * (3 - 2 * mix);
+  const out = {};
+  for (const bone of new Set([...Object.keys(pa), ...Object.keys(pb)])) {
+    out[bone] = {};
+    for (const key of KEYS) out[bone][key] = (pa[bone]?.[key] ?? 0) * (1 - k) + (pb[bone]?.[key] ?? 0) * k;
+  }
+  return out;
+}
+
+// Two moves of one bone added together.
+function add(m = {}, n = {}) {
+  const out = {};
+  for (const key of KEYS) out[key] = (m[key] ?? 0) + (n[key] ?? 0);
+  return out;
+}
+
+// Each bone's own move: its pose's, and his idle's at time t (seconds) on top; t null: no idle.
+export function knightMoves(t, pose = 'stand') {
+  const posed = poseOf(pose);
+  const idle = idleMoves(t);
+  const out = {};
+  for (const bone of new Set([...Object.keys(posed), ...Object.keys(idle)])) out[bone] = add(posed[bone], idle[bone]);
+  return out;
+}
+
+// His idle's own moves at time t (seconds); null: none.
+function idleMoves(t) {
   if (t === null || t === undefined) return {};
   const I = KNIGHT_IDLE, turn = (2 * Math.PI * t) / I.seconds;
   const wave = (lag) => Math.sin(turn - lag);
@@ -97,10 +141,10 @@ export function knightEyes(t) {
   return 1 - (1 - squash) * Math.sin((Math.PI * into) / closed);
 }
 
-// Every bone's transform at time t: its parent's, then its own move; a reaching bone (the thighs)
-// turned and stretched from its pivot to its point on the bone it reaches.
-export function knightBones(t) {
-  const moves = knightMoves(t);
+// Every bone's transform at time t, in a pose: its parent's, then its own move; a reaching bone (the
+// thighs) turned and stretched from its pivot to its point on the bone it reaches.
+export function knightBones(t, pose = 'stand') {
+  const moves = knightMoves(t, pose);
   const world = {};
   const place = (name) => {
     if (world[name]) return world[name];
@@ -108,7 +152,8 @@ export function knightBones(t) {
     const parent = bone.parent ? place(bone.parent) : IDENTITY;
     let own = about(bone.pivot, moves[name]);
     if (bone.reach) {
-      const target = apply(place(bone.reach.bone), bone.reach.point);
+      // Where it must reach, in its parent's own frame (as if its parent hadn't moved).
+      const target = apply(invert(parent), apply(place(bone.reach.bone), bone.reach.point));
       const [px, py] = bone.pivot, [rx, ry] = bone.reach.point;
       const rest = Math.hypot(rx - px, ry - py), now = Math.hypot(target[0] - px, target[1] - py);
       const ux = (rx - px) / rest, uy = (ry - py) / rest;
@@ -121,12 +166,13 @@ export function knightBones(t) {
   return world;
 }
 
-// His pose at time t (seconds into his idle; null: at rest): his parts in drawing order, each
+// His pose at time t (seconds into his idle; null: no idle), in a pose (a name, or a blend of two:
+// blendPoses): his parts in drawing order, each
 // { part, x, y, m, shade }: its middle (px, from his feet's middle) and its transform's turning part
 // (m: [a, b, c, d], to draw the picture about its middle); and his joints (the bones' pivots, where
 // they are now), to check them.
-export function knightPose(t = null) {
-  const bones = knightBones(t);
+export function knightPose(t = null, pose = 'stand') {
+  const bones = knightBones(t, pose);
   const eyes = knightEyes(t);
   const parts = KNIGHT_PARTS.map((p) => {
     const w = bones[p.bone];

@@ -11,8 +11,11 @@ export const KNIGHT_PATH = 'assets/adventure/practice/knight';
 // negative), and carries its children. Measured on the sheet's assembled knight
 // (tools/knight-render.mjs, KNIGHT_JOINTS=1 draws them).
 // - hips: the root of his body; it sinks and rises as he breathes.
-// - the thighs aren't children of the hips: each spans from its hip (on the hips) to its knee (on
-//   the ground, as his shins and boots stay planted), so it reaches and stretches between them.
+// - his shins (with their boots) stand on the ground: each moves about its sole's middle, so a pose
+//   can set his feet apart without lifting or tilting a boot.
+// - his thighs aren't children of the hips: each is carried by its shin (its pivot is the knee) and
+//   reaches up to its hip (on the hips), turning and stretching between them, so his legs always join
+//   his body, however his hips and feet move.
 export const KNIGHT_BONES = {
   hips: { parent: null, pivot: [0, -300] },
   chest: { parent: 'hips', pivot: [-4, -330] },
@@ -26,10 +29,36 @@ export const KNIGHT_BONES = {
   'arm-r': { parent: 'chest', pivot: [112, -505] },
   'forearm-r': { parent: 'arm-r', pivot: [158, -400] },
   'hand-r': { parent: 'forearm-r', pivot: [162, -315] },
-  'thigh-l': { parent: null, pivot: [-60, -180], reach: { bone: 'hips', point: [-58, -290] } },
-  'thigh-r': { parent: null, pivot: [60, -178], reach: { bone: 'hips', point: [58, -288] } },
-  'shin-l': { parent: null, pivot: [-90, -190] },
-  'shin-r': { parent: null, pivot: [98, -190] },
+  'shin-l': { parent: null, pivot: [-94, 0] },
+  'shin-r': { parent: null, pivot: [101, 0] },
+  'thigh-l': { parent: 'shin-l', pivot: [-60, -180], reach: { bone: 'hips', point: [-58, -290] } },
+  'thigh-r': { parent: 'shin-r', pivot: [60, -178], reach: { bone: 'hips', point: [58, -288] } },
+};
+
+// His poses: how each bone is moved from his rest pose (dx, dy: px; turn, skew: degrees, clockwise).
+// His idle breathes on top of whichever pose he's in, and the preview eases from one to the next.
+// - stand: his rest pose, as the sheet draws him.
+// - ready: a fighter's stance, like the owner's example (knight-idle-example.gif): feet wide apart,
+//   body lower (his thighs angle out to his wider feet), leaning forward (to our left, the way he
+//   faces), his head held up to look ahead; his near arm reaching out forward, his other arm a little
+//   back and bent; his cape blown back behind him.
+export const KNIGHT_POSES = {
+  stand: {},
+  ready: {
+    'shin-l': { dx: -34 },
+    'shin-r': { dx: 34 },
+    hips: { dy: 24 },
+    chest: { turn: -6 },
+    head: { turn: 5, dx: 4 },
+    'arm-l': { turn: 58 },
+    'forearm-l': { turn: 18 },
+    'hand-l': { turn: 12 },
+    'arm-r': { turn: -14 },
+    'forearm-r': { turn: 16 },
+    'hand-r': { turn: 6 },
+    cape: { turn: -3, skew: 9 },
+    shield: { turn: 4 },
+  },
 };
 
 // His parts in drawing order (the first drawn behind), each on a bone, at its rest place: its middle

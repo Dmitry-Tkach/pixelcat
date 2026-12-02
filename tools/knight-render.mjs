@@ -20,17 +20,18 @@ const overlay = process.env.KNIGHT_OVERLAY === '1';
 const frames = Number(process.env.KNIGHT_FRAMES ?? 0);
 const at = process.env.KNIGHT_TIME;
 const showJoints = process.env.KNIGHT_JOINTS === '1';
+const poseName = process.env.KNIGHT_POSE ?? 'stand'; // KNIGHT_POSE=ready: his fighter's stance
 const strength = Number(process.env.KNIGHT_STRENGTH ?? 1);
 if (strength !== 1) {
   const grow = (o) => { for (const [k, v] of Object.entries(o)) if (typeof v === 'object') grow(v); else if (['bob', 'turn', 'skew'].includes(k)) o[k] = v * strength; };
   grow(KNIGHT_IDLE);
 }
 
-const CELL = { w: 620, h: 900 }, FEET = { x: 310, y: 860 };
+const CELL = { w: 760, h: 900 }, FEET = { x: 420, y: 860 }; // room on the left for a reaching arm
 
 // One picture of the knight at a moment (or at rest): every part, turned and sized, about its middle.
 async function drawKnight(t, background) {
-  const pose = knightPose(t);
+  const pose = knightPose(t, poseName);
   const layers = [];
   for (const p of pose.parts) {
     const file = join(DIR, `${p.part}.png`);
