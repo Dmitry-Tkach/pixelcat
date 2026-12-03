@@ -74,7 +74,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const manifest = {
   sheet: 'images/sprites/rocco/knights-parts.png', height: whole.y1 - whole.y0 + 1,
-  // The assembled knight's box on the sheet, and where his feet's middle is (px), for tools/knight-render.mjs.
+  // The assembled knight's box on the sheet, and where his feet's middle is (px), for tools/puppet-render.mjs.
   assembled: assembledBox,
   parts: {},
 };

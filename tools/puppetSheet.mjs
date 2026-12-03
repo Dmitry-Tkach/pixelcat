@@ -36,12 +36,13 @@ export async function readSheet(file) {
   const found = blobs(alpha, W, H).filter((b) => b.n >= MIN_PIXELS).map((b) => ({ ...b, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 }));
   const taken = new Set();
 
-  // The piece whose middle is nearest (x, y), not taken yet; it's taken.
-  function take(x, y, name = `${x},${y}`) {
+  // The piece whose middle is nearest (x, y), not taken yet; it's taken. `again`: one already taken
+  // may be taken again (two pieces drawn joined, cut apart by two clips).
+  function take(x, y, name = `${x},${y}`, again = false) {
     let best = null, bestD = NEAR;
     for (const b of found) {
       const d = Math.hypot(b.cx - x, b.cy - y);
-      if (d < bestD && !taken.has(b)) { best = b; bestD = d; }
+      if (d < bestD && (again || !taken.has(b))) { best = b; bestD = d; }
     }
     if (!best) throw new Error(`no piece near ${name} (${x}, ${y})`);
     taken.add(best);
@@ -49,18 +50,19 @@ export async function readSheet(file) {
   }
 
   // The assembled character near (x, y): his box, and the middle of his feet on the ground (the bottom
-  // row of his box, halfway between its outer solid pixels).
-  function assembled(x, y) {
+  // row of his box, halfway between its outer solid pixels; or `feetX`, px on the sheet, when something
+  // else lies on the ground beside his feet, as Rocco's tail does).
+  function assembled(x, y, feetX = null) {
     const whole = take(x, y, 'the assembled character');
     const xs = [];
     for (let yy = whole.y1; yy > whole.y1 - 6; yy--) for (let xx = whole.x0; xx <= whole.x1; xx++) if (alpha[yy * W + xx] >= 128) xs.push(xx);
-    const feet = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: whole.y1 + 1 };
+    const feet = { x: feetX ?? (Math.min(...xs) + Math.max(...xs)) / 2, y: whole.y1 + 1 };
     return { whole, feet, box: { x0: whole.x0, y0: whole.y0, w: whole.x1 - whole.x0 + 1, h: whole.y1 - whole.y0 + 1, feetX: feet.x } };
   }
 
   // A piece cut from the sheet: its box with PAD round it, only its biggest solid shape and EDGE px of
-  // soft edge round that. `clip` (optional, px on the sheet: { x0, y0, x1, y1 }) keeps only what's
-  // inside it, to split two pieces drawn touching.
+  // soft edge round that. `clip` (optional: a test (x, y) => true for the pixels to keep, px on the
+  // sheet) keeps only part of the blob, to split two pieces drawn touching.
   function cut(box, clip = null) {
     const x0 = Math.max(0, box.x0 - PAD), y0 = Math.max(0, box.y0 - PAD);
     const w = Math.min(W, box.x1 + PAD + 1) - x0, h = Math.min(H, box.y1 + PAD + 1) - y0;
@@ -68,7 +70,7 @@ export async function readSheet(file) {
     for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
       const from = ((y0 + yy) * W + x0 + xx) * 4, to = (yy * w + xx) * 4;
       data.copy(px, to, from, from + 4);
-      if (clip && (x0 + xx < clip.x0 || x0 + xx > clip.x1 || y0 + yy < clip.y0 || y0 + yy > clip.y1)) px[to + 3] = 0;
+      if (clip && !clip(x0 + xx, y0 + yy)) px[to + 3] = 0;
     }
     const solid = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) solid[i] = px[i * 4 + 3] >= 128 ? 1 : 0;
@@ -122,7 +124,8 @@ export async function readSheet(file) {
   // Where a piece best matches the assembled character `whole`, looked for inside `zone` (shares of
   // his box: [left, top, right, bottom]): { x, y } (its middle, px on the sheet), turn, size, err (the
   // mean colour difference, as a share of CAP).
-  function match(piece, whole, zone = [0, 0, 1, 1]) {
+  // `turns` and `sizes` (optional) are the ones tried, for pieces drawn turned or at another size.
+  function match(piece, whole, zone = [0, 0, 1, 1], { turns = TURNS, sizes = SIZES } = {}) {
     const zx0 = whole.x0 + zone[0] * (whole.x1 - whole.x0), zx1 = whole.x0 + zone[2] * (whole.x1 - whole.x0);
     const zy0 = whole.y0 + zone[1] * (whole.y1 - whole.y0), zy1 = whole.y0 + zone[3] * (whole.y1 - whole.y0);
     const pts = [];
@@ -146,7 +149,7 @@ export async function readSheet(file) {
     };
     const step = Math.max(1, Math.floor(pts.length / 600));
     let best = { err: Infinity };
-    for (const turn of TURNS) for (const size of SIZES) {
+    for (const turn of turns) for (const size of sizes) {
       for (let cy = zy0; cy <= zy1; cy += COARSE) for (let cx = zx0; cx <= zx1; cx += COARSE) {
         const err = score(cx, cy, turn, size, step);
         if (err < best.err) best = { x: cx, y: cy, turn, size, err };
@@ -196,4 +199,85 @@ export async function savePiece(piece, file, scale = 1) {
   }
   await img.png().toFile(file);
   return { w, h };
+}
+
+// A piece's bottom edge faded out over its last `n` px (each column from its own lowest solid pixel),
+// for a piece cut flat across that lies over another of the same colours (Rocco's chest over his coat
+// and belly): its cut edge melts into what's under it instead of showing as a line.
+export function fadeBottom(piece, n) {
+  const { px, w, h } = piece;
+  for (let x = 0; x < w; x++) {
+    let bottom = -1;
+    for (let y = h - 1; y >= 0; y--) if (px[(y * w + x) * 4 + 3] >= 128) { bottom = y; break; }
+    for (let y = Math.max(0, bottom - n + 1); y <= bottom + 3 && y < h; y++) {
+      const k = Math.max(0, (bottom - y) / n), i = (y * w + x) * 4 + 3;
+      px[i] = Math.round(px[i] * k * k * (3 - 2 * k));
+    }
+  }
+  return piece;
+}
+
+// Makes see-through the patch of a piece around (x, y) (px in the piece) that is near that pixel's
+// colour (within `near`, summed over red, green and blue), stopping at outlines and other colours:
+// for a painted opening that should show what's behind it (Rocco's coat's lining, between its flaps,
+// where his belly and leg show). Its edge is softened by a pixel so it shows no jagged line.
+export function clearPatch(piece, x, y, near = 90) {
+  const { px, w, h } = piece;
+  const at = (i) => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]];
+  const seed = at(y * w + x);
+  const inside = new Uint8Array(w * h);
+  const stack = [y * w + x];
+  inside[y * w + x] = 1;
+  while (stack.length) {
+    const i = stack.pop();
+    const cx = i % w, cy = (i - cx) / w;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const j = ny * w + nx;
+      if (inside[j] || px[j * 4 + 3] < 128) continue;
+      const c = at(j);
+      if (Math.abs(c[0] - seed[0]) + Math.abs(c[1] - seed[1]) + Math.abs(c[2] - seed[2]) > near) continue;
+      inside[j] = 1;
+      stack.push(j);
+    }
+  }
+  for (let i = 0; i < w * h; i++) if (inside[i]) px[i * 4 + 3] = 0;
+  // The patch's own outline left floating (a hem's line, once the lining under it is gone): pixels
+  // with see-through within THIN px both above and below them, or both left and right of them.
+  const THIN = 7, clear = (x, y) => x < 0 || y < 0 || x >= w || y >= h || px[(y * w + x) * 4 + 3] < 64;
+  const floating = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (clear(x, y)) continue;
+    let up = false, down = false, left = false, right = false;
+    for (let k = 1; k <= THIN; k++) {
+      up ||= clear(x, y - k); down ||= clear(x, y + k); left ||= clear(x - k, y); right ||= clear(x + k, y);
+    }
+    if ((up && down) || (left && right)) floating.push(y * w + x);
+  }
+  for (const i of floating) { px[i * 4 + 3] = 0; inside[i] = 1; }
+  // Then every loose bit left (not joined to the piece's biggest part) goes too.
+  const group = new Int32Array(w * h).fill(-1), sizes = [];
+  for (let i = 0; i < w * h; i++) {
+    if (group[i] >= 0 || px[i * 4 + 3] === 0) continue;
+    const g = sizes.length, todo = [i];
+    group[i] = g; sizes.push(0);
+    while (todo.length) {
+      const k = todo.pop(); sizes[g]++;
+      const kx = k % w;
+      for (const j of [k - 1, k + 1, k - w, k + w]) {
+        if (j < 0 || j >= w * h || (j === k - 1 && kx === 0) || (j === k + 1 && kx === w - 1)) continue;
+        if (group[j] < 0 && px[j * 4 + 3] > 0) { group[j] = g; todo.push(j); }
+      }
+    }
+  }
+  const biggest = sizes.indexOf(Math.max(...sizes));
+  for (let i = 0; i < w * h; i++) if (group[i] >= 0 && group[i] !== biggest) { px[i * 4 + 3] = 0; inside[i] = 1; }
+  for (let i = 0; i < w * h; i++) {
+    if (inside[i]) continue;
+    // Beside the patch: half see-through.
+    const cx = i % w, cy = (i - cx) / w;
+    if ((cx > 0 && inside[i - 1]) || (cx < w - 1 && inside[i + 1]) || (cy > 0 && inside[i - w]) || (cy < h - 1 && inside[i + w])) px[i * 4 + 3] >>= 1;
+  }
+  return piece;
 }

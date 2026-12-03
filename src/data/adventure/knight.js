@@ -9,7 +9,7 @@ export const KNIGHT_PATH = 'assets/adventure/practice/knight';
 
 // His bones: each turns about its pivot (px, from the middle between his feet on the ground, up
 // negative), and carries its children. Measured on the sheet's assembled knight
-// (tools/knight-render.mjs, KNIGHT_JOINTS=1 draws them).
+// (tools/puppet-render.mjs knight, PUPPET_JOINTS=1 draws them).
 // - hips: the root of his body; it sinks and rises as he breathes.
 // - his shins (with their boots) stand on the ground: each moves about its sole's middle, so a pose
 //   can set his feet apart without lifting or tilting a boot.

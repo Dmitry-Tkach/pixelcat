@@ -10,7 +10,8 @@
 //   moves the hips and feet. A reaching bone never squashes (squashed, it showed seams): when the point
 //   comes closer than it is long, its top slides up under what covers it; only when the point is
 //   further does it stretch to reach it.
-// - Parts: pictures on bones, at their rest places (their middle, turn and size), in drawing order.
+// - Parts: pictures on bones, at their rest places (their middle, turn and size; `flip`: mirrored, for
+//   a piece drawn facing the other way), in drawing order.
 //   A part can be shown as another picture (a pose's `show`: a hand that grips, a mouth that laughs),
 //   drawn about the same middle.
 // - Poses: each bone's move from the rest pose, how strong the idle is in it (`idle`), and which
@@ -107,7 +108,9 @@ export function puppetBones(bones, moves) {
 // its middle (px, from the feet's middle) and its transform's turning part (m: [a, b, c, d], to draw
 // the picture about its middle); and its joints (the bones' pivots, where they are now), to check them.
 // `show`: pictures shown instead of parts' own (part -> picture). `squash`: parts squashed in height
-// (part flag -> share: { eye: 0.3 } squashes every part marked eye: true, as a blink).
+// (part flag -> share: { eye: 0.3 } squashes every part marked eye: true, as a blink). The rig's
+// `pictureSizes` (picture -> size, optional) gives a picture its own size, in place of the part's, for
+// pictures drawn at another scale (a face sheet drawn bigger than the main one).
 export function puppetPose(rig, moves, { show = {}, squash = {} } = {}) {
   const bones = puppetBones(rig.bones, moves);
   const parts = rig.parts.map((p) => {
@@ -115,9 +118,11 @@ export function puppetPose(rig, moves, { show = {}, squash = {} } = {}) {
     const [x, y] = apply(w, [p.x, p.y]);
     let sy = 1;
     for (const [flag, k] of Object.entries(squash)) if (p[flag]) sy *= k;
+    const picture = show[p.part] ?? p.part;
+    const size = rig.pictureSizes?.[picture] ?? p.size ?? 1;
     let m = multiply([w[0], w[1], w[2], w[3], 0, 0], rotate(p.turn ?? 0));
-    m = multiply(m, scale(p.size ?? 1, (p.size ?? 1) * sy));
-    return { part: p.part, picture: show[p.part] ?? p.part, x, y, m: m.slice(0, 4) };
+    m = multiply(m, scale(size * (p.flip ? -1 : 1), size * sy));
+    return { part: p.part, picture, x, y, m: m.slice(0, 4) };
   });
   const joints = Object.entries(rig.bones).map(([name, b]) => {
     const [x, y] = apply(bones[name], b.pivot);

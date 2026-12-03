@@ -1,0 +1,79 @@
+// Rocco the Rat King's puppet (systems/adventure/roccoRig.js): his rest pose is his parts' rest places,
+// his boots and tail stay on the ground as he breathes, his thighs still reach his hips, his idle
+// loops, he blinks, and every picture he can show was cut (public/.../rocco-rig/rocco.json).
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PATH, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../src/data/adventure/rocco.js';
+import { apply } from '../src/systems/adventure/puppetRig.js';
+import { ROCCO_IDLE, roccoBlinks, roccoBones, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
+
+const near = (a, b, d = 1e-6) => Math.abs(a - b) <= d;
+const manifest = JSON.parse(readFileSync(new URL(`../public/${ROCCO_PATH}/rocco.json`, import.meta.url), 'utf8'));
+
+// A thigh points at its hip: the hip is on the thigh's line, and its top is at or beyond it.
+const reachesHip = (bones, side) => {
+  const { pivot, reach } = ROCCO_BONES[`thigh-${side}`];
+  const knee = apply(bones[`thigh-${side}`], pivot), top = apply(bones[`thigh-${side}`], reach.point);
+  const hip = apply(bones.hips, reach.point);
+  const a = [top[0] - knee[0], top[1] - knee[1]], b = [hip[0] - knee[0], hip[1] - knee[1]];
+  const cross = a[0] * b[1] - a[1] * b[0];
+  return near(cross / Math.hypot(...a), 0, 1e-6) && Math.hypot(...a) >= Math.hypot(...b) - 1e-6;
+};
+
+describe('the Rocco puppet', () => {
+  it('every bone has a known parent, and every part a known bone', () => {
+    for (const b of Object.values(ROCCO_BONES)) if (b.parent) expect(ROCCO_BONES[b.parent]).toBeDefined();
+    for (const p of ROCCO_PARTS) expect(ROCCO_BONES[p.bone]).toBeDefined();
+  });
+
+  it('every picture he can show was cut', () => {
+    const cut = new Set(Object.keys(manifest.parts));
+    const shown = new Set([
+      ...ROCCO_PARTS.map((p) => p.part).filter((p) => !(p in ROCCO_PICTURES)),
+      ...Object.values(ROCCO_PICTURES), ...Object.keys(ROCCO_PICTURE_SIZES),
+      ...Object.values(ROCCO_POSES).flatMap((p) => Object.values(p.show ?? {})),
+    ]);
+    for (const look of Object.keys(ROCCO_FACES)) for (const blink of [false, true]) Object.values(roccoFace(look, blink)).forEach((p) => shown.add(p));
+    for (const p of shown) expect(cut.has(p), p).toBe(true);
+  });
+
+  it('puts every part at its rest place when nothing moves', () => {
+    const { parts } = roccoPose(null);
+    expect(parts.map((p) => p.part)).toEqual(ROCCO_PARTS.map((p) => p.part));
+    parts.forEach((p, i) => {
+      expect(near(p.x, ROCCO_PARTS[i].x)).toBe(true);
+      expect(near(p.y, ROCCO_PARTS[i].y)).toBe(true);
+    });
+  });
+
+  it('shows the face sheet\'s pictures at their own size', () => {
+    const eye = roccoPose(null, 'stand', 'angry').parts.find((p) => p.part === 'eye-l');
+    expect(eye.picture).toBe('eye-angry-l');
+    expect(eye.m[0]).toBeCloseTo(ROCCO_PICTURE_SIZES['eye-angry-l'], 6);
+  });
+
+  it('keeps his boots and tail on the ground and his thighs on his hips as he sinks', () => {
+    const bones = roccoBones(ROCCO_IDLE.seconds / 2); // the deepest point of his breath
+    for (const side of ['l', 'r']) {
+      const sole = apply(bones[`boot-${side}`], ROCCO_BONES[`boot-${side}`].pivot);
+      expect(near(sole[1], 0)).toBe(true);
+      expect(reachesHip(bones, side)).toBe(true);
+    }
+    const base = ROCCO_BONES['tail-1'].pivot;
+    expect(apply(bones['tail-1'], base).map((v, i) => near(v, base[i]))).toEqual([true, true]);
+    expect(near(apply(bones.hips, [0, 0])[1], ROCCO_IDLE.bob)).toBe(true);
+  });
+
+  it('loops: the end of his idle is its start', () => {
+    const a = roccoPose(0).parts, b = roccoPose(ROCCO_IDLE.seconds).parts;
+    a.forEach((p, i) => expect(near(p.x, b[i].x, 1e-6) && near(p.y, b[i].y, 1e-6)).toBe(true));
+  });
+
+  it('blinks: his eyes shut a moment, then open', () => {
+    const { closed } = ROCCO_IDLE.blink;
+    expect(roccoBlinks(null)).toBe(false);
+    expect(roccoBlinks(closed / 2)).toBe(true);
+    expect(roccoBlinks(closed * 2)).toBe(false);
+    expect(roccoPose(closed / 2, 'stand', 'angry').parts.find((p) => p.part === 'eye-r').picture).toBe('eye-shut-r');
+  });
+});

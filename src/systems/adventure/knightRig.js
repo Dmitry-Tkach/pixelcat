@@ -1,6 +1,6 @@
 // The practice knight's puppet (data/adventure/knight.js): where each of his parts goes at a moment
 // of his idle. Plain code, no Phaser: the preview page (src/pages/knightPreview.js) and
-// tools/knight-render.mjs draw what knightPose returns.
+// tools/puppet-render.mjs draw what knightPose returns.
 //
 // How it works: his bones, poses and parts (data/adventure/knight.js) are moved by the puppet rig
 // (puppetRig.js: bones as in Spine, thighs reaching from his knees to his hips, poses eased into one
