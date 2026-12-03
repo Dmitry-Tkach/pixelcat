@@ -30,6 +30,7 @@ export const ROCCO_HEAD_FRAMES = {
   'head-surprised-2': { x: 3.8, y: -783.9, turn: 0, size: 1.381 },
   'head-surprised-3': { x: 1, y: -786, turn: 0, size: 1.381 },
   'head-surprised-4': { x: 9.3, y: -786.7, turn: 0, size: 1.381 },
+  'hat-drawn': { x: -8.6, y: -799, turn: 0, size: 1.501 },
 };
 
 // His feelings: which row of heads each plays (head-<row>-<n>), how fast (frames a second), and in

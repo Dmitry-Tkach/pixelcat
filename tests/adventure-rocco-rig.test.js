@@ -29,7 +29,7 @@ describe('the Rocco puppet', () => {
   });
 
   it('every picture he can show was cut', () => {
-    const cut = new Set(Object.keys(manifest.parts));
+    const cut = new Set([...Object.keys(manifest.parts), ...Object.keys(headsManifest.heads)]);
     const shown = new Set([
       ...ROCCO_PARTS.map((p) => p.part).filter((p) => !(p in ROCCO_PICTURES) && !(p in roccoFace())),
       ...Object.values(ROCCO_PICTURES), ...Object.keys(ROCCO_PICTURE_SIZES),

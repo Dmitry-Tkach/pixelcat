@@ -7,6 +7,8 @@
 //
 // He faces right, three-quarters. "-l" and "-r" are his parts on our left and our right as we look at
 // him: on our left his far side, on our right his near side.
+import { ROCCO_HEAD_FRAMES } from './roccoHeads.js';
+
 export const ROCCO_PATH = 'assets/adventure/story/rocco-rig';
 
 // The sizes of the pictures drawn on other sheets, at other scales: the face sheet's eyes, brows and
@@ -70,7 +72,9 @@ export const ROCCO_PARTS = [
   { part: 'eye-r', bone: 'head', x: 102, y: -765, turn: 0, size: 0.7, eye: true },
   { part: 'brow-l', bone: 'head', x: 45, y: -790, turn: 8, size: 1 },
   { part: 'brow-r', bone: 'head', x: 102, y: -785, turn: -6, size: 1 },
-  { part: 'hat', bone: 'hat', x: 12, y: -869, turn: 3, size: 0.97 },
+  // His hat: his drawn heads' (data/adventure/roccoHeads.js hat-drawn), at its place on them, so it
+  // doesn't change as he starts or stops a feeling (the owner, 2026-12-03).
+  { part: 'hat', bone: 'hat', ...ROCCO_HEAD_FRAMES['hat-drawn'] },
   // His drawn head, for his feelings (data/adventure/roccoHeads.js): shown in place of all of the above.
   // His neck's fur behind his drawn head (only with it): fills any gap between its neck and his collar.
   { part: 'neck-solid', bone: 'chest', x: -1, y: -636, turn: 0, size: 1 },

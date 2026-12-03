@@ -19,7 +19,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { readSheet, savePiece } from './puppetSheet.mjs';
-import { ROCCO_PARTS } from '../src/data/adventure/rocco.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHEETS = 'images/sprites/rocco';
@@ -38,12 +37,16 @@ const BG = { near: 24, dark: 60 };
 const ASSEMBLED = [1234, 513], FEET_X = 1280;
 const ZONE = [0.25, 0.05, 0.85, 0.4];
 const TURNS = [-8, -4, 0, 4, 8];
-// Each head's size: its hat as wide on him as his puppet head's hat (the owner, 2026-12-03: "the talk
-// head is a bit smaller than the other animations"). The sheet draws its rows at slightly different
-// sizes (the talking row's hat 240 px wide, the surprised row's 262), so each row is sized by its
-// hats, and only each head's place is matched. Hat: his brown (not his gold buckle), in the top half.
+// Each head's size: its hat as wide on him as his design's hat (the simple sheet's, rocco-rig's hat.png,
+// at PUPPET_HAT_SIZE, the size it was matched at on him; the owner, 2026-12-03: "the talk head is a bit
+// smaller than the other animations"). The sheet draws its rows at slightly different sizes (the
+// talking row's hat 240 px wide, the surprised row's 262), so each row is sized by its hats, and only
+// each head's place is matched. Hat: his brown (not his gold buckle), in the top half.
 const isHat = (r, g, b) => r > 80 && r < 170 && g > 40 && g < 100 && b < 70 && r - g > 30;
-const PUPPET_HAT = ROCCO_PARTS.find((p) => p.part === 'hat');
+const PUPPET_HAT_SIZE = 0.97;
+// (And all his hat's browns, light and dark, for cutting it out: its green above its blue, unlike his
+// scar, his ears or his fur.)
+const isHatBrown = (r, g, b) => r > 60 && r - g > 35 && g - b >= 5;
 // Lining up a row's heads (lineUp): how much of each picture, from its top, is looked at, and how far
 // (px, as drawn) and in what steps it's moved. Only his hat is compared (its brown, buckle and outline
 // near it: HAT_NEAR px): his eyes and brows change with each face.
@@ -53,12 +56,16 @@ const HAT_NEAR = 4;
 // still see the gap on the hat in the talk animation": the sheet draws his hat's top a little
 // differently in each talking head). His hat lifts as he laughs or is surprised: those keep their own.
 const STEADY_HAT = ['talk'];
+// The row whose hat his puppet head wears too (hat-drawn.png).
+const HAT_FROM = 'talk';
 // How far round the key's hat (px, as drawn) the head's own hat (its brown and outline) is taken away,
 // where the key's has none.
 const HAT_CLEAR = 16;
 // His hat's outline: how dark (r+g+b) and how far from its brown (px, as drawn) it reaches; and how
-// far down the picture his hat is looked for (a share of its height: its brim's front tip hangs low).
-const HAT_LINE = { dark: 260, reach: 10, rows: 0.7 };
+// far down the picture his hat is looked for (a share of its height: its brim's front tip hangs low),
+// how far under its brown its outline reaches, and its brim's shaded underside (px); and its brown's
+// patches: how big at least, and how high their middle (a share of the picture's height).
+const HAT_LINE = { dark: 260, reach: 10, rows: 0.7, under: 6, shade: 24, patch: 400, high: 0.48 };
 // The neck's bottom faded (fadeNeck): which columns are its bottom (within `bottom` px of the picture's
 // bottom), how thick its outline is and how many px above it the fade takes, and where across the
 // picture its lowest point is looked for (shares of its width).
@@ -76,7 +83,7 @@ const { whole, feet } = main.assembled(...ASSEMBLED, FEET_X);
 const heads = await readSheet(await withoutBackground(join(ROOT, SHEETS, SHEET)));
 
 const recolour = await colourMatch(heads, await readFur(DESIGN_HEAD));
-const hatOnHim = hatWidth(await readPng(join(ROOT, 'public/assets/adventure/story/rocco-rig/hat.png')), 1) * PUPPET_HAT.size;
+const hatOnHim = hatWidth(await readPng(join(ROOT, 'public/assets/adventure/story/rocco-rig/hat.png')), 1) * PUPPET_HAT_SIZE;
 
 // The heads in reading order: rows by their middles' height, each left to right.
 const found = [...heads.found].sort((a, b) => a.cy - b.cy);
@@ -139,13 +146,25 @@ for (const [row, count] of ROWS) {
       turn: k.matched.turn,
     });
   }
-  rowFrames.push({ key, names, brim: brimTip(kp, k) });
+  rowFrames.push({ row, key, kp, names, brim: brimTip(kp, k) });
 }
 // The rows lined up with each other across him by their hat brim's tip (the middle of all), so a change
 // of feeling doesn't jump him back or forward. (Up and down, each row keeps its matched place: a
 // surprised hat lifts.)
 const brim = median(rowFrames.map((r) => r.brim));
 for (const r of rowFrames) for (const name of r.names) manifest.heads[name].x += brim - r.brim;
+// His talking heads' hat, on its own, for his puppet head too (the owner, 2026-12-03: "the idle head
+// doesn't match the hat with the other animations"): at its place on the talking heads, so his hat
+// doesn't change as he starts or stops talking. (A picture the size of the head, all but its hat
+// see-through, so it takes the head's place.)
+{
+  const { key, kp } = rowFrames.find((r) => r.row === HAT_FROM);
+  const mask = hatMask(kp), px = Buffer.alloc(kp.px.length);
+  for (let k = 0; k < mask.length; k++) if (mask[k]) kp.px.copy(px, k * 4, k * 4, k * 4 + 4);
+  await savePiece({ ...kp, px }, join(OUT, 'hat-drawn.png'));
+  const h = manifest.heads[key];
+  manifest.heads['hat-drawn'] = { w: h.w, h: h.h, x: h.x, y: h.y, turn: h.turn, size: h.size };
+}
 for (const [name, h] of Object.entries(manifest.heads)) {
   Object.assign(h, { x: Number(h.x.toFixed(1)), y: Number(h.y.toFixed(1)) });
   console.log(name.padEnd(18), JSON.stringify({ x: h.x, y: h.y, turn: h.turn, size: h.size }));
@@ -216,13 +235,7 @@ function wholeShift(a, b, dx, dy) {
 // pixel on a's hat copied onto b, and b's own hat taken away where it reaches past a's (within
 // HAT_CLEAR px of it, off a's head).
 function withHat(a, bare, dx, dy) {
-  const hat = new Uint8Array(a.w * a.h), near = new Uint8Array(a.w * a.h);
-  // (His hat: its brown, and its dark outline round it, its soft outer edge too: else where b's hat is
-  // lower, a's outline would leave a see-through gap.)
-  for (let v = 0; v < a.h * HAT_LINE.rows; v++) for (let u = 0; u < a.w; u++) {
-    const i = (v * a.w + u) * 4, dark = a.px[i] + a.px[i + 1] + a.px[i + 2] < HAT_LINE.dark;
-    if ((a.px[i + 3] >= 128 && onHat(a, u, v)) || (a.px[i + 3] > 0 && dark && nearHat(a, u, v, HAT_LINE.reach))) hat[v * a.w + u] = 1;
-  }
+  const hat = hatMask(a), near = new Uint8Array(a.w * a.h);
   for (let v = 0; v < a.h; v++) for (let u = 0; u < a.w; u++) {
     if (!hat[v * a.w + u]) continue;
     for (let y = Math.max(0, v - HAT_CLEAR); y <= Math.min(a.h - 1, v + HAT_CLEAR); y++) for (let x = Math.max(0, u - HAT_CLEAR); x <= Math.min(a.w - 1, u + HAT_CLEAR); x++) near[y * a.w + x] = 1;
@@ -263,6 +276,101 @@ function onHat({ px, w, h }, u, v) {
     if (px[i + 3] >= 200 && isHat(px[i], px[i + 1], px[i + 2])) return true;
   }
   return false;
+}
+
+// Which pixels of a head are his hat (1 each): its brown, and its dark outline round it, its soft outer
+// edge too (else where another head's hat is lower, this one's outline would leave a see-through gap).
+function hatMask(a) {
+  const { w } = a, rows = Math.round(a.h * HAT_LINE.rows), n = w * rows;
+  // His hat's brown: its big patches, high on his head (his outlines and band split its brown into a
+  // few; his cheek's fur and his earring are brown-ish too, lower down).
+  const brown = new Uint8Array(n);
+  for (let k = 0; k < n; k++) if (a.px[k * 4 + 3] >= 200 && isHatBrown(a.px[k * 4], a.px[k * 4 + 1], a.px[k * 4 + 2])) brown[k] = 1;
+  const patch = bigPatches(brown, w, rows, HAT_LINE.patch, a.h * HAT_LINE.high);
+  // (Its outline only as far down as its brim's underside, column by column: his brows, just under it,
+  // are dark too.)
+  const lowest = Array.from({ length: w }, (_, u) => {
+    for (let v = rows - 1; v >= 0; v--) if (patch[v * w + u]) return v;
+    return -1;
+  });
+  const under = (u) => Math.max(...lowest.slice(Math.max(0, u - 2), u + 3));
+  // Its brown, and what's dark within HAT_LINE.reach px of it (its outline, its soft outer edge too).
+  const near = grow(patch, w, rows, HAT_LINE.reach);
+  const hat = new Uint8Array(w * a.h);
+  for (let k = 0; k < n; k++) {
+    const u = k % w, v = (k - u) / w, i = k * 4;
+    const dark = a.px[i] + a.px[i + 1] + a.px[i + 2] < HAT_LINE.dark;
+    if (patch[k] || (near[k] && a.px[i + 3] > 0 && dark && v <= under(u) + HAT_LINE.under)) hat[k] = 1;
+  }
+  // Its brim's shaded underside, a dark red-brown, column by column down from its brown, as far as it
+  // goes on (to HAT_LINE.shade px): it stops at his ear's pink or his fur, and his brows are black.
+  for (let u = 0; u < w; u++) {
+    if (lowest[u] < 0) continue;
+    for (let v = lowest[u] + 1; v < Math.min(rows, lowest[u] + HAT_LINE.shade); v++) {
+      const i = (v * w + u) * 4, [r, g, b] = [a.px[i], a.px[i + 1], a.px[i + 2]];
+      if (a.px[i + 3] === 0) break;
+      const outline = r + g + b < HAT_LINE.dark && v <= lowest[u] + HAT_LINE.under;
+      if (!outline && !(r > 45 && r - g > 30 && g - b >= 4 && r + g + b < HAT_LINE.dark * 1.2)) break;
+      hat[v * w + u] = 1;
+    }
+  }
+  // And all it encloses above its brim's underside (his buckle, its light folds).
+  const out = new Uint8Array(n), todo = [];
+  for (let u = 0; u < w; u++) todo.push(u, (rows - 1) * w + u);
+  for (let v = 0; v < rows; v++) todo.push(v * w, v * w + w - 1);
+  while (todo.length) {
+    const k = todo.pop();
+    if (out[k] || hat[k]) continue;
+    out[k] = 1;
+    const u = k % w, v = (k - u) / w;
+    if (u > 0) todo.push(k - 1);
+    if (u < w - 1) todo.push(k + 1);
+    if (v > 0) todo.push(k - w);
+    if (v < rows - 1) todo.push(k + w);
+  }
+  for (let k = 0; k < n; k++) {
+    const u = k % w, v = (k - u) / w;
+    if (!out[k] && a.px[k * 4 + 3] > 0 && v <= under(u)) hat[k] = 1;
+  }
+  // (Only what joins up with it: no specks of shade under its brim.)
+  const whole = new Uint8Array(w * a.h);
+  whole.set(bigPatches(hat.subarray(0, n), w, rows, n / 4));
+  return whole;
+}
+
+// The patches of set pixels (touching side by side or corner to corner) of at least `least` pixels and
+// with their middle above `above` (a row), as a mask.
+function bigPatches(mask, w, h, least, above = h) {
+  const group = new Int32Array(w * h).fill(-1), sizes = [], rowSums = [];
+  for (let s = 0; s < w * h; s++) {
+    if (!mask[s] || group[s] >= 0) continue;
+    const g = sizes.length, todo = [s];
+    group[s] = g; sizes.push(0); rowSums.push(0);
+    while (todo.length) {
+      const k = todo.pop(), u = k % w, v = (k - u) / w;
+      sizes[g]++; rowSums[g] += v;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = u + dx, y = v + dy, j = y * w + x;
+        if (x < 0 || y < 0 || x >= w || y >= h || !mask[j] || group[j] >= 0) continue;
+        group[j] = g; todo.push(j);
+      }
+    }
+  }
+  return Uint8Array.from(group, (g) => (g >= 0 && sizes[g] >= least && rowSums[g] / sizes[g] < above ? 1 : 0));
+}
+
+// A mask grown by r px every way (a square reach).
+function grow(mask, w, h, r) {
+  const across = new Uint8Array(w * h), out = new Uint8Array(w * h);
+  for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) {
+    if (!mask[v * w + u]) continue;
+    for (let x = Math.max(0, u - r); x <= Math.min(w - 1, u + r); x++) across[v * w + x] = 1;
+  }
+  for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) {
+    if (!across[v * w + u]) continue;
+    for (let y = Math.max(0, v - r); y <= Math.min(h - 1, v + r); y++) out[y * w + u] = 1;
+  }
+  return out;
 }
 
 // Whether a pixel is within `reach` px of his hat's brown.

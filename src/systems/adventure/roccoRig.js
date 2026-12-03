@@ -85,6 +85,8 @@ export function roccoFace(look = 'sly', blinking = false, drawnHead = null) {
     // The head's own gold tooth, only with the mouth that has none (his smirk).
     tooth: f.mouth === 'smug' ? 'tooth' : NONE,
     'head-drawn': NONE, 'neck-solid': NONE, 'neck-back': 'neck-solid',
+    // (His drawn heads' hat, so it doesn't change as he starts or stops a feeling.)
+    hat: 'hat-drawn',
   };
 }
 
