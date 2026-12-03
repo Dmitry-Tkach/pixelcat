@@ -44,9 +44,9 @@ const TURNS = [-8, -4, 0, 4, 8];
 // hats, and only each head's place is matched. Hat: his brown (not his gold buckle), in the top half.
 const isHat = (r, g, b) => r > 80 && r < 170 && g > 40 && g < 100 && b < 70 && r - g > 30;
 const PUPPET_HAT = ROCCO_PARTS.find((p) => p.part === 'hat');
-// Where a head's earring is looked for (shares of its picture: right, top, bottom): every head is
-// placed by it (his skull's landmark: his hat lifts, his jaw drops, it stays).
-const EARRING = { right: 0.3, top: 0.35, bottom: 0.8 };
+// Lining up a row's heads (lineUp): how much of each picture, from its top, is compared (his hat,
+// eyes and ear, not his mouth), and how far (px, as drawn) and in what steps it's moved.
+const LINE_UP = { top: 0.55, reach: 36, step: 3 };
 // The neck's bottom faded (fadeNeck): which columns are its bottom (within `bottom` px of the picture's
 // bottom), how thick its outline is and how many px above it the fade takes, and where across the
 // picture its lowest point is looked for (shares of its width).
@@ -77,47 +77,59 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const manifest = { sheet: `${SHEETS}/${SHEET}`, rows: Object.fromEntries(ROWS), heads: {} };
 let at = 0;
-const rings = {};
+const rowFrames = [];
 for (const [row, count] of ROWS) {
   const inRow = found.slice(at, at + count).sort((a, b) => a.cx - b.cx);
   at += count;
-  const pieces = inRow.map((blob, i) => heads.cut(heads.take(blob.cx, blob.cy, `head-${row}-${i}`)));
+  const pieces = inRow.map((blob, i) => recolour(heads.cut(heads.take(blob.cx, blob.cy, `head-${row}-${i}`))));
   // (One size for the row, by its middle hat: a tilted hat measures narrower, and a feeling's head
   // mustn't grow and shrink as it plays.)
-  const hats = pieces.map((piece) => hatWidth(recolour(piece))).sort((a, b) => a - b);
+  const hats = pieces.map((piece) => hatWidth(piece)).sort((a, b) => a - b);
   const size = Number((hatOnHim / hats[Math.floor(hats.length / 2)]).toFixed(3));
+  const names = pieces.map((_, i) => `head-${row}-${i}`);
   for (const [i, piece] of pieces.entries()) {
-    const name = `head-${row}-${i}`;
-    const old = keep?.heads?.[name];
-    if (!MATCH && old && old.w === piece.w && old.h === piece.h && old.size === size) manifest.heads[name] = old;
+    const name = names[i], old = keep?.heads?.[name];
+    if (!MATCH && old && old.w === piece.w && old.h === piece.h && old.size === size && old.matched) manifest.heads[name] = old;
     else {
       const place = main.match(piece, whole, ZONE, { turns: TURNS, sizes: [size], fixedSize: true });
       manifest.heads[name] = {
-        w: piece.w, h: piece.h,
-        x: Math.round(place.x - feet.x), y: Math.round(place.y - feet.y),
-        turn: place.turn, size: Number(place.size.toFixed(3)), fit: Number(place.err.toFixed(3)),
+        w: piece.w, h: piece.h, x: 0, y: 0, turn: place.turn, size,
+        fit: Number(place.err.toFixed(3)),
+        matched: { x: Math.round(place.x - feet.x), y: Math.round(place.y - feet.y), turn: place.turn },
       };
     }
-    rings[name] = earring(recolour(piece));
-    await savePiece(fadeNeck(recolour(piece)), join(OUT, `${name}.png`));
+    await savePiece(fadeNeck(piece), join(OUT, `${name}.png`));
   }
+  // Each head of the row placed by the row's key head (the one matched nearest the row's middle place:
+  // matching alone put some 20 px off the others), lined up with it by its hat, eyes and ear (the owner,
+  // 2026-12-03: "the talk animation moves the head back and forward", then "a gap on the hat between
+  // frames"), so his skull and hat stay still and only his face moves.
+  const middleOf = (k) => median(names.map((n) => manifest.heads[n].matched[k]));
+  const [mx, my] = [middleOf('x'), middleOf('y')];
+  const key = names.reduce((a, n) => {
+    const d = (m) => Math.hypot(m.x - mx, m.y - my);
+    return d(manifest.heads[n].matched) < d(manifest.heads[a].matched) ? n : a;
+  });
+  const k = manifest.heads[key], kp = pieces[names.indexOf(key)], t = (k.matched.turn * Math.PI) / 180;
+  for (const [i, name] of names.entries()) {
+    const [dx, dy] = name === key ? [0, 0] : lineUp(kp, pieces[i]);
+    // (Its middle is at (-dx, -dy) from the key head's, in the key head's picture.)
+    const ox = -dx * size, oy = -dy * size;
+    Object.assign(manifest.heads[name], {
+      x: k.matched.x + ox * Math.cos(t) - oy * Math.sin(t), y: k.matched.y + ox * Math.sin(t) + oy * Math.cos(t),
+      turn: k.matched.turn,
+    });
+  }
+  rowFrames.push({ key, names, brim: brimTip(kp, k) });
 }
-// Every head moved so its earring is where it is on most of them (the middle of all), so his skull
-// stays still from frame to frame and only his face moves (the owner, 2026-12-03: "the talk animation
-// moves the head back and forward": matching had put most of his talking heads 20 px further back).
-// His hat still lifts on its own: it isn't what's aligned.
-const onHim = (name) => {
-  const h = manifest.heads[name], [u, v] = rings[name], t = (h.turn * Math.PI) / 180;
-  const dx = (u - h.w / 2) * h.size, dy = (v - h.h / 2) * h.size;
-  return [dx * Math.cos(t) - dy * Math.sin(t), dx * Math.sin(t) + dy * Math.cos(t)];
-};
-const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
-const names = Object.keys(manifest.heads);
-const ring = [0, 1].map((k) => middle(names.map((n) => (k ? manifest.heads[n].y : manifest.heads[n].x) + onHim(n)[k])));
-for (const name of names) {
-  const [dx, dy] = onHim(name);
-  Object.assign(manifest.heads[name], { x: Math.round(ring[0] - dx), y: Math.round(ring[1] - dy) });
-  console.log(name.padEnd(18), JSON.stringify(manifest.heads[name]));
+// The rows lined up with each other across him by their hat brim's tip (the middle of all), so a change
+// of feeling doesn't jump him back or forward. (Up and down, each row keeps its matched place: a
+// surprised hat lifts.)
+const brim = median(rowFrames.map((r) => r.brim));
+for (const r of rowFrames) for (const name of r.names) manifest.heads[name].x += brim - r.brim;
+for (const [name, h] of Object.entries(manifest.heads)) {
+  Object.assign(h, { x: Math.round(h.x), y: Math.round(h.y) });
+  console.log(name.padEnd(18), JSON.stringify({ x: h.x, y: h.y, turn: h.turn, size: h.size }));
 }
 writeFileSync(join(OUT, 'rocco-heads.json'), JSON.stringify(manifest, null, 2));
 
@@ -132,16 +144,47 @@ function hatWidth({ px, w, h }, share = 0.5) {
   return x1 - x0;
 }
 
-// Where a head's earring is (px in its picture): the middle of the gold on the left of his head, in its
-// lower middle (EARRING: shares of the picture's width and height).
-function earring({ px, w, h }) {
-  let sx = 0, sy = 0, n = 0;
-  for (let y = Math.round(h * EARRING.top); y < h * EARRING.bottom; y++) for (let x = 0; x < w * EARRING.right; x++) {
+// The middle value of a list.
+function median(list) {
+  const sorted = [...list].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+// How far (px, in its picture) head `b` is moved against head `a` of the same row (drawn at one
+// size): the shift that best lays its top (LINE_UP.top of the picture: his hat, eyes and ear, not his
+// mouth) over a's, by colour. Tried every LINE_UP.step px out to LINE_UP.reach, then each px round the
+// best. A point (u, v) of a, from a's middle, is (u + dx, v + dy) from b's middle.
+function lineUp(a, b) {
+  const cost = (dx, dy) => {
+    let sum = 0, n = 0;
+    for (let v = 0; v < a.h * LINE_UP.top; v += 2) for (let u = 0; u < a.w; u += 2) {
+      const i = (v * a.w + u) * 4;
+      if (a.px[i + 3] < 200) continue;
+      const ub = Math.round(u - a.w / 2 + b.w / 2 + dx), vb = Math.round(v - a.h / 2 + b.h / 2 + dy);
+      n++;
+      if (ub < 0 || vb < 0 || ub >= b.w || vb >= b.h || b.px[(vb * b.w + ub) * 4 + 3] < 200) { sum += 255; continue; }
+      const j = (vb * b.w + ub) * 4;
+      sum += Math.min(255, Math.abs(a.px[i] - b.px[j]) + Math.abs(a.px[i + 1] - b.px[j + 1]) + Math.abs(a.px[i + 2] - b.px[j + 2]));
+    }
+    return sum / n;
+  };
+  let best = [0, 0], bestCost = Infinity;
+  const tryAt = (dx, dy) => { const c = cost(dx, dy); if (c < bestCost) [best, bestCost] = [[dx, dy], c]; };
+  for (let dy = -LINE_UP.reach; dy <= LINE_UP.reach; dy += LINE_UP.step) for (let dx = -LINE_UP.reach; dx <= LINE_UP.reach; dx += LINE_UP.step) tryAt(dx, dy);
+  const [cx, cy] = best;
+  for (let dy = cy - LINE_UP.step; dy <= cy + LINE_UP.step; dy++) for (let dx = cx - LINE_UP.step; dx <= cx + LINE_UP.step; dx++) tryAt(dx, dy);
+  return best;
+}
+
+// Where a head's hat brim's left tip is across him (px from his feet's middle), at its place.
+function brimTip(piece, place) {
+  const { px, w, h } = piece;
+  let tip = Infinity;
+  for (let y = 0; y < h / 2; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4;
-    if (px[i + 3] >= 200 && px[i] > 200 && px[i + 1] > 140 && px[i + 2] < 90) { sx += x; sy += y; n++; }
+    if (px[i + 3] >= 200 && isHat(px[i], px[i + 1], px[i + 2])) { tip = Math.min(tip, x); break; }
   }
-  if (!n) throw new Error('no earring found');
-  return [sx / n, sy / n];
+  return place.matched.x + (tip - w / 2) * place.size;
 }
 
 // A PNG's pixels, as a piece ({ px, w, h }).
