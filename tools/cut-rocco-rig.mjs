@@ -73,11 +73,20 @@ const GLOVE_R = [[175, -470], [190, -475], [165, -465], [195, -440], [205, -405]
 // trim, and taking it would take the trim too. The cuffs stay under the gloves, which cover them.)
 const BROWN = (seeds) => seeds.filter(([x, y]) => !GOLD_SEEDS.has(`${x},${y}`));
 const GOLD_SEEDS = new Set(['-260,-485', '175,-470', '190,-475']);
+// Seeds in his neck's fur, inside his collar.
+const NECK = [[0, -640], [20, -625], [30, -610], [-10, -650], [40, -645], [10, -600]];
 const FROM_ASSEMBLED = {
-  // His upper body: jacket, sleeves, collar (with his neck inside it), strap, chain and medallion, in one
-  // piece (its sleeves and jacket are painted as one): everything there but his belly below and his
-  // gloves.
-  'upper-body': { box: [-335, -665, 275, -380], all: true, minus: [[-100, -395], [100, -400], [-40, -390], [-170, -395], [-140, -390], ...BROWN(GLOVE_L), ...BROWN(GLOVE_R)] },
+  // His upper body: jacket, sleeves, collar, strap, chain and medallion, in one piece (its sleeves and
+  // jacket are painted as one): everything there but his belly below, his neck and his gloves.
+  'upper-body': { box: [-335, -665, 275, -380], all: true, minus: [[-100, -395], [100, -400], [-40, -390], [-170, -395], [-140, -390], ...NECK, ...BROWN(GLOVE_L), ...BROWN(GLOVE_R)],
+    // (and any fur left round his neck, between his chain's links; and, right of it, his fur's tips and
+    // his collar's dark inside: only the collar's gold and its outline are kept there, a drawn head's
+    // own neck shows behind)
+    skip: (x, y, r, g, b) => (x > -90 && x < 120 && y > -670 && y < -560 && r > 140 && g > 95 && r - b < 80)
+      || (x > 20 && x < 120 && y > -670 && y < -590 && !isGoldAt(r, g, b) && !nearSheetGold(x, y, 3)) },
+  // His neck's fur inside his collar: its own piece, shown only with his puppet head (a drawn head
+  // brings its own neck; the owner, 2026-12-03: this fur's straight top edge showed over it).
+  neck: { box: [-80, -665, 110, -560], seeds: NECK },
   'glove-l': { box: [-310, -500, -150, -300], seeds: GLOVE_L },
   'glove-r': { box: [140, -490, 260, -300], seeds: GLOVE_R },
   // His belly with its belt and money bag: everything below his jacket, down to his boots, but his gloves
@@ -164,7 +173,7 @@ for (const [name, c] of Object.entries(FROM_ASSEMBLED)) {
     all: Boolean(c.all),
     minus: (c.minus ?? []).map(([x, y]) => [x + feet.x, y + feet.y]),
     colour: c.colour ?? null,
-    skip: c.skip ? (x, y) => c.skip(x - feet.x, y - feet.y) : undefined,
+    skip: c.skip ? (x, y, ...rgb) => c.skip(x - feet.x, y - feet.y, ...rgb) : undefined,
   });
   await savePiece(piece, join(OUT, `${name}.png`));
   manifest.parts[name] = { w: piece.w, h: piece.h };
@@ -259,6 +268,16 @@ function fillHole({ px, w, h }, box) {
     }
   }
   console.log('head: tooth hole filled,', filled, 'px');
+}
+
+// Gold, on the simple sheet: a colour, and whether any is within n px of (x, y) (px from his feet).
+function isGoldAt(r, g, b) { return r > 180 && g > 110 && r - b > 90; }
+function nearSheetGold(x, y, n) {
+  for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) {
+    const i = ((y + dy + feet.y) * main.W + x + dx + feet.x) * 4;
+    if (main.data[i + 3] >= 128 && isGoldAt(main.data[i], main.data[i + 1], main.data[i + 2])) return true;
+  }
+  return false;
 }
 
 // A saved piece, read back (RGBA).

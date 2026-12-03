@@ -290,7 +290,8 @@ export function clearPatch(piece, x, y, near = 90) {
 // - `colour` (r, g, b) => true: or every pixel of a colour (the tail's pink, the chain's gold);
 // - then the outline round what's taken, `grow` px of dark pixels next to it, and any hole inside it
 //   (a letter on a medallion), so the part keeps its own outline;
-// - `skip` (x, y) => true: pixels never taken (another part's gold beside the chain);
+// - `skip` (x, y, r, g, b) => true: pixels never taken (another part's gold beside the chain, by place
+//   and colour);
 // - only the biggest joined piece of what's taken is kept (no loose specks of the same colour).
 // Returns the piece, and its middle on the sheet (cx, cy).
 export function cutFromSheet(sheet, { box, seeds = [], colour = null, all = false, minus = [], grow = 6, skip = () => false, near = 60, nearSeed = 140 }) {
@@ -298,7 +299,11 @@ export function cutFromSheet(sheet, { box, seeds = [], colour = null, all = fals
   const w = box.x1 - box.x0 + 1, h = box.y1 - box.y0 + 1;
   const at = (x, y) => ((box.y0 + y) * W + box.x0 + x) * 4;
   const lum = (i) => data[i] + data[i + 1] + data[i + 2];
-  const ok = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[at(x, y) + 3] >= 128 && !skip(box.x0 + x, box.y0 + y);
+  const ok = (x, y) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return false;
+    const i = at(x, y);
+    return data[i + 3] >= 128 && !skip(box.x0 + x, box.y0 + y, data[i], data[i + 1], data[i + 2]);
+  };
   const DARK = 190;
   const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   // The area grown from each seed over its own colours, stopping at outlines.

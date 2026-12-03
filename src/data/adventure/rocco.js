@@ -70,9 +70,13 @@ export const ROCCO_PARTS = [
   { part: 'brow-r', bone: 'head', x: 102, y: -785, turn: -6, size: 1 },
   { part: 'hat', bone: 'hat', x: 12, y: -869, turn: 3, size: 0.97 },
   // His drawn head, for his feelings (data/adventure/roccoHeads.js): shown in place of all of the above.
+  // His neck's fur behind his drawn head (only with it): fills any gap between its neck and his collar.
+  { part: 'neck-under', bone: 'chest', x: -1, y: -619, turn: 0, size: 1 },
   { part: 'head-drawn', bone: 'head', ...HEAD },
   // His upper body in one piece, as drawn: jacket and sleeves, collar (in front of his neck), strap,
   // chain and medallion.
+  // His neck's fur inside his collar (only with his puppet head: a drawn head brings its own).
+  { part: 'neck', bone: 'chest', x: -1, y: -619, turn: 0, size: 1 },
   { part: 'upper-body', bone: 'chest', x: -31, y: -522, turn: 0, size: 1 },
   // His mouth (or his smirk and the head's tooth), over his collar: an open mouth reaches below his
   // chin.

@@ -74,7 +74,7 @@ export const roccoBlinks = (t) => blinkAt(t, { ...ROCCO_IDLE.blink, squash: 0 })
 export const NONE = '';
 export function roccoFace(look = 'sly', blinking = false, drawnHead = null) {
   // A drawn head (a feeling): his puppet head hidden, the drawn one shown.
-  if (drawnHead) return { ...Object.fromEntries(ROCCO_PUPPET_HEAD.map((p) => [p, NONE])), 'head-drawn': drawnHead };
+  if (drawnHead) return { ...Object.fromEntries(ROCCO_PUPPET_HEAD.map((p) => [p, NONE])), 'neck-under': 'neck', 'head-drawn': drawnHead };
   const f = ROCCO_FACES[look] ?? ROCCO_FACES.sly;
   const eyes = blinking ? 'shut' : f.eyes;
   const brows = f.brows ?? (blinking ? 'cross' : null);
@@ -84,7 +84,7 @@ export function roccoFace(look = 'sly', blinking = false, drawnHead = null) {
     mouth: `mouth-${f.mouth}`,
     // The head's own gold tooth, only with the mouth that has none (his smirk).
     tooth: f.mouth === 'smug' ? 'tooth' : NONE,
-    'head-drawn': NONE,
+    'head-drawn': NONE, 'neck-under': NONE,
   };
 }
 

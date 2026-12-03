@@ -47,4 +47,4 @@ export const ROCCO_EMOTES = {
 };
 
 // The parts of his puppet head, hidden while a drawn head shows.
-export const ROCCO_PUPPET_HEAD = ['ear-far', 'head', 'eye-l', 'eye-r', 'brow-l', 'brow-r', 'hat', 'tooth', 'mouth'];
+export const ROCCO_PUPPET_HEAD = ['ear-far', 'head', 'neck', 'eye-l', 'eye-r', 'brow-l', 'brow-r', 'hat', 'tooth', 'mouth'];
