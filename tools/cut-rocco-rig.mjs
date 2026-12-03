@@ -88,6 +88,9 @@ const FROM_ASSEMBLED = {
   // brings its own neck; the owner, 2026-12-03: this fur's straight top edge showed over it).
   // (Its top, cut straight, fades out: over his puppet head's neck, no edge shows.)
   neck: { box: [-80, -665, 110, -560], seeds: NECK, fadeTop: 22 },
+  // (And the same behind a drawn head, reaching higher, up under its jaw: its top rows mirrored up
+  // above it, so its fur goes on with no straight edge, their top faded.)
+  'neck-solid': { box: [-80, -665, 110, -560], seeds: NECK, mirrorTop: 34, fadeTop: 12 },
   'glove-l': { box: [-310, -500, -150, -300], seeds: GLOVE_L },
   'glove-r': { box: [140, -490, 260, -300], seeds: GLOVE_R },
   // His belly with its belt and money bag: everything below his jacket, down to his boots, but his gloves
@@ -168,7 +171,7 @@ writeFileSync(join(OUT, 'rocco.json'), JSON.stringify(manifest, null, 2));
 manifest.fromAssembled = {};
 for (const [name, c] of Object.entries(FROM_ASSEMBLED)) {
   const [x0, y0, x1, y1] = c.box;
-  const piece = cutFromSheet(main, {
+  let piece = cutFromSheet(main, {
     box: { x0: x0 + feet.x, y0: y0 + feet.y, x1: x1 + feet.x, y1: y1 + feet.y },
     seeds: (c.seeds ?? []).map(([x, y]) => [x + feet.x, y + feet.y]),
     all: Boolean(c.all),
@@ -176,6 +179,7 @@ for (const [name, c] of Object.entries(FROM_ASSEMBLED)) {
     colour: c.colour ?? null,
     skip: c.skip ? (x, y, ...rgb) => c.skip(x - feet.x, y - feet.y, ...rgb) : undefined,
   });
+  if (c.mirrorTop) piece = mirrorTop(piece, c.mirrorTop);
   if (c.fadeTop) for (let y = 0; y < Math.min(c.fadeTop, piece.h); y++) for (let x = 0; x < piece.w; x++) {
     const k = y / c.fadeTop, i = (y * piece.w + x) * 4;
     piece.px[i + 3] = Math.round(piece.px[i + 3] * k * k * (3 - 2 * k));
@@ -273,6 +277,15 @@ function fillHole({ px, w, h }, box) {
     }
   }
   console.log('head: tooth hole filled,', filled, 'px');
+}
+
+// A piece with its top `n` rows mirrored above it (it grows by n px at the top; its middle moves up by
+// n/2, as its place is its middle).
+function mirrorTop(piece, n) {
+  const { px, w, h } = piece, out = Buffer.alloc(w * (h + n) * 4);
+  px.copy(out, n * w * 4);
+  for (let y = 0; y < n; y++) px.copy(out, (n - 1 - y) * w * 4, y * w * 4, (y + 1) * w * 4);
+  return { ...piece, px: out, h: h + n, cy: piece.cy - n / 2 };
 }
 
 // Gold, on the simple sheet: a colour, and whether any is within n px of (x, y) (px from his feet).

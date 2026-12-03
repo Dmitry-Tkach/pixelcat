@@ -52,7 +52,7 @@ describe('the Rocco puppet', () => {
     const look = 'angry', lift = ROCCO_FACES[look].hatLift;
     // (Its mouth has its own tooth, so the head's isn't shown; the mouth is moved to fit it.)
     const { parts } = roccoPose(null, 'stand', look);
-    const rest = ROCCO_PARTS.filter((p) => !['tooth', 'mouth', 'head-drawn', 'neck-under'].includes(p.part));
+    const rest = ROCCO_PARTS.filter((p) => !['tooth', 'mouth', 'head-drawn', 'neck-solid'].includes(p.part));
     const drawn = parts.filter((p) => p.part !== 'mouth');
     expect(drawn.map((p) => p.part)).toEqual(rest.map((p) => p.part));
     drawn.forEach((p, i) => {
