@@ -53,8 +53,12 @@ const HAT_NEAR = 4;
 // still see the gap on the hat in the talk animation": the sheet draws his hat's top a little
 // differently in each talking head). His hat lifts as he laughs or is surprised: those keep their own.
 const STEADY_HAT = ['talk'];
-// How far round the key's hat (px, as drawn) the head's own hat is taken away, where the key's has none.
-const HAT_CLEAR = 6;
+// How far round the key's hat (px, as drawn) the head's own hat (its brown and outline) is taken away,
+// where the key's has none.
+const HAT_CLEAR = 16;
+// His hat's outline: how dark (r+g+b) and how far from its brown (px, as drawn) it reaches; and how
+// far down the picture his hat is looked for (a share of its height: its brim's front tip hangs low).
+const HAT_LINE = { dark: 260, reach: 10, rows: 0.7 };
 // The neck's bottom faded (fadeNeck): which columns are its bottom (within `bottom` px of the picture's
 // bottom), how thick its outline is and how many px above it the fade takes, and where across the
 // picture its lowest point is looked for (shares of its width).
@@ -123,7 +127,10 @@ for (const [row, count] of ROWS) {
     let [dx, dy] = name === key ? [0, 0] : lineUp(kp, pieces[i]);
     // (A steady hat is copied pixel for pixel, so the head is moved by whole pixels of the key's.)
     if (steady && name !== key) [dx, dy] = wholeShift(kp, pieces[i], dx, dy);
-    if (steady && name !== key) pieces[i] = withHat(kp, pieces[i], dx, dy);
+    if (steady && name !== key) {
+      pieces[i] = withHat(kp, pieces[i], dx, dy);
+      Object.assign(manifest.heads[name], { w: pieces[i].w, h: pieces[i].h });
+    }
     await savePiece(fadeNeck(pieces[i]), join(OUT, `${name}.png`));
     // (Its middle is at (-dx, -dy) from the key head's, in the key head's picture.)
     const ox = -dx * size, oy = -dy * size;
@@ -208,24 +215,42 @@ function wholeShift(a, b, dx, dy) {
 // Head b with head a's hat on it (a and b of one row; b lined up with a by the whole shift dx, dy): every
 // pixel on a's hat copied onto b, and b's own hat taken away where it reaches past a's (within
 // HAT_CLEAR px of it, off a's head).
-function withHat(a, b, dx, dy) {
-  const ox = dx + (b.w - a.w) / 2, oy = dy + (b.h - a.h) / 2;
+function withHat(a, bare, dx, dy) {
   const hat = new Uint8Array(a.w * a.h), near = new Uint8Array(a.w * a.h);
-  for (let v = 0; v < a.h * LINE_UP.top; v++) for (let u = 0; u < a.w; u++) {
-    const i = (v * a.w + u) * 4;
-    if (a.px[i + 3] >= 128 && onHat(a, u, v)) hat[v * a.w + u] = 1;
+  // (His hat: its brown, and its dark outline round it, its soft outer edge too: else where b's hat is
+  // lower, a's outline would leave a see-through gap.)
+  for (let v = 0; v < a.h * HAT_LINE.rows; v++) for (let u = 0; u < a.w; u++) {
+    const i = (v * a.w + u) * 4, dark = a.px[i] + a.px[i + 1] + a.px[i + 2] < HAT_LINE.dark;
+    if ((a.px[i + 3] >= 128 && onHat(a, u, v)) || (a.px[i + 3] > 0 && dark && nearHat(a, u, v, HAT_LINE.reach))) hat[v * a.w + u] = 1;
   }
   for (let v = 0; v < a.h; v++) for (let u = 0; u < a.w; u++) {
     if (!hat[v * a.w + u]) continue;
     for (let y = Math.max(0, v - HAT_CLEAR); y <= Math.min(a.h - 1, v + HAT_CLEAR); y++) for (let x = Math.max(0, u - HAT_CLEAR); x <= Math.min(a.w - 1, u + HAT_CLEAR); x++) near[y * a.w + x] = 1;
   }
-  const px = Buffer.from(b.px);
+  // (b made bigger, the same on both sides so its middle stays, where a's hat reaches past it: a
+  // narrower head would cut its brim's tip off.)
+  let reach = [0, 0];
+  const ox0 = dx + (bare.w - a.w) / 2, oy0 = dy + (bare.h - a.h) / 2;
+  for (let v = 0; v < a.h; v++) for (let u = 0; u < a.w; u++) {
+    if (!hat[v * a.w + u]) continue;
+    const ub = u + ox0, vb = v + oy0;
+    reach = [Math.max(reach[0], -ub, ub - (bare.w - 1)), Math.max(reach[1], -vb, vb - (bare.h - 1))];
+  }
+  const [padX, padY] = reach.map((r) => Math.ceil(r));
+  const b = { ...bare, w: bare.w + 2 * padX, h: bare.h + 2 * padY, px: Buffer.alloc((bare.w + 2 * padX) * (bare.h + 2 * padY) * 4) };
+  for (let y = 0; y < bare.h; y++) bare.px.copy(b.px, ((y + padY) * b.w + padX) * 4, y * bare.w * 4, (y + 1) * bare.w * 4);
+  const ox = ox0 + padX, oy = oy0 + padY;
+  const px = b.px;
   for (let vb = 0; vb < b.h; vb++) for (let ub = 0; ub < b.w; ub++) {
     const u = ub - ox, v = vb - oy, j = (vb * b.w + ub) * 4;
     if (u < 0 || v < 0 || u >= a.w || v >= a.h) continue;
     const k = v * a.w + u, i = k * 4;
     if (hat[k]) a.px.copy(px, j, i, i + 4);
-    else if (near[k] && a.px[i + 3] < 128 && v < a.h * LINE_UP.top) px[j + 3] = 0;
+    else if (near[k] && a.px[i + 3] < 128 && v < a.h * HAT_LINE.rows) {
+      // (Only what's his own hat or its outline: his fur and whiskers stay.)
+      const sum = px[j] + px[j + 1] + px[j + 2];
+      if (sum < HAT_LINE.dark || isHat(px[j], px[j + 1], px[j + 2]) || px[j + 3] < 200) px[j + 3] = 0;
+    }
   }
   return { ...b, px };
 }
@@ -234,6 +259,15 @@ function withHat(a, b, dx, dy) {
 // count too).
 function onHat({ px, w, h }, u, v) {
   for (let y = Math.max(0, v - HAT_NEAR); y <= Math.min(h - 1, v + HAT_NEAR); y += 2) for (let x = Math.max(0, u - HAT_NEAR); x <= Math.min(w - 1, u + HAT_NEAR); x += 2) {
+    const i = (y * w + x) * 4;
+    if (px[i + 3] >= 200 && isHat(px[i], px[i + 1], px[i + 2])) return true;
+  }
+  return false;
+}
+
+// Whether a pixel is within `reach` px of his hat's brown.
+function nearHat({ px, w, h }, u, v, reach) {
+  for (let y = Math.max(0, v - reach); y <= Math.min(h - 1, v + reach); y++) for (let x = Math.max(0, u - reach); x <= Math.min(w - 1, u + reach); x++) {
     const i = (y * w + x) * 4;
     if (px[i + 3] >= 200 && isHat(px[i], px[i + 1], px[i + 2])) return true;
   }

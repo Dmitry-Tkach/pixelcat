@@ -34,13 +34,15 @@ export const ROCCO_HEAD_FRAMES = {
 
 // His feelings: which row of heads each plays (head-<row>-<n>), how fast (frames a second), and in
 // what order: its intro once, then its loop over and over.
-// - talk: closed, half open, open, wide, teeth, "o", mixed so his mouth never moves in a pattern;
+// - talk: closed, half open, open, wide, teeth, mixed so his mouth never moves in a pattern (not the
+//   sheet's last talking head: a second closed mouth, but drawn with his hat's brim further out over
+//   his face, a gap under it; the owner, 2026-12-03: "a transparent gap on the front of the hat");
 // - laugh: a grin, then the big laugh, his head thrown back;
 // - angry: a frown building to a shout;
 // - surprised: wide eyes, then his mouth falls open;
 // - scared: wide eyes, then gritted teeth.
 export const ROCCO_EMOTES = {
-  talk: { row: 'talk', fps: 9, intro: [], loop: [0, 2, 1, 3, 4, 2, 0, 5, 1, 3] },
+  talk: { row: 'talk', fps: 9, intro: [], loop: [0, 2, 1, 3, 4, 2, 0, 1, 3] },
   laugh: { row: 'laugh', fps: 8, intro: [0, 1], loop: [2, 3, 4, 3] },
   angry: { row: 'angry', fps: 8, intro: [0, 1, 2], loop: [3, 4] },
   surprised: { row: 'surprised', fps: 8, intro: [0, 1], loop: [2, 3] },
