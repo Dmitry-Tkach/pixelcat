@@ -1,19 +1,19 @@
 // Rocco the Rat King's puppet (systems/adventure/roccoRig.js): his rest pose is his parts' rest places,
-// his boots and tail stay on the ground as he breathes, his thighs still reach his hips, his idle
+// his boots and tail stay on the ground as he breathes, his legs still reach his hips, his idle
 // loops, he blinks, and every picture he can show was cut (public/.../rocco-rig/rocco.json).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PATH, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../src/data/adventure/rocco.js';
 import { apply } from '../src/systems/adventure/puppetRig.js';
-import { ROCCO_IDLE, roccoBlinks, roccoBones, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
+import { NONE, ROCCO_IDLE, roccoBlinks, roccoBones, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
 
 const near = (a, b, d = 1e-6) => Math.abs(a - b) <= d;
 const manifest = JSON.parse(readFileSync(new URL(`../public/${ROCCO_PATH}/rocco.json`, import.meta.url), 'utf8'));
 
-// A thigh points at its hip: the hip is on the thigh's line, and its top is at or beyond it.
+// A leg points at its hip: the hip is on the leg's line, and its top is at or beyond it.
 const reachesHip = (bones, side) => {
-  const { pivot, reach } = ROCCO_BONES[`thigh-${side}`];
-  const knee = apply(bones[`thigh-${side}`], pivot), top = apply(bones[`thigh-${side}`], reach.point);
+  const { pivot, reach } = ROCCO_BONES[`leg-${side}`];
+  const knee = apply(bones[`leg-${side}`], pivot), top = apply(bones[`leg-${side}`], reach.point);
   const hip = apply(bones.hips, reach.point);
   const a = [top[0] - knee[0], top[1] - knee[1]], b = [hip[0] - knee[0], hip[1] - knee[1]];
   const cross = a[0] * b[1] - a[1] * b[0];
@@ -29,20 +29,22 @@ describe('the Rocco puppet', () => {
   it('every picture he can show was cut', () => {
     const cut = new Set(Object.keys(manifest.parts));
     const shown = new Set([
-      ...ROCCO_PARTS.map((p) => p.part).filter((p) => !(p in ROCCO_PICTURES)),
+      ...ROCCO_PARTS.map((p) => p.part).filter((p) => !(p in ROCCO_PICTURES) && !(p in roccoFace())),
       ...Object.values(ROCCO_PICTURES), ...Object.keys(ROCCO_PICTURE_SIZES),
       ...Object.values(ROCCO_POSES).flatMap((p) => Object.values(p.show ?? {})),
     ]);
-    for (const look of Object.keys(ROCCO_FACES)) for (const blink of [false, true]) Object.values(roccoFace(look, blink)).forEach((p) => shown.add(p));
+    for (const look of Object.keys(ROCCO_FACES)) for (const blink of [false, true]) Object.values(roccoFace(look, blink)).forEach((p) => p !== NONE && shown.add(p));
     for (const p of shown) expect(cut.has(p), p).toBe(true);
   });
 
   it('puts every part at its rest place when nothing moves', () => {
-    const { parts } = roccoPose(null);
+    // A face with brow pieces (every part drawn); its hat lift undone.
+    const look = 'angry', lift = ROCCO_FACES[look].hatLift;
+    const { parts } = roccoPose(null, 'stand', look);
     expect(parts.map((p) => p.part)).toEqual(ROCCO_PARTS.map((p) => p.part));
     parts.forEach((p, i) => {
       expect(near(p.x, ROCCO_PARTS[i].x)).toBe(true);
-      expect(near(p.y, ROCCO_PARTS[i].y)).toBe(true);
+      expect(near(p.y + (p.part === 'hat' ? lift : 0), ROCCO_PARTS[i].y)).toBe(true);
     });
   });
 
@@ -52,21 +54,33 @@ describe('the Rocco puppet', () => {
     expect(eye.m[0]).toBeCloseTo(ROCCO_PICTURE_SIZES['eye-angry-l'], 6);
   });
 
-  it('keeps his boots and tail on the ground and his thighs on his hips as he sinks', () => {
+  it('keeps his boots and tail on the ground and his legs on his hips as he sinks', () => {
     const bones = roccoBones(ROCCO_IDLE.seconds / 2); // the deepest point of his breath
     for (const side of ['l', 'r']) {
       const sole = apply(bones[`boot-${side}`], ROCCO_BONES[`boot-${side}`].pivot);
       expect(near(sole[1], 0)).toBe(true);
       expect(reachesHip(bones, side)).toBe(true);
     }
-    const base = ROCCO_BONES['tail-1'].pivot;
-    expect(apply(bones['tail-1'], base).map((v, i) => near(v, base[i]))).toEqual([true, true]);
+    const base = ROCCO_BONES.tail.pivot;
+    expect(apply(bones.tail, base).map((v, i) => near(v, base[i]))).toEqual([true, true]);
     expect(near(apply(bones.hips, [0, 0])[1], ROCCO_IDLE.bob)).toBe(true);
   });
 
   it('loops: the end of his idle is its start', () => {
     const a = roccoPose(0).parts, b = roccoPose(ROCCO_IDLE.seconds).parts;
     a.forEach((p, i) => expect(near(p.x, b[i].x, 1e-6) && near(p.y, b[i].y, 1e-6)).toBe(true));
+  });
+
+  it('shows no brow pieces on his own sly face, its eyes having theirs drawn on', () => {
+    const parts = roccoPose(null).parts.map((p) => p.part);
+    expect(parts).not.toContain('brow-l');
+    expect(parts).toContain('eye-l');
+  });
+
+  it('lifts his hat with his face', () => {
+    const hatY = (look) => roccoPose(null, 'stand', look).parts.find((p) => p.part === 'hat').y;
+    expect(hatY('sly')).toBeCloseTo(ROCCO_PARTS.find((p) => p.part === 'hat').y, 6);
+    expect(hatY('surprised')).toBeCloseTo(hatY('sly') - ROCCO_FACES.surprised.hatLift, 6);
   });
 
   it('blinks: his eyes shut a moment, then open', () => {

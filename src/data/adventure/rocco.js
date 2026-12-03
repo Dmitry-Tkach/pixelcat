@@ -1,136 +1,117 @@
 // Rocco the Rat King, the story's villain (docs/adventure-story.md), as a cut-out puppet built by the
-// puppet rules (prompts/story/puppet), the way the practice knight was. His parts are the owner's three
-// sheets (images/sprites/rocco: cutted-parts.png, face-parts.png, arm-parts.png), cut by
-// tools/cut-rocco-rig.mjs into ROCCO_PATH; systems/adventure/roccoRig.js moves him;
-// rocco-rig-preview.html shows him (in development).
+// puppet rules (prompts/story/puppet). His second, simpler puppet (the owner's choice, 2026-12-03): a
+// short jacket, a round belly with a belt and a money bag, short legs. His parts are the owner's sheets
+// (images/sprites/rocco: simple-parts.png, with faces from face-parts.png and hands from
+// arm-parts.png), cut by tools/cut-rocco-rig.mjs into ROCCO_PATH; systems/adventure/roccoRig.js moves
+// him; rocco-rig-preview.html shows him (in development).
 //
-// He faces right, three-quarters, as the sheets draw him. "-l" and "-r" are his parts on our left and
-// our right as we look at him: on our left his far side (his far arm drawn darker), on our right his
-// near side.
+// He faces right, three-quarters. "-l" and "-r" are his parts on our left and our right as we look at
+// him: on our left his far side, on our right his near side.
 export const ROCCO_PATH = 'assets/adventure/story/rocco-rig';
 
-// The size of his parts. The main sheet's parts are a little bigger than the Rocco it assembles from
-// them (by its head, chest, hat and coat): they're shown at MAIN, so his places can be the assembled
-// Rocco's. The extra sheets were drawn bigger again (as the knight's face was): their pieces are made
-// the size the assembled Rocco's arms, hands and face show (never bigger than drawn).
-const MAIN = 0.93;
-const SIZE = { leg: 0.9, sleeve: 0.42, forearm: 0.52, hand: 0.36, eye: 0.62, brow: 0.62, mouth: 0.5 };
+// The sizes of the pictures drawn on other sheets, at other scales: the face sheet's eyes, brows and
+// mouths; the arm sheet's hands.
+const SIZE = { eye: 0.7, brow: 0.7, mouth: 0.5, hand: 0.48 };
 
 // His bones: each turns about its pivot (px, from the middle between his boots on the ground, up
-// negative) and carries its children. Measured on the main sheet's assembled Rocco.
-// - his boots stand on the ground, each moving about its sole's middle; his shins ride on them (from
-//   the ankle), his thighs on his shins (from the knee), each thigh reaching up to its hip on his hips,
-//   so his legs join his body however his hips and feet move;
-// - his arms hang from his shoulders under his shoulder cape: the sleeve, the forearm from the elbow
-//   inside the sleeve, the hand from the wrist inside the cuff;
-// - his coat's two layers hang from his waist, his medallion from its chain round his neck;
-// - his tail lies behind him on the ground (so it doesn't sink as he breathes), in three pieces, each
-//   turning from the one before: out to our left from behind his far leg, down, and back along the
-//   ground behind his far boot.
+// negative) and carries its children. Measured on the simple sheet's assembled Rocco.
+// - his belly (hips) is his body's root; his jacket (chest) sits on it, his head on that;
+// - his boots stand on the ground; each leg rides on its boot (from the ankle) and reaches up to its
+//   hip under his belly, so his legs join his body however it moves;
+// - his arms hang from his shoulders: the puffy upper sleeve, the lower sleeve from the elbow (with its
+//   gold cuff), the gloved hand from the wrist;
+// - his tail lies behind him on the ground, turning a little from where it leaves his body.
 export const ROCCO_BONES = {
-  hips: { parent: null, pivot: [15, -330] },
-  chest: { parent: 'hips', pivot: [15, -420] },
-  head: { parent: 'chest', pivot: [45, -680] },
-  hat: { parent: 'head', pivot: [40, -820] },
-  medallion: { parent: 'chest', pivot: [95, -640] },
-  coat: { parent: 'hips', pivot: [10, -470] },
-  'coat-back': { parent: 'hips', pivot: [0, -470] },
-  'arm-l': { parent: 'chest', pivot: [-108, -560] },
-  'forearm-l': { parent: 'arm-l', pivot: [-128, -470] },
-  'hand-l': { parent: 'forearm-l', pivot: [-145, -352] },
-  'arm-r': { parent: 'chest', pivot: [134, -560] },
-  'forearm-r': { parent: 'arm-r', pivot: [152, -468] },
-  'hand-r': { parent: 'forearm-r', pivot: [168, -350] },
-  'boot-l': { parent: null, pivot: [-80, 0] },
-  'boot-r': { parent: null, pivot: [45, 0] },
-  'shin-l': { parent: 'boot-l', pivot: [-84, -120] },
-  'shin-r': { parent: 'boot-r', pivot: [42, -120] },
-  'thigh-l': { parent: 'shin-l', pivot: [-80, -185], reach: { bone: 'hips', point: [-74, -310] } },
-  'thigh-r': { parent: 'shin-r', pivot: [43, -185], reach: { bone: 'hips', point: [44, -310] } },
-  'tail-1': { parent: null, pivot: [-105, -150] },
-  'tail-2': { parent: 'tail-1', pivot: [-250, -100] },
-  'tail-3': { parent: 'tail-2', pivot: [-198, -38] },
+  hips: { parent: null, pivot: [-20, -180] },
+  chest: { parent: 'hips', pivot: [-25, -400] },
+  head: { parent: 'chest', pivot: [20, -640] },
+  hat: { parent: 'head', pivot: [10, -830] },
+  medallion: { parent: 'chest', pivot: [0, -625] },
+  'arm-l': { parent: 'chest', pivot: [-180, -590] },
+  'forearm-l': { parent: 'arm-l', pivot: [-222, -530] },
+  'hand-l': { parent: 'forearm-l', pivot: [-232, -470] },
+  'arm-r': { parent: 'chest', pivot: [160, -590] },
+  'forearm-r': { parent: 'arm-r', pivot: [185, -525] },
+  'hand-r': { parent: 'forearm-r', pivot: [205, -470] },
+  'boot-l': { parent: null, pivot: [-95, 0] },
+  'boot-r': { parent: null, pivot: [100, 0] },
+  'leg-l': { parent: 'boot-l', pivot: [-72, -150], reach: { bone: 'hips', point: [-72, -300] } },
+  'leg-r': { parent: 'boot-r', pivot: [86, -150], reach: { bone: 'hips', point: [86, -300] } },
+  tail: { parent: null, pivot: [-185, -235] },
 };
 
 // His parts in drawing order (the first drawn behind), each on a bone, at its rest place: its middle
 // (px, from his feet's middle), its turn (degrees, clockwise) and size (a share of its drawn size).
-// The main parts' places are the assembled Rocco's (tools/cut-rocco-rig.mjs matched them where it
-// could see them; the rest, and the extra sheets' pieces, are set by eye on him: tools/puppet-render.mjs
-// rocco, PUPPET_OVERLAY=1).
+// The big parts' places are where tools/cut-rocco-rig.mjs matched them on the assembled Rocco; his
+// arms, legs and face are set by eye on him (tools/puppet-render.mjs rocco, PUPPET_OVERLAY=1).
 export const ROCCO_PARTS = [
-  // His coat's back layer, its dark inside showing behind his legs.
-  { part: 'coat-back', bone: 'coat-back', x: 10, y: -340, turn: 0, size: 1 },
-  // His thighs and belly (a soft oval of fur over their tops), behind his coat's front: they show
-  // through its opening (its lining made see-through) and under its hem.
-  { part: 'thigh-l', bone: 'thigh-l', x: -78, y: -232, turn: 0, size: SIZE.leg },
-  { part: 'thigh-r', bone: 'thigh-r', x: 44, y: -232, turn: 0, size: SIZE.leg },
-  { part: 'hips', bone: 'hips', x: 25, y: -330, turn: 0, size: MAIN },
-  { part: 'coat-front', bone: 'coat', x: 40, y: -335, turn: 0, size: 1 },
-  // His tail, lying behind him, its end behind his far shin.
-  { part: 'tail-3', bone: 'tail-3', x: -156, y: -42, turn: 180, size: MAIN, flip: true },
-  { part: 'tail-2', bone: 'tail-2', x: -222, y: -64, turn: 50, size: MAIN },
-  { part: 'tail-1', bone: 'tail-1', x: -168, y: -124, turn: -8, size: MAIN },
-  // His shins and boots, in front of his coat's hem.
-  { part: 'shin-l', bone: 'shin-l', x: -82, y: -148, turn: 0, size: SIZE.leg },
-  { part: 'shin-r', bone: 'shin-r', x: 42, y: -148, turn: 0, size: SIZE.leg },
-  { part: 'boot-l', bone: 'boot-l', x: -65, y: -62, turn: 0, size: 1 },
-  { part: 'boot-r', bone: 'boot-r', x: 79, y: -62, turn: 0, size: 1 },
-  // His arms (the pieces drawn slanting: turned to hang down), their tops under his shoulder cape.
-  { part: 'sleeve-l', bone: 'arm-l', x: -98, y: -522, turn: -32, size: SIZE.sleeve },
-  { part: 'forearm-l', bone: 'forearm-l', x: -138, y: -418, turn: -22, size: SIZE.forearm },
-  { part: 'hand-l', bone: 'hand-l', x: -150, y: -310, turn: 0, size: SIZE.hand },
-  { part: 'sleeve-r', bone: 'arm-r', x: 126, y: -525, turn: -32, size: SIZE.sleeve },
-  { part: 'forearm-r', bone: 'forearm-r', x: 160, y: -415, turn: -22, size: SIZE.forearm },
-  { part: 'hand-r', bone: 'hand-r', x: 172, y: -306, turn: 0, size: SIZE.hand },
-  // His head (its far ear behind it), his face on it (the main sheet's sly face, measured on the
-  // assembled Rocco: his near eye big, his far eye small beyond his snout's bridge), his hat on top.
-  { part: 'ear-far', bone: 'head', x: 75, y: -835, turn: 0, size: MAIN },
-  { part: 'head', bone: 'head', x: 44, y: -746, turn: -8, size: MAIN },
-  { part: 'eye-l', bone: 'head', x: 57, y: -780, turn: 0, size: 0.85, eye: true },
-  { part: 'eye-r', bone: 'head', x: 119, y: -776, turn: 0, size: 0.6, eye: true },
-  { part: 'brow-l', bone: 'head', x: 66, y: -800, turn: 8, size: 0.85 },
-  { part: 'brow-r', bone: 'head', x: 124, y: -792, turn: -6, size: 0.5 },
-  { part: 'mouth', bone: 'head', x: 105, y: -718, turn: 0, size: 0.75 },
-  { part: 'hat', bone: 'hat', x: 27, y: -882, turn: 3, size: MAIN },
-  // His chest (shoulder cape, strap, and his collar, open, his neck showing inside it), his medallion.
-  { part: 'chest', bone: 'chest', x: 9, y: -568, turn: 0, size: MAIN },
-  { part: 'medallion', bone: 'medallion', x: 100, y: -566, turn: 0, size: MAIN },
+  // His tail, behind him.
+  { part: 'tail', bone: 'tail', x: -150, y: -150, turn: 0, size: 0.88 },
+  // His boots, and his legs over their open tops, the legs' tops under his belly.
+  { part: 'boot-l', bone: 'boot-l', x: -113, y: -78, turn: 6, size: 1 },
+  { part: 'boot-r', bone: 'boot-r', x: 101, y: -81, turn: -1, size: 1.03 },
+  { part: 'leg-l', bone: 'leg-l', x: -72, y: -232, turn: 0, size: 1 },
+  { part: 'leg-r', bone: 'leg-r', x: 86, y: -235, turn: 0, size: 1 },
+  // His belly, with its belt and money bag.
+  { part: 'belly', bone: 'hips', x: -40, y: -290, turn: 3, size: 1 },
+  // His puffy upper sleeves, their tops under his jacket's shoulders.
+  { part: 'arm-l', bone: 'arm-l', x: -222, y: -532, turn: 20, size: 1 },
+  { part: 'arm-r', bone: 'arm-r', x: 182, y: -518, turn: -15, size: 1 },
+  // His head (its far ear behind it), his face on it, his hat on top.
+  { part: 'ear-far', bone: 'head', x: 40, y: -840, turn: 0, size: 0.9 },
+  { part: 'head', bone: 'head', x: 15, y: -735, turn: -1, size: 1 },
+  { part: 'eye-l', bone: 'head', x: 45, y: -768, turn: 0, size: 0.85, eye: true },
+  { part: 'eye-r', bone: 'head', x: 102, y: -765, turn: 0, size: 0.7, eye: true },
+  { part: 'brow-l', bone: 'head', x: 45, y: -790, turn: 8, size: 1 },
+  { part: 'brow-r', bone: 'head', x: 102, y: -785, turn: -6, size: 1 },
+  { part: 'mouth', bone: 'head', x: 105, y: -688, turn: 0, size: 0.6 },
+  { part: 'hat', bone: 'hat', x: 12, y: -869, turn: 3, size: 0.97 },
+  // His jacket (its collar in front of his neck), his medallion on it.
+  { part: 'chest', bone: 'chest', x: -30, y: -519, turn: 1, size: 1.03 },
+  { part: 'medallion', bone: 'medallion', x: 53, y: -575, turn: -5, size: 0.9 },
+  // His lower sleeves (their tops inside the upper sleeves' open ends) and gloved hands, hanging
+  // beside his belly.
+  { part: 'forearm-l', bone: 'forearm-l', x: -215, y: -529, turn: 20, size: 1 },
+  { part: 'hand-l', bone: 'hand-l', x: -230, y: -400, turn: 8, size: 1 },
+  { part: 'forearm-r', bone: 'forearm-r', x: 182, y: -527, turn: -15, size: 1 },
+  { part: 'hand-r', bone: 'hand-r', x: 215, y: -405, turn: -6, size: 1 },
 ];
 
-// His faces: which eyes, brows and mouth each shows (pictures by name; the main sheet's sly face is
-// his own look). Each look's brows are the ones drawn over its eyes.
+// His faces: which eyes, brows and mouth each shows (pictures by name), and how far his hat lifts
+// (hatLift, px: up as his brows go up, and so the face sheet's bigger eyes and brows show under its
+// brim). His own sly look is the simple sheet's: its eyes have their brows drawn on, so it shows no
+// brow pieces (brows: null).
 export const ROCCO_FACES = {
-  sly: { eyes: 'sly', brows: 'sly', mouth: 'smug' },
-  angry: { eyes: 'angry', brows: 'angry', mouth: 'snarl' },
-  surprised: { eyes: 'surprised', brows: 'surprised', mouth: 'oh' },
-  laugh: { eyes: 'happy', brows: 'happy', mouth: 'laugh' },
-  scheming: { eyes: 'scheming', brows: 'scheming', mouth: 'smug' },
-  worried: { eyes: 'surprised', brows: 'worried', mouth: 'worried' },
+  sly: { eyes: 'sly', brows: null, mouth: 'smug', hatLift: 0 },
+  angry: { eyes: 'angry', brows: 'angry', mouth: 'snarl', hatLift: 10 },
+  surprised: { eyes: 'surprised', brows: 'surprised', mouth: 'oh', hatLift: 28 },
+  laugh: { eyes: 'happy', brows: 'happy', mouth: 'laugh', hatLift: 18 },
+  scheming: { eyes: 'scheming', brows: 'scheming', mouth: 'smug', hatLift: 14 },
+  worried: { eyes: 'surprised', brows: 'worried', mouth: 'worried', hatLift: 22 },
 };
 
-// The face sheet's pictures, drawn bigger than the main sheet's face they replace (shown on the same
-// parts): their own sizes (its far eyes are drawn smaller already).
+// The pictures drawn at other scales, at their own sizes (shown on the same parts as the simple
+// sheet's): the face sheet's eyes, brows and mouths (its far eyes drawn smaller already), the arm
+// sheet's hands.
 export const ROCCO_PICTURE_SIZES = {};
 const EYES = ['angry', 'surprised', 'shut', 'happy', 'scheming'];
 const BROWS = ['angry', 'surprised', 'happy', 'scheming', 'cross', 'raised', 'worried'];
 for (const side of ['l', 'r']) {
   for (const look of EYES) ROCCO_PICTURE_SIZES[`eye-${look}-${side}`] = SIZE.eye;
   for (const look of BROWS) ROCCO_PICTURE_SIZES[`brow-${look}-${side}`] = SIZE.brow;
+  for (const hand of ['grip', 'open', 'point', 'fist-big']) ROCCO_PICTURE_SIZES[`hand-${hand}-${side}`] = SIZE.hand;
 }
 for (const mouth of ['talk', 'talk-wide', 'laugh', 'snarl', 'oh', 'worried']) ROCCO_PICTURE_SIZES[`mouth-${mouth}`] = SIZE.mouth;
 
-// His hands: grip (round his cane or chain), open, point, fist.
-export const ROCCO_HANDS = ['grip', 'open', 'point', 'fist'];
+// His hands: fist (the simple sheet's), and the arm sheet's grip (round a cane or chain), open, point.
+export const ROCCO_HANDS = ['fist', 'grip', 'open', 'point'];
 
 // His poses: how each bone is moved from his rest pose (dx, dy: px; turn, skew: degrees, clockwise),
 // how strong his idle is in it (idle), and the pictures it shows (show: part -> picture).
-// - stand: his rest pose, as the assembled Rocco stands, hands loose fists.
+// - stand: his rest pose, as the assembled Rocco stands, fists by his belly.
 export const ROCCO_POSES = {
-  stand: { show: { 'hand-l': 'hand-fist-l', 'hand-r': 'hand-fist-r' } },
+  stand: {},
 };
 
-// The pictures his parts show by default (the face: his own sly look).
-export const ROCCO_PICTURES = {
-  'eye-l': 'eye-sly-l', 'eye-r': 'eye-sly-r', 'brow-l': 'brow-sly-l', 'brow-r': 'brow-sly-r', mouth: 'mouth-smug',
-  'hand-l': 'hand-fist-l', 'hand-r': 'hand-fist-r',
-};
+// The pictures his parts show by default: his fists.
+export const ROCCO_PICTURES = { 'hand-l': 'hand-fist-l', 'hand-r': 'hand-fist-r' };
