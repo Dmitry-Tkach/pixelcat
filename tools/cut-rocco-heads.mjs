@@ -56,6 +56,8 @@ const HAT_NEAR = 4;
 // still see the gap on the hat in the talk animation": the sheet draws his hat's top a little
 // differently in each talking head). His hat lifts as he laughs or is surprised: those keep their own.
 const STEADY_HAT = ['talk'];
+// How much lower than where they matched his drawn heads are set (px, on him).
+const HEAD_DROP = 18;
 // The row whose hat his puppet head wears too (hat-drawn.png).
 const HAT_FROM = 'talk';
 // How far round the key's hat (px, as drawn) the head's own hat (its brown and outline) is taken away,
@@ -165,6 +167,10 @@ for (const r of rowFrames) for (const name of r.names) manifest.heads[name].x +=
   const h = manifest.heads[key];
   manifest.heads['hat-drawn'] = { w: h.w, h: h.h, x: h.x, y: h.y, turn: h.turn, size: h.size };
 }
+// Every drawn head set HEAD_DROP px lower, into his collar (the owner's choice, 2026-12-03: "the neck
+// is too thick": his design's neck fills his collar, and less of it shows under a lower head). Not
+// the hat his puppet head wears: that stays on his puppet head.
+for (const [name, h] of Object.entries(manifest.heads)) if (name.startsWith('head-')) h.y += HEAD_DROP;
 for (const [name, h] of Object.entries(manifest.heads)) {
   Object.assign(h, { x: Number(h.x.toFixed(1)), y: Number(h.y.toFixed(1)) });
   console.log(name.padEnd(18), JSON.stringify({ x: h.x, y: h.y, turn: h.turn, size: h.size }));
