@@ -11,7 +11,7 @@ export const ROCCO_PATH = 'assets/adventure/story/rocco-rig';
 
 // The sizes of the pictures drawn on other sheets, at other scales: the face sheet's eyes, brows and
 // mouths; the arm sheet's hands.
-const SIZE = { eye: 0.7, brow: 0.7, mouth: 0.5, hand: 0.48 };
+const SIZE = { eye: 0.7, brow: 0.7, hand: 0.48 };
 
 // His bones: each turns about its pivot (px, from the middle between his boots on the ground, up
 // negative) and carries its children. Measured on the simple sheet's assembled Rocco.
@@ -42,6 +42,15 @@ export const ROCCO_BONES = {
 // The big parts' places are where tools/cut-rocco-rig.mjs matched them on the assembled Rocco; his
 // arms, legs, tail and chain are cut from the assembled Rocco itself, at their places there (the
 // tool's fromAssembled); his face is set by eye (tools/puppet-render.mjs rocco, PUPPET_OVERLAY=1).
+// His head's place, and where its gold tooth is on him (the head picture's tooth, from
+// tools/cut-rocco-rig.mjs's headTooth, turned and sized with the head): each mouth is fitted to it.
+const HEAD = { x: 15, y: -735, turn: -1, size: 1 };
+export const ROCCO_HEAD_TOOTH = { x: 64.5, y: 67.5, w: 31, h: 16 };
+const TOOTH = (() => {
+  const t = (HEAD.turn * Math.PI) / 180, { x, y } = ROCCO_HEAD_TOOTH;
+  return { x: HEAD.x + HEAD.size * (x * Math.cos(t) - y * Math.sin(t)), y: HEAD.y + HEAD.size * (x * Math.sin(t) + y * Math.cos(t)) };
+})();
+
 export const ROCCO_PARTS = [
   // His tail, behind him (cut from the assembled Rocco, as his arms, legs and chain are).
   { part: 'tail-drawn', bone: 'tail', x: -257, y: -142, turn: 0, size: 1 },
@@ -54,16 +63,19 @@ export const ROCCO_PARTS = [
   { part: 'belly-drawn', bone: 'hips', x: -45, y: -304, turn: 0, size: 1 },
   // His head (its far ear behind it), his face on it, his hat on top.
   { part: 'ear-far', bone: 'head', x: 40, y: -840, turn: 0, size: 0.9 },
-  { part: 'head', bone: 'head', x: 15, y: -735, turn: -1, size: 1 },
+  { part: 'head', bone: 'head', ...HEAD },
   { part: 'eye-l', bone: 'head', x: 45, y: -768, turn: 0, size: 0.85, eye: true },
   { part: 'eye-r', bone: 'head', x: 102, y: -765, turn: 0, size: 0.7, eye: true },
   { part: 'brow-l', bone: 'head', x: 45, y: -790, turn: 8, size: 1 },
   { part: 'brow-r', bone: 'head', x: 102, y: -785, turn: -6, size: 1 },
-  { part: 'mouth', bone: 'head', x: 105, y: -688, turn: 0, size: 0.6 },
   { part: 'hat', bone: 'hat', x: 12, y: -869, turn: 3, size: 0.97 },
   // His upper body in one piece, as drawn: jacket and sleeves, collar (in front of his neck), strap,
   // chain and medallion.
   { part: 'upper-body', bone: 'chest', x: -31, y: -522, turn: 0, size: 1 },
+  // His mouth (or his smirk and the head's tooth), over his collar: an open mouth reaches below his
+  // chin.
+  { part: 'tooth', bone: 'head', x: HEAD.x, y: HEAD.y, turn: HEAD.turn, size: HEAD.size },
+  { part: 'mouth', bone: 'head', x: TOOTH.x, y: TOOTH.y, turn: HEAD.turn, size: 1 },
   // His gloves (gold cuff, glove and fist), hanging beside his belly.
   { part: 'glove-l', bone: 'forearm-l', x: -226, y: -404, turn: 0, size: 1 },
   { part: 'glove-r', bone: 'forearm-r', x: 204, y: -400, turn: 0, size: 1 },
@@ -72,7 +84,7 @@ export const ROCCO_PARTS = [
 // His faces: which eyes, brows and mouth each shows (pictures by name), and how far his hat lifts
 // (hatLift, px: up as his brows go up, and so the face sheet's bigger eyes and brows show under its
 // brim). His own sly look is the simple sheet's: its eyes have their brows drawn on, so it shows no
-// brow pieces (brows: null).
+// brow pieces (brows: null). Its smirk (smug) has no tooth: the head's own is shown with it.
 export const ROCCO_FACES = {
   sly: { eyes: 'sly', brows: null, mouth: 'smug', hatLift: 0 },
   angry: { eyes: 'angry', brows: 'angry', mouth: 'snarl', hatLift: 10 },
@@ -93,7 +105,27 @@ for (const side of ['l', 'r']) {
   for (const look of BROWS) ROCCO_PICTURE_SIZES[`brow-${look}-${side}`] = SIZE.brow;
   for (const hand of ['grip', 'open', 'point', 'fist-big']) ROCCO_PICTURE_SIZES[`hand-${hand}-${side}`] = SIZE.hand;
 }
-for (const mouth of ['talk', 'talk-wide', 'laugh', 'snarl', 'oh', 'worried']) ROCCO_PICTURE_SIZES[`mouth-${mouth}`] = SIZE.mouth;
+
+// His mouths, fitted to his head's tooth (the owner, 2026-12-03: no second tooth, and the mouth not up
+// at his nose): each face-sheet mouth's own gold tooth under where the head's was, and its top on his
+// jaw line, just above that tooth. All at one size, the face sheet's, set by eye: small enough that
+// an open mouth stays on his short chin. Their teeth's middles across from the picture's middle
+// (x), and the pictures' heights (h), px as drawn (tools/cut-rocco-rig.mjs's mouthTeeth). His smirk
+// has no tooth (the head's own is shown with it): its own place.
+const MOUTH_SIZE = 0.62;
+export const ROCCO_MOUTH_TEETH = {
+  'mouth-talk': { x: 35, h: 58 }, 'mouth-talk-wide': { x: 36, h: 111 }, 'mouth-laugh': { x: 37.5, h: 136 },
+  'mouth-snarl': { x: 43, h: 74 }, 'mouth-oh': { x: -2.5, h: 88 }, 'mouth-worried': { x: 48.5, h: 52 },
+};
+// His jaw line: just above the head's tooth (px from the tooth's middle, down).
+const JAW = -(ROCCO_HEAD_TOOTH.h / 2 + 3);
+const SMIRK = { x: 105, y: -688, size: 0.6 };
+export const ROCCO_PICTURE_SHIFTS = { 'mouth-smug': [SMIRK.x - TOOTH.x, SMIRK.y - TOOTH.y] };
+ROCCO_PICTURE_SIZES['mouth-smug'] = SMIRK.size;
+for (const [mouth, t] of Object.entries(ROCCO_MOUTH_TEETH)) {
+  ROCCO_PICTURE_SIZES[mouth] = MOUTH_SIZE;
+  ROCCO_PICTURE_SHIFTS[mouth] = [-t.x * MOUTH_SIZE, JAW + (t.h / 2) * MOUTH_SIZE];
+}
 
 // His hands for poses: the arm sheet's grip (round a cane or chain), open, point, fist.
 export const ROCCO_HANDS = ['fist', 'grip', 'open', 'point'];

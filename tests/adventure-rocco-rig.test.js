@@ -3,7 +3,7 @@
 // loops, he blinks, and every picture he can show was cut (public/.../rocco-rig/rocco.json).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PATH, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../src/data/adventure/rocco.js';
+import { ROCCO_BONES, ROCCO_FACES, ROCCO_HEAD_TOOTH, ROCCO_MOUTH_TEETH, ROCCO_PARTS, ROCCO_PATH, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../src/data/adventure/rocco.js';
 import { apply } from '../src/systems/adventure/puppetRig.js';
 import { NONE, ROCCO_IDLE, roccoBlinks, roccoBones, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
 
@@ -48,12 +48,39 @@ describe('the Rocco puppet', () => {
   it('puts every part at its rest place when nothing moves', () => {
     // A face with brow pieces (every part drawn); its hat lift undone.
     const look = 'angry', lift = ROCCO_FACES[look].hatLift;
+    // (Its mouth has its own tooth, so the head's isn't shown; the mouth is moved to fit it.)
     const { parts } = roccoPose(null, 'stand', look);
-    expect(parts.map((p) => p.part)).toEqual(ROCCO_PARTS.map((p) => p.part));
-    parts.forEach((p, i) => {
-      expect(near(p.x, ROCCO_PARTS[i].x)).toBe(true);
-      expect(near(p.y + (p.part === 'hat' ? lift : 0), ROCCO_PARTS[i].y)).toBe(true);
+    const rest = ROCCO_PARTS.filter((p) => p.part !== 'tooth' && p.part !== 'mouth');
+    const drawn = parts.filter((p) => p.part !== 'mouth');
+    expect(drawn.map((p) => p.part)).toEqual(rest.map((p) => p.part));
+    drawn.forEach((p, i) => {
+      expect(near(p.x, rest[i].x)).toBe(true);
+      expect(near(p.y + (p.part === 'hat' ? lift : 0), rest[i].y)).toBe(true);
     });
+  });
+
+  it('shows one gold tooth: the head\'s with his smirk, else the mouth\'s own', () => {
+    expect(ROCCO_HEAD_TOOTH).toEqual(manifest.headTooth);
+    for (const [mouth, t] of Object.entries(ROCCO_MOUTH_TEETH)) {
+      expect([t.x, t.h], mouth).toEqual([manifest.mouthTeeth[mouth].x, manifest.mouthTeeth[mouth].h]);
+    }
+    const shown = (look) => roccoPose(null, 'stand', look).parts.map((p) => p.picture);
+    expect(shown('sly')).toContain('tooth');
+    for (const look of ['angry', 'surprised', 'laugh', 'worried']) expect(shown(look), look).not.toContain('tooth');
+  });
+
+  it('puts each mouth\'s own tooth under where the head\'s was', () => {
+    const head = ROCCO_PARTS.find((p) => p.part === 'head');
+    const t = (head.turn * Math.PI) / 180, { x, y } = ROCCO_HEAD_TOOTH;
+    const toothX = head.x + head.size * (x * Math.cos(t) - y * Math.sin(t));
+    for (const [look, f] of Object.entries(ROCCO_FACES)) {
+      const mouth = `mouth-${f.mouth}`;
+      if (!ROCCO_MOUTH_TEETH[mouth]) continue;
+      const m = roccoPose(null, 'stand', look).parts.find((p) => p.part === 'mouth');
+      // The mouth's tooth across: its picture's middle, plus the tooth's place in it, sized (within a
+      // pixel: the head's slight turn moves it a little as the mouth is moved down).
+      expect(Math.abs(m.x + m.m[0] * ROCCO_MOUTH_TEETH[mouth].x - toothX), look).toBeLessThan(1);
+    }
   });
 
   it('shows the face sheet\'s pictures at their own size', () => {

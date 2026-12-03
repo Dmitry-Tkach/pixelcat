@@ -110,15 +110,19 @@ export function puppetBones(bones, moves) {
 // `show`: pictures shown instead of parts' own (part -> picture). `squash`: parts squashed in height
 // (part flag -> share: { eye: 0.3 } squashes every part marked eye: true, as a blink). The rig's
 // `pictureSizes` (picture -> size, optional) gives a picture its own size, in place of the part's, for
-// pictures drawn at another scale (a face sheet drawn bigger than the main one).
+// pictures drawn at another scale (a face sheet drawn bigger than the main one); its `pictureShifts`
+// (picture -> [dx, dy], px, optional) moves a picture from the part's place, along the part's own
+// turn (a mouth fitted so its tooth is where the head's was).
 export function puppetPose(rig, moves, { show = {}, squash = {} } = {}) {
   const bones = puppetBones(rig.bones, moves);
   const parts = rig.parts.map((p) => {
     const w = bones[p.bone];
-    const [x, y] = apply(w, [p.x, p.y]);
+    const picture = show[p.part] ?? p.part;
+    const [sx, sy0] = rig.pictureShifts?.[picture] ?? [0, 0];
+    const [dx, dy] = apply(rotate(p.turn ?? 0), [sx, sy0]);
+    const [x, y] = apply(w, [p.x + dx, p.y + dy]);
     let sy = 1;
     for (const [flag, k] of Object.entries(squash)) if (p[flag]) sy *= k;
-    const picture = show[p.part] ?? p.part;
     const size = rig.pictureSizes?.[picture] ?? p.size ?? 1;
     let m = multiply([w[0], w[1], w[2], w[3], 0, 0], rotate(p.turn ?? 0));
     m = multiply(m, scale(size * (p.flip ? -1 : 1), size * sy));

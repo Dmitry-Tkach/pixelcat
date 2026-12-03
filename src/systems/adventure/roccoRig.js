@@ -8,7 +8,7 @@
 // little later, each later than the one it hangs from (his head after his chest, his hat after his
 // head, his glove after his shoulder, his tail last), so he looks alive, not stiff.
 // A sly villain's breath: slower than the knight's, with a smug sway of his head.
-import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../../data/adventure/rocco.js';
+import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PICTURES, ROCCO_PICTURE_SHIFTS, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../../data/adventure/rocco.js';
 import { blendPoses as blend, blinkAt, idleClock, puppetBones, puppetMoves, puppetPose } from './puppetRig.js';
 
 // His idle. seconds: one breath. Each part's move: how far (px, or degrees, clockwise), and how late
@@ -30,7 +30,7 @@ export const ROCCO_IDLE = {
   blink: { every: 3.7, closed: 0.14 },
 };
 
-const RIG = { bones: ROCCO_BONES, parts: ROCCO_PARTS, pictureSizes: ROCCO_PICTURE_SIZES };
+const RIG = { bones: ROCCO_BONES, parts: ROCCO_PARTS, pictureSizes: ROCCO_PICTURE_SIZES, pictureShifts: ROCCO_PICTURE_SHIFTS };
 
 // A pose by its name, or a pose itself.
 const poseOf = (pose) => (typeof pose === 'string' ? ROCCO_POSES[pose] : pose) ?? {};
@@ -79,6 +79,8 @@ export function roccoFace(look = 'sly', blinking = false) {
     'eye-l': `eye-${eyes}-l`, 'eye-r': `eye-${eyes}-r`,
     'brow-l': brows ? `brow-${brows}-l` : NONE, 'brow-r': brows ? `brow-${brows}-r` : NONE,
     mouth: `mouth-${f.mouth}`,
+    // The head's own gold tooth, only with the mouth that has none (his smirk).
+    tooth: f.mouth === 'smug' ? 'tooth' : NONE,
   };
 }
 

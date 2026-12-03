@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cutFromSheet, readSheet, savePiece } from './puppetSheet.mjs';
+import sharp from 'sharp';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHEETS = 'images/sprites/rocco';
@@ -181,8 +182,129 @@ for (const [file, pieces] of [['face-parts.png', FACE], ['arm-parts.png', HANDS]
   }
 }
 
+// His gold tooth. Every mouth on the face sheet has its own, so the head's is taken off it (its own
+// picture, shown with his smirk, which has none) and each mouth is fitted to it: its tooth under the
+// head's, its top on his jaw line (the owner, 2026-12-03: two teeth, and the mouths too near his nose).
+{
+  const { px, w, h } = await readPiece(join(OUT, 'head.png'));
+  // (In the head's lower right, under his nose: his earring is gold too.)
+  const tooth = goldBox({ px, w, h }, (x, y) => x > w / 2 && y > h / 2);
+  // The tooth: its gold, and the outline round it; the jaw line above it stays on the head.
+  const OUTLINE = 7;
+  const toothPx = Buffer.alloc(px.length);
+  for (let y = Math.max(0, tooth.y0 - OUTLINE); y <= Math.min(h - 1, tooth.y1 + OUTLINE); y++) {
+    for (let x = Math.max(0, tooth.x0 - OUTLINE); x <= Math.min(w - 1, tooth.x1 + OUTLINE); x++) {
+      const i = (y * w + x) * 4;
+      // (Its gold in every shade, from its pale shine to its orange shadow; and the dark round it.)
+      const gold = px[i] - px[i + 2] > 85 && px[i + 1] > 90;
+      if (px[i + 3] < 30 || !(gold || (isDark(px, i) && nearGold(px, w, h, x, y, OUTLINE)))) continue;
+      px.copy(toothPx, i, i, i + 4);
+      if (gold || y > tooth.y0 + 2) px.fill(0, i, i + 4);
+    }
+  }
+  // Where it was, his lower jaw shows: the hole is filled with the jaw's fur (its colour beside the
+  // tooth). Every mouth covers it; the sly face's tooth too.
+  fillHole({ px, w, h }, tooth);
+  await savePiece({ px, w, h }, join(OUT, 'head.png'));
+  await savePiece({ px: toothPx, w, h }, join(OUT, 'tooth.png'));
+  manifest.parts.tooth = { w, h };
+  // The tooth's middle from the head picture's middle, and its width (px, as drawn).
+  manifest.headTooth = { x: Number((tooth.cx - w / 2).toFixed(1)), y: Number((tooth.cy - h / 2).toFixed(1)), w: tooth.w, h: tooth.h };
+  // Each mouth's tooth: its middle from the picture's middle, and its width; and the picture's height
+  // (px, as drawn).
+  manifest.mouthTeeth = {};
+  for (const name of Object.keys(manifest.parts).filter((n) => n.startsWith('mouth-'))) {
+    const m = await readPiece(join(OUT, `${name}.png`));
+    const g = goldBox(m);
+    if (g) manifest.mouthTeeth[name] = { x: Number((g.cx - m.w / 2).toFixed(1)), y: Number((g.cy - m.h / 2).toFixed(1)), w: g.w, h: m.h };
+  }
+  console.log('tooth', JSON.stringify(manifest.headTooth), JSON.stringify(manifest.mouthTeeth));
+}
+
 writeFileSync(join(OUT, 'rocco.json'), JSON.stringify(manifest, null, 2));
 console.log(`Rocco: ${Object.keys(manifest.parts).length} parts, ${manifest.height}px tall assembled`);
+
+// Fills the holes the tooth left in the head (see transparent there that the outside can't reach),
+// with the fur just left of it, and the tooth's specks left round them.
+function fillHole({ px, w, h }, box) {
+  const outside = new Uint8Array(w * h), todo = [];
+  for (let x = 0; x < w; x++) todo.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) todo.push(y * w, y * w + w - 1);
+  while (todo.length) {
+    const k = todo.pop();
+    if (outside[k] || px[k * 4 + 3] >= 30) continue;
+    outside[k] = 1;
+    const x = k % w, y = (k - x) / w;
+    if (x > 0) todo.push(k - 1); if (x < w - 1) todo.push(k + 1);
+    if (y > 0) todo.push(k - w); if (y < h - 1) todo.push(k + w);
+  }
+  const fur = [0, 0, 0];
+  let n = 0;
+  for (let y = box.y0; y <= box.y1; y++) for (let x = Math.max(0, box.x0 - 24); x < box.x0 - 10; x++) {
+    const i = (y * w + x) * 4;
+    if (px[i + 3] < 200 || isDark(px, i)) continue;
+    fur[0] += px[i]; fur[1] += px[i + 1]; fur[2] += px[i + 2]; n++;
+  }
+  if (!n) throw new Error('no fur beside the tooth');
+  let filled = 0;
+  for (let y = Math.max(0, box.y0 - 7); y <= Math.min(h - 1, box.y1 + 7); y++) {
+    for (let x = Math.max(0, box.x0 - 7); x <= Math.min(w - 1, box.x1 + 7); x++) {
+      const k = y * w + x, i = k * 4;
+      const hole = px[i + 3] < 30 && !outside[k];
+      // (Inside the tooth's own box, under the jaw line, all of it: the tooth's specks of shine and shadow.)
+      const inBox = x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1 && !isDark(px, i);
+      const speck = px[i + 3] >= 30 && (inBox || (px[i] - px[i + 2] > 85 && px[i + 1] > 90));
+      if (!hole && !speck) continue;
+      px[i] = fur[0] / n; px[i + 1] = fur[1] / n; px[i + 2] = fur[2] / n; px[i + 3] = 255; filled++;
+    }
+  }
+  console.log('head: tooth hole filled,', filled, 'px');
+}
+
+// A saved piece, read back (RGBA).
+async function readPiece(file) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { px: Buffer.from(data), w: info.width, h: info.height };
+}
+function isGold(px, i) { return px[i + 3] >= 128 && px[i] > 185 && px[i + 1] > 115 && px[i] - px[i + 2] > 100; }
+function isDark(px, i) { return px[i] + px[i + 1] + px[i + 2] <= 190; }
+function nearGold(px, w, h, x, y, n) {
+  for (let yy = Math.max(0, y - n); yy <= Math.min(h - 1, y + n); yy++) {
+    for (let xx = Math.max(0, x - n); xx <= Math.min(w - 1, x + n); xx++) if (isGold(px, (yy * w + xx) * 4)) return true;
+  }
+  return false;
+}
+// The box of a piece's gold tooth: its biggest joined gold area (starting `where`), and any gold beside it (the tooth's
+// two halves), or null if it has none.
+function goldBox({ px, w, h }, where = () => true) {
+  const seen = new Uint8Array(w * h);
+  let best = null;
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || !isGold(px, i * 4) || !where(i % w, Math.floor(i / w))) continue;
+    const todo = [i], area = { n: 0, x0: w, y0: h, x1: 0, y1: 0 };
+    seen[i] = 1;
+    while (todo.length) {
+      const k = todo.pop(), x = k % w, y = (k - x) / w;
+      area.n++; area.x0 = Math.min(area.x0, x); area.x1 = Math.max(area.x1, x);
+      area.y0 = Math.min(area.y0, y); area.y1 = Math.max(area.y1, y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[j] || !isGold(px, j * 4)) continue;
+        seen[j] = 1; todo.push(j);
+      }
+    }
+    if (area.n >= 20) (best ??= []).push(area);
+  }
+  if (!best) return null;
+  best.sort((a, b) => b.n - a.n);
+  // The tooth's halves: the biggest gold area and those within a few px of it.
+  const box = { ...best[0] };
+  for (const a of best.slice(1)) {
+    if (a.x0 > box.x1 + 8 || a.x1 < box.x0 - 8 || a.y0 > box.y1 + 8 || a.y1 < box.y0 - 8) continue;
+    box.x0 = Math.min(box.x0, a.x0); box.x1 = Math.max(box.x1, a.x1); box.y0 = Math.min(box.y0, a.y0); box.y1 = Math.max(box.y1, a.y1);
+  }
+  return { ...box, w: box.x1 - box.x0 + 1, h: box.y1 - box.y0 + 1, cx: (box.x0 + box.x1 + 1) / 2, cy: (box.y0 + box.y1 + 1) / 2 };
+}
 
 // Says which pieces of a sheet weren't named (the spares are expected).
 function report(sheet, label) {
