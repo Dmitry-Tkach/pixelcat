@@ -44,6 +44,9 @@ const TURNS = [-8, -4, 0, 4, 8];
 // hats, and only each head's place is matched. Hat: his brown (not his gold buckle), in the top half.
 const isHat = (r, g, b) => r > 80 && r < 170 && g > 40 && g < 100 && b < 70 && r - g > 30;
 const PUPPET_HAT = ROCCO_PARTS.find((p) => p.part === 'hat');
+// Where a head's earring is looked for (shares of its picture: right, top, bottom): every head is
+// placed by it (his skull's landmark: his hat lifts, his jaw drops, it stays).
+const EARRING = { right: 0.3, top: 0.35, bottom: 0.8 };
 // The neck's bottom faded (fadeNeck): which columns are its bottom (within `bottom` px of the picture's
 // bottom), how thick its outline is and how many px above it the fade takes, and where across the
 // picture its lowest point is looked for (shares of its width).
@@ -74,6 +77,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const manifest = { sheet: `${SHEETS}/${SHEET}`, rows: Object.fromEntries(ROWS), heads: {} };
 let at = 0;
+const rings = {};
 for (const [row, count] of ROWS) {
   const inRow = found.slice(at, at + count).sort((a, b) => a.cx - b.cx);
   at += count;
@@ -94,9 +98,26 @@ for (const [row, count] of ROWS) {
         turn: place.turn, size: Number(place.size.toFixed(3)), fit: Number(place.err.toFixed(3)),
       };
     }
+    rings[name] = earring(recolour(piece));
     await savePiece(fadeNeck(recolour(piece)), join(OUT, `${name}.png`));
-    console.log(name.padEnd(18), JSON.stringify(manifest.heads[name]));
   }
+}
+// Every head moved so its earring is where it is on most of them (the middle of all), so his skull
+// stays still from frame to frame and only his face moves (the owner, 2026-12-03: "the talk animation
+// moves the head back and forward": matching had put most of his talking heads 20 px further back).
+// His hat still lifts on its own: it isn't what's aligned.
+const onHim = (name) => {
+  const h = manifest.heads[name], [u, v] = rings[name], t = (h.turn * Math.PI) / 180;
+  const dx = (u - h.w / 2) * h.size, dy = (v - h.h / 2) * h.size;
+  return [dx * Math.cos(t) - dy * Math.sin(t), dx * Math.sin(t) + dy * Math.cos(t)];
+};
+const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+const names = Object.keys(manifest.heads);
+const ring = [0, 1].map((k) => middle(names.map((n) => (k ? manifest.heads[n].y : manifest.heads[n].x) + onHim(n)[k])));
+for (const name of names) {
+  const [dx, dy] = onHim(name);
+  Object.assign(manifest.heads[name], { x: Math.round(ring[0] - dx), y: Math.round(ring[1] - dy) });
+  console.log(name.padEnd(18), JSON.stringify(manifest.heads[name]));
 }
 writeFileSync(join(OUT, 'rocco-heads.json'), JSON.stringify(manifest, null, 2));
 
@@ -109,6 +130,18 @@ function hatWidth({ px, w, h }, share = 0.5) {
     if (px[i + 3] >= 200 && isHat(px[i], px[i + 1], px[i + 2])) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
   }
   return x1 - x0;
+}
+
+// Where a head's earring is (px in its picture): the middle of the gold on the left of his head, in its
+// lower middle (EARRING: shares of the picture's width and height).
+function earring({ px, w, h }) {
+  let sx = 0, sy = 0, n = 0;
+  for (let y = Math.round(h * EARRING.top); y < h * EARRING.bottom; y++) for (let x = 0; x < w * EARRING.right; x++) {
+    const i = (y * w + x) * 4;
+    if (px[i + 3] >= 200 && px[i] > 200 && px[i + 1] > 140 && px[i + 2] < 90) { sx += x; sy += y; n++; }
+  }
+  if (!n) throw new Error('no earring found');
+  return [sx / n, sy / n];
 }
 
 // A PNG's pixels, as a piece ({ px, w, h }).
