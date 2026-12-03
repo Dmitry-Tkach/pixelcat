@@ -86,7 +86,8 @@ const FROM_ASSEMBLED = {
       || (x > 20 && x < 120 && y > -670 && y < -590 && !isGoldAt(r, g, b) && !nearSheetGold(x, y, 3)) },
   // His neck's fur inside his collar: its own piece, shown only with his puppet head (a drawn head
   // brings its own neck; the owner, 2026-12-03: this fur's straight top edge showed over it).
-  neck: { box: [-80, -665, 110, -560], seeds: NECK },
+  // (Its top, cut straight, fades out: over his puppet head's neck, no edge shows.)
+  neck: { box: [-80, -665, 110, -560], seeds: NECK, fadeTop: 22 },
   'glove-l': { box: [-310, -500, -150, -300], seeds: GLOVE_L },
   'glove-r': { box: [140, -490, 260, -300], seeds: GLOVE_R },
   // His belly with its belt and money bag: everything below his jacket, down to his boots, but his gloves
@@ -175,6 +176,10 @@ for (const [name, c] of Object.entries(FROM_ASSEMBLED)) {
     colour: c.colour ?? null,
     skip: c.skip ? (x, y, ...rgb) => c.skip(x - feet.x, y - feet.y, ...rgb) : undefined,
   });
+  if (c.fadeTop) for (let y = 0; y < Math.min(c.fadeTop, piece.h); y++) for (let x = 0; x < piece.w; x++) {
+    const k = y / c.fadeTop, i = (y * piece.w + x) * 4;
+    piece.px[i + 3] = Math.round(piece.px[i + 3] * k * k * (3 - 2 * k));
+  }
   await savePiece(piece, join(OUT, `${name}.png`));
   manifest.parts[name] = { w: piece.w, h: piece.h };
   manifest.fromAssembled[name] = { x: Math.round(piece.cx - feet.x), y: Math.round(piece.cy - feet.y) };
