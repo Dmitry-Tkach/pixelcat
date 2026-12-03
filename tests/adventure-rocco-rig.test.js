@@ -62,7 +62,7 @@ describe('the Rocco puppet', () => {
   it('shows one gold tooth: the head\'s with his smirk, else the mouth\'s own', () => {
     expect(ROCCO_HEAD_TOOTH).toEqual(manifest.headTooth);
     for (const [mouth, t] of Object.entries(ROCCO_MOUTH_TEETH)) {
-      expect([t.x, t.h], mouth).toEqual([manifest.mouthTeeth[mouth].x, manifest.mouthTeeth[mouth].h]);
+      expect([t.x, t.y], mouth).toEqual([manifest.mouthTeeth[mouth].x, manifest.mouthTeeth[mouth].y]);
     }
     const shown = (look) => roccoPose(null, 'stand', look).parts.map((p) => p.picture);
     expect(shown('sly')).toContain('tooth');
@@ -73,13 +73,15 @@ describe('the Rocco puppet', () => {
     const head = ROCCO_PARTS.find((p) => p.part === 'head');
     const t = (head.turn * Math.PI) / 180, { x, y } = ROCCO_HEAD_TOOTH;
     const toothX = head.x + head.size * (x * Math.cos(t) - y * Math.sin(t));
+    const toothY = head.y + head.size * (x * Math.sin(t) + y * Math.cos(t));
     for (const [look, f] of Object.entries(ROCCO_FACES)) {
       const mouth = `mouth-${f.mouth}`;
-      if (!ROCCO_MOUTH_TEETH[mouth]) continue;
+      if (!ROCCO_MOUTH_TEETH[mouth] || mouth === 'mouth-oh') continue; // (the "oh" sits lower, off his nose)
       const m = roccoPose(null, 'stand', look).parts.find((p) => p.part === 'mouth');
-      // The mouth's tooth across: its picture's middle, plus the tooth's place in it, sized (within a
-      // pixel: the head's slight turn moves it a little as the mouth is moved down).
-      expect(Math.abs(m.x + m.m[0] * ROCCO_MOUTH_TEETH[mouth].x - toothX), look).toBeLessThan(1);
+      // The mouth's tooth: its picture's middle, plus the tooth's place in it, sized and turned.
+      const { x: tx, y: ty } = ROCCO_MOUTH_TEETH[mouth];
+      expect(m.x + m.m[0] * tx + m.m[2] * ty, look).toBeCloseTo(toothX, 6);
+      expect(m.y + m.m[1] * tx + m.m[3] * ty, look).toBeCloseTo(toothY, 6);
     }
   });
 

@@ -106,25 +106,25 @@ for (const side of ['l', 'r']) {
   for (const hand of ['grip', 'open', 'point', 'fist-big']) ROCCO_PICTURE_SIZES[`hand-${hand}-${side}`] = SIZE.hand;
 }
 
-// His mouths, fitted to his head's tooth (the owner, 2026-12-03: no second tooth, and the mouth not up
-// at his nose): each face-sheet mouth's own gold tooth under where the head's was, and its top on his
-// jaw line, just above that tooth. All at one size, the face sheet's, set by eye: small enough that
-// an open mouth stays on his short chin. Their teeth's middles across from the picture's middle
-// (x), and the pictures' heights (h), px as drawn (tools/cut-rocco-rig.mjs's mouthTeeth). His smirk
-// has no tooth (the head's own is shown with it): its own place.
-const MOUTH_SIZE = 0.62;
+// His mouths, fitted to his head's tooth (the owner, 2026-12-03: no second tooth, the mouth not up at
+// his nose, and not hanging under his jaw): as on the face sheet's own head, each mouth lies along
+// his muzzle, its gold tooth hanging under it where the head's tooth was. All at one size, the face
+// sheet's (as its eyes). Their teeth's middles from the picture's middle (px, as drawn;
+// tools/cut-rocco-rig.mjs's mouthTeeth). His smirk has no tooth (the head's own is shown with it):
+// its own place.
+const MOUTH_SIZE = 0.8;
 export const ROCCO_MOUTH_TEETH = {
-  'mouth-talk': { x: 35, h: 58 }, 'mouth-talk-wide': { x: 36, h: 111 }, 'mouth-laugh': { x: 37.5, h: 136 },
-  'mouth-snarl': { x: 43, h: 74 }, 'mouth-oh': { x: -2.5, h: 88 }, 'mouth-worried': { x: 48.5, h: 52 },
+  'mouth-talk': { x: 35, y: 4.5 }, 'mouth-talk-wide': { x: 36, y: -20 }, 'mouth-laugh': { x: 37.5, y: -18 },
+  'mouth-snarl': { x: 43, y: 10 }, 'mouth-oh': { x: -2.5, y: 28 }, 'mouth-worried': { x: 48.5, y: 8 },
 };
-// His jaw line: just above the head's tooth (px from the tooth's middle, down).
-const JAW = -(ROCCO_HEAD_TOOTH.h / 2 + 3);
+// Mouths moved down from there (px): the "oh" is drawn above its tooth, so it would touch his nose.
+const MOUTH_DOWN = { 'mouth-oh': 16 };
 const SMIRK = { x: 105, y: -688, size: 0.6 };
 export const ROCCO_PICTURE_SHIFTS = { 'mouth-smug': [SMIRK.x - TOOTH.x, SMIRK.y - TOOTH.y] };
 ROCCO_PICTURE_SIZES['mouth-smug'] = SMIRK.size;
 for (const [mouth, t] of Object.entries(ROCCO_MOUTH_TEETH)) {
   ROCCO_PICTURE_SIZES[mouth] = MOUTH_SIZE;
-  ROCCO_PICTURE_SHIFTS[mouth] = [-t.x * MOUTH_SIZE, JAW + (t.h / 2) * MOUTH_SIZE];
+  ROCCO_PICTURE_SHIFTS[mouth] = [-t.x * MOUTH_SIZE, -t.y * MOUTH_SIZE + (MOUTH_DOWN[mouth] ?? 0)];
 }
 
 // His hands for poses: the arm sheet's grip (round a cane or chain), open, point, fist.
