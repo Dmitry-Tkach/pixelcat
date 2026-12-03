@@ -281,3 +281,123 @@ export function clearPatch(piece, x, y, near = 90) {
   }
   return piece;
 }
+
+// A part cut straight from the assembled character on a sheet, for a part whose own piece is drawn
+// differently from how he wears it (Rocco's arms, legs, tail and chain): exactly his drawing, in its
+// rest place. What's taken (px on the sheet, all inside the `box` { x0, y0, x1, y1 }):
+// - `seeds`: areas grown from each seed over its own colours, stopping at outlines (dark pixels), as
+//   a paint bucket fills (a sleeve, a cuff, a glove: each area its own seed or seeds);
+// - `colour` (r, g, b) => true: or every pixel of a colour (the tail's pink, the chain's gold);
+// - then the outline round what's taken, `grow` px of dark pixels next to it, and any hole inside it
+//   (a letter on a medallion), so the part keeps its own outline;
+// - `skip` (x, y) => true: pixels never taken (another part's gold beside the chain);
+// - only the biggest joined piece of what's taken is kept (no loose specks of the same colour).
+// Returns the piece, and its middle on the sheet (cx, cy).
+export function cutFromSheet(sheet, { box, seeds = [], colour = null, all = false, minus = [], grow = 6, skip = () => false, near = 60, nearSeed = 140 }) {
+  const { W, data } = sheet;
+  const w = box.x1 - box.x0 + 1, h = box.y1 - box.y0 + 1;
+  const at = (x, y) => ((box.y0 + y) * W + box.x0 + x) * 4;
+  const lum = (i) => data[i] + data[i + 1] + data[i + 2];
+  const ok = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[at(x, y) + 3] >= 128 && !skip(box.x0 + x, box.y0 + y);
+  const DARK = 190;
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  // The area grown from each seed over its own colours, stopping at outlines.
+  // (`strict`: a seed outside the box, or on an outline, is a mistake; else it's passed over.
+  // `fromSeed`: each pixel is compared with the seed's own colour, not its neighbour's, so a fill
+  // can't creep along a soft shading into another colour.)
+  const fill = (into, list, strict = true, fromSeed = false) => { for (const [sx, sy] of list) {
+    const x0 = sx - box.x0, y0 = sy - box.y0;
+    if (!ok(x0, y0)) { if (strict) throw new Error(`seed outside (${sx}, ${sy})`); continue; }
+    const stack = [[x0, y0]];
+    into[y0 * w + x0] = 1;
+    const seedAt = at(x0, y0);
+    while (stack.length) {
+      const [x, y] = stack.pop(), i = fromSeed ? seedAt : at(x, y);
+      for (const [dx, dy] of N4) {
+        const nx = x + dx, ny = y + dy;
+        if (!ok(nx, ny) || into[ny * w + nx]) continue;
+        const j = at(nx, ny);
+        if (lum(j) <= DARK) continue;
+        if (Math.abs(data[j] - data[i]) + Math.abs(data[j + 1] - data[i + 1]) + Math.abs(data[j + 2] - data[i + 2]) > (fromSeed ? nearSeed : near)) continue;
+        into[ny * w + nx] = 1;
+        stack.push([nx, ny]);
+      }
+    }
+  } };
+  const taken = new Uint8Array(w * h);
+  fill(taken, seeds);
+  if (all) {
+    const away = new Uint8Array(w * h);
+    fill(away, minus, false, true);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ok(x, y) && !away[y * w + x] && lum(at(x, y)) > DARK) taken[y * w + x] = 1;
+  }
+  if (colour) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = at(x, y);
+    if (ok(x, y) && colour(data[i], data[i + 1], data[i + 2])) taken[y * w + x] = 1;
+  }
+  // Its outline: dark pixels within `grow` steps of what's taken.
+  let edge = [];
+  for (let i = 0; i < w * h; i++) if (taken[i]) edge.push(i);
+  for (let step = 0; step < grow; step++) {
+    const next = [];
+    for (const i of edge) {
+      const x = i % w, y = (i - x) / w;
+      for (const [dx, dy] of N4) {
+        const nx = x + dx, ny = y + dy;
+        if (!ok(nx, ny) || taken[ny * w + nx] || lum(at(nx, ny)) > DARK) continue;
+        taken[ny * w + nx] = 2;
+        next.push(ny * w + nx);
+      }
+    }
+    edge = next;
+  }
+  // Only its biggest joined piece.
+  const group = new Int32Array(w * h).fill(-1), sizes = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!taken[i] || group[i] >= 0) continue;
+    const g = sizes.length, todo = [i];
+    group[i] = g; sizes.push(0);
+    while (todo.length) {
+      const k = todo.pop(), kx = k % w, ky = (k - kx) / w;
+      sizes[g]++;
+      for (const [dx, dy] of N4) {
+        const nx = kx + dx, ny = ky + dy, j = ny * w + nx;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || !taken[j] || group[j] >= 0) continue;
+        group[j] = g; todo.push(j);
+      }
+    }
+  }
+  const biggest = sizes.indexOf(Math.max(...sizes));
+  for (let i = 0; i < w * h; i++) if (taken[i] && group[i] !== biggest) taken[i] = 0;
+  // Holes inside it: what the box's border can't reach without crossing it.
+  const outside = new Uint8Array(w * h);
+  const todo = [];
+  for (let x = 0; x < w; x++) todo.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) todo.push(y * w, y * w + w - 1);
+  for (const i of todo) if (!taken[i]) outside[i] = 1;
+  while (todo.length) {
+    const i = todo.pop();
+    if (taken[i]) continue;
+    const x = i % w, y = (i - x) / w;
+    for (const [dx, dy] of N4) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const j = ny * w + nx;
+      if (!outside[j] && !taken[j]) { outside[j] = 1; todo.push(j); }
+    }
+  }
+  let bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (outside[i] || !ok(x, y)) continue;
+    bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y);
+  }
+  const pw = bx1 - bx0 + 1, ph = by1 - by0 + 1;
+  const px = Buffer.alloc(pw * ph * 4);
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+    if (outside[y * w + x] || !ok(x, y)) continue;
+    const from = at(x, y), to = ((y - by0) * pw + x - bx0) * 4;
+    data.copy(px, to, from, from + 4);
+  }
+  return { px, w: pw, h: ph, cx: box.x0 + bx0 + pw / 2, cy: box.y0 + by0 + ph / 2 };
+}

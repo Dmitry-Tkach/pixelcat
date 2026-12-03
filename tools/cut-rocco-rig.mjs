@@ -17,7 +17,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readSheet, savePiece } from './puppetSheet.mjs';
+import { cutFromSheet, readSheet, savePiece } from './puppetSheet.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHEETS = 'images/sprites/rocco';
@@ -56,6 +56,36 @@ const MAIN = {
 const ASSEMBLED = [1234, 513];
 // His feet's middle on the sheet (px): halfway between his boots (his tail lies beside them).
 const FEET_X = 1280;
+
+// Parts cut straight from the assembled Rocco (puppetSheet.mjs cutFromSheet), where the sheet's own
+// pieces are drawn differently from how he wears them (the owner, 2026-12-03: his arms, legs, tail and
+// chain looked wrong): each exactly his drawing, at its rest place. Boxes and seeds are px from his
+// feet's middle, up negative.
+// - his upper body in one piece (his sleeves are painted as one with his jacket);
+// - his gloves (gold cuff, glove, fist) and his legs' fur below his belly: grown from seeds, stopping
+//   at their outlines;
+// - his tail: by its pink.
+const pink = (r, g, b) => r > 140 && r - g > 55 && b > 60;
+const GLOVE_L = [[-235, -478], [-260, -485], [-230, -475], [-205, -470], [-260, -445], [-245, -415], [-250, -370], [-220, -350], [-275, -380]];
+const GLOVE_R = [[175, -470], [190, -475], [165, -465], [195, -440], [205, -405], [210, -370], [220, -340], [190, -420]];
+// (Only a glove's brown seeds are taken off his upper body: its gold cuff touches his sleeve's gold
+// trim, and taking it would take the trim too. The cuffs stay under the gloves, which cover them.)
+const BROWN = (seeds) => seeds.filter(([x, y]) => !GOLD_SEEDS.has(`${x},${y}`));
+const GOLD_SEEDS = new Set(['-260,-485', '175,-470', '190,-475']);
+const FROM_ASSEMBLED = {
+  // His upper body: jacket, sleeves, collar (with his neck inside it), strap, chain and medallion, in one
+  // piece (its sleeves and jacket are painted as one): everything there but his belly below and his
+  // gloves.
+  'upper-body': { box: [-335, -665, 275, -380], all: true, minus: [[-100, -395], [100, -400], [-40, -390], [-170, -395], [-140, -390], ...BROWN(GLOVE_L), ...BROWN(GLOVE_R)] },
+  'glove-l': { box: [-310, -500, -150, -300], seeds: GLOVE_L },
+  'glove-r': { box: [140, -490, 260, -300], seeds: GLOVE_R },
+  // His belly with its belt and money bag: everything below his jacket, down to his boots, but his gloves
+  // and tail (the tops of his legs too: his thighs, drawn over it, cover them).
+  'belly-drawn': { box: [-300, -460, 250, -150], all: true, minus: [...BROWN(GLOVE_L), ...BROWN(GLOVE_R), [-280, -200], [-250, -250], [-200, -270]] },
+  'thigh-l': { box: [-140, -230, -20, -130], seeds: [[-72, -165]] },
+  'thigh-r': { box: [40, -212, 145, -130], seeds: [[85, -170]] },
+  'tail-drawn': { box: [-345, -300, -130, -5], colour: pink, skip: (x, y) => x > -168 && y > -85 },
+};
 
 // The face sheet's pieces. Each look's eyes are drawn with their own brows over them: both are cut,
 // the brows as that look's (brow-<look>-l/r). The near angry eye's brow touches its lid: the two are
@@ -120,6 +150,26 @@ for (const [name, [[x, y], zone, clip]] of Object.entries(MAIN)) {
   console.log(name.padEnd(16), JSON.stringify(manifest.matched[name]));
 }
 report(main, 'simple-parts.png');
+// Saved now too, so a later cut that fails keeps these places (matching takes minutes).
+writeFileSync(join(OUT, 'rocco.json'), JSON.stringify(manifest, null, 2));
+
+// The parts cut from the assembled Rocco, and their rest places.
+manifest.fromAssembled = {};
+for (const [name, c] of Object.entries(FROM_ASSEMBLED)) {
+  const [x0, y0, x1, y1] = c.box;
+  const piece = cutFromSheet(main, {
+    box: { x0: x0 + feet.x, y0: y0 + feet.y, x1: x1 + feet.x, y1: y1 + feet.y },
+    seeds: (c.seeds ?? []).map(([x, y]) => [x + feet.x, y + feet.y]),
+    all: Boolean(c.all),
+    minus: (c.minus ?? []).map(([x, y]) => [x + feet.x, y + feet.y]),
+    colour: c.colour ?? null,
+    skip: c.skip ? (x, y) => c.skip(x - feet.x, y - feet.y) : undefined,
+  });
+  await savePiece(piece, join(OUT, `${name}.png`));
+  manifest.parts[name] = { w: piece.w, h: piece.h };
+  manifest.fromAssembled[name] = { x: Math.round(piece.cx - feet.x), y: Math.round(piece.cy - feet.y) };
+  console.log(name.padEnd(16), JSON.stringify(manifest.fromAssembled[name]), piece.w, piece.h);
+}
 
 for (const [file, pieces] of [['face-parts.png', FACE], ['arm-parts.png', HANDS], ['cutted-parts.png', FIRST]]) {
   const sheet = await readSheet(join(ROOT, SHEETS, file));

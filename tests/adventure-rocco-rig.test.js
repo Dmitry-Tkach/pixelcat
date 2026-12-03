@@ -37,6 +37,14 @@ describe('the Rocco puppet', () => {
     for (const p of shown) expect(cut.has(p), p).toBe(true);
   });
 
+  it('puts the parts cut from the assembled Rocco where the cutting tool found them', () => {
+    for (const [name, at] of Object.entries(manifest.fromAssembled)) {
+      const part = ROCCO_PARTS.find((p) => p.part === name);
+      expect(part, name).toBeDefined();
+      expect([part.x, part.y, part.size, part.turn], name).toEqual([at.x, at.y, 1, 0]);
+    }
+  });
+
   it('puts every part at its rest place when nothing moves', () => {
     // A face with brow pieces (every part drawn); its hat lift undone.
     const look = 'angry', lift = ROCCO_FACES[look].hatLift;

@@ -6,7 +6,7 @@
 // His idle follows what the owner's example taught (knight-idle-example.gif) and what the knight
 // practised: his boots stay planted; his body sinks and rises with a breath; the other parts follow a
 // little later, each later than the one it hangs from (his head after his chest, his hat after his
-// head, his forearm after his arm, his hand after that, his tail last), so he looks alive, not stiff.
+// head, his glove after his shoulder, his tail last), so he looks alive, not stiff.
 // A sly villain's breath: slower than the knight's, with a smug sway of his head.
 import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../../data/adventure/rocco.js';
 import { blendPoses as blend, blinkAt, idleClock, puppetBones, puppetMoves, puppetPose } from './puppetRig.js';
@@ -14,9 +14,9 @@ import { blendPoses as blend, blinkAt, idleClock, puppetBones, puppetMoves, pupp
 // His idle. seconds: one breath. Each part's move: how far (px, or degrees, clockwise), and how late
 // after the breath (lag, radians).
 // - bob: how far his body sinks (px; about 1% of his height).
-// - chest, head, hat, medallion: a small turn each (his head sways more: smug).
-// - arms: each sleeve, forearm and hand swings a little more and later than the one above; the two
-//   arms out of step by `apart` (radians).
+// - chest, head, hat: a small turn each (his head sways more: smug).
+// - arms: each glove swings from the shoulder, and a little more and later from the elbow; the two arms out of step by
+//   `apart` (radians).
 // - tail: it lies on the ground, so it only stirs a little, late.
 // - blink: every `every` seconds his eyes shut (the face sheet's shut eyes) for `closed` seconds.
 export const ROCCO_IDLE = {
@@ -25,8 +25,7 @@ export const ROCCO_IDLE = {
   chest: { turn: 0.7, lag: 0.25 },
   head: { turn: 2.2, lag: 0.7 },
   hat: { turn: 1.4, lag: 1.2 },
-  medallion: { turn: 3, lag: 1.1 },
-  arms: { upper: { turn: 1.6, lag: 0.6 }, fore: { turn: 2.2, lag: 1 }, hand: { turn: 3, lag: 1.4 }, apart: 0.6 },
+  arms: { upper: { turn: 1.2, lag: 0.6 }, fore: { turn: 1.8, lag: 1 }, apart: 0.6 },
   tail: { turn: 1.2, lag: 1.9 },
   blink: { every: 3.7, closed: 0.14 },
 };
@@ -49,15 +48,12 @@ function idleMoves(t) {
     chest: { turn: I.chest.turn * wave(I.chest.lag) },
     head: { turn: I.head.turn * wave(I.head.lag) },
     hat: { turn: I.hat.turn * wave(I.hat.lag) },
-    medallion: { turn: I.medallion.turn * wave(I.medallion.lag) },
     // Hanging arms swing outwards and back: our left arm turns clockwise to go out, our right one
     // the other way.
     'arm-l': { turn: A.upper.turn * wave(A.upper.lag) },
     'forearm-l': { turn: A.fore.turn * wave(A.fore.lag) },
-    'hand-l': { turn: A.hand.turn * wave(A.hand.lag) },
     'arm-r': { turn: -A.upper.turn * wave(A.upper.lag + A.apart) },
     'forearm-r': { turn: -A.fore.turn * wave(A.fore.lag + A.apart) },
-    'hand-r': { turn: -A.hand.turn * wave(A.hand.lag + A.apart) },
     tail: { turn: I.tail.turn * wave(I.tail.lag) },
   };
 }
