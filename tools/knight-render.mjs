@@ -34,12 +34,11 @@ async function drawKnight(t, background) {
   const pose = knightPose(t, poseName);
   const layers = [];
   for (const p of pose.parts) {
-    const file = join(DIR, `${p.part}.png`);
+    const file = join(DIR, `${p.picture}.png`);
     // Turned, sized and bent by its transform (an affine map keeps the picture's middle in the middle
     // of what it makes).
     const [a, b, c, d] = p.m;
     let img = await sharp(file).affine([[a, c], [b, d]], { background: { r: 0, g: 0, b: 0, alpha: 0 }, interpolator: 'bicubic' }).png().toBuffer();
-    if (p.shade < 1) img = await sharp(img).modulate({ brightness: p.shade }).png().toBuffer();
     const meta = await sharp(img).metadata();
     layers.push(clip(img, meta, Math.round(FEET.x + p.x - meta.width / 2), Math.round(FEET.y + p.y - meta.height / 2)));
   }

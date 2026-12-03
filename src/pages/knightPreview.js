@@ -34,7 +34,7 @@ function drawKnight(t, x, size, alpha = 1) {
   const { parts, joints } = knightPose(t, blendPoses(pose.from, pose.to, pose.mix));
   ctx.globalAlpha = alpha;
   for (const p of parts) {
-    const img = pictures[p.part];
+    const img = pictures[p.picture];
     const [a, b, c, d] = p.m;
     ctx.setTransform(a * size, b * size, c * size, d * size, x + p.x * size, GROUND_Y + p.y * size);
     ctx.drawImage(img, -img.width / 2, -img.height / 2);
