@@ -62,6 +62,8 @@ export const ROCCO_PARTS = [
   // His belly, with its belt and money bag.
   { part: 'belly-drawn', bone: 'hips', x: -45, y: -304, turn: 0, size: 1 },
   // His head (its far ear behind it), his face on it, his hat on top.
+  // His neck's fur behind his puppet head (only with it), reaching up under his chin: no gap there.
+  { part: 'neck-back', bone: 'chest', x: -1, y: -636, turn: 0, size: 1 },
   { part: 'ear-far', bone: 'head', x: 40, y: -840, turn: 0, size: 0.9 },
   { part: 'head', bone: 'head', ...HEAD },
   { part: 'eye-l', bone: 'head', x: 45, y: -768, turn: 0, size: 0.85, eye: true },
