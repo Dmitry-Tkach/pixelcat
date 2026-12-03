@@ -124,8 +124,9 @@ export async function readSheet(file) {
   // Where a piece best matches the assembled character `whole`, looked for inside `zone` (shares of
   // his box: [left, top, right, bottom]): { x, y } (its middle, px on the sheet), turn, size, err (the
   // mean colour difference, as a share of CAP).
-  // `turns` and `sizes` (optional) are the ones tried, for pieces drawn turned or at another size.
-  function match(piece, whole, zone = [0, 0, 1, 1], { turns = TURNS, sizes = SIZES } = {}) {
+  // `turns` and `sizes` (optional) are the ones tried, for pieces drawn turned or at another size;
+  // `fixedSize`: the size given is kept (not fine-tuned).
+  function match(piece, whole, zone = [0, 0, 1, 1], { turns = TURNS, sizes = SIZES, fixedSize = false } = {}) {
     const zx0 = whole.x0 + zone[0] * (whole.x1 - whole.x0), zx1 = whole.x0 + zone[2] * (whole.x1 - whole.x0);
     const zy0 = whole.y0 + zone[1] * (whole.y1 - whole.y0), zy1 = whole.y0 + zone[3] * (whole.y1 - whole.y0);
     const pts = [];
@@ -157,7 +158,7 @@ export async function readSheet(file) {
     }
     const coarse = best;
     best = { err: Infinity };
-    for (const dt of FINE.turns) for (const ds of FINE.sizes) {
+    for (const dt of FINE.turns) for (const ds of fixedSize ? [0] : FINE.sizes) {
       for (let dy = -FINE.reach; dy <= FINE.reach; dy++) for (let dx = -FINE.reach; dx <= FINE.reach; dx++) {
         const turn = coarse.turn + dt, size = coarse.size + ds;
         const err = score(coarse.x + dx, coarse.y + dy, turn, size, 1);

@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { readSheet, savePiece } from './puppetSheet.mjs';
+import { ROCCO_PARTS } from '../src/data/adventure/rocco.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHEETS = 'images/sprites/rocco';
@@ -33,11 +34,16 @@ const ROWS = [['talk', 6], ['laugh', 6], ['angry', 5], ['surprised', 5]];
 const BG = { near: 24, dark: 60 };
 // Where his head is on the simple sheet's assembled Rocco (simple-parts.png), the same as
 // cut-rocco-rig.mjs; and where a head's middle is looked for there (shares of his box), and the turns
-// (degrees) and sizes tried (these heads are drawn smaller: about 0.6 of his size).
+// (degrees) tried.
 const ASSEMBLED = [1234, 513], FEET_X = 1280;
 const ZONE = [0.25, 0.05, 0.85, 0.4];
 const TURNS = [-8, -4, 0, 4, 8];
-const SIZES = [1.3, 1.4, 1.5, 1.6, 1.7, 1.8];
+// Each head's size: its hat as wide on him as his puppet head's hat (the owner, 2026-12-03: "the talk
+// head is a bit smaller than the other animations"). The sheet draws its rows at slightly different
+// sizes (the talking row's hat 240 px wide, the surprised row's 262), so each row is sized by its
+// hats, and only each head's place is matched. Hat: his brown (not his gold buckle), in the top half.
+const isHat = (r, g, b) => r > 80 && r < 170 && g > 40 && g < 100 && b < 70 && r - g > 30;
+const PUPPET_HAT = ROCCO_PARTS.find((p) => p.part === 'hat');
 // The neck's bottom faded (fadeNeck): which columns are its bottom (within `bottom` px of the picture's
 // bottom), how thick its outline is and how many px above it the fade takes, and where across the
 // picture its lowest point is looked for (shares of its width).
@@ -55,6 +61,7 @@ const { whole, feet } = main.assembled(...ASSEMBLED, FEET_X);
 const heads = await readSheet(await withoutBackground(join(ROOT, SHEETS, SHEET)));
 
 const recolour = await colourMatch(heads, await readFur(DESIGN_HEAD));
+const hatOnHim = hatWidth(await readPng(join(ROOT, 'public/assets/adventure/story/rocco-rig/hat.png')), 1) * PUPPET_HAT.size;
 
 // The heads in reading order: rows by their middles' height, each left to right.
 const found = [...heads.found].sort((a, b) => a.cy - b.cy);
@@ -70,13 +77,17 @@ let at = 0;
 for (const [row, count] of ROWS) {
   const inRow = found.slice(at, at + count).sort((a, b) => a.cx - b.cx);
   at += count;
-  for (const [i, blob] of inRow.entries()) {
+  const pieces = inRow.map((blob, i) => heads.cut(heads.take(blob.cx, blob.cy, `head-${row}-${i}`)));
+  // (One size for the row, by its middle hat: a tilted hat measures narrower, and a feeling's head
+  // mustn't grow and shrink as it plays.)
+  const hats = pieces.map((piece) => hatWidth(recolour(piece))).sort((a, b) => a - b);
+  const size = Number((hatOnHim / hats[Math.floor(hats.length / 2)]).toFixed(3));
+  for (const [i, piece] of pieces.entries()) {
     const name = `head-${row}-${i}`;
-    const piece = heads.cut(heads.take(blob.cx, blob.cy, name));
     const old = keep?.heads?.[name];
-    if (!MATCH && old && old.w === piece.w && old.h === piece.h) manifest.heads[name] = old;
+    if (!MATCH && old && old.w === piece.w && old.h === piece.h && old.size === size) manifest.heads[name] = old;
     else {
-      const place = main.match(piece, whole, ZONE, { turns: TURNS, sizes: SIZES });
+      const place = main.match(piece, whole, ZONE, { turns: TURNS, sizes: [size], fixedSize: true });
       manifest.heads[name] = {
         w: piece.w, h: piece.h,
         x: Math.round(place.x - feet.x), y: Math.round(place.y - feet.y),
@@ -88,6 +99,23 @@ for (const [row, count] of ROWS) {
   }
 }
 writeFileSync(join(OUT, 'rocco-heads.json'), JSON.stringify(manifest, null, 2));
+
+// How wide a picture's hat is (px, as drawn): its brown's widest reach, in its top `share` (a head's
+// top half; all of the puppet's hat picture).
+function hatWidth({ px, w, h }, share = 0.5) {
+  let x0 = Infinity, x1 = -Infinity;
+  for (let y = 0; y < h * share; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (px[i + 3] >= 200 && isHat(px[i], px[i + 1], px[i + 2])) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+  }
+  return x1 - x0;
+}
+
+// A PNG's pixels, as a piece ({ px, w, h }).
+async function readPng(file) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { px: data, w: info.width, h: info.height };
+}
 
 // A head with its short neck's rounded bottom faded out, outline and all (the owner, 2026-12-03: "I
 // can see the neck outline when Rocco is speaking"): his neck's fur from his design shows through from
