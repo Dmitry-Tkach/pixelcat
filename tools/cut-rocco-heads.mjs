@@ -44,9 +44,17 @@ const TURNS = [-8, -4, 0, 4, 8];
 // hats, and only each head's place is matched. Hat: his brown (not his gold buckle), in the top half.
 const isHat = (r, g, b) => r > 80 && r < 170 && g > 40 && g < 100 && b < 70 && r - g > 30;
 const PUPPET_HAT = ROCCO_PARTS.find((p) => p.part === 'hat');
-// Lining up a row's heads (lineUp): how much of each picture, from its top, is compared (his hat,
-// eyes and ear, not his mouth), and how far (px, as drawn) and in what steps it's moved.
-const LINE_UP = { top: 0.55, reach: 36, step: 3 };
+// Lining up a row's heads (lineUp): how much of each picture, from its top, is looked at, and how far
+// (px, as drawn) and in what steps it's moved. Only his hat is compared (its brown, buckle and outline
+// near it: HAT_NEAR px): his eyes and brows change with each face.
+const LINE_UP = { top: 0.5, reach: 36, step: 3 };
+const HAT_NEAR = 4;
+// The rows whose heads all wear their key head's hat, copied onto them (the owner, 2026-12-03: "I can
+// still see the gap on the hat in the talk animation": the sheet draws his hat's top a little
+// differently in each talking head). His hat lifts as he laughs or is surprised: those keep their own.
+const STEADY_HAT = ['talk'];
+// How far round the key's hat (px, as drawn) the head's own hat is taken away, where the key's has none.
+const HAT_CLEAR = 6;
 // The neck's bottom faded (fadeNeck): which columns are its bottom (within `bottom` px of the picture's
 // bottom), how thick its outline is and how many px above it the fade takes, and where across the
 // picture its lowest point is looked for (shares of its width).
@@ -98,12 +106,11 @@ for (const [row, count] of ROWS) {
         matched: { x: Math.round(place.x - feet.x), y: Math.round(place.y - feet.y), turn: place.turn },
       };
     }
-    await savePiece(fadeNeck(piece), join(OUT, `${name}.png`));
   }
   // Each head of the row placed by the row's key head (the one matched nearest the row's middle place:
   // matching alone put some 20 px off the others), lined up with it by its hat, eyes and ear (the owner,
   // 2026-12-03: "the talk animation moves the head back and forward", then "a gap on the hat between
-  // frames"), so his skull and hat stay still and only his face moves.
+  // frames"), so his hat stays still and only his face moves.
   const middleOf = (k) => median(names.map((n) => manifest.heads[n].matched[k]));
   const [mx, my] = [middleOf('x'), middleOf('y')];
   const key = names.reduce((a, n) => {
@@ -111,8 +118,13 @@ for (const [row, count] of ROWS) {
     return d(manifest.heads[n].matched) < d(manifest.heads[a].matched) ? n : a;
   });
   const k = manifest.heads[key], kp = pieces[names.indexOf(key)], t = (k.matched.turn * Math.PI) / 180;
+  const steady = STEADY_HAT.includes(row);
   for (const [i, name] of names.entries()) {
-    const [dx, dy] = name === key ? [0, 0] : lineUp(kp, pieces[i]);
+    let [dx, dy] = name === key ? [0, 0] : lineUp(kp, pieces[i]);
+    // (A steady hat is copied pixel for pixel, so the head is moved by whole pixels of the key's.)
+    if (steady && name !== key) [dx, dy] = wholeShift(kp, pieces[i], dx, dy);
+    if (steady && name !== key) pieces[i] = withHat(kp, pieces[i], dx, dy);
+    await savePiece(fadeNeck(pieces[i]), join(OUT, `${name}.png`));
     // (Its middle is at (-dx, -dy) from the key head's, in the key head's picture.)
     const ox = -dx * size, oy = -dy * size;
     Object.assign(manifest.heads[name], {
@@ -128,7 +140,7 @@ for (const [row, count] of ROWS) {
 const brim = median(rowFrames.map((r) => r.brim));
 for (const r of rowFrames) for (const name of r.names) manifest.heads[name].x += brim - r.brim;
 for (const [name, h] of Object.entries(manifest.heads)) {
-  Object.assign(h, { x: Math.round(h.x), y: Math.round(h.y) });
+  Object.assign(h, { x: Number(h.x.toFixed(1)), y: Number(h.y.toFixed(1)) });
   console.log(name.padEnd(18), JSON.stringify({ x: h.x, y: h.y, turn: h.turn, size: h.size }));
 }
 writeFileSync(join(OUT, 'rocco-heads.json'), JSON.stringify(manifest, null, 2));
@@ -151,29 +163,81 @@ function median(list) {
 }
 
 // How far (px, in its picture) head `b` is moved against head `a` of the same row (drawn at one
-// size): the shift that best lays its top (LINE_UP.top of the picture: his hat, eyes and ear, not his
-// mouth) over a's, by colour. Tried every LINE_UP.step px out to LINE_UP.reach, then each px round the
-// best. A point (u, v) of a, from a's middle, is (u + dx, v + dy) from b's middle.
+// size): the shift that best lays its hat over a's, by colour. A point (u, v) of a, from a's middle, is (u + dx, v + dy) from b's middle.
 function lineUp(a, b) {
+  // (Its colour read between pixels, so it can be moved by a part of a pixel: a drawn pixel is 1.5 of
+  // his, and a whole one off shows as a jump.)
+  const at = (x, y, c) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const p = (xx, yy) => b.px[(yy * b.w + xx) * 4 + c];
+    return (p(x0, y0) * (1 - fx) + p(x0 + 1, y0) * fx) * (1 - fy) + (p(x0, y0 + 1) * (1 - fx) + p(x0 + 1, y0 + 1) * fx) * fy;
+  };
   const cost = (dx, dy) => {
     let sum = 0, n = 0;
     for (let v = 0; v < a.h * LINE_UP.top; v += 2) for (let u = 0; u < a.w; u += 2) {
       const i = (v * a.w + u) * 4;
-      if (a.px[i + 3] < 200) continue;
-      const ub = Math.round(u - a.w / 2 + b.w / 2 + dx), vb = Math.round(v - a.h / 2 + b.h / 2 + dy);
+      if (a.px[i + 3] < 200 || !onHat(a, u, v)) continue;
+      const ub = u - a.w / 2 + b.w / 2 + dx, vb = v - a.h / 2 + b.h / 2 + dy;
       n++;
-      if (ub < 0 || vb < 0 || ub >= b.w || vb >= b.h || b.px[(vb * b.w + ub) * 4 + 3] < 200) { sum += 255; continue; }
-      const j = (vb * b.w + ub) * 4;
-      sum += Math.min(255, Math.abs(a.px[i] - b.px[j]) + Math.abs(a.px[i + 1] - b.px[j + 1]) + Math.abs(a.px[i + 2] - b.px[j + 2]));
+      if (ub < 0 || vb < 0 || ub >= b.w - 1 || vb >= b.h - 1 || at(ub, vb, 3) < 200) { sum += 255; continue; }
+      sum += Math.min(255, Math.abs(a.px[i] - at(ub, vb, 0)) + Math.abs(a.px[i + 1] - at(ub, vb, 1)) + Math.abs(a.px[i + 2] - at(ub, vb, 2)));
     }
     return sum / n;
   };
   let best = [0, 0], bestCost = Infinity;
-  const tryAt = (dx, dy) => { const c = cost(dx, dy); if (c < bestCost) [best, bestCost] = [[dx, dy], c]; };
-  for (let dy = -LINE_UP.reach; dy <= LINE_UP.reach; dy += LINE_UP.step) for (let dx = -LINE_UP.reach; dx <= LINE_UP.reach; dx += LINE_UP.step) tryAt(dx, dy);
-  const [cx, cy] = best;
-  for (let dy = cy - LINE_UP.step; dy <= cy + LINE_UP.step; dy++) for (let dx = cx - LINE_UP.step; dx <= cx + LINE_UP.step; dx++) tryAt(dx, dy);
+  const search = ([cx, cy], reach, step) => {
+    for (let dy = cy - reach; dy <= cy + reach + 1e-9; dy += step) for (let dx = cx - reach; dx <= cx + reach + 1e-9; dx += step) {
+      const c = cost(dx, dy);
+      if (c < bestCost) [best, bestCost] = [[dx, dy], c];
+    }
+  };
+  // (Every LINE_UP.step px out to LINE_UP.reach, then each px round the best, then each quarter px.)
+  search([0, 0], LINE_UP.reach, LINE_UP.step);
+  search(best, LINE_UP.step, 1);
+  search(best, 1, 0.25);
   return best;
+}
+
+// lineUp's shift made whole: so a pixel of head a lands on a pixel of head b (with a and b of unlike
+// widths or heights, the shift is a whole number and a half).
+function wholeShift(a, b, dx, dy) {
+  const ox = Math.round(dx + (b.w - a.w) / 2), oy = Math.round(dy + (b.h - a.h) / 2);
+  return [ox - (b.w - a.w) / 2, oy - (b.h - a.h) / 2];
+}
+
+// Head b with head a's hat on it (a and b of one row; b lined up with a by the whole shift dx, dy): every
+// pixel on a's hat copied onto b, and b's own hat taken away where it reaches past a's (within
+// HAT_CLEAR px of it, off a's head).
+function withHat(a, b, dx, dy) {
+  const ox = dx + (b.w - a.w) / 2, oy = dy + (b.h - a.h) / 2;
+  const hat = new Uint8Array(a.w * a.h), near = new Uint8Array(a.w * a.h);
+  for (let v = 0; v < a.h * LINE_UP.top; v++) for (let u = 0; u < a.w; u++) {
+    const i = (v * a.w + u) * 4;
+    if (a.px[i + 3] >= 128 && onHat(a, u, v)) hat[v * a.w + u] = 1;
+  }
+  for (let v = 0; v < a.h; v++) for (let u = 0; u < a.w; u++) {
+    if (!hat[v * a.w + u]) continue;
+    for (let y = Math.max(0, v - HAT_CLEAR); y <= Math.min(a.h - 1, v + HAT_CLEAR); y++) for (let x = Math.max(0, u - HAT_CLEAR); x <= Math.min(a.w - 1, u + HAT_CLEAR); x++) near[y * a.w + x] = 1;
+  }
+  const px = Buffer.from(b.px);
+  for (let vb = 0; vb < b.h; vb++) for (let ub = 0; ub < b.w; ub++) {
+    const u = ub - ox, v = vb - oy, j = (vb * b.w + ub) * 4;
+    if (u < 0 || v < 0 || u >= a.w || v >= a.h) continue;
+    const k = v * a.w + u, i = k * 4;
+    if (hat[k]) a.px.copy(px, j, i, i + 4);
+    else if (near[k] && a.px[i + 3] < 128 && v < a.h * LINE_UP.top) px[j + 3] = 0;
+  }
+  return { ...b, px };
+}
+
+// Whether a pixel of a picture is on his hat: hat brown within HAT_NEAR px (so its outline and buckle
+// count too).
+function onHat({ px, w, h }, u, v) {
+  for (let y = Math.max(0, v - HAT_NEAR); y <= Math.min(h - 1, v + HAT_NEAR); y += 2) for (let x = Math.max(0, u - HAT_NEAR); x <= Math.min(w - 1, u + HAT_NEAR); x += 2) {
+    const i = (y * w + x) * 4;
+    if (px[i + 3] >= 200 && isHat(px[i], px[i + 1], px[i + 2])) return true;
+  }
+  return false;
 }
 
 // Where a head's hat brim's left tip is across him (px from his feet's middle), at its place.
