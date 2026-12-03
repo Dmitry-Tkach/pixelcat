@@ -42,6 +42,11 @@ export const ROCCO_HEAD_FRAMES = {
 // - angry: a frown building to a shout;
 // - surprised: wide eyes, then his mouth falls open;
 // - scared: wide eyes, then gritted teeth.
+// His quiet head: a drawn one too (the owner, 2026-12-03: "can we use the sprite idle image?"), the
+// talking row's closed, sly mouth, so his head, hat and ear don't change as he starts or stops a
+// feeling. (His puppet head, which blinks, stays for his puppet faces: ROCCO_FACES.)
+export const ROCCO_IDLE_HEAD = 'head-talk-0';
+
 export const ROCCO_EMOTES = {
   talk: { row: 'talk', fps: 9, intro: [], loop: [0, 2, 1, 3, 4, 2, 0, 1, 3] },
   laugh: { row: 'laugh', fps: 8, intro: [0, 1], loop: [2, 3, 4, 3] },

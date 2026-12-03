@@ -8,7 +8,7 @@
 // little later, each later than the one it hangs from (his head after his chest, his hat after his
 // head, his glove after his shoulder, his tail last), so he looks alive, not stiff.
 // A sly villain's breath: slower than the knight's, with a smug sway of his head.
-import { ROCCO_EMOTES, ROCCO_HEAD_FRAMES, ROCCO_PUPPET_HEAD } from '../../data/adventure/roccoHeads.js';
+import { ROCCO_EMOTES, ROCCO_HEAD_FRAMES, ROCCO_IDLE_HEAD, ROCCO_PUPPET_HEAD } from '../../data/adventure/roccoHeads.js';
 import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PICTURES, ROCCO_PICTURE_SHIFTS, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../../data/adventure/rocco.js';
 import { blendPoses as blend, blinkAt, idleClock, puppetBones, puppetMoves, puppetPose } from './puppetRig.js';
 
@@ -100,17 +100,21 @@ export function roccoEmoteHead(emote, t = 0) {
   return `head-${e.row}-${n}`;
 }
 
+// His quiet look: his drawn idle head (ROCCO_IDLE_HEAD), not a puppet face.
+export const IDLE = 'idle';
+
 // His pose at time t (seconds into his idle; null: no idle), in a pose (a name, or a blend of two:
-// blendRoccoPoses), with a face (a look in ROCCO_FACES, his hat lifted with it): his parts in drawing order ({ part, picture,
+// blendRoccoPoses), with a face (IDLE, his drawn quiet head; or a look in ROCCO_FACES, on his puppet
+// head, his hat lifted with it): his parts in drawing order ({ part, picture,
 // x, y, m }; parts showing NONE left out) and his joints (puppetPose).
 // `emote` (optional): a feeling ({ name, t }: its name in ROCCO_EMOTES, seconds since it began), shown
 // by his drawn heads in place of his puppet head.
-export function roccoPose(t = null, pose = 'stand', look = 'sly', emote = null) {
-  const drawn = emote ? roccoEmoteHead(emote.name, emote.t) : null;
+export function roccoPose(t = null, pose = 'stand', look = IDLE, emote = null) {
+  const drawn = emote ? roccoEmoteHead(emote.name, emote.t) : look === IDLE ? ROCCO_IDLE_HEAD : null;
   const show = { ...ROCCO_PICTURES, ...(poseOf(pose).show ?? {}), ...roccoFace(look, roccoBlinks(t), drawn) };
   const moves = roccoMoves(t, pose);
   // His hat lifts with his face (ROCCO_FACES hatLift).
-  const lift = (ROCCO_FACES[look] ?? ROCCO_FACES.sly).hatLift ?? 0;
+  const lift = drawn ? 0 : (ROCCO_FACES[look] ?? ROCCO_FACES.sly).hatLift ?? 0;
   if (lift) moves.hat = { ...(moves.hat ?? {}), dy: (moves.hat?.dy ?? 0) - lift };
   const posed = puppetPose(RIG, moves, { show });
   return { ...posed, parts: posed.parts.filter((p) => p.picture !== NONE) };

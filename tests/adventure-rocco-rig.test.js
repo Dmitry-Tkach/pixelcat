@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROCCO_BONES, ROCCO_FACES, ROCCO_HEAD_TOOTH, ROCCO_MOUTH_TEETH, ROCCO_PARTS, ROCCO_PATH, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../src/data/adventure/rocco.js';
 import { apply } from '../src/systems/adventure/puppetRig.js';
-import { NONE, ROCCO_IDLE, roccoBlinks, roccoBones, roccoEmoteHead, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
-import { ROCCO_EMOTES, ROCCO_HEADS_PATH, ROCCO_HEAD_FRAMES, ROCCO_PUPPET_HEAD } from '../src/data/adventure/roccoHeads.js';
+import { IDLE, NONE, ROCCO_IDLE, roccoBlinks, roccoBones, roccoEmoteHead, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
+import { ROCCO_EMOTES, ROCCO_HEADS_PATH, ROCCO_HEAD_FRAMES, ROCCO_IDLE_HEAD, ROCCO_PUPPET_HEAD } from '../src/data/adventure/roccoHeads.js';
 
 const near = (a, b, d = 1e-6) => Math.abs(a - b) <= d;
 const manifest = JSON.parse(readFileSync(new URL(`../public/${ROCCO_PATH}/rocco.json`, import.meta.url), 'utf8'));
@@ -111,7 +111,7 @@ describe('the Rocco puppet', () => {
   });
 
   it('shows no brow pieces on his own sly face, its eyes having theirs drawn on', () => {
-    const parts = roccoPose(null).parts.map((p) => p.part);
+    const parts = roccoPose(null, 'stand', 'sly').parts.map((p) => p.part);
     expect(parts).not.toContain('brow-l');
     expect(parts).toContain('eye-l');
   });
@@ -156,6 +156,14 @@ describe('the Rocco puppet', () => {
     expect(head.picture).toBe('head-angry-0');
     expect(head.x).toBeCloseTo(ROCCO_HEAD_FRAMES['head-angry-0'].x, 6);
     expect(head.y).toBeCloseTo(ROCCO_HEAD_FRAMES['head-angry-0'].y, 6);
-    expect(roccoPose(null).parts.map((p) => p.part)).not.toContain('head-drawn');
+    expect(roccoPose(null, 'stand', 'sly').parts.map((p) => p.part)).not.toContain('head-drawn');
+  });
+
+  it('shows his drawn idle head when he\'s quiet, his puppet head for a puppet face', () => {
+    const quiet = roccoPose(0).parts;
+    expect(quiet.find((p) => p.part === 'head-drawn').picture).toBe(ROCCO_IDLE_HEAD);
+    for (const p of ROCCO_PUPPET_HEAD) expect(quiet.map((q) => q.part), p).not.toContain(p);
+    expect(roccoPose(0, 'stand', IDLE).parts.find((p) => p.part === 'head-drawn').picture).toBe(ROCCO_IDLE_HEAD);
+    expect(roccoPose(0, 'stand', 'angry').parts.map((p) => p.part)).not.toContain('head-drawn');
   });
 });

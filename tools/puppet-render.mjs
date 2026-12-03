@@ -3,7 +3,7 @@
 // over the sheet's character, half see-through, to compare every part's place.
 // PUPPET_POSE=<name>: a pose (default stand). PUPPET_TIME=<seconds>: his idle at that moment (default:
 // none). PUPPET_FRAMES=<n>: n moments of one idle loop side by side. PUPPET_JOINTS=1: his joints.
-// PUPPET_FACE=<look>: Rocco's face. PUPPET_STRENGTH=<k>: every idle move k times bigger, to check no
+// PUPPET_FACE=<look>: Rocco's face (idle, his drawn quiet head, by default). PUPPET_STRENGTH=<k>: every idle move k times bigger, to check no
 // joint opens a gap. PUPPET_EMOTE=<feeling>: Rocco's drawn head for a feeling (ROCCO_EMOTES), at
 // PUPPET_EMOTE_T seconds into it (default 1).
 // Run: node tools/puppet-render.mjs <knight|rocco> out.png
@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [who = 'rocco', out = `${who}.png`] = process.argv.slice(2);
 const env = process.env;
 const poseName = env.PUPPET_POSE ?? 'stand';
-const look = env.PUPPET_FACE ?? 'sly';
+const look = env.PUPPET_FACE ?? 'idle';
 const frames = Number(env.PUPPET_FRAMES ?? 0);
 const at = env.PUPPET_TIME === undefined ? null : Number(env.PUPPET_TIME);
 const strength = Number(env.PUPPET_STRENGTH ?? 1);

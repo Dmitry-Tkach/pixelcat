@@ -6,7 +6,7 @@
 // from the start when their button is pressed; "Quiet" goes back to his puppet head.
 import { ROCCO_FACES, ROCCO_PATH } from '../data/adventure/rocco.js';
 import { ROCCO_EMOTES, ROCCO_HEADS_PATH } from '../data/adventure/roccoHeads.js';
-import { roccoPose } from '../systems/adventure/roccoRig.js';
+import { IDLE, roccoPose } from '../systems/adventure/roccoRig.js';
 
 const W = 1280, H = 720, GROUND_Y = H - 50;
 const ROCCO_X = 420, SHEET_X = 900;
@@ -20,16 +20,16 @@ const heads = await (await fetch(`/${ROCCO_HEADS_PATH}/rocco-heads.json`)).json(
 for (const k of Object.keys(heads.heads)) pictures[k] = await load(`/${ROCCO_HEADS_PATH}/${k}.png`);
 const sheet = await load(`/${manifest.sheet}`);
 
-// His face: a look in ROCCO_FACES, chosen by its button.
-let look = 'sly';
-for (const name of Object.keys(ROCCO_FACES)) {
+// His face: his drawn idle head (IDLE), or a look in ROCCO_FACES on his puppet head, chosen by its button.
+let look = IDLE;
+for (const name of [IDLE, ...Object.keys(ROCCO_FACES)]) {
   const b = document.createElement('button');
   b.textContent = name[0].toUpperCase() + name.slice(1);
   b.onclick = () => { look = name; };
   el('faces').append(b);
 }
 
-// His feeling: a name in ROCCO_EMOTES and when it began (null: quiet, his puppet head).
+// His feeling: a name in ROCCO_EMOTES and when it began (null: quiet, his face as chosen above).
 let emote = null;
 const feeling = (name, label) => {
   const b = document.createElement('button');
