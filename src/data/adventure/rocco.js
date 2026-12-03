@@ -69,6 +69,8 @@ export const ROCCO_PARTS = [
   { part: 'brow-l', bone: 'head', x: 45, y: -790, turn: 8, size: 1 },
   { part: 'brow-r', bone: 'head', x: 102, y: -785, turn: -6, size: 1 },
   { part: 'hat', bone: 'hat', x: 12, y: -869, turn: 3, size: 0.97 },
+  // His drawn head, for his feelings (data/adventure/roccoHeads.js): shown in place of all of the above.
+  { part: 'head-drawn', bone: 'head', ...HEAD },
   // His upper body in one piece, as drawn: jacket and sleeves, collar (in front of his neck), strap,
   // chain and medallion.
   { part: 'upper-body', bone: 'chest', x: -31, y: -522, turn: 0, size: 1 },

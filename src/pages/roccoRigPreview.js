@@ -2,8 +2,10 @@
 // dev, then /rocco-rig-preview.html). His idle (systems/adventure/roccoRig.js), played or paused,
 // slower or faster, at a size; his faces (data/adventure/rocco.js ROCCO_FACES), changed by a button;
 // his joints shown if wished; the sheet's assembled Rocco beside him, or under him to compare every
-// part's place.
+// part's place. His feelings (data/adventure/roccoHeads.js ROCCO_EMOTES): his drawn heads, played
+// from the start when their button is pressed; "Quiet" goes back to his puppet head.
 import { ROCCO_FACES, ROCCO_PATH } from '../data/adventure/rocco.js';
+import { ROCCO_EMOTES, ROCCO_HEADS_PATH } from '../data/adventure/roccoHeads.js';
 import { roccoPose } from '../systems/adventure/roccoRig.js';
 
 const W = 1280, H = 720, GROUND_Y = H - 50;
@@ -14,6 +16,8 @@ const el = (id) => document.getElementById(id);
 const canvas = el('view'), ctx = canvas.getContext('2d');
 const manifest = await (await fetch(`/${ROCCO_PATH}/rocco.json`)).json();
 const pictures = Object.fromEntries(await Promise.all(Object.keys(manifest.parts).map(async (k) => [k, await load(`/${ROCCO_PATH}/${k}.png`)])));
+const heads = await (await fetch(`/${ROCCO_HEADS_PATH}/rocco-heads.json`)).json();
+for (const k of Object.keys(heads.heads)) pictures[k] = await load(`/${ROCCO_HEADS_PATH}/${k}.png`);
 const sheet = await load(`/${manifest.sheet}`);
 
 // His face: a look in ROCCO_FACES, chosen by its button.
@@ -25,12 +29,23 @@ for (const name of Object.keys(ROCCO_FACES)) {
   el('faces').append(b);
 }
 
+// His feeling: a name in ROCCO_EMOTES and when it began (null: quiet, his puppet head).
+let emote = null;
+const feeling = (name, label) => {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = () => { emote = name ? { name, start: time } : null; };
+  el('emotes').append(b);
+};
+feeling(null, 'Quiet');
+for (const name of Object.keys(ROCCO_EMOTES)) feeling(name, name[0].toUpperCase() + name.slice(1));
+
 let playing = true, time = 0, last = performance.now();
 el('play').onclick = () => { playing = !playing; el('play').textContent = playing ? 'Pause' : 'Play'; };
 
 // Rocco at time t, his feet's middle at (x, GROUND_Y), at `size`.
 function drawRocco(t, x, size, alpha = 1) {
-  const { parts, joints } = roccoPose(t, 'stand', look);
+  const { parts, joints } = roccoPose(t, 'stand', look, emote && { name: emote.name, t: t - emote.start });
   ctx.globalAlpha = alpha;
   for (const p of parts) {
     const img = pictures[p.picture];

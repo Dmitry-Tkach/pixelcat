@@ -112,12 +112,18 @@ export function puppetBones(bones, moves) {
 // `pictureSizes` (picture -> size, optional) gives a picture its own size, in place of the part's, for
 // pictures drawn at another scale (a face sheet drawn bigger than the main one); its `pictureShifts`
 // (picture -> [dx, dy], px, optional) moves a picture from the part's place, along the part's own
-// turn (a mouth fitted so its tooth is where the head's was).
+// turn (a mouth fitted so its tooth is where the head's was); its `picturePlaces` (picture -> { x, y,
+// turn, size }, optional) shows a picture at a rest place of its own, on the part's bone (Rocco's
+// drawn heads, each matched to where his head is).
 export function puppetPose(rig, moves, { show = {}, squash = {} } = {}) {
   const bones = puppetBones(rig.bones, moves);
-  const parts = rig.parts.map((p) => {
+  const parts = rig.parts.map((part) => {
+    let p = part;
     const w = bones[p.bone];
     const picture = show[p.part] ?? p.part;
+    // (A picture with a place of its own is shown there, not at the part's.)
+    const own = rig.picturePlaces?.[picture];
+    if (own) p = { ...p, x: own.x, y: own.y, turn: own.turn, size: own.size };
     const [sx, sy0] = rig.pictureShifts?.[picture] ?? [0, 0];
     const [dx, dy] = apply(rotate(p.turn ?? 0), [sx, sy0]);
     const [x, y] = apply(w, [p.x + dx, p.y + dy]);

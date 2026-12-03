@@ -4,7 +4,8 @@
 // PUPPET_POSE=<name>: a pose (default stand). PUPPET_TIME=<seconds>: his idle at that moment (default:
 // none). PUPPET_FRAMES=<n>: n moments of one idle loop side by side. PUPPET_JOINTS=1: his joints.
 // PUPPET_FACE=<look>: Rocco's face. PUPPET_STRENGTH=<k>: every idle move k times bigger, to check no
-// joint opens a gap.
+// joint opens a gap. PUPPET_EMOTE=<feeling>: Rocco's drawn head for a feeling (ROCCO_EMOTES), at
+// PUPPET_EMOTE_T seconds into it (default 1).
 // Run: node tools/puppet-render.mjs <knight|rocco> out.png
 import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
@@ -29,8 +30,14 @@ const PUPPETS = {
   },
   rocco: async () => {
     const { ROCCO_PATH } = await import('../src/data/adventure/rocco.js');
+    const { ROCCO_HEADS_PATH, ROCCO_HEAD_FRAMES } = await import('../src/data/adventure/roccoHeads.js');
     const rig = await import('../src/systems/adventure/roccoRig.js');
-    return { path: ROCCO_PATH, manifest: 'rocco.json', idle: rig.ROCCO_IDLE, pose: (t) => rig.roccoPose(t, poseName, look) };
+    const emote = env.PUPPET_EMOTE ? { name: env.PUPPET_EMOTE, t: Number(env.PUPPET_EMOTE_T ?? 1) } : null;
+    return {
+      path: ROCCO_PATH, manifest: 'rocco.json', idle: rig.ROCCO_IDLE, pose: (t) => rig.roccoPose(t, poseName, look, emote),
+      // (His drawn heads are in a folder of their own.)
+      file: (picture) => (picture in ROCCO_HEAD_FRAMES ? join(ROOT, 'public', ROCCO_HEADS_PATH, `${picture}.png`) : null),
+    };
   },
 };
 const puppet = await PUPPETS[who]();
@@ -52,7 +59,7 @@ async function drawPuppet(t) {
   for (const p of parts) {
     const [a, b, c, d] = p.m;
     // An affine map keeps the picture's middle in the middle of what it makes.
-    const img = await sharp(join(DIR, `${p.picture}.png`)).affine([[a, c], [b, d]], { background: { r: 0, g: 0, b: 0, alpha: 0 }, interpolator: 'bicubic' }).png().toBuffer();
+    const img = await sharp(puppet.file?.(p.picture) ?? join(DIR, `${p.picture}.png`)).affine([[a, c], [b, d]], { background: { r: 0, g: 0, b: 0, alpha: 0 }, interpolator: 'bicubic' }).png().toBuffer();
     const meta = await sharp(img).metadata();
     layers.push(clip(img, meta, Math.round(FEET.x + p.x - meta.width / 2), Math.round(FEET.y + p.y - meta.height / 2)));
   }

@@ -5,10 +5,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROCCO_BONES, ROCCO_FACES, ROCCO_HEAD_TOOTH, ROCCO_MOUTH_TEETH, ROCCO_PARTS, ROCCO_PATH, ROCCO_PICTURES, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../src/data/adventure/rocco.js';
 import { apply } from '../src/systems/adventure/puppetRig.js';
-import { NONE, ROCCO_IDLE, roccoBlinks, roccoBones, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
+import { NONE, ROCCO_IDLE, roccoBlinks, roccoBones, roccoEmoteHead, roccoFace, roccoPose } from '../src/systems/adventure/roccoRig.js';
+import { ROCCO_EMOTES, ROCCO_HEADS_PATH, ROCCO_HEAD_FRAMES, ROCCO_PUPPET_HEAD } from '../src/data/adventure/roccoHeads.js';
 
 const near = (a, b, d = 1e-6) => Math.abs(a - b) <= d;
 const manifest = JSON.parse(readFileSync(new URL(`../public/${ROCCO_PATH}/rocco.json`, import.meta.url), 'utf8'));
+const headsManifest = JSON.parse(readFileSync(new URL(`../public/${ROCCO_HEADS_PATH}/rocco-heads.json`, import.meta.url), 'utf8'));
 
 // A leg points at its hip: the hip is on the leg's line, and its top is at or beyond it.
 const reachesHip = (bones, side) => {
@@ -50,7 +52,7 @@ describe('the Rocco puppet', () => {
     const look = 'angry', lift = ROCCO_FACES[look].hatLift;
     // (Its mouth has its own tooth, so the head's isn't shown; the mouth is moved to fit it.)
     const { parts } = roccoPose(null, 'stand', look);
-    const rest = ROCCO_PARTS.filter((p) => p.part !== 'tooth' && p.part !== 'mouth');
+    const rest = ROCCO_PARTS.filter((p) => !['tooth', 'mouth', 'head-drawn'].includes(p.part));
     const drawn = parts.filter((p) => p.part !== 'mouth');
     expect(drawn.map((p) => p.part)).toEqual(rest.map((p) => p.part));
     drawn.forEach((p, i) => {
@@ -126,5 +128,34 @@ describe('the Rocco puppet', () => {
     expect(roccoBlinks(closed / 2)).toBe(true);
     expect(roccoBlinks(closed * 2)).toBe(false);
     expect(roccoPose(closed / 2, 'stand', 'angry').parts.find((p) => p.part === 'eye-r').picture).toBe('eye-shut-r');
+  });
+
+  it('places every drawn head where the cutting tool matched it, and each was cut', () => {
+    expect(Object.keys(ROCCO_HEAD_FRAMES).sort()).toEqual(Object.keys(headsManifest.heads).sort());
+    for (const [name, at] of Object.entries(ROCCO_HEAD_FRAMES)) {
+      const { x, y, turn, size } = headsManifest.heads[name];
+      expect(at, name).toEqual({ x, y, turn, size });
+    }
+    for (const e of Object.values(ROCCO_EMOTES)) for (const n of [...e.intro, ...e.loop]) expect(ROCCO_HEAD_FRAMES[`head-${e.row}-${n}`]).toBeDefined();
+  });
+
+  it('plays a feeling: its intro once, then its loop', () => {
+    const { fps, intro, loop, row } = ROCCO_EMOTES.laugh;
+    const at = (frame) => roccoEmoteHead('laugh', (frame + 0.5) / fps);
+    expect(at(0)).toBe(`head-${row}-${intro[0]}`);
+    expect(at(intro.length)).toBe(`head-${row}-${loop[0]}`);
+    expect(at(intro.length + loop.length)).toBe(`head-${row}-${loop[0]}`);
+    expect(roccoEmoteHead('no such feeling', 1)).toBe(null);
+  });
+
+  it('shows a feeling\'s drawn head in place of his puppet head, at its own place', () => {
+    const parts = roccoPose(null, 'stand', 'sly', { name: 'angry', t: 0 }).parts;
+    const shown = parts.map((p) => p.part);
+    for (const p of ROCCO_PUPPET_HEAD) expect(shown, p).not.toContain(p);
+    const head = parts.find((p) => p.part === 'head-drawn');
+    expect(head.picture).toBe('head-angry-0');
+    expect(head.x).toBeCloseTo(ROCCO_HEAD_FRAMES['head-angry-0'].x, 6);
+    expect(head.y).toBeCloseTo(ROCCO_HEAD_FRAMES['head-angry-0'].y, 6);
+    expect(roccoPose(null).parts.map((p) => p.part)).not.toContain('head-drawn');
   });
 });

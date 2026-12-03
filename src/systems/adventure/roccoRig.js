@@ -8,6 +8,7 @@
 // little later, each later than the one it hangs from (his head after his chest, his hat after his
 // head, his glove after his shoulder, his tail last), so he looks alive, not stiff.
 // A sly villain's breath: slower than the knight's, with a smug sway of his head.
+import { ROCCO_EMOTES, ROCCO_HEAD_FRAMES, ROCCO_PUPPET_HEAD } from '../../data/adventure/roccoHeads.js';
 import { ROCCO_BONES, ROCCO_FACES, ROCCO_PARTS, ROCCO_PICTURES, ROCCO_PICTURE_SHIFTS, ROCCO_PICTURE_SIZES, ROCCO_POSES } from '../../data/adventure/rocco.js';
 import { blendPoses as blend, blinkAt, idleClock, puppetBones, puppetMoves, puppetPose } from './puppetRig.js';
 
@@ -30,7 +31,7 @@ export const ROCCO_IDLE = {
   blink: { every: 3.7, closed: 0.14 },
 };
 
-const RIG = { bones: ROCCO_BONES, parts: ROCCO_PARTS, pictureSizes: ROCCO_PICTURE_SIZES, pictureShifts: ROCCO_PICTURE_SHIFTS };
+const RIG = { bones: ROCCO_BONES, parts: ROCCO_PARTS, pictureSizes: ROCCO_PICTURE_SIZES, pictureShifts: ROCCO_PICTURE_SHIFTS, picturePlaces: ROCCO_HEAD_FRAMES };
 
 // A pose by its name, or a pose itself.
 const poseOf = (pose) => (typeof pose === 'string' ? ROCCO_POSES[pose] : pose) ?? {};
@@ -71,7 +72,9 @@ export const roccoBlinks = (t) => blinkAt(t, { ...ROCCO_IDLE.blink, squash: 0 })
 // blinks. A look with no brows (his sly eyes have theirs drawn on) shows NONE on its brow parts; so
 // does a blink of those eyes, which would otherwise lose their brows.
 export const NONE = '';
-export function roccoFace(look = 'sly', blinking = false) {
+export function roccoFace(look = 'sly', blinking = false, drawnHead = null) {
+  // A drawn head (a feeling): his puppet head hidden, the drawn one shown.
+  if (drawnHead) return { ...Object.fromEntries(ROCCO_PUPPET_HEAD.map((p) => [p, NONE])), 'head-drawn': drawnHead };
   const f = ROCCO_FACES[look] ?? ROCCO_FACES.sly;
   const eyes = blinking ? 'shut' : f.eyes;
   const brows = f.brows ?? (blinking ? 'cross' : null);
@@ -81,18 +84,32 @@ export function roccoFace(look = 'sly', blinking = false) {
     mouth: `mouth-${f.mouth}`,
     // The head's own gold tooth, only with the mouth that has none (his smirk).
     tooth: f.mouth === 'smug' ? 'tooth' : NONE,
+    'head-drawn': NONE,
   };
+}
+
+// The drawn head a feeling shows `t` seconds after it began (ROCCO_EMOTES: its intro once, then its
+// loop), or null for none.
+export function roccoEmoteHead(emote, t = 0) {
+  const e = ROCCO_EMOTES[emote];
+  if (!e) return null;
+  const i = Math.max(0, Math.floor(t * e.fps));
+  const n = i < e.intro.length ? e.intro[i] : e.loop[(i - e.intro.length) % e.loop.length];
+  return `head-${e.row}-${n}`;
 }
 
 // His pose at time t (seconds into his idle; null: no idle), in a pose (a name, or a blend of two:
 // blendRoccoPoses), with a face (a look in ROCCO_FACES, his hat lifted with it): his parts in drawing order ({ part, picture,
 // x, y, m }; parts showing NONE left out) and his joints (puppetPose).
-export function roccoPose(t = null, pose = 'stand', look = 'sly') {
-  const show = { ...ROCCO_PICTURES, ...(poseOf(pose).show ?? {}), ...roccoFace(look, roccoBlinks(t)) };
+// `emote` (optional): a feeling ({ name, t }: its name in ROCCO_EMOTES, seconds since it began), shown
+// by his drawn heads in place of his puppet head.
+export function roccoPose(t = null, pose = 'stand', look = 'sly', emote = null) {
+  const drawn = emote ? roccoEmoteHead(emote.name, emote.t) : null;
+  const show = { ...ROCCO_PICTURES, ...(poseOf(pose).show ?? {}), ...roccoFace(look, roccoBlinks(t), drawn) };
   const moves = roccoMoves(t, pose);
   // His hat lifts with his face (ROCCO_FACES hatLift).
   const lift = (ROCCO_FACES[look] ?? ROCCO_FACES.sly).hatLift ?? 0;
   if (lift) moves.hat = { ...(moves.hat ?? {}), dy: (moves.hat?.dy ?? 0) - lift };
-  const drawn = puppetPose(RIG, moves, { show });
-  return { ...drawn, parts: drawn.parts.filter((p) => p.picture !== NONE) };
+  const posed = puppetPose(RIG, moves, { show });
+  return { ...posed, parts: posed.parts.filter((p) => p.picture !== NONE) };
 }
