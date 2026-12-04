@@ -67,6 +67,9 @@ const FEET_X = 1280;
 //   at their outlines;
 // - his tail: by its pink.
 const pink = (r, g, b) => r > 140 && r - g > 55 && b > 60;
+// Where his tail runs past his belly's fur (px from his feet's middle: left of `right`, below `top`), and
+// how near his tail's pink a pixel there is taken as his tail or its outline.
+const TAIL_STRIP = { right: -180, top: -290, near: 7 };
 const GLOVE_L = [[-235, -478], [-260, -485], [-230, -475], [-205, -470], [-260, -445], [-245, -415], [-250, -370], [-220, -350], [-275, -380]];
 const GLOVE_R = [[175, -470], [190, -475], [165, -465], [195, -440], [205, -405], [210, -370], [220, -340], [190, -420]];
 // (Only a glove's brown seeds are taken off his upper body: its gold cuff touches his sleeve's gold
@@ -95,7 +98,13 @@ const FROM_ASSEMBLED = {
   'glove-r': { box: [140, -490, 260, -300], seeds: GLOVE_R },
   // His belly with its belt and money bag: everything below his jacket, down to his boots, but his gloves
   // and tail (the tops of his legs too: his thighs, drawn over it, cover them).
-  'belly-drawn': { box: [-300, -460, 250, -150], all: true, minus: [...BROWN(GLOVE_L), ...BROWN(GLOVE_R), [-280, -200], [-250, -250], [-200, -270]] },
+  // (Nor the strip of his tail that runs past his fur at its lower left, nor its outline: left in, it
+  // stayed still as his tail moved, a second tail beside it; the owner, 2026-12-04: "the tail a bit
+  // doubles during animation".)
+  'belly-drawn': {
+    box: [-300, -460, 250, -150], all: true, minus: [...BROWN(GLOVE_L), ...BROWN(GLOVE_R), [-280, -200], [-250, -250], [-200, -270]],
+    skip: (x, y) => x < TAIL_STRIP.right && y > TAIL_STRIP.top && nearSheetTail(x, y, TAIL_STRIP.near),
+  },
   'thigh-l': { box: [-140, -230, -20, -130], seeds: [[-72, -165]] },
   'thigh-r': { box: [40, -212, 145, -130], seeds: [[85, -170]] },
   'tail-drawn': { box: [-345, -300, -130, -5], colour: pink, skip: (x, y) => x > -168 && y > -85 },
@@ -290,6 +299,14 @@ function mirrorTop(piece, n) {
 
 // Gold, on the simple sheet: a colour, and whether any is within n px of (x, y) (px from his feet).
 function isGoldAt(r, g, b) { return r > 180 && g > 110 && r - b > 90; }
+// Whether his tail's pink (redder than his fur) is within n px of (x, y), on the assembled Rocco.
+function nearSheetTail(x, y, n) {
+  for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) {
+    const i = ((y + dy + feet.y) * main.W + x + dx + feet.x) * 4;
+    if (main.data[i + 3] >= 128 && main.data[i] > 180 && main.data[i] - main.data[i + 1] > 80) return true;
+  }
+  return false;
+}
 function nearSheetGold(x, y, n) {
   for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) {
     const i = ((y + dy + feet.y) * main.W + x + dx + feet.x) * 4;
