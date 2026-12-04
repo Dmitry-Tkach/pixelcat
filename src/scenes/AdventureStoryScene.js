@@ -188,8 +188,11 @@ export class AdventureStoryScene extends Phaser.Scene {
     for (const { layer, image, pivot, phase } of this.layers) {
       const p = at(layer.near);
       const breath = layer.who ? BREATHE * Math.sin((t / BREATHE_SECONDS) * Math.PI * 2 + phase) : 0;
+      // A layer's picture may be kept sharper than the painting (a drawn character): its size in
+      // the painting is layer.width.
+      const k = (p.scale * layer.width) / image.width;
       image.setPosition(p.left + pivot[0] * p.scale, p.top + pivot[1] * p.scale)
-        .setScale(p.scale, p.scale * (1 + breath))
+        .setScale(k, k * (1 + breath))
         .setVisible(!layer.who || shown.cast);
     }
 

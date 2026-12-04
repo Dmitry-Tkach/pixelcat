@@ -6,7 +6,8 @@
 // Characters painted into a picture (STORY_PAINTINGS' cutOut) are cut out whole by a second model
 // (isnet-anime, made for cartoon characters) and get a layer each, moving with the band their feet
 // stand in: by depth alone their feet would go with the ground and their bodies with the next band,
-// and tear. Behind them goes the same place painted without them (`behind`), when there is one.
+// and tear. Behind them goes the same place painted without them (`behind`), when there is one; in
+// front, the owner's drawing of the characters alone (`drawn`), when there is one, fitted over them.
 //
 // Run: node tools/story-layers.mjs [name ...] (every painting in data/adventure/storyPaintings.js if
 // none). Writes into public/assets/adventure/story/opening/<name>: layer-0.webp (farthest) ..
@@ -68,7 +69,12 @@ const CUT_NEARER = 0.6;
 const BEHIND_REACH = 3;
 // The painting without the characters is colour-matched to the painting in blocks this many pixels
 // wide: big enough to see past the brush strokes, small enough to follow the light across the grass.
-const MATCH_BLOCK = 24;
+const MATCH_BLOCK = 12;
+// A drawing of the characters alone: pixels fainter than this (out of 255) are cleared, and each
+// character is kept at this many times its size in the painting, to stay sharp when the camera
+// moves in close.
+const DRAWN_FAINT = 16;
+const DRAWN_SHARPNESS = 2;
 // How far past a character's cut-out edge, in pixels, its outline may still tint the painting.
 const OUTLINE_REACH = 4;
 // How far round a character, in pixels, the painting without it (STORY_PAINTINGS' `behind`) is used
@@ -226,6 +232,51 @@ function matchColours(plate, painting, known, width, height) {
   return out;
 }
 
+/**
+ * The characters in a drawing of them alone (on a see-through background), left to right: each
+ * one's picture (PNG), cut to it, and its size. Its `count` biggest pieces are the characters.
+ */
+async function drawnCharacters(file, count) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = info;
+  for (let i = 3; i < data.length; i += 4) if (data[i] < DRAWN_FAINT) data[i] = 0;
+  const seen = new Uint8Array(W * H);
+  const pieces = [];
+  for (let start = 0; start < W * H; start++) {
+    if (seen[start] || data[start * 4 + 3] < 128) continue;
+    const box = { left: W, right: 0, top: H, bottom: 0, size: 0 };
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const p = stack.pop();
+      const x = p % W;
+      const y = Math.floor(p / W);
+      box.size++;
+      box.left = Math.min(box.left, x);
+      box.right = Math.max(box.right, x);
+      box.top = Math.min(box.top, y);
+      box.bottom = Math.max(box.bottom, y);
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+        if (q >= 0 && q < W * H && !seen[q] && data[q * 4 + 3] >= 128) {
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+    pieces.push(box);
+  }
+  const characters = pieces.sort((a, b) => b.size - a.size).slice(0, count).sort((a, b) => a.left - b.left);
+  return Promise.all(characters.map(async ({ left, right, top, bottom }) => {
+    // Its box, with its faint edge a couple of pixels round it.
+    const l = Math.max(0, left - 2);
+    const t = Math.max(0, top - 2);
+    const width = Math.min(W, right + 3) - l;
+    const height = Math.min(H, bottom + 3) - t;
+    const png = await sharp(data, { raw: info }).extract({ left: l, top: t, width, height }).png().toBuffer();
+    return { png, width, height };
+  }));
+}
+
 /** 0 below edge - FEATHER, 1 above edge + FEATHER, smooth between. */
 function ramp(v, edge) {
   const t = Math.min(1, Math.max(0, (v - (edge - FEATHER)) / (2 * FEATHER)));
@@ -349,7 +400,7 @@ function fillUnknown(values, channels, known, width, height) {
 }
 
 /** Cuts one painting into its layers. */
-async function cutPainting(name, { from, cutOut: characters = {}, behind }) {
+async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn }) {
   const src = join(ROOT, from);
   const outDir = join(OUT, name);
   mkdirSync(outDir, { recursive: true });
@@ -379,6 +430,15 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind }) {
       }
     }
     const feetX = Math.round((left + right) / 2);
+    // Its whole size in the painting, for fitting a drawing of it there.
+    const bounds = { left: width, right: 0, top: height };
+    for (let p = 0; p < n; p++) {
+      if (mask[p] < 128) continue;
+      const x = p % width;
+      bounds.left = Math.min(bounds.left, x);
+      bounds.right = Math.max(bounds.right, x);
+      bounds.top = Math.min(bounds.top, Math.floor(p / width));
+    }
     const groundY = Math.min(height - 1, feetY + FEET_GAP);
     let sum = 0;
     let count = 0;
@@ -393,7 +453,7 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind }) {
     // The band its feet stand in: it moves with that band, which covers the whole space behind it,
     // so nothing behind it ever peeks out round its edge as the layers slide.
     const band = SPLITS.filter((split) => split <= ground).length;
-    cast.push({ who, mask, feet: [feetX, feetY], band });
+    cast.push({ who, mask, feet: [feetX, feetY], band, bounds });
   }
 
   // Behind the characters: the same place painted without them, if there is one, so what shows as
@@ -476,20 +536,38 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind }) {
     console.log(`  ${layer.file}: depth ${lo}-${hi}, nearness ${near.toFixed(3)}`);
   }
 
-  // Each character's layer: its own pixels, drawn just in front of the band its feet stand in.
-  for (const { who, mask, feet, band } of cast) {
-    const out = Buffer.alloc(n * 4);
-    for (let p = 0; p < n; p++) {
-      for (let k = 0; k < 3; k++) out[p * 4 + k] = rgb[p * 3 + k];
-      out[p * 4 + 3] = mask[p];
+  // Each character's layer, drawn just in front of the band its feet stand in: the owner's own
+  // drawing of it if there is one (`drawn`), fitted over it, else its pixels cut from the painting.
+  const drawings = drawn ? await drawnCharacters(join(ROOT, drawn), cast.length) : [];
+  const leftToRight = [...cast].sort((a, b) => a.bounds.left - b.bounds.left);
+  for (const { who, mask, feet, band, bounds } of cast) {
+    let layer;
+    const drawing = drawings[leftToRight.findIndex((c) => c.who === who)];
+    if (drawing) {
+      // As tall as it's painted, standing on the same row, over the same middle.
+      const scale = (feet[1] + 1 - bounds.top) / drawing.height;
+      const w = Math.round(drawing.width * scale * DRAWN_SHARPNESS);
+      const h = Math.round(drawing.height * scale * DRAWN_SHARPNESS);
+      const file = `cut-out-${who}.webp`;
+      const data = await sharp(drawing.png).resize(w, h).webp(WEBP).toBuffer();
+      writeFileSync(join(outDir, file), data);
+      const pw = round(drawing.width * scale);
+      const ph = round(drawing.height * scale);
+      layer = { file, x: round((bounds.left + bounds.right + 1) / 2 - pw / 2), y: round(feet[1] + 1 - ph), width: pw, height: ph };
+    } else {
+      const out = Buffer.alloc(n * 4);
+      for (let p = 0; p < n; p++) {
+        for (let k = 0; k < 3; k++) out[p * 4 + k] = rgb[p * 3 + k];
+        out[p * 4 + 3] = mask[p];
+      }
+      layer = await save(`cut-out-${who}.webp`, out);
     }
-    const layer = await save(`cut-out-${who}.webp`, out);
     // In front of its band, and of any character standing further back in it (higher feet).
     const { from, near } = layers.find((l) => l.file === `layer-${band}.webp`);
     let at = layers.indexOf(layers.find((l) => l.file === `layer-${band}.webp`)) + 1;
     while (layers[at]?.who && layers[at].feet[1] < feet[1]) at++;
     layers.splice(at, 0, { ...layer, from, near, who, feet });
-    console.log(`  ${layer.file}: feet at ${feet}, in ${layers[band].file}`);
+    console.log(`  ${layer.file}: feet at ${feet}, in layer-${band}.webp${drawing ? ', from the drawing' : ''}`);
   }
 
   // A small copy of the depth map, nearness 0-1 by cells, so the story can tell how near any spot
