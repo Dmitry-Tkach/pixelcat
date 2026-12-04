@@ -7,7 +7,7 @@
 // (isnet-anime, made for cartoon characters) and get a layer each, moving with the band their feet
 // stand in: by depth alone their feet would go with the ground and their bodies with the next band,
 // and tear. Behind them goes the same place painted without them (`behind`), when there is one; in
-// front, the owner's drawing of the characters alone (`drawn`), when there is one, fitted over them.
+// front, the owner's drawings of the characters alone (`drawn`, a pose each), fitted over them.
 //
 // Run: node tools/story-layers.mjs [name ...] (every painting in data/adventure/storyPaintings.js if
 // none). Writes into public/assets/adventure/story/opening/<name>: layer-0.webp (farthest) ..
@@ -63,6 +63,8 @@ const CUT_EDGE = 3;
 // Where a cut-out character's ground is: this many pixels under its feet, this wide.
 const FEET_GAP = 6;
 const FEET_WIDTH = 40;
+// A character's feet: the lowest share of its height, for lining a drawing of it up over it.
+const FEET_ROWS = 0.04;
 // A cut-out character's pixels must be at least this much as near as the ground under its feet.
 const CUT_NEARER = 0.6;
 // How far past a character's edge, in pixels, the band behind it covers.
@@ -235,8 +237,28 @@ function matchColours(plate, painting, known, width, height) {
 }
 
 /**
+ * The middle, side to side, of a character's feet: of its solid pixels (`solid(x, y)`) between
+ * columns `left` and `right` in the lowest FEET_ROWS share of its `height`, up from row `bottom`.
+ */
+function feetMiddle(solid, left, right, bottom, height) {
+  let lo = Infinity;
+  let hi = -Infinity;
+  const rows = Math.max(2, Math.round(height * FEET_ROWS));
+  for (let y = bottom; y > bottom - rows; y--) {
+    for (let x = left; x <= right; x++) {
+      if (solid(x, y)) {
+        lo = Math.min(lo, x);
+        hi = Math.max(hi, x);
+      }
+    }
+  }
+  return (lo + hi + 1) / 2;
+}
+
+/**
  * The characters in a drawing of them alone (on a see-through background), left to right: each
- * one's picture (PNG), cut to it, and its size. Its `count` biggest pieces are the characters.
+ * one's picture (PNG), cut to it, its size, and its feet's middle in it (feetX). Its `count`
+ * biggest pieces are the characters.
  */
 async function drawnCharacters(file, count) {
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -275,7 +297,8 @@ async function drawnCharacters(file, count) {
     const width = Math.min(W, right + 3) - l;
     const height = Math.min(H, bottom + 3) - t;
     const png = await sharp(data, { raw: info }).extract({ left: l, top: t, width, height }).png().toBuffer();
-    return { png, width, height };
+    const feetX = feetMiddle((x, y) => data[(y * W + x) * 4 + 3] >= 128, left, right, bottom, bottom + 1 - top) - l;
+    return { png, width, height, feetX };
   }));
 }
 
@@ -539,23 +562,33 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn 
   }
 
   // Each character's layer, drawn just in front of the band its feet stand in: the owner's own
-  // drawing of it if there is one (`drawn`), fitted over it, else its pixels cut from the painting.
-  const drawings = drawn ? await drawnCharacters(join(ROOT, drawn), cast.length) : [];
+  // drawings of it if there are any (`drawn`, one for each pose), fitted over it, else its pixels
+  // cut from the painting. The first pose is the one it starts in.
+  const poseFiles = typeof drawn === 'string' ? { drawn } : drawn ?? {};
+  const poseNames = Object.keys(poseFiles);
+  const drawingsByPose = {};
+  for (const pose of poseNames) drawingsByPose[pose] = await drawnCharacters(join(ROOT, poseFiles[pose]), cast.length);
   const leftToRight = [...cast].sort((a, b) => a.bounds.left - b.bounds.left);
   for (const { who, mask, feet, band, bounds } of cast) {
     let layer;
-    const drawing = drawings[leftToRight.findIndex((c) => c.who === who)];
-    if (drawing) {
-      // As tall as it's painted, standing on the same row, over the same middle.
+    const order = leftToRight.findIndex((c) => c.who === who);
+    // Where its feet are, side to side, in the painting: the middle of its lowest rows.
+    const paintedFeetX = feetMiddle((x, y) => mask[y * width + x] >= 128, bounds.left, bounds.right, feet[1], feet[1] + 1 - bounds.top);
+    const poses = {};
+    for (const pose of poseNames) {
+      const drawing = drawingsByPose[pose][order];
+      // As tall as it's painted, standing on the same row, its feet over the painted feet.
       const scale = (feet[1] + 1 - bounds.top) / drawing.height;
       const w = Math.round(drawing.width * scale * DRAWN_SHARPNESS);
       const h = Math.round(drawing.height * scale * DRAWN_SHARPNESS);
-      const file = `cut-out-${who}.webp`;
-      const data = await sharp(drawing.png).resize(w, h).webp(WEBP).toBuffer();
-      writeFileSync(join(outDir, file), data);
+      const file = pose === poseNames[0] ? `cut-out-${who}.webp` : `cut-out-${who}-${pose}.webp`;
+      writeFileSync(join(outDir, file), await sharp(drawing.png).resize(w, h).webp(WEBP).toBuffer());
       const pw = round(drawing.width * scale);
       const ph = round(drawing.height * scale);
-      layer = { file, x: round((bounds.left + bounds.right + 1) / 2 - pw / 2), y: round(feet[1] + 1 - ph), width: pw, height: ph };
+      poses[pose] = { file, x: round(paintedFeetX - drawing.feetX * scale), y: round(feet[1] + 1 - ph), width: pw, height: ph };
+    }
+    if (poseNames.length) {
+      layer = { ...poses[poseNames[0]], ...(poseNames.length > 1 ? { pose: poseNames[0], poses } : {}) };
     } else {
       const out = Buffer.alloc(n * 4);
       for (let p = 0; p < n; p++) {
@@ -569,7 +602,8 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn 
     let at = layers.indexOf(layers.find((l) => l.file === `layer-${band}.webp`)) + 1;
     while (layers[at]?.who && layers[at].feet[1] < feet[1]) at++;
     layers.splice(at, 0, { ...layer, from, near, who, feet });
-    console.log(`  ${layer.file}: feet at ${feet}, in layer-${band}.webp${drawing ? ', from the drawing' : ''}`);
+    const drawnNote = poseNames.length ? `, drawn: ${poseNames.join(', ')}` : '';
+    console.log(`  ${layer.file}: feet at ${feet}, in layer-${band}.webp${drawnNote}`);
   }
 
   // A small copy of the depth map, nearness 0-1 by cells, so the story can tell how near any spot

@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../data/adventure/storyOpening.js';
-import { cameraAt, layerFor, nearnessAt, placeAt } from '../systems/adventure/storyParallax.js';
+import {
+  cameraAt, entryAt, flareAt, layerFor, nearnessAt, placeAt,
+} from '../systems/adventure/storyParallax.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
 // layers sliding at their own speeds as the camera moves, the characters standing in it, sparkles
-// floating and glows pulsing. Started with { shot, loop }; story-preview.html also changes its
+// floating and glows pulsing; drawn characters change pose, glows flare and words change at the
+// shot's set times. Started with { shot, loop }; story-preview.html also changes its
 // settings while it plays (playing, speed, strength, shown).
 
 // The soft light used for sparkles and glows: its size in pixels, drawn once.
@@ -27,6 +30,13 @@ const SHADOW_ALPHA = 0.28;
 // by this much of their height and back, once every BREATHE_SECONDS, from their feet.
 const BREATHE = 0.012;
 const BREATHE_SECONDS = 2.6;
+// When a character changes pose, it hops up this much of its height and down, over HOP_SECONDS:
+// a small start of surprise, which also hides the swap.
+const HOP = 0.05;
+const HOP_SECONDS = 0.3;
+// A glow's flare (the rune stone shining out): how much bigger it grows, and how bright it gets.
+const FLARE_GROW = 0.7;
+const FLARE_ALPHA = 1;
 // The words under the shot: their band's height and the type size, in screen pixels.
 const WORDS_BAND = 92;
 const WORDS_SIZE = 26;
@@ -66,7 +76,9 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.makeLightTexture();
     // The layers' pictures are only known from the manifest, so they load in a second step.
     this.manifest = this.cache.json.get(this.manifestKey());
-    for (const layer of this.manifest.layers) {
+    // Every layer's picture, and each pose's of a drawn character.
+    const files = this.manifest.layers.flatMap((layer) => [layer, ...Object.values(layer.poses ?? {})]);
+    for (const layer of files) {
       const key = this.layerKey(layer);
       if (!this.textures.exists(key)) {
         this.load.image(key, `${STORY_PATH}/opening/${this.shot.painting}/${layer.file}`);
@@ -106,8 +118,9 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.layers = layers.map((layer, i) => {
       const image = this.add.image(0, 0, this.layerKey(layer)).setDepth(i * 2);
       const pivot = layer.feet ?? [layer.x, layer.y];
-      image.setOrigin((pivot[0] - layer.x) / layer.width, (pivot[1] - layer.y) / layer.height);
-      return { layer, image, pivot, phase: i * 1.7 };
+      const entry = { layer, image, pivot, phase: i * 1.7, pose: null, posedAt: -Infinity };
+      this.showPose(entry, layer.pose, -Infinity);
+      return entry;
     });
     const inFront = (near) => layerFor(layers, near) * 2 + 1;
 
@@ -153,13 +166,27 @@ export class AdventureStoryScene extends Phaser.Scene {
     const view = this.scale;
     this.wordsBand = this.add.rectangle(0, view.height - WORDS_BAND, view.width, WORDS_BAND, 0x000000, 0.4)
       .setOrigin(0).setDepth(top);
-    this.words = this.add.text(view.width / 2, view.height - WORDS_BAND / 2, this.shot.words ?? '', {
+    this.words = this.add.text(view.width / 2, view.height - WORDS_BAND / 2, '', {
       fontFamily: 'Georgia, serif', fontSize: `${WORDS_SIZE}px`, color: '#fff8e6',
       align: 'center', wordWrap: { width: view.width * 0.8 },
     }).setOrigin(0.5).setDepth(top);
 
     this.ready = true;
     this.place();
+  }
+
+  /**
+   * Shows a drawn character in `pose` (its first pose for a layer without poses), from `t` seconds:
+   * its picture and its place, stood on its feet.
+   */
+  showPose(entry, pose, t) {
+    const { layer, image, pivot } = entry;
+    const look = layer.poses?.[pose] ?? layer;
+    entry.look = look;
+    entry.pose = pose;
+    entry.posedAt = t;
+    image.setTexture(this.layerKey(look));
+    image.setOrigin((pivot[0] - look.x) / look.width, (pivot[1] - look.y) / look.height);
   }
 
   update(_, delta) {
@@ -185,13 +212,21 @@ export class AdventureStoryScene extends Phaser.Scene {
     const { strength, shown } = this.settings;
     const at = (near) => placeAt(near, cam, this.manifest, view, strength);
 
-    for (const { layer, image, pivot, phase } of this.layers) {
+    for (const entry of this.layers) {
+      const { layer, image, pivot, phase } = entry;
+      // A drawn character takes the pose the shot gives it now (`poses`), with a hop as it changes.
+      if (layer.poses) {
+        const pose = entryAt(this.shot.poses, t)?.pose ?? layer.pose;
+        if (pose !== entry.pose) this.showPose(entry, pose, entry.pose === null ? -Infinity : t);
+      }
       const p = at(layer.near);
       const breath = layer.who ? BREATHE * Math.sin((t / BREATHE_SECONDS) * Math.PI * 2 + phase) : 0;
+      const hopT = (t - entry.posedAt) / HOP_SECONDS;
+      const hop = hopT >= 0 && hopT < 1 ? Math.sin(Math.PI * hopT) * HOP * entry.look.height : 0;
       // A layer's picture may be kept sharper than the painting (a drawn character): its size in
-      // the painting is layer.width.
-      const k = (p.scale * layer.width) / image.width;
-      image.setPosition(p.left + pivot[0] * p.scale, p.top + pivot[1] * p.scale)
+      // the painting is its width there.
+      const k = (p.scale * entry.look.width) / image.width;
+      image.setPosition(p.left + pivot[0] * p.scale, p.top + (pivot[1] - hop) * p.scale)
         .setScale(k, k * (1 + breath))
         .setVisible(!layer.who || shown.cast);
     }
@@ -224,15 +259,20 @@ export class AdventureStoryScene extends Phaser.Scene {
     for (const g of this.glows) {
       const p = at(g.near);
       const pulse = 0.5 + 0.5 * Math.sin(t * GLOW_PULSE * Math.PI * 2);
-      const size = g.radius * 2 * p.scale;
+      const flare = flareAt(g.flare, t);
+      const size = g.radius * 2 * p.scale * (1 + FLARE_GROW * flare);
+      const alpha = GLOW_ALPHA[0] + (GLOW_ALPHA[1] - GLOW_ALPHA[0]) * pulse;
       g.image.setPosition(p.left + g.x * p.scale, p.top + g.y * p.scale)
         .setDisplaySize(size, size * 1.4)
-        .setAlpha(GLOW_ALPHA[0] + (GLOW_ALPHA[1] - GLOW_ALPHA[0]) * pulse)
+        .setAlpha(alpha + (FLARE_ALPHA - alpha) * flare)
         .setVisible(shown.glows);
     }
 
+    // The words: one line for the shot, or lines that change at set times.
+    const line = typeof this.shot.words === 'string' ? this.shot.words : entryAt(this.shot.words, t)?.text ?? '';
+    if (this.words.text !== line) this.words.setText(line);
     this.words.setVisible(shown.words);
-    this.wordsBand.setVisible(shown.words && !!this.shot.words);
+    this.wordsBand.setVisible(shown.words && !!line);
   }
 
   /** The shot's time, in seconds, for the preview's slider. */

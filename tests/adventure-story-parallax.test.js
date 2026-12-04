@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import { STORY_PAINTINGS } from '../src/data/adventure/storyPaintings.js';
 import {
-  cameraAt, ease, fillsView, layerFor, nearnessAt, placeAt,
+  cameraAt, ease, entryAt, fillsView, flareAt, layerFor, nearnessAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
 
 const VIEW = { width: 1280, height: 720 };
@@ -46,6 +46,24 @@ describe('the story camera', () => {
     expect(layerFor(layers, 0.05)).toBe(0);
     expect(layerFor(layers, 0.3)).toBe(1);
     expect(layerFor(layers, 0.4)).toBe(2);
+  });
+});
+
+describe('timed changes in a shot', () => {
+  it('finds what holds at a time: the last entry begun, or what was before', () => {
+    const list = [{ t: 2, pose: 'a' }, { t: 5, pose: 'b' }];
+    expect(entryAt(list, 1, 'start')).toBe('start');
+    expect(entryAt(list, 2).pose).toBe('a');
+    expect(entryAt(list, 9).pose).toBe('b');
+    expect(entryAt(undefined, 3)).toBe(null);
+  });
+
+  it('flares a glow up from nothing to full over its seconds', () => {
+    const flare = { t: 5, seconds: 1 };
+    expect(flareAt(flare, 4)).toBe(0);
+    expect(flareAt(flare, 5.5)).toBeCloseTo(0.5);
+    expect(flareAt(flare, 7)).toBe(1);
+    expect(flareAt(undefined, 7)).toBe(0);
   });
 });
 
@@ -96,6 +114,19 @@ describe('the opening shots', () => {
     for (const shot of Object.values(STORY_SHOTS)) {
       const { layers } = manifest(shot);
       for (let i = 1; i < layers.length; i++) expect(layers[i].from).toBeGreaterThanOrEqual(layers[i - 1].from);
+    }
+  });
+
+  it('gives every pose a shot asks for to its drawn characters, with a picture for it', () => {
+    for (const [id, shot] of Object.entries(STORY_SHOTS)) {
+      const drawn = manifest(shot).layers.filter((l) => l.poses);
+      for (const { pose } of shot.poses ?? []) {
+        expect(drawn.length, id).toBeGreaterThan(0);
+        for (const layer of drawn) {
+          expect(layer.poses[pose], `${id}: ${layer.who} ${pose}`).toBeDefined();
+          expect(existsSync(`public/${STORY_PATH}/opening/${shot.painting}/${layer.poses[pose].file}`)).toBe(true);
+        }
+      }
     }
   });
 });

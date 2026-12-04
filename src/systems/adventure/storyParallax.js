@@ -77,3 +77,16 @@ export function layerFor(layers, near) {
   for (let i = 0; i < layers.length; i++) if (layers[i].from <= near) index = i;
   return index;
 }
+
+/**
+ * What a shot's timed list ([{ t, ... }], in time order) holds at `t` seconds: its last entry that
+ * has begun, or `before` until the first begins. For poses and words that change during a shot.
+ */
+export function entryAt(list, t, before = null) {
+  let found = before;
+  for (const entry of list ?? []) if (entry.t <= t) found = entry;
+  return found;
+}
+
+/** How far a glow's flare ({ t, seconds }) has risen at `t` seconds: 0 before it, 1 once full. */
+export const flareAt = (flare, t) => (flare ? ease((t - flare.t) / flare.seconds) : 0);

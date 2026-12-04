@@ -33,7 +33,9 @@ export const STORY_CHARACTERS = {
 // `camera`: its moves (storyParallax.js cameraAt): keep x within ±150 and y within ±60 at zoom 1,
 // or a layer's edge shows (the tests check). `cast`: who stands where (x, y: their feet), facing
 // `flip` for left. `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
-// pulsing lights (the rune stone's runes). `words`: the line shown under the shot.
+// pulsing lights (the rune stone's runes), each may `flare` up brighter and bigger at `t` over
+// `seconds`. `poses`: when drawn characters change pose ([{ t, pose }], storyPaintings.js `drawn`).
+// `words`: the line shown under the shot, or lines that change ([{ t, text }]).
 export const STORY_SHOTS = {
   'village-day': {
     painting: 'village-day',
@@ -64,14 +66,19 @@ export const STORY_SHOTS = {
   },
   'talking-at-the-rune': {
     painting: 'talking-at-the-rune',
-    seconds: 10,
+    seconds: 12,
     camera: [
       { t: 0, x: -60, y: 10, zoom: 1, push: 0 },
-      { t: 10, x: 60, y: -20, zoom: 1.06, push: 0.2 },
+      { t: 12, x: 60, y: -20, zoom: 1.06, push: 0.2 },
     ],
     cast: [],
+    // They talk; the stone shines out; they turn to it in wonder.
+    poses: [{ t: 5.6, pose: 'wonder' }],
     sparkles: { count: 36, color: 0xfff4c2 },
-    glows: [{ x: 1256, y: 565, radius: 130, color: 0x6fe8ff }],
-    words: '"Look, Pix! The old stone is glowing again..."',
+    glows: [{ x: 1256, y: 565, radius: 130, color: 0x6fe8ff, flare: { t: 5, seconds: 0.8 } }],
+    words: [
+      { t: 0, text: '"So, Sidi, what does your old map say?"' },
+      { t: 5.6, text: '"Pix, look! The rune stone is shining!"' },
+    ],
   },
 };
