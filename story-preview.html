@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story preview</title>
+  <style>
+    body { margin: 0; background: #1d1a17; color: #f1ece4; font: 15px/1.4 system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+    button { background: #3e5c8a; color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
+    button.on { background: #c98a2b; }
+    #game { width: min(1280px, 96vw); aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; }
+    label { display: flex; gap: 6px; align-items: center; }
+    input[type=range] { width: 160px; }
+    small { opacity: 0.75; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <b>Shot:</b> <span class="bar" id="shots"></span>
+    <button id="play">Pause</button>
+    <button id="restart">From the start</button>
+  </div>
+  <div class="bar">
+    <label>Time <input id="time" type="range" min="0" max="10" step="0.01" value="0"> <span id="timeText"></span></label>
+    <label>Speed <input id="speed" type="range" min="0.25" max="3" step="0.05" value="1"> <span id="speedText"></span></label>
+    <label>Depth <input id="strength" type="range" min="0" max="2.5" step="0.05" value="1"> <span id="strengthText"></span></label>
+  </div>
+  <div class="bar">
+    <label><input id="cast" type="checkbox" checked> Characters</label>
+    <label><input id="sparkles" type="checkbox" checked> Sparkles</label>
+    <label><input id="glows" type="checkbox" checked> Glows</label>
+    <label><input id="words" type="checkbox" checked> Words</label>
+  </div>
+  <div id="game"></div>
+  <small>The adventure's opening, a test shot: the owner's paintings (images/story/opening) cut into layers by tools/story-layers.mjs, played by scenes/AdventureStoryScene.js.</small>
+  <script type="module" src="/src/pages/storyPreview.js"></script>
+</body>
+</html>

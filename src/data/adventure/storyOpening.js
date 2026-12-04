@@ -1,0 +1,63 @@
+// The adventure's opening story, told in parallax shots: each shot is one of the owner's paintings,
+// cut into layers by tools/story-layers.mjs, with a slow camera move, characters standing in it,
+// floating sparkles and glows. AdventureStoryScene plays it; story-preview.html shows it while it's
+// being made. Painting places are in the painting's own pixels (1672 x 941).
+//
+// A test shot for now: the village by day (Pix and Sidi) and by evening (Pix alone). The words are
+// stand-ins until the owner writes the opening's lines.
+
+export const STORY_PATH = 'assets/adventure/story';
+
+// The characters the shots can use. `frames`: pictures played in a loop at `fps`. `feet`, `middle`:
+// where the character stands in its picture (its feet's row and its middle's column, in pixels).
+// `scale`: its size in the painting, against its picture.
+export const STORY_CHARACTERS = {
+  pix: {
+    frames: [1, 2, 3, 4, 5, 6].map((i) => `${STORY_PATH}/characters/pix-idle-${i}.png`),
+    fps: 6,
+    feet: 244,
+    middle: 128,
+    scale: 0.95,
+  },
+  sidi: {
+    frames: [`${STORY_PATH}/characters/sidi.png`],
+    feet: 360,
+    middle: 180,
+    scale: 0.52,
+  },
+};
+
+// Each shot. `painting`: its layers' folder under STORY_PATH/opening. `seconds`: how long it lasts.
+// `camera`: its moves (storyParallax.js cameraAt): keep x within ±150 and y within ±60 at zoom 1,
+// or a layer's edge shows (the tests check). `cast`: who stands where (x, y: their feet), facing
+// `flip` for left. `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
+// pulsing lights (the rune stone's runes). `words`: the line shown under the shot.
+export const STORY_SHOTS = {
+  'village-day': {
+    painting: 'village-day',
+    seconds: 10,
+    camera: [
+      { t: 0, x: -140, y: 10, zoom: 1, push: 0 },
+      { t: 10, x: 120, y: -20, zoom: 1.05, push: 0.15 },
+    ],
+    cast: [
+      { who: 'pix', x: 600, y: 745 },
+      { who: 'sidi', x: 770, y: 745, flip: true },
+    ],
+    sparkles: { count: 36, color: 0xfff4c2 },
+    glows: [{ x: 1213, y: 500, radius: 110, color: 0x6fe8ff }],
+    words: 'Pix and Sidi were best friends. Every morning they played by the old rune stone...',
+  },
+  'village-evening': {
+    painting: 'village-evening',
+    seconds: 10,
+    camera: [
+      { t: 0, x: 0, y: 0, zoom: 1, push: 0 },
+      { t: 10, x: 70, y: -30, zoom: 1.06, push: 0.25 },
+    ],
+    cast: [{ who: 'pix', x: 760, y: 740 }],
+    sparkles: { count: 44, color: 0xffc46b },
+    glows: [{ x: 1236, y: 525, radius: 120, color: 0x6fe8ff }],
+    words: '...but that evening, Pix was alone.',
+  },
+};
