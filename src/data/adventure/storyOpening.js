@@ -3,8 +3,9 @@
 // floating sparkles and glows. AdventureStoryScene plays it; story-preview.html shows it while it's
 // being made. Painting places are in the painting's own pixels (1672 x 941).
 //
-// A test shot for now: the village by day (Pix and Sidi) and by evening (Pix alone). The words are
-// stand-ins until the owner writes the opening's lines.
+// Test shots for now: the village by day (Pix and Sidi from their game art) and by evening (Pix
+// alone), and Pix and Sidi painted into the village, talking at the rune stone (cut out by the
+// tool, see storyPaintings.js). The words are stand-ins until the owner writes the opening's lines.
 
 export const STORY_PATH = 'assets/adventure/story';
 
@@ -27,7 +28,8 @@ export const STORY_CHARACTERS = {
   },
 };
 
-// Each shot. `painting`: its layers' folder under STORY_PATH/opening. `seconds`: how long it lasts.
+// Each shot. `painting`: its layers' folder under STORY_PATH/opening, cut from one of the owner's
+// paintings (data/adventure/storyPaintings.js). `seconds`: how long it lasts.
 // `camera`: its moves (storyParallax.js cameraAt): keep x within ±150 and y within ±60 at zoom 1,
 // or a layer's edge shows (the tests check). `cast`: who stands where (x, y: their feet), facing
 // `flip` for left. `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
@@ -59,5 +61,17 @@ export const STORY_SHOTS = {
     sparkles: { count: 44, color: 0xffc46b },
     glows: [{ x: 1236, y: 525, radius: 120, color: 0x6fe8ff }],
     words: '...but that evening, Pix was alone.',
+  },
+  'talking-at-the-rune': {
+    painting: 'talking-at-the-rune',
+    seconds: 10,
+    camera: [
+      { t: 0, x: -60, y: 10, zoom: 1, push: 0 },
+      { t: 10, x: 60, y: -20, zoom: 1.06, push: 0.2 },
+    ],
+    cast: [],
+    sparkles: { count: 36, color: 0xfff4c2 },
+    glows: [{ x: 1256, y: 565, radius: 130, color: 0x6fe8ff }],
+    words: '"Look, Pix! The old stone is glowing again..."',
   },
 };

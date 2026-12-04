@@ -1,27 +1,41 @@
-// Cuts one painting of the story's opening into parallax layers, by how far away each part is.
-// A small AI model (Depth Anything V2, run on the CPU through onnxruntime-web) guesses the distance of
-// every pixel. The painting is then split into bands of distance, from the sky to the front flowers.
-// Each layer is filled in behind the nearer layers, so when the camera moves and the layers slide
-// apart, no hole shows. The layers come from the one painting, so they always match each other.
+// Cuts the story's paintings into parallax layers, by how far away each part is. A small AI model
+// (Depth Anything V2, run on the CPU through onnxruntime-web) guesses the distance of every pixel.
+// The painting is then split into bands of distance, from the sky to the front flowers. Each layer is
+// filled in behind the nearer layers, so when the camera moves and the layers slide apart, no hole
+// shows. The layers come from the one painting, so they always match each other.
+// Characters painted into a picture (STORY_PAINTINGS' cutOut) are cut out whole by a second model
+// (isnet-anime, made for cartoon characters) and get a layer each, moving with the band their feet
+// stand in: by depth alone their feet would go with the ground and their bodies with the next band,
+// and tear. Behind them goes the same place painted without them (`behind`), when there is one.
 //
-// Run: node tools/story-layers.mjs <painting.png> <out-folder>
-// For the opening: node tools/story-layers.mjs images/story/opening/willage-day.png
-//   public/assets/adventure/story/opening/village-day
-// Writes layer-0.webp (farthest) .. layer-N.webp (nearest), each cut to what it holds, and layers.json:
-// each layer's place and nearness (0 far, 1 near, which sets how fast it slides), and a small depth
-// map. The whole depth map goes beside the model, to look at.
+// Run: node tools/story-layers.mjs [name ...] (every painting in data/adventure/storyPaintings.js if
+// none). Writes into public/assets/adventure/story/opening/<name>: layer-0.webp (farthest) ..
+// layer-N.webp (nearest), each cut to what it holds, a cut-out-<who>.webp for each character, and
+// layers.json: each layer's place and nearness (0 far, 1 near, which sets how fast it slides), in
+// drawing order, and a small depth map. The whole depth map goes beside the models, to look at.
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { STORY_PAINTINGS } from '../src/data/adventure/storyPaintings.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'public/assets/adventure/story/opening');
+const CACHE = join(ROOT, 'node_modules/.cache/story-layers');
 
-// The depth model: downloaded once into node_modules' cache (git ignores it), about 100 MB.
-const MODEL_URL =
-  'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx';
-const MODEL_PATH = join(ROOT, 'node_modules/.cache/story-layers/depth-anything-v2-small.onnx');
+// The models, downloaded once into node_modules' cache (git ignores it). The depth model (Apache
+// 2.0, about 100 MB) and the cut-out model (isnet-anime, Apache 2.0, about 170 MB).
+const DEPTH_MODEL = {
+  url: 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx',
+  path: join(CACHE, 'depth-anything-v2-small.onnx'),
+};
+const CUT_MODEL = {
+  url: 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-anime.onnx',
+  path: join(CACHE, 'isnet-anime.onnx'),
+};
+// The size the cut-out model looks at (square, as it was trained).
+const CUT_SIDE = 1024;
 // The size the model looks at: the picture's short side, in pixels (a multiple of 14). Bigger finds
 // finer edges but is slower; 518 is what the model was trained on.
 const MODEL_SIDE = 938;
@@ -43,20 +57,56 @@ const FILL_INSET = 4;
 // up to SURFACE_REACH pixels: more than the layers ever slide apart.
 const SURFACE_STEP = 1.5;
 const SURFACE_REACH = 90;
+// How far out from a cut-out character, in pixels, its soft edge is kept.
+const CUT_EDGE = 3;
+// Where a cut-out character's ground is: this many pixels under its feet, this wide.
+const FEET_GAP = 6;
+const FEET_WIDTH = 40;
+// A cut-out character's pixels must be at least this much as near as the ground under its feet.
+const CUT_NEARER = 0.6;
+// How far past a character's edge, in pixels, the band behind it covers.
+const BEHIND_REACH = 3;
+// The painting without the characters is colour-matched to the painting in blocks this many pixels
+// wide: big enough to see past the brush strokes, small enough to follow the light across the grass.
+const MATCH_BLOCK = 24;
+// How far past a character's cut-out edge, in pixels, its outline may still tint the painting.
+const OUTLINE_REACH = 4;
+// How far round a character, in pixels, the painting without it (STORY_PAINTINGS' `behind`) is used
+// behind it: more than the layers ever slide apart.
+const BEHIND_PLATE = 60;
 // The small depth map saved with the layers: this many cells across.
 const DEPTH_GRID_COLUMNS = 48;
 
-/** The painting's depth map: one byte a pixel, 255 nearest, at the painting's own size. */
-async function depthMap(src, width, height) {
-  if (!existsSync(MODEL_PATH)) {
-    console.log('Downloading the depth model (about 100 MB)...');
-    mkdirSync(dirname(MODEL_PATH), { recursive: true });
-    const res = await fetch(MODEL_URL);
+/** An AI model's session, downloading the model first if it isn't here yet. */
+async function session({ url, path }) {
+  if (!existsSync(path)) {
+    console.log(`Downloading ${url}...`);
+    mkdirSync(dirname(path), { recursive: true });
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`Model download failed: ${res.status}`);
-    writeFileSync(MODEL_PATH, Buffer.from(await res.arrayBuffer()));
+    writeFileSync(path, Buffer.from(await res.arrayBuffer()));
   }
   const ort = await import(createRequire(import.meta.url).resolve('onnxruntime-web'));
   ort.env.wasm.numThreads = 4;
+  return { ort, model: await ort.InferenceSession.create(path) };
+}
+
+/** Scales a model's output to 0-255 bytes, its lowest value 0 and its highest 255. */
+function toBytes(values) {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of values) {
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  const out = Buffer.alloc(values.length);
+  for (let i = 0; i < values.length; i++) out[i] = Math.round(((values[i] - lo) / (hi - lo)) * 255);
+  return out;
+}
+
+/** The painting's depth map: one byte a pixel, 255 nearest, at the painting's own size. */
+async function depthMap(src, width, height) {
+  const { ort, model } = await session(DEPTH_MODEL);
   // The model's input: both sides a multiple of 14, colours normalised as it was trained.
   const k = MODEL_SIDE / Math.min(width, height);
   const W = Math.round((width * k) / 14) * 14;
@@ -68,24 +118,112 @@ async function depthMap(src, width, height) {
   for (let i = 0; i < W * H; i++) {
     for (let c = 0; c < 3; c++) input[c * W * H + i] = (rgb[i * 3 + c] / 255 - mean[c]) / std[c];
   }
-  const session = await ort.InferenceSession.create(MODEL_PATH);
-  const out = await session.run({
-    [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, H, W]),
-  });
-  const d = out[session.outputNames[0]].data;
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (const v of d) {
-    if (v < lo) lo = v;
-    if (v > hi) hi = v;
-  }
-  const grey = Buffer.alloc(W * H);
-  for (let i = 0; i < W * H; i++) grey[i] = Math.round(((d[i] - lo) / (hi - lo)) * 255);
+  const out = await model.run({ [model.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, H, W]) });
+  const grey = toBytes(out[model.outputNames[0]].data);
   return sharp(grey, { raw: { width: W, height: H, channels: 1 } })
     .resize(width, height, { fit: 'fill', kernel: 'cubic' })
     .extractChannel(0)
     .raw()
     .toBuffer();
+}
+
+/**
+ * A character cut out of the painting: its see-through mask (one byte a pixel, at the painting's
+ * size, 0 outside it), from the cut-out model looking at the box round it. Only the biggest piece the
+ * model finds is kept, so a bit of stone or flower at the box's edge isn't taken with it.
+ */
+async function cutOut(src, [left, top, width, height], paintingWidth, paintingHeight) {
+  const { ort, model } = await session(CUT_MODEL);
+  const N = CUT_SIDE;
+  const rgb = await sharp(src).removeAlpha().extract({ left, top, width, height })
+    .resize(N, N, { fit: 'fill' }).raw().toBuffer();
+  const mean = [0.485, 0.456, 0.406];
+  const input = new Float32Array(3 * N * N);
+  for (let i = 0; i < N * N; i++) {
+    for (let c = 0; c < 3; c++) input[c * N * N + i] = rgb[i * 3 + c] / 255 - mean[c];
+  }
+  const out = await model.run({ [model.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, N, N]) });
+  const small = await sharp(toBytes(out[model.outputNames[0]].data), { raw: { width: N, height: N, channels: 1 } })
+    .resize(width, height, { fit: 'fill' }).extractChannel(0).raw().toBuffer();
+  // The biggest piece: pixels at least half solid, joined side to side.
+  const piece = new Int32Array(width * height).fill(-1);
+  const sizes = [];
+  for (let start = 0; start < piece.length; start++) {
+    if (piece[start] >= 0 || small[start] < 128) continue;
+    const id = sizes.length;
+    let size = 0;
+    const stack = [start];
+    piece[start] = id;
+    while (stack.length) {
+      const p = stack.pop();
+      size++;
+      const x = p % width;
+      for (const q of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width]) {
+        if (q >= 0 && q < piece.length && piece[q] < 0 && small[q] >= 128) {
+          piece[q] = id;
+          stack.push(q);
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  const biggest = sizes.indexOf(Math.max(...sizes));
+  // Its soft edge: the fainter pixels within CUT_EDGE pixels of the piece.
+  const near = shrinkMask(Uint8Array.from(piece, (id) => (id === biggest ? 0 : 1)), width, height, CUT_EDGE);
+  const mask = new Uint8Array(paintingWidth * paintingHeight);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (piece[i] === biggest || !near[i]) mask[(top + y) * paintingWidth + left + x] = small[i];
+    }
+  }
+  return mask;
+}
+
+/**
+ * `plate` with its colours shifted to match `painting`: the difference between the two, averaged over
+ * blocks of MATCH_BLOCK pixels where `known` (outside the characters), spread smoothly under the
+ * characters, and added on. The plate keeps its own detail; only its light and colour change.
+ */
+function matchColours(plate, painting, known, width, height) {
+  const bw = Math.ceil(width / MATCH_BLOCK);
+  const bh = Math.ceil(height / MATCH_BLOCK);
+  const sums = new Float32Array(bw * bh * 3);
+  const weights = new Float32Array(bw * bh);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = y * width + x;
+      if (!known[p]) continue;
+      const b = Math.floor(y / MATCH_BLOCK) * bw + Math.floor(x / MATCH_BLOCK);
+      for (let k = 0; k < 3; k++) sums[b * 3 + k] += painting[p * 3 + k] - plate[p * 3 + k];
+      weights[b]++;
+    }
+  }
+  // Blocks only partly outside the characters count as known when at least half is.
+  const blockKnown = Float32Array.from(weights, (w) => (w >= (MATCH_BLOCK * MATCH_BLOCK) / 2 ? 1 : 0));
+  const means = Float32Array.from(sums, (v, i) => (weights[Math.floor(i / 3)] ? v / weights[Math.floor(i / 3)] : 0));
+  const blocks = fillUnknown(means, 3, blockKnown, bw, bh);
+  const out = Buffer.alloc(plate.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // Bilinear between block middles, so no block edges show.
+      const fx = Math.min(bw - 1, Math.max(0, x / MATCH_BLOCK - 0.5));
+      const fy = Math.min(bh - 1, Math.max(0, y / MATCH_BLOCK - 0.5));
+      const x0 = Math.floor(fx);
+      const y0 = Math.floor(fy);
+      const x1 = Math.min(bw - 1, x0 + 1);
+      const y1 = Math.min(bh - 1, y0 + 1);
+      const tx = fx - x0;
+      const ty = fy - y0;
+      const p = y * width + x;
+      for (let k = 0; k < 3; k++) {
+        const d = (blocks[(y0 * bw + x0) * 3 + k] * (1 - tx) + blocks[(y0 * bw + x1) * 3 + k] * tx) * (1 - ty)
+          + (blocks[(y1 * bw + x0) * 3 + k] * (1 - tx) + blocks[(y1 * bw + x1) * 3 + k] * tx) * ty;
+        out[p * 3 + k] = Math.min(255, Math.max(0, Math.round(plate[p * 3 + k] + d)));
+      }
+    }
+  }
+  return out;
 }
 
 /** 0 below edge - FEATHER, 1 above edge + FEATHER, smooth between. */
@@ -123,8 +261,9 @@ function shrinkMask(mask, width, height, r) {
 /**
  * The pixels outside `keep` reached from it by steps between neighbours whose depth differs by at
  * most SURFACE_STEP, within SURFACE_REACH steps: the kept surface going on past the layer's edge.
+ * It never goes into `blocked` pixels (cut-out characters, which are never part of the ground).
  */
-function continuedSurface(keep, depth, width, height) {
+function continuedSurface(keep, depth, width, height, blocked) {
   const reached = new Uint8Array(keep.length);
   let front = [];
   for (let p = 0; p < keep.length; p++) if (keep[p]) front.push(p);
@@ -134,7 +273,7 @@ function continuedSurface(keep, depth, width, height) {
       const x = p % width;
       const around = [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width];
       for (const q of around) {
-        if (q < 0 || q >= keep.length || keep[q] || reached[q]) continue;
+        if (q < 0 || q >= keep.length || keep[q] || reached[q] || blocked[q]) continue;
         if (Math.abs(depth[q] - depth[p]) > SURFACE_STEP) continue;
         reached[q] = 1;
         next.push(q);
@@ -209,29 +348,91 @@ function fillUnknown(values, channels, known, width, height) {
   return levels[0].c;
 }
 
-async function main() {
-  const [src, outDir] = process.argv.slice(2);
-  if (!src || !outDir) throw new Error('Run: node tools/story-layers.mjs <painting.png> <out-folder>');
+/** Cuts one painting into its layers. */
+async function cutPainting(name, { from, cutOut: characters = {}, behind }) {
+  const src = join(ROOT, from);
+  const outDir = join(OUT, name);
   mkdirSync(outDir, { recursive: true });
+  for (const file of readdirSync(outDir)) rmSync(join(outDir, file)); // no layers left from before
   const { data: rgb, info } = await sharp(src).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const n = width * height;
-  console.log(`Finding depth in ${src} (${width} x ${height})...`);
+  console.log(`${name}: finding depth in ${from} (${width} x ${height})...`);
   const depth = await depthMap(src, width, height);
-  // The whole depth map, to look at, beside the model (not shipped with the game).
-  await sharp(depth, { raw: { width, height, channels: 1 } })
-    .png()
-    .toFile(join(dirname(MODEL_PATH), `${basename(outDir)}-depth.png`));
+  // The whole depth map, to look at, beside the models (not shipped with the game).
+  await sharp(depth, { raw: { width, height, channels: 1 } }).png().toFile(join(CACHE, `${name}-depth.png`));
+
+  // The characters, cut out first: the bands leave them out and fill in behind them.
+  const cast = [];
+  const taken = new Uint8Array(n); // how solid the cut-out characters are at each pixel
+  for (const [who, box] of Object.entries(characters)) {
+    const mask = await cutOut(src, box, width, height);
+    // Its feet: the middle of its lowest solid row. Its nearness: the ground's, just under them.
+    let feetY = 0;
+    for (let p = 0; p < n; p++) if (mask[p] >= 128) feetY = Math.floor(p / width);
+    let left = width;
+    let right = 0;
+    for (let x = 0; x < width; x++) {
+      if (mask[feetY * width + x] >= 128) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+    }
+    const feetX = Math.round((left + right) / 2);
+    const groundY = Math.min(height - 1, feetY + FEET_GAP);
+    let sum = 0;
+    let count = 0;
+    for (let x = feetX - FEET_WIDTH / 2; x <= feetX + FEET_WIDTH / 2; x++) {
+      sum += depth[groundY * width + Math.min(width - 1, Math.max(0, x))];
+      count++;
+    }
+    // Nothing much further away than its feet belongs to it (a far roof the model joined to an ear).
+    const ground = sum / count;
+    for (let p = 0; p < n; p++) if (mask[p] && depth[p] < ground * CUT_NEARER) mask[p] = 0;
+    for (let p = 0; p < n; p++) taken[p] = Math.max(taken[p], mask[p]);
+    // The band its feet stand in: it moves with that band, which covers the whole space behind it,
+    // so nothing behind it ever peeks out round its edge as the layers slide.
+    const band = SPLITS.filter((split) => split <= ground).length;
+    cast.push({ who, mask, feet: [feetX, feetY], band });
+  }
+
+  // Behind the characters: the same place painted without them, if there is one, so what shows as
+  // the layers part round a character is real painting, not a guess.
+  // Its colours are matched to the painting's round each character: the two are painted a little
+  // differently (lighter, yellower), which would show as a ring as the layers part.
+  const plate = behind
+    ? matchColours(
+      await sharp(join(ROOT, behind)).removeAlpha().resize(width, height, { fit: 'fill' }).raw().toBuffer(),
+      rgb, Uint8Array.from(taken, (a) => (a ? 0 : 1)), width, height,
+    )
+    : null;
+  const nearCast = plate
+    ? Uint8Array.from(shrinkMask(Uint8Array.from(taken, (a) => (a ? 0 : 1)), width, height, BEHIND_PLATE), (v) => 1 - v)
+    : new Uint8Array(n);
+
+  const layers = [];
+  const save = async (file, out) => {
+    const { data, info: box } = await sharp(out, { raw: { width, height, channels: 4 } })
+      .trim({ threshold: 0, lineArt: false })
+      .webp(WEBP)
+      .toBuffer({ resolveWithObject: true });
+    writeFileSync(join(outDir, file), data);
+    return { file, x: -(box.trimOffsetLeft ?? 0), y: -(box.trimOffsetTop ?? 0), width: box.width, height: box.height };
+  };
 
   const edges = [0, ...SPLITS, 256];
-  const layers = [];
+  // Round each character, a few pixels out: its outline's last faint pixels, never kept in a band.
+  const blocked = Uint8Array.from(
+    shrinkMask(Uint8Array.from(taken, (a) => (a ? 0 : 1)), width, height, OUTLINE_REACH),
+    (v) => 1 - v,
+  );
   for (let i = 0; i < edges.length - 1; i++) {
     const lo = edges[i];
     const hi = edges[i + 1];
     const last = i === edges.length - 2;
-    // This layer's own pixels keep their colours (`keep`); nearer layers' pixels are filled with
-    // colours spread from well inside it (`source`), never from its soft edge, which mixes in the
-    // colours of what's in front.
+    // This layer's own pixels keep their colours (`keep`); nearer layers' pixels, and the cut-out
+    // characters', are filled with colours spread from well inside it (`source`), never from its
+    // soft edge, which mixes in the colours of what's in front.
     const keep = new Uint8Array(n);
     const solid = new Uint8Array(n);
     const alpha = Buffer.alloc(n);
@@ -241,39 +442,56 @@ async function main() {
       const d = depth[p];
       const own = i === 0 ? 1 : ramp(d, lo);
       const covered = last ? 0 : ramp(d, hi);
-      keep[p] = own > 0 && covered < 0.5 ? 1 : 0;
-      solid[p] = own >= 1 && covered <= 0 ? 1 : 0;
+      keep[p] = own > 0 && covered < 0.5 && !blocked[p] ? 1 : 0;
+      solid[p] = own >= 1 && covered <= 0 && taken[p] === 0 ? 1 : 0;
       alpha[p] = Math.round(own * 255);
       if (d >= lo && d < hi) {
         sum += d;
         count++;
       }
     }
+    // The band a character stands in is solid behind all of it, a little past its edge.
+    for (const { mask, band } of cast) {
+      if (band !== i) continue;
+      const outside = shrinkMask(Uint8Array.from(mask, (a) => (a ? 0 : 1)), width, height, BEHIND_REACH);
+      for (let p = 0; p < n; p++) if (!outside[p]) alpha[p] = 255;
+    }
     const source = Float32Array.from(shrinkMask(solid, width, height, FILL_INSET));
     // Behind nearer layers, the painting's own pixels stay where the surface just goes on (the same
     // grass running into the next layer), so no seam shows when the layers part; only what stood in
-    // front (a stone, a flower) is filled with spread colours.
-    const goesOn = continuedSurface(keep, depth, width, height);
+    // front (a stone, a flower, a character) is filled with spread colours.
+    const goesOn = continuedSurface(keep, depth, width, height, blocked);
     const filled = fillUnknown(rgb, 3, source, width, height);
     const out = Buffer.alloc(n * 4);
     for (let p = 0; p < n; p++) {
       const same = keep[p] || goesOn[p];
-      for (let k = 0; k < 3; k++) out[p * 4 + k] = same ? rgb[p * 3 + k] : Math.round(filled[p * 3 + k]);
+      for (let k = 0; k < 3; k++) {
+        out[p * 4 + k] = same ? rgb[p * 3 + k] : nearCast[p] ? plate[p * 3 + k] : Math.round(filled[p * 3 + k]);
+      }
       out[p * 4 + 3] = alpha[p];
     }
-    // Only the part of the layer with anything in it is kept, with its place in the painting.
-    const file = `layer-${i}.webp`;
-    const { data: png, info: box } = await sharp(out, { raw: { width, height, channels: 4 } })
-      .trim({ threshold: 0, lineArt: false })
-      .webp(WEBP)
-      .toBuffer({ resolveWithObject: true });
-    writeFileSync(join(outDir, file), png);
-    const x = -(box.trimOffsetLeft ?? 0);
-    const y = -(box.trimOffsetTop ?? 0);
     const near = count ? sum / count / 255 : lo / 255;
-    layers.push({ file, x, y, width: box.width, height: box.height, from: Number((lo / 255).toFixed(3)), near: Number(near.toFixed(3)) });
-    console.log(`  ${file}: depth ${lo}-${hi}, nearness ${near.toFixed(3)}, at ${x},${y} ${box.width}x${box.height}`);
+    const layer = await save(`layer-${i}.webp`, out);
+    layers.push({ ...layer, from: round(lo / 255), near: round(near) });
+    console.log(`  ${layer.file}: depth ${lo}-${hi}, nearness ${near.toFixed(3)}`);
   }
+
+  // Each character's layer: its own pixels, drawn just in front of the band its feet stand in.
+  for (const { who, mask, feet, band } of cast) {
+    const out = Buffer.alloc(n * 4);
+    for (let p = 0; p < n; p++) {
+      for (let k = 0; k < 3; k++) out[p * 4 + k] = rgb[p * 3 + k];
+      out[p * 4 + 3] = mask[p];
+    }
+    const layer = await save(`cut-out-${who}.webp`, out);
+    // In front of its band, and of any character standing further back in it (higher feet).
+    const { from, near } = layers.find((l) => l.file === `layer-${band}.webp`);
+    let at = layers.indexOf(layers.find((l) => l.file === `layer-${band}.webp`)) + 1;
+    while (layers[at]?.who && layers[at].feet[1] < feet[1]) at++;
+    layers.splice(at, 0, { ...layer, from, near, who, feet });
+    console.log(`  ${layer.file}: feet at ${feet}, in ${layers[band].file}`);
+  }
+
   // A small copy of the depth map, nearness 0-1 by cells, so the story can tell how near any spot
   // is (where a character stands, for example) without loading the whole map.
   const grid = [];
@@ -289,7 +507,7 @@ async function main() {
           c++;
         }
       }
-      row.push(Number((s / c / 255).toFixed(3)));
+      row.push(round(s / c / 255));
     }
     grid.push(row);
   }
@@ -297,4 +515,10 @@ async function main() {
   writeFileSync(join(outDir, 'layers.json'), `${JSON.stringify(manifest)}\n`);
 }
 
-await main();
+const round = (v) => Number(v.toFixed(3));
+
+const names = process.argv.slice(2);
+for (const name of names.length ? names : Object.keys(STORY_PAINTINGS)) {
+  if (!STORY_PAINTINGS[name]) throw new Error(`No painting named ${name} in data/adventure/storyPaintings.js`);
+  await cutPainting(name, STORY_PAINTINGS[name]);
+}

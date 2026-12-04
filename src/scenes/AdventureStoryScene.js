@@ -23,6 +23,10 @@ const GLOW_PULSE = 0.45;
 // The soft shadow under each character: its width against the character's, and how dark.
 const SHADOW_WIDTH = 0.55;
 const SHADOW_ALPHA = 0.28;
+// Characters painted into the picture (cut out by tools/story-layers.mjs) breathe: they stretch up
+// by this much of their height and back, once every BREATHE_SECONDS, from their feet.
+const BREATHE = 0.012;
+const BREATHE_SECONDS = 2.6;
 // The words under the shot: their band's height and the type size, in screen pixels.
 const WORDS_BAND = 92;
 const WORDS_SIZE = 26;
@@ -95,10 +99,13 @@ export class AdventureStoryScene extends Phaser.Scene {
     const { layers, depth } = this.manifest;
     // Each thing in the shot: its painting spot, nearness and draw order (two steps per layer: the
     // layer itself, then what stands in front of it).
-    this.layers = layers.map((layer, i) => ({
-      layer,
-      image: this.add.image(0, 0, this.layerKey(layer)).setOrigin(0).setDepth(i * 2),
-    }));
+    // A cut-out character's layer turns and stretches from its feet; the others from their corner.
+    this.layers = layers.map((layer, i) => {
+      const image = this.add.image(0, 0, this.layerKey(layer)).setDepth(i * 2);
+      const pivot = layer.feet ?? [layer.x, layer.y];
+      image.setOrigin((pivot[0] - layer.x) / layer.width, (pivot[1] - layer.y) / layer.height);
+      return { layer, image, pivot, phase: i * 1.7 };
+    });
     const inFront = (near) => layerFor(layers, near) * 2 + 1;
 
     this.cast = this.shot.cast.map((spot) => {
@@ -175,9 +182,12 @@ export class AdventureStoryScene extends Phaser.Scene {
     const { strength, shown } = this.settings;
     const at = (near) => placeAt(near, cam, this.manifest, view, strength);
 
-    for (const { layer, image } of this.layers) {
+    for (const { layer, image, pivot, phase } of this.layers) {
       const p = at(layer.near);
-      image.setPosition(p.left + layer.x * p.scale, p.top + layer.y * p.scale).setScale(p.scale);
+      const breath = layer.who ? BREATHE * Math.sin((t / BREATHE_SECONDS) * Math.PI * 2 + phase) : 0;
+      image.setPosition(p.left + pivot[0] * p.scale, p.top + pivot[1] * p.scale)
+        .setScale(p.scale, p.scale * (1 + breath))
+        .setVisible(!layer.who || shown.cast);
     }
 
     for (const c of this.cast) {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
+import { STORY_PAINTINGS } from '../src/data/adventure/storyPaintings.js';
 import {
   cameraAt, ease, fillsView, layerFor, nearnessAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
@@ -73,4 +74,28 @@ describe('the opening shots', () => {
       }
     });
   }
+
+  it('cuts every shot\'s painting, with a layer for each character painted into it', () => {
+    for (const [id, shot] of Object.entries(STORY_SHOTS)) {
+      const painting = STORY_PAINTINGS[shot.painting];
+      expect(painting, id).toBeDefined();
+      const m = manifest(shot);
+      for (const [who, [left, top, width, height]] of Object.entries(painting.cutOut ?? {})) {
+        expect(left >= 0 && top >= 0 && left + width <= m.width && top + height <= m.height, who).toBe(true);
+        const layer = m.layers.find((l) => l.who === who);
+        expect(layer, `${id}: ${who}`).toBeDefined();
+        // Its feet inside its box, and on the ground, not on the sky.
+        expect(layer.feet[0]).toBeGreaterThan(left);
+        expect(layer.feet[1]).toBeLessThan(top + height);
+        expect(layer.near).toBeGreaterThan(0.1);
+      }
+    }
+  });
+
+  it('draws each shot\'s layers back to front', () => {
+    for (const shot of Object.values(STORY_SHOTS)) {
+      const { layers } = manifest(shot);
+      for (let i = 1; i < layers.length; i++) expect(layers[i].from).toBeGreaterThanOrEqual(layers[i - 1].from);
+    }
+  });
 });
