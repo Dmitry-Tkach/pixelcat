@@ -48,6 +48,9 @@ export class AdventureStoryScene extends Phaser.Scene {
       shown: { cast: true, sparkles: true, glows: true, words: true },
     };
     this.time0 = 0;
+    // Not ready until this shot's layers have loaded and been built: a restart (another shot) keeps
+    // the scene object, and the last shot's pictures are gone by then.
+    this.ready = false;
   }
 
   preload() {
