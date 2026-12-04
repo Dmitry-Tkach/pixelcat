@@ -1,5 +1,5 @@
-// A page to watch the adventure's story shots while they're made (story-preview.html, only in
-// development: npm run dev, then /story-preview.html). It plays one shot of data/adventure/storyOpening.js
+// A page to watch the adventure's story shots while they're made (story-preview.html, and pages for
+// one shot such as story-talking-preview.html; only in development: npm run dev, then the page). It plays one shot of data/adventure/storyOpening.js
 // in AdventureStoryScene, over and over, and its controls change the scene's settings as it plays:
 // pause, scrub through the shot's time, speed, how deep the layers feel, and what is shown.
 import Phaser from 'phaser';
@@ -13,7 +13,10 @@ const settings = {
   strength: 1,
   shown: { cast: true, sparkles: true, glows: true, words: true },
 };
-let shot = Object.keys(STORY_SHOTS)[0];
+// The shot it opens on: the page's own (data-shot on its <body>, as story-talking-preview.html has),
+// or ?shot=<name> in its address, or the first one.
+let shot = [document.body.dataset.shot, new URLSearchParams(location.search).get('shot')]
+  .find((id) => id && STORY_SHOTS[id]) ?? Object.keys(STORY_SHOTS)[0];
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
