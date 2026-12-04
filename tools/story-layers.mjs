@@ -425,7 +425,7 @@ function fillUnknown(values, channels, known, width, height) {
 }
 
 /** Cuts one painting into its layers. */
-async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn }) {
+async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn, sizes = {} }) {
   const src = join(ROOT, from);
   const outDir = join(OUT, name);
   mkdirSync(outDir, { recursive: true });
@@ -577,8 +577,9 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn 
     const poses = {};
     for (const pose of poseNames) {
       const drawing = drawingsByPose[pose][order];
-      // As tall as it's painted, standing on the same row, its feet over the painted feet.
-      const scale = (feet[1] + 1 - bounds.top) / drawing.height;
+      // As tall as it's painted (times its `sizes`), standing on the same row, its feet over the
+      // painted feet.
+      const scale = ((feet[1] + 1 - bounds.top) / drawing.height) * (sizes[who] ?? 1);
       const w = Math.round(drawing.width * scale * DRAWN_SHARPNESS);
       const h = Math.round(drawing.height * scale * DRAWN_SHARPNESS);
       const file = pose === poseNames[0] ? `cut-out-${who}.webp` : `cut-out-${who}-${pose}.webp`;

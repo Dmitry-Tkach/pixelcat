@@ -7,7 +7,8 @@
 // `drawn`: the characters drawn alone, on a see-through background, a picture for each pose: shown
 // instead of the painted ones, fitted over them (left to right, as in the painting; as tall as they
 // are painted, their feet on the painted feet). The first pose is the one they start in; a shot
-// changes pose at times it sets (storyOpening.js `poses`).
+// changes pose at times it sets (storyOpening.js `poses`). `sizes`: a drawn character's size against
+// the painted one's, to set them right against each other (on the same feet).
 
 export const STORY_PAINTINGS = {
   'village-day': { from: 'images/story/opening/willage-day.png' },
@@ -19,6 +20,8 @@ export const STORY_PAINTINGS = {
       talking: 'images/story/opening/talking.png',
       wonder: 'images/story/opening/wander.png',
     },
+    // Sidi is painted a third taller than Pix; the owner wants her nearer his size.
+    sizes: { sidi: 0.82 },
     cutOut: {
       pix: [610, 520, 260, 280],
       sidi: [880, 485, 230, 320],
