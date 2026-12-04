@@ -67,9 +67,9 @@ const FEET_WIDTH = 40;
 const CUT_NEARER = 0.6;
 // How far past a character's edge, in pixels, the band behind it covers.
 const BEHIND_REACH = 3;
-// The painting without the characters is colour-matched to the painting in blocks this many pixels
-// wide: big enough to see past the brush strokes, small enough to follow the light across the grass.
-const MATCH_BLOCK = 12;
+// The painting without the characters is matched to the painting's light over this many pixels
+// round each spot: enough to see past the brush strokes, little enough to keep a shadow's edge.
+const MATCH_RADIUS = 6;
 // A drawing of the characters alone: pixels fainter than this (out of 255) are cleared, and each
 // character is kept at this many times its size in the painting, to stay sharp when the camera
 // moves in close.
@@ -187,48 +187,50 @@ async function cutOut(src, [left, top, width, height], paintingWidth, paintingHe
 }
 
 /**
- * `plate` with its colours shifted to match `painting`: the difference between the two, averaged over
- * blocks of MATCH_BLOCK pixels where `known` (outside the characters), spread smoothly under the
- * characters, and added on. The plate keeps its own detail; only its light and colour change.
+ * `plate` with its light and colour shifted to match `painting`: the difference between the two,
+ * softened over MATCH_RADIUS pixels where `known` (outside the characters), then spread under the
+ * characters from round them, and added on. So the plate keeps its own detail (its grass), but takes
+ * the painting's light, and the shadow a character casts carries on into the space behind it.
  */
 function matchColours(plate, painting, known, width, height) {
-  const bw = Math.ceil(width / MATCH_BLOCK);
-  const bh = Math.ceil(height / MATCH_BLOCK);
-  const sums = new Float32Array(bw * bh * 3);
-  const weights = new Float32Array(bw * bh);
+  const n = width * height;
+  // Sums over a square, from running totals: the known difference and how many known pixels.
+  const W = width + 1;
+  const totals = new Float64Array(W * (height + 1) * 4);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const p = y * width + x;
-      if (!known[p]) continue;
-      const b = Math.floor(y / MATCH_BLOCK) * bw + Math.floor(x / MATCH_BLOCK);
-      for (let k = 0; k < 3; k++) sums[b * 3 + k] += painting[p * 3 + k] - plate[p * 3 + k];
-      weights[b]++;
-    }
-  }
-  // Blocks only partly outside the characters count as known when at least half is.
-  const blockKnown = Float32Array.from(weights, (w) => (w >= (MATCH_BLOCK * MATCH_BLOCK) / 2 ? 1 : 0));
-  const means = Float32Array.from(sums, (v, i) => (weights[Math.floor(i / 3)] ? v / weights[Math.floor(i / 3)] : 0));
-  const blocks = fillUnknown(means, 3, blockKnown, bw, bh);
-  const out = Buffer.alloc(plate.length);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      // Bilinear between block middles, so no block edges show.
-      const fx = Math.min(bw - 1, Math.max(0, x / MATCH_BLOCK - 0.5));
-      const fy = Math.min(bh - 1, Math.max(0, y / MATCH_BLOCK - 0.5));
-      const x0 = Math.floor(fx);
-      const y0 = Math.floor(fy);
-      const x1 = Math.min(bw - 1, x0 + 1);
-      const y1 = Math.min(bh - 1, y0 + 1);
-      const tx = fx - x0;
-      const ty = fy - y0;
-      const p = y * width + x;
-      for (let k = 0; k < 3; k++) {
-        const d = (blocks[(y0 * bw + x0) * 3 + k] * (1 - tx) + blocks[(y0 * bw + x1) * 3 + k] * tx) * (1 - ty)
-          + (blocks[(y1 * bw + x0) * 3 + k] * (1 - tx) + blocks[(y1 * bw + x1) * 3 + k] * tx) * ty;
-        out[p * 3 + k] = Math.min(255, Math.max(0, Math.round(plate[p * 3 + k] + d)));
+      const i = ((y + 1) * W + x + 1) * 4;
+      const up = (y * W + x + 1) * 4;
+      const left = ((y + 1) * W + x) * 4;
+      const both = (y * W + x) * 4;
+      for (let k = 0; k < 4; k++) {
+        const v = known[p] ? (k < 3 ? painting[p * 3 + k] - plate[p * 3 + k] : 1) : 0;
+        totals[i + k] = v + totals[up + k] + totals[left + k] - totals[both + k];
       }
     }
   }
+  const r = MATCH_RADIUS;
+  const diff = new Float32Array(n * 3);
+  const has = new Float32Array(n);
+  for (let y = 0; y < height; y++) {
+    const y0 = Math.max(0, y - r);
+    const y1 = Math.min(height, y + r + 1);
+    for (let x = 0; x < width; x++) {
+      const x0 = Math.max(0, x - r);
+      const x1 = Math.min(width, x + r + 1);
+      const sum = (k) => totals[(y1 * W + x1) * 4 + k] - totals[(y0 * W + x1) * 4 + k]
+        - totals[(y1 * W + x0) * 4 + k] + totals[(y0 * W + x0) * 4 + k];
+      const count = sum(3);
+      const p = y * width + x;
+      if (count < 1 || !known[p]) continue;
+      for (let k = 0; k < 3; k++) diff[p * 3 + k] = sum(k) / count;
+      has[p] = 1;
+    }
+  }
+  const spread = fillUnknown(diff, 3, has, width, height);
+  const out = Buffer.alloc(plate.length);
+  for (let i = 0; i < plate.length; i++) out[i] = Math.min(255, Math.max(0, Math.round(plate[i] + spread[i])));
   return out;
 }
 
