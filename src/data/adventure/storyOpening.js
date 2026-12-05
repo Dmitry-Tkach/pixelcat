@@ -48,7 +48,8 @@ export const STORY_CHARACTERS = {
 // paintings (data/adventure/storyPaintings.js). `seconds`: how long it lasts.
 // `camera`: its moves (storyParallax.js cameraAt): keep x within ±150 and y within ±60 at zoom 1,
 // or a layer's edge shows (the tests check); `pan` turns it to travel across the painting.
-// `cast`: who stands where (x, y: their feet), facing `flip` for left; or who runs along a `path`
+// `cast`: who stands where (x, y: their feet; `height` in painting pixels, else the character's
+// own scale), facing `flip` for left; or who runs along a `path`
 // ([{ t, x, y, height }]: their feet at t seconds, and how tall they are there, in painting pixels,
 // smaller further away; a runner shows up at its first key, fading in, so start it behind something
 // near). `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
@@ -83,8 +84,7 @@ export const STORY_SHOTS = {
     glows: [{ x: 1236, y: 525, radius: 120, color: 0x6fe8ff }],
     words: '...but that evening, Pix was alone.',
   },
-  // After the rune stone shines, Sidi leads Pix through the village to the old wizard's house:
-  // down the lane, over the bridge, to his steps.
+  // After the rune stone shines, Sidi leads Pix through the village to the old wizard's house.
   'way-to-the-wizard': {
     painting: 'way-to-the-wizard',
     seconds: 9.5,
@@ -94,31 +94,11 @@ export const STORY_SHOTS = {
       { t: 0, pan: -290, x: -60, y: 30, zoom: 1.14, push: 0 },
       { t: 9.5, pan: 290, x: 60, y: -20, zoom: 1.16, push: 0.06 },
     ],
+    // The owner's choice: they don't run along, they stand in the painting, caught mid-run on the
+    // lane past the bridge, as in a storybook picture; the camera travels to them.
     cast: [
-      {
-        who: 'sidi-run',
-        path: [
-          { t: 0.6, x: 330, y: 885, height: 260 },
-          { t: 1.9, x: 560, y: 740, height: 190 },
-          { t: 2.9, x: 690, y: 640, height: 150 },
-          { t: 4.1, x: 900, y: 590, height: 120 },
-          { t: 5.3, x: 1110, y: 610, height: 118 },
-          { t: 7.1, x: 1330, y: 600, height: 110 },
-          { t: 9.5, x: 1515, y: 470, height: 92 },
-        ],
-      },
-      {
-        who: 'pix-run',
-        path: [
-          { t: 1.5, x: 330, y: 885, height: 250 },
-          { t: 2.8, x: 560, y: 740, height: 180 },
-          { t: 3.8, x: 690, y: 640, height: 140 },
-          { t: 5, x: 900, y: 590, height: 112 },
-          { t: 6.2, x: 1110, y: 610, height: 110 },
-          { t: 8, x: 1300, y: 605, height: 104 },
-          { t: 9.5, x: 1445, y: 525, height: 96 },
-        ],
-      },
+      { who: 'pix-run', x: 1130, y: 612, height: 110 },
+      { who: 'sidi-run', x: 1280, y: 604, height: 114 },
     ],
     sparkles: { count: 40, color: 0xfff4c2 },
     glows: [{ x: 1552, y: 410, radius: 70, color: 0xffd27a }],
