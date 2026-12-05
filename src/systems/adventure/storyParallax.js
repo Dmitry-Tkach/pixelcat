@@ -90,3 +90,27 @@ export function entryAt(list, t, before = null) {
 
 /** How far a glow's flare ({ t, seconds }) has risen at `t` seconds: 0 before it, 1 once full. */
 export const flareAt = (flare, t) => (flare ? ease((t - flare.t) / flare.seconds) : 0);
+
+/**
+ * Where a character running along a path ([{ t, x, y, height }], in time order) is at `t` seconds:
+ * at an even pace between its keys, so a run doesn't speed up and slow down at each one. Before the
+ * first key and after the last it waits there. `moving`: whether it is between its first and last.
+ */
+export function pathAt(path, t) {
+  const at = (k) => ({ x: k.x, y: k.y, height: k.height, moving: false });
+  if (t <= path[0].t) return at(path[0]);
+  for (let i = 1; i < path.length; i++) {
+    if (t <= path[i].t) {
+      const a = path[i - 1];
+      const b = path[i];
+      const k = (t - a.t) / (b.t - a.t);
+      return {
+        x: a.x + (b.x - a.x) * k,
+        y: a.y + (b.y - a.y) * k,
+        height: a.height + (b.height - a.height) * k,
+        moving: true,
+      };
+    }
+  }
+  return at(path[path.length - 1]);
+}

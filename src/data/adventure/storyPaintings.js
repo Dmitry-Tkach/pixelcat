@@ -13,6 +13,7 @@
 export const STORY_PAINTINGS = {
   'village-day': { from: 'images/story/opening/willage-day.png' },
   'village-evening': { from: 'images/story/opening/willage-evening.png' },
+  'way-to-the-wizard': { from: 'images/story/opening/way-to-the-wizard.png' },
   'talking-at-the-rune': {
     from: 'images/story/opening/talking-at-the-rune.png',
     behind: 'images/story/opening/willage-day.png',

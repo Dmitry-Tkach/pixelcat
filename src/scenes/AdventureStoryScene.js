@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../data/adventure/storyOpening.js';
 import {
-  cameraAt, entryAt, flareAt, layerFor, nearnessAt, placeAt,
+  cameraAt, entryAt, flareAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../systems/adventure/storyParallax.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
@@ -37,6 +37,14 @@ const HOP_SECONDS = 0.3;
 // A glow's flare (the rune stone shining out): how much bigger it grows, and how bright it gets.
 const FLARE_GROW = 0.7;
 const FLARE_ALPHA = 1;
+// A running character bobs up this much of its height with each step, leans forward by RUN_LEAN
+// (radians) and rocks by RUN_ROCK as it does; its shadow shrinks by RUN_SHADOW at the top of a hop.
+const RUN_BOB = 0.07;
+const RUN_LEAN = 0.05;
+const RUN_ROCK = 0.04;
+const RUN_SHADOW = 0.25;
+// A runner shows up at its path's first key, fading in over RUN_FADE seconds.
+const RUN_FADE = 0.3;
 // The words under the shot: their band's height and the type size, in screen pixels.
 const WORDS_BAND = 92;
 const WORDS_SIZE = 26;
@@ -124,14 +132,14 @@ export class AdventureStoryScene extends Phaser.Scene {
     });
     const inFront = (near) => layerFor(layers, near) * 2 + 1;
 
-    this.cast = this.shot.cast.map((spot) => {
+    this.inFront = inFront;
+    this.cast = this.shot.cast.map((spot, i) => {
       const look = STORY_CHARACTERS[spot.who];
-      const near = nearnessAt(depth, spot.x, spot.y);
-      const shadow = this.add.image(0, 0, LIGHT_TEXTURE).setTint(0x000000).setDepth(inFront(near));
-      const sprite = this.add.image(0, 0, `story-${spot.who}-0`).setDepth(inFront(near));
+      const shadow = this.add.image(0, 0, LIGHT_TEXTURE).setTint(0x000000);
+      const sprite = this.add.image(0, 0, `story-${spot.who}-0`);
       sprite.setOrigin(look.middle / sprite.width, look.feet / sprite.height).setFlipX(!!spot.flip);
       if (spot.flip) sprite.setOrigin(1 - sprite.originX, sprite.originY);
-      return { spot, look, near, sprite, shadow };
+      return { spot, look, sprite, shadow, phase: i * 0.37 };
     });
 
     const rand = (a, b) => a + Math.random() * (b - a);
@@ -232,14 +240,25 @@ export class AdventureStoryScene extends Phaser.Scene {
     }
 
     for (const c of this.cast) {
-      const p = at(c.near);
+      // Where it stands, or where it has run to by now along its path; drawn in front of the layer
+      // under its feet there, which changes as it runs further in.
+      const spot = c.spot.path ? pathAt(c.spot.path, t) : c.spot;
+      const near = nearnessAt(this.manifest.depth, spot.x, spot.y);
+      const p = at(near);
       const frame = Math.floor(t * (c.look.fps ?? 0)) % c.look.frames.length;
-      const x = p.left + c.spot.x * p.scale;
-      const y = p.top + c.spot.y * p.scale;
-      const size = c.look.scale * p.scale;
-      c.sprite.setTexture(`story-${c.spot.who}-${frame}`).setPosition(x, y).setScale(size).setVisible(shown.cast);
-      const w = c.sprite.width * size * SHADOW_WIDTH;
-      c.shadow.setPosition(x, y).setDisplaySize(w, w * 0.22).setAlpha(SHADOW_ALPHA).setVisible(shown.cast);
+      const x = p.left + spot.x * p.scale;
+      const y = p.top + spot.y * p.scale;
+      const size = (spot.height ? spot.height / c.sprite.frame.height : c.look.scale) * p.scale;
+      // Running: a hop with each step, leaning into the run.
+      const step = spot.moving && c.look.run ? Math.abs(Math.sin((t * c.look.run + c.phase) * Math.PI)) : 0;
+      const hop = step * RUN_BOB * c.sprite.frame.height * size;
+      const lean = spot.moving && c.look.run ? RUN_LEAN + RUN_ROCK * Math.cos((t * c.look.run + c.phase) * Math.PI * 2) : 0;
+      const fade = c.spot.path ? Math.min(1, Math.max(0, (t - c.spot.path[0].t) / RUN_FADE)) : 1;
+      c.sprite.setTexture(`story-${c.spot.who}-${frame}`).setPosition(x, y - hop).setScale(size).setRotation(lean)
+        .setDepth(this.inFront(near)).setAlpha(fade).setVisible(shown.cast && fade > 0);
+      const w = c.sprite.width * size * SHADOW_WIDTH * (1 - RUN_SHADOW * step);
+      c.shadow.setPosition(x, y).setDisplaySize(w, w * 0.22).setAlpha(SHADOW_ALPHA * fade * (1 - RUN_SHADOW * step))
+        .setDepth(this.inFront(near)).setVisible(shown.cast && fade > 0);
     }
 
     for (const s of this.sparkles) {

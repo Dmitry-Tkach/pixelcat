@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import { STORY_PAINTINGS } from '../src/data/adventure/storyPaintings.js';
 import {
-  cameraAt, ease, entryAt, fillsView, flareAt, layerFor, nearnessAt, placeAt,
+  cameraAt, ease, entryAt, fillsView, flareAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
 
 const VIEW = { width: 1280, height: 720 };
@@ -67,6 +67,17 @@ describe('timed changes in a shot', () => {
   });
 });
 
+describe('running along a path', () => {
+  const path = [{ t: 1, x: 0, y: 100, height: 200 }, { t: 3, x: 100, y: 50, height: 100 }];
+
+  it('waits at its ends, and runs at an even pace between its keys', () => {
+    expect(pathAt(path, 0)).toEqual({ x: 0, y: 100, height: 200, moving: false });
+    expect(pathAt(path, 1.5).x).toBeCloseTo(25);
+    expect(pathAt(path, 2)).toEqual({ x: 50, y: 75, height: 150, moving: true });
+    expect(pathAt(path, 9)).toEqual({ x: 100, y: 50, height: 100, moving: false });
+  });
+});
+
 describe('the opening shots', () => {
   for (const [id, shot] of Object.entries(STORY_SHOTS)) {
     it(`${id}: every whole-picture layer fills the screen all through the camera move`, () => {
@@ -83,7 +94,9 @@ describe('the opening shots', () => {
 
     it(`${id}: its cast and glows are known, inside the painting, and stand on near ground`, () => {
       const m = manifest(shot);
-      for (const spot of [...shot.cast, ...(shot.glows ?? [])]) {
+      // Every spot a runner's path passes through, as well as those who stand still.
+      const spots = shot.cast.flatMap((c) => (c.path ? c.path.map((k) => ({ ...k, who: c.who })) : [c]));
+      for (const spot of [...spots, ...(shot.glows ?? [])]) {
         if (spot.who) expect(STORY_CHARACTERS[spot.who], spot.who).toBeDefined();
         expect(spot.x).toBeGreaterThan(0);
         expect(spot.x).toBeLessThan(m.width);
