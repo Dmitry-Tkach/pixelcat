@@ -425,7 +425,9 @@ function fillUnknown(values, channels, known, width, height) {
 }
 
 /** Cuts one painting into its layers. */
-async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn, sizes = {} }) {
+async function cutPainting(name, {
+  from, cutOut: characters = {}, behind, drawn, sizes = {}, splits = SPLITS,
+}) {
   const src = join(ROOT, from);
   const outDir = join(OUT, name);
   mkdirSync(outDir, { recursive: true });
@@ -477,7 +479,7 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn,
     for (let p = 0; p < n; p++) taken[p] = Math.max(taken[p], mask[p]);
     // The band its feet stand in: it moves with that band, which covers the whole space behind it,
     // so nothing behind it ever peeks out round its edge as the layers slide.
-    const band = SPLITS.filter((split) => split <= ground).length;
+    const band = splits.filter((split) => split <= ground).length;
     cast.push({ who, mask, feet: [feetX, feetY], band, bounds });
   }
 
@@ -505,7 +507,7 @@ async function cutPainting(name, { from, cutOut: characters = {}, behind, drawn,
     return { file, x: -(box.trimOffsetLeft ?? 0), y: -(box.trimOffsetTop ?? 0), width: box.width, height: box.height };
   };
 
-  const edges = [0, ...SPLITS, 256];
+  const edges = [0, ...splits, 256];
   // Round each character, a few pixels out: its outline's last faint pixels, never kept in a band.
   const blocked = Uint8Array.from(
     shrinkMask(Uint8Array.from(taken, (a) => (a ? 0 : 1)), width, height, OUTLINE_REACH),
