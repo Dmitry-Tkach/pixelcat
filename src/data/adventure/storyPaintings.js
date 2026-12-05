@@ -13,15 +13,23 @@
 // story-layers.mjs SPLITS) would cut through something that must move as one, like a bridge.
 
 export const STORY_PAINTINGS = {
-  'village-day': { from: 'images/story/opening/willage-day.png' },
-  'village-evening': { from: 'images/story/opening/willage-evening.png' },
+  // Splits set for each painting so none runs through a house, the water wheel or the rune stone
+  // (a cut object's halves slide apart and show twice): the far village (houses up to depth 27-34)
+  // moves as one; the rune stone (46-62, or 77-80 where it is painted nearer) with the meadow
+  // round it; then the near meadow, and the front flowers.
+  'village-day': { from: 'images/story/opening/willage-day.png', splits: [30, 58, 100] },
+  'village-evening': { from: 'images/story/opening/willage-evening.png', splits: [38, 68, 105] },
   'way-to-the-wizard': {
     from: 'images/story/opening/way-to-the-wizard.png',
-    // The bridge runs from depth 40 (its lamps' tops) to 115: the usual split at 80 tore it in two.
-    splits: [5, 18, 34, 125, 190],
+    // Its houses, well-house, bridge and the wizard's house overlap in depth (6 to 115), and the
+    // windmill's sails read as sky (0): any split above the ground cut something in two, and its
+    // halves slid apart and showed twice. So the village moves as one, and only the near ground
+    // (from 125) and the front flowers (from 205) are parted from it, where nothing stands.
+    splits: [125, 205],
   },
   'talking-at-the-rune': {
     from: 'images/story/opening/talking-at-the-rune.png',
+    splits: [30, 88, 115],
     behind: 'images/story/opening/willage-day.png',
     drawn: {
       talking: 'images/story/opening/talking.png',

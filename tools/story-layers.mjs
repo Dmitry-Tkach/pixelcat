@@ -537,11 +537,16 @@ async function cutPainting(name, {
         count++;
       }
     }
-    // The band a character stands in is solid behind all of it, a little past its edge.
+    // The band a character stands in is solid behind all of it, a little past its edge. Nearer bands
+    // leave it out: the model may find parts of it nearer than its feet, and those bands would cover
+    // it with a fill, though it is drawn just in front of its own band.
     for (const { mask, band } of cast) {
-      if (band !== i) continue;
-      const outside = shrinkMask(Uint8Array.from(mask, (a) => (a ? 0 : 1)), width, height, BEHIND_REACH);
-      for (let p = 0; p < n; p++) if (!outside[p]) alpha[p] = 255;
+      if (band === i) {
+        const outside = shrinkMask(Uint8Array.from(mask, (a) => (a ? 0 : 1)), width, height, BEHIND_REACH);
+        for (let p = 0; p < n; p++) if (!outside[p]) alpha[p] = 255;
+      } else if (i > band) {
+        for (let p = 0; p < n; p++) if (mask[p]) alpha[p] = Math.round(alpha[p] * (1 - mask[p] / 255));
+      }
     }
     const source = Float32Array.from(shrinkMask(solid, width, height, FILL_INSET));
     // Behind nearer layers, the painting's own pixels stay where the surface just goes on (the same
