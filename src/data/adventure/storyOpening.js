@@ -47,10 +47,11 @@ export const STORY_CHARACTERS = {
 // Each shot. `painting`: its layers' folder under STORY_PATH/opening, cut from one of the owner's
 // paintings (data/adventure/storyPaintings.js). `seconds`: how long it lasts.
 // `camera`: its moves (storyParallax.js cameraAt): keep x within ±150 and y within ±60 at zoom 1,
-// or a layer's edge shows (the tests check). `cast`: who stands where (x, y: their feet), facing
-// `flip` for left; or who runs along a `path` ([{ t, x, y, height }]: their feet at t seconds, and
-// how tall they are there, in painting pixels, smaller further away; a runner shows up at its first
-// key, fading in, so start it behind something near). `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
+// or a layer's edge shows (the tests check); `pan` turns it to travel across the painting.
+// `cast`: who stands where (x, y: their feet), facing `flip` for left; or who runs along a `path`
+// ([{ t, x, y, height }]: their feet at t seconds, and how tall they are there, in painting pixels,
+// smaller further away; a runner shows up at its first key, fading in, so start it behind something
+// near). `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
 // pulsing lights (the rune stone's runes), each may `flare` up brighter and bigger at `t` over
 // `seconds`. `poses`: when drawn characters change pose ([{ t, pose }], storyPaintings.js `drawn`).
 // `words`: the line shown under the shot, or lines that change ([{ t, text }]).
@@ -88,8 +89,10 @@ export const STORY_SHOTS = {
     painting: 'way-to-the-wizard',
     seconds: 9.5,
     camera: [
-      { t: 0, x: -240, y: 30, zoom: 1, push: 0 },
-      { t: 9.5, x: 290, y: -20, zoom: 1.04, push: 0.12 },
+      // Zoomed in a little, for room to travel: it turns to follow them from the lane to the house
+      // (pan), walking a little that way too (x), so near things slide past faster.
+      { t: 0, pan: -290, x: -60, y: 30, zoom: 1.14, push: 0 },
+      { t: 9.5, pan: 290, x: 60, y: -20, zoom: 1.16, push: 0.06 },
     ],
     cast: [
       {
@@ -101,7 +104,7 @@ export const STORY_SHOTS = {
           { t: 4.1, x: 900, y: 590, height: 120 },
           { t: 5.3, x: 1110, y: 610, height: 118 },
           { t: 7.1, x: 1330, y: 600, height: 110 },
-          { t: 9.5, x: 1450, y: 500, height: 96 },
+          { t: 9.5, x: 1515, y: 470, height: 92 },
         ],
       },
       {
@@ -113,7 +116,7 @@ export const STORY_SHOTS = {
           { t: 5, x: 900, y: 590, height: 112 },
           { t: 6.2, x: 1110, y: 610, height: 110 },
           { t: 8, x: 1300, y: 605, height: 104 },
-          { t: 9.5, x: 1390, y: 570, height: 100 },
+          { t: 9.5, x: 1445, y: 525, height: 96 },
         ],
       },
     ],
