@@ -18,9 +18,12 @@ export const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0
  * zoom: the lens, the same for every layer. push: the camera moving in, which grows near layers more.
  * pan: the camera turning to look aside, in painting pixels: every layer slides the same, near or
  * far, so it can travel across the whole painting (x alone moves far layers only a little).
+ * tilt: the same, up and down: the camera looking lower (positive) or higher.
  */
 export function cameraAt(keys, t) {
-  const at = (k) => ({ x: k.x ?? 0, y: k.y ?? 0, zoom: k.zoom ?? 1, push: k.push ?? 0, pan: k.pan ?? 0 });
+  const at = (k) => ({
+    x: k.x ?? 0, y: k.y ?? 0, zoom: k.zoom ?? 1, push: k.push ?? 0, pan: k.pan ?? 0, tilt: k.tilt ?? 0,
+  });
   if (t <= keys[0].t) return at(keys[0]);
   for (let i = 1; i < keys.length; i++) {
     if (t <= keys[i].t) {
@@ -33,6 +36,7 @@ export function cameraAt(keys, t) {
         zoom: a.zoom + (b.zoom - a.zoom) * k,
         push: a.push + (b.push - a.push) * k,
         pan: a.pan + (b.pan - a.pan) * k,
+        tilt: a.tilt + (b.tilt - a.tilt) * k,
       };
     }
   }
@@ -52,7 +56,7 @@ export function placeAt(near, cam, painting, view, strength = 1) {
   const fit = view.height / (painting.height * STORY_VIEW_PART);
   const scale = fit * cam.zoom * (1 + cam.push * m);
   const lookX = painting.width / 2 + (cam.pan ?? 0) + cam.x * m;
-  const lookY = painting.height / 2 + cam.y * m;
+  const lookY = painting.height / 2 + (cam.tilt ?? 0) + cam.y * m;
   return { scale, left: view.width / 2 - lookX * scale, top: view.height / 2 - lookY * scale };
 }
 

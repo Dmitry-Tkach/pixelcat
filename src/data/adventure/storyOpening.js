@@ -47,7 +47,8 @@ export const STORY_CHARACTERS = {
 // Each shot. `painting`: its layers' folder under STORY_PATH/opening, cut from one of the owner's
 // paintings (data/adventure/storyPaintings.js). `seconds`: how long it lasts.
 // `camera`: its moves (storyParallax.js cameraAt): keep x within ±150 and y within ±60 at zoom 1,
-// or a layer's edge shows (the tests check); `pan` turns it to travel across the painting.
+// or a layer's edge shows (the tests check); `pan` turns it to travel across the painting, `tilt`
+// up and down (positive looks lower).
 // `cast`: who stands where (x, y: their feet; `height` in painting pixels, else the character's
 // own scale), facing `flip` for left; or who runs along a `path`
 // ([{ t, x, y, height }]: their feet at t seconds, and how tall they are there, in painting pixels,
@@ -107,9 +108,13 @@ export const STORY_SHOTS = {
   'talking-at-the-rune': {
     painting: 'talking-at-the-rune',
     seconds: 12,
+    // The owner's guide: a still camera while they talk; when the stone shines (a discovery), a
+    // slow move in on it and them, then still again for their wonder.
     camera: [
-      { t: 0, x: -60, y: 10, zoom: 1, push: 0 },
-      { t: 12, x: 60, y: -20, zoom: 1.06, push: 0.2 },
+      { t: 0, pan: 40, tilt: 55, zoom: 1.08 },
+      { t: 5, pan: 40, tilt: 55, zoom: 1.08 },
+      { t: 7.5, pan: 130, tilt: 75, zoom: 1.16, push: 0.06 },
+      { t: 12, pan: 130, tilt: 75, zoom: 1.16, push: 0.06 },
     ],
     cast: [],
     // They talk; the stone shines out; they turn to it in wonder.

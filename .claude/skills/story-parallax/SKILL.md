@@ -14,6 +14,46 @@ out of the painting), and the magic is done in code. No AI image-to-video.
 Write to the owner in short, plain sentences. No browser without asking (AGENTS.md). Preview
 pictures go in `images/story/opening/preview/`, never only in a temp folder.
 
+## The owner's standard comes first
+
+**Read `images/story/opening/Parallax_Storytelling_Claude_Guidelines.pdf` before planning a scene.**
+It is the owner's own master guide, and it wins over anything below. Its core: *composition first,
+animation second*: a shot must work as a still picture, and stay believable as the camera moves.
+
+Before any new scene, follow its order, and show the owner the plan in plain words before art or
+code:
+1. The story: what the shot is for, its main event, its feeling, how it starts and ends.
+2. The composition: the one focal point; characters and the key object on the thirds (a character
+   on the left third, the building on the right third, open space between); foreground framing at
+   the edges only; lines that lead the eye (a path, a river, the characters' gaze); empty space for
+   the action and the words.
+3. The camera, with a reason for every move:
+   - **still** for talking and feelings;
+   - **zoom in** for a discovery or a strong reaction;
+   - **zoom out** to show size or a threat;
+   - **pan** to reveal a place;
+   - **tracking** to follow a journey, leaving space ahead;
+   - **shake** only for impacts, short.
+   Plan the start, the end and the middle positions, and check all three.
+4. The depth layers, and what moves on its own (water, smoke, birds, leaves, fire) versus what is
+   fixed in the world (houses, bridges, ground, shadows) versus what is on the screen (the words).
+5. Light and atmosphere, each effect with a story purpose.
+6. Only then art prompts or code.
+
+The opening follows its story order:
+1. establishing: the village;
+2. introduction: Pix and Sidi talk;
+3. discovery: the rune stone shines;
+4. reaction: their wonder;
+5. movement: the run to the wizard;
+6. transition: the wizard's door;
+7. development: the legend.
+
+The owner's choices so far, within the guide:
+- In the run to the wizard, Pix and Sidi stay still (mid-run) and the camera travels to them. Don't
+  make them move unless the owner asks.
+- Characters must stand clear of the words band (its bottom 92 screen pixels).
+
 ## The files
 
 | What | Where |
@@ -98,9 +138,11 @@ empty, so if its feet's layer changes (new splits), it still isn't covered by a 
 
 ## The camera
 
-Keys `{ t, pan, x, y, zoom, push }`, eased between:
+Keys `{ t, pan, tilt, x, y, zoom, push }`, eased between (two equal keys hold it still):
 - **pan**: the camera turns. Every layer slides the same, so it can travel across the whole
   painting. Use it to go somewhere (from the market to the wizard's house).
+- **tilt**: the same, up and down (positive looks lower): to lift the characters clear of the words
+  band, or to show more sky.
 - **x, y**: the camera walks. Near layers slide much more than far ones. This is the depth; keep it
   small next to a pan (±60), or near layers run out of picture while far ones barely move.
 - **zoom**: a little zoom-in (1.1-1.16) gives room to pan and move.
@@ -128,14 +170,19 @@ keep-list for fixes), plus these rules for paintings that cut well:
 
 ## Checks before showing the owner
 
-Look at the cut map and at frames from the start, middle, end and at each change, and look for:
+Look at the cut map and at frames from the start, middle, end and at each change (the guide's
+quality control), and look for:
 - **doubles**: any object seen twice, or a faint copy beside it (a split through it);
 - **tearing**: parts of one object sliding apart (a bridge's arch and its lamps);
 - **holes**: magenta in the frame (story-frame draws magenta under everything);
 - **blurry patches** round characters or objects (a fill showing where a layer parted);
 - **characters**: feet on the ground, not overlapping a bridge or post, the right size, nothing
   covering them, see-through edges clean;
-- **the camera**: does it reach what it should (a house fully in view at the end)?
+- **the camera**: does it reach what it should (a house fully in view at the end)? Does each move
+  have a reason? Is it still while they talk?
+- **composition**: one clear focal point, on a third; nothing important cut by the edges or hidden
+  under the words band (draw the band over the frame to check: a dark strip over the bottom 92
+  pixels).
 
 Then `npm test`, `npx vite build`. Say plainly what was checked by picture and that the browser
 was not used.

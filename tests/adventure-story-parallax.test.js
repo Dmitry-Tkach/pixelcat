@@ -19,10 +19,10 @@ describe('the story camera', () => {
 
   it('moves between its keys and holds at the ends', () => {
     const keys = [{ t: 0, x: 0 }, { t: 10, x: 100, zoom: 2 }];
-    expect(cameraAt(keys, -1)).toEqual({ x: 0, y: 0, zoom: 1, push: 0, pan: 0 });
+    expect(cameraAt(keys, -1)).toEqual({ x: 0, y: 0, zoom: 1, push: 0, pan: 0, tilt: 0 });
     expect(cameraAt(keys, 5).x).toBeCloseTo(50);
     expect(cameraAt(keys, 5).zoom).toBeCloseTo(1.5);
-    expect(cameraAt(keys, 20)).toEqual({ x: 100, y: 0, zoom: 2, push: 0, pan: 0 });
+    expect(cameraAt(keys, 20)).toEqual({ x: 100, y: 0, zoom: 2, push: 0, pan: 0, tilt: 0 });
   });
 
   it('slides near things further than far ones as the camera moves', () => {
@@ -37,11 +37,20 @@ describe('the story camera', () => {
 
   it('slides near and far things the same as the camera pans', () => {
     const painting = { width: 1600, height: 900 };
-    const still = { x: 0, y: 0, zoom: 1, push: 0, pan: 0 };
+    const still = { x: 0, y: 0, zoom: 1, push: 0, pan: 0, tilt: 0 };
     const panned = { ...still, pan: 100 };
     const shift = (near) => placeAt(near, still, painting, VIEW).left - placeAt(near, panned, painting, VIEW).left;
     expect(shift(0.8)).toBeCloseTo(shift(0));
     expect(shift(0)).toBeGreaterThan(90);
+  });
+
+  it('moves near and far things the same as the camera tilts', () => {
+    const painting = { width: 1600, height: 900 };
+    const still = { x: 0, y: 0, zoom: 1, push: 0, tilt: 0 };
+    const tilted = { ...still, tilt: 50 };
+    const shift = (near) => placeAt(near, still, painting, VIEW).top - placeAt(near, tilted, painting, VIEW).top;
+    expect(shift(0.8)).toBeCloseTo(shift(0));
+    expect(shift(0)).toBeGreaterThan(45);
   });
 
   it('grows near things more than far ones as the camera pushes in', () => {
