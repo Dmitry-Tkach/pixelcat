@@ -1,0 +1,151 @@
+---
+name: story-parallax
+description: How to make and fix the adventure's parallax story shots (the opening, and any later story scene) from the owner's ChatGPT paintings and character drawings, in this project's own pipeline (tools/story-layers.mjs, AdventureStoryScene, story-preview.html). Use it whenever the owner adds a painting or character picture for the story, asks for a new shot, a camera move, characters in a scene, poses, or reports something wrong in a story scene (tearing, doubles, holes, a character in the wrong place, the parallax looking wrong), and when writing ChatGPT prompts for story paintings.
+---
+
+# Story parallax shots
+
+A shot is one of the owner's paintings, cut into layers by distance, with a slow camera move,
+characters standing in it, sparkles, glows and words. Near layers slide and grow more than far
+ones, so the flat painting looks deep, like a "magical parallax fairytale" video. The owner chose
+this mix: ChatGPT paints the places whole, the characters come as separate PNG drawings (or are cut
+out of the painting), and the magic is done in code. No AI image-to-video.
+
+Write to the owner in short, plain sentences. No browser without asking (AGENTS.md). Preview
+pictures go in `images/story/opening/preview/`, never only in a temp folder.
+
+## The files
+
+| What | Where |
+|---|---|
+| Paintings and how each is cut | `src/data/adventure/storyPaintings.js` (`STORY_PAINTINGS`, `STORY_SPLITS`) |
+| Shots and characters | `src/data/adventure/storyOpening.js` (`STORY_SHOTS`, `STORY_CHARACTERS`) |
+| Camera maths, no Phaser | `src/systems/adventure/storyParallax.js` |
+| The scene that plays a shot | `src/scenes/AdventureStoryScene.js` |
+| Cut a painting into layers | `node tools/story-layers.mjs <painting>` |
+| Prepare character pictures | `node tools/story-characters.mjs` |
+| Where the layer splits run | `node tools/story-cuts.mjs <painting> [splits] [--box name=l,t,r,b]` |
+| Frames of a shot, no browser | `node tools/story-frame.mjs <shot> [seconds ...]` |
+| Tests | `tests/adventure-story-parallax.test.js` (in `npm test`) |
+| The owner's preview | `http://localhost:5173/story-preview.html?shot=<shot>` (dev server) |
+
+The owner's art is in `images/story/opening/` (never overwrite or delete it). Prompts go in
+`prompts/` (git-ignored).
+
+## Making a new shot, step by step
+
+1. **Look at the picture first.** Its size and aspect, whether it has a real alpha channel (read the
+   alpha, don't trust the look: a "glow" round a character may be colour in fully see-through
+   pixels, which is fine), whether characters are painted into it, and what in it must move as one.
+2. **Add the painting** to `STORY_PAINTINGS` (`from`, and `cutOut`, `behind`, `drawn`, `sizes`,
+   `splits` as needed, see below). Cut it: `node tools/story-layers.mjs <name>`.
+3. **Check the splits** with `node tools/story-cuts.mjs <name>` and look at the picture. Every split
+   must run only through open ground, sky or haze. If one crosses an object, set the painting's own
+   `splits` (next section) and cut again. Do this before anything else: it is the most common fault.
+4. **Add the shot** to `STORY_SHOTS`: camera, cast, poses, sparkles, glows, words.
+5. **Check the frames**: `node tools/story-frame.mjs <shot> 0 <middle> <end>`, plus the times
+   where something changes (a pose, a flare). Look at each for the faults listed under "Checks".
+6. `npm test` and `npx vite build`, then commit by file name on the story branch.
+7. Tell the owner what they'll see, the preview link, the picture files, and what you didn't check
+   (the browser).
+
+## Splits: where the layers part
+
+The depth model gives each pixel a nearness, 0 (sky) to 255 (nearest). Each split starts a nearer
+layer, with a soft edge of ±3 levels. **A split through an object cuts it in two: its halves slide
+apart, and each layer keeps a copy of the other half behind it, so the object shows twice.** The
+owner saw this as "the building doubles" and "the bridge parallax looks wrong".
+
+- Measure the objects: `node tools/story-cuts.mjs <name> --box house=l,t,r,b --box bridge=...`
+  prints each box's depths (5th, 25th, 50th, 75th, 95th in a hundred). A split between the 95th of
+  what's behind and the 5th of what's in front misses both.
+- Thin things against the sky (windmill sails, lamp tops, flag poles) read as far away. A split
+  between them and their body tears them off.
+- Objects in a village often overlap in depth (houses 6-33, well-house 28-45, bridge 38-115). Then
+  no split above the ground is safe: let the whole village move as one layer, and part only the
+  near ground and the front flowers (way-to-the-wizard: `splits: [125, 205]`). The camera's pan
+  gives the travel; the near layers still give depth.
+- Cutting through open ground is fine: the tool keeps the painting's own pixels where a surface
+  goes on (`continuedSurface`), so no seam shows.
+- Tree leaves at the picture's top corners usually get cut; they are at the edge and soft. Mention
+  it, don't chase it.
+- The cut-out model (isnet-anime) only finds characters. It cannot cut out a bridge or a house:
+  for those, fix the splits instead.
+
+## Characters
+
+Three ways to put characters in a shot:
+
+1. **Painted into the picture, with the owner's drawings over them** (talking-at-the-rune):
+   `cutOut: { who: [left, top, width, height] }` boxes round each painted figure, `behind`: the same
+   place painted without them (shown behind as the layers part), `drawn: { pose: file }`: the owner's
+   drawings of all of them alone, one file per pose (left to right as in the painting), fitted over
+   the painted ones (as tall, feet on the painted feet). `sizes: { who: 0.82 }` scales one against
+   the painted size (the owner found Sidi too tall). A shot switches pose with
+   `poses: [{ t, pose }]`, with a small hop that hides the swap.
+2. **Separate pictures standing in the painting** (village-day, way-to-the-wizard): a
+   `STORY_CHARACTERS` entry (frames, `feet` row, `middle` column, `scale`), prepared by
+   `tools/story-characters.mjs` (it also cuts a drawing of several characters apart, like
+   `run.png`). In the shot's `cast`: `{ who, x, y }` at their feet, `height` in painting pixels,
+   `flip` to face left. Put their feet on open ground, clear of bridges, posts and fences, and size
+   them against nearby things (a door, a barrel): smaller further away.
+3. **Running along a path**: `path: [{ t, x, y, height }]` (an even pace, a hop and lean per step).
+   The owner preferred them standing still in the way-to-the-wizard shot: ask before making
+   characters move.
+
+A character is drawn just in front of the layer under its feet. Nearer layers leave its shape
+empty, so if its feet's layer changes (new splits), it still isn't covered by a blurry fill.
+
+## The camera
+
+Keys `{ t, pan, x, y, zoom, push }`, eased between:
+- **pan**: the camera turns. Every layer slides the same, so it can travel across the whole
+  painting. Use it to go somewhere (from the market to the wizard's house).
+- **x, y**: the camera walks. Near layers slide much more than far ones. This is the depth; keep it
+  small next to a pan (±60), or near layers run out of picture while far ones barely move.
+- **zoom**: a little zoom-in (1.1-1.16) gives room to pan and move.
+- **push**: moving in; near things grow more.
+
+The tests fail if a whole-picture layer's edge shows at any time: when they do, lower pan or x, or
+zoom in a little. A painting about 2:1 has much more room side to side than up and down.
+
+## Paintings: what to ask ChatGPT for
+
+Follow the image-generation skill for prompt writing (prose, labelled parts, positive wording, the
+keep-list for fixes), plus these rules for paintings that cut well:
+- Wide (1536 x 1024 or wider), the place only. Describe it as empty ("a quiet, empty meadow, like a
+  stage before the actors come on"); keep the "leave out" list short and at the end.
+- Clear distance planes, one behind the other: front frame (plants only at the edges and bottom),
+  open ground for the characters, the main place, the distance, the sky.
+- Nothing reaching from one plane into another: no path running from the front to the back, no
+  tree near at its trunk and far at its top. Objects stand fully on the ground, ground visible
+  round their base. Keep important things away from the edges (they get cropped).
+- One light, the same on every plane, described richly (where it comes from, highlights, shadows,
+  haze in the distance).
+- To keep paintings matching each other, attach a main village painting as the place reference.
+- Fixing: one change at a time, always ending with "Keep unchanged: ...". Start again if the layout
+  or style is wrong, or after 3 fixes that didn't work.
+
+## Checks before showing the owner
+
+Look at the cut map and at frames from the start, middle, end and at each change, and look for:
+- **doubles**: any object seen twice, or a faint copy beside it (a split through it);
+- **tearing**: parts of one object sliding apart (a bridge's arch and its lamps);
+- **holes**: magenta in the frame (story-frame draws magenta under everything);
+- **blurry patches** round characters or objects (a fill showing where a layer parted);
+- **characters**: feet on the ground, not overlapping a bridge or post, the right size, nothing
+  covering them, see-through edges clean;
+- **the camera**: does it reach what it should (a house fully in view at the end)?
+
+Then `npm test`, `npx vite build`. Say plainly what was checked by picture and that the browser
+was not used.
+
+## Traps already met
+
+- sharp: `resize` runs before `composite` in one chain; composite to a buffer first. Offsets must
+  be whole and pieces inside the canvas. A grey PNG read raw needs `extractChannel(0)`.
+- onnxruntime-node has no Intel-Mac build: the tools run the models through onnxruntime-web.
+- A scene restart (switching shots in the preview) keeps the scene object: `init` must reset
+  `ready`, or the new shot draws with the last one's state.
+- Painted figures leave a faint outline in the grass and bright rings unless `behind` is set and
+  matched to the painting's light (the tool does it).

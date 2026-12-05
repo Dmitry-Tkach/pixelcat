@@ -12,6 +12,12 @@
 // layers part, by depth (0 far to 255 near), for a painting where the usual ones (tools/
 // story-layers.mjs SPLITS) would cut through something that must move as one, like a bridge.
 
+// Where the layers split by default, on the depth map's scale (0 = farthest, 255 = nearest). The
+// scale is "nearness", so the far half of the world is squeezed into small numbers: hills and sky
+// are 0-4. Each number starts a new, nearer layer. A split must never run through an object (its
+// halves slide apart and show twice): check with tools/story-cuts.mjs, and set a painting's own.
+export const STORY_SPLITS = [5, 18, 40, 80, 190];
+
 export const STORY_PAINTINGS = {
   // Splits set for each painting so none runs through a house, the water wheel or the rune stone
   // (a cut object's halves slide apart and show twice): the far village (houses up to depth 27-34)

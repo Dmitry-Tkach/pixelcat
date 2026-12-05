@@ -19,7 +19,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { STORY_PAINTINGS } from '../src/data/adventure/storyPaintings.js';
+import { STORY_PAINTINGS, STORY_SPLITS } from '../src/data/adventure/storyPaintings.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public/assets/adventure/story/opening');
@@ -41,10 +41,8 @@ const CUT_SIDE = 1024;
 // finer edges but is slower; 518 is what the model was trained on.
 const MODEL_SIDE = 938;
 
-// Where the layers split, on the depth map's scale (0 = farthest, 255 = nearest). The scale is
-// "nearness", so the far half of the world is squeezed into small numbers: hills and sky are 0-4.
-// Each number starts a new, nearer layer.
-const SPLITS = [5, 18, 40, 80, 190];
+// Where the layers split, unless a painting sets its own: STORY_SPLITS (storyPaintings.js).
+const SPLITS = STORY_SPLITS;
 // How soft each layer's edge is, in depth levels either side of its split: hides the cut's jaggies.
 const FEATHER = 3;
 // The layers are saved as WebP: painted art keeps its look at this quality, at a fifth of a PNG's
