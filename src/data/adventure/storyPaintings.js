@@ -16,7 +16,9 @@
 // two pictures differ, and it slides at its own depth, with real painting showing behind it.
 // `props`: pictures of things alone (on a see-through background), placed into the painting:
 // `left`, `top`, `width` in the painting's pixels, and `ground`, a spot [x, y] it stands on, whose
-// layer it moves with.
+// layer it moves with; `saturation`, `brightness` to match its colours to the painting's (1 keeps
+// them), and `shadow`, how dark a soft shadow under it is (0-1). `water`: true to find the painting's water by its colour and make it ripple.
+// `soften`: a blur for the nearest layer (the front flowers), in pixels, like a camera's focus.
 
 // Where the layers split by default, on the depth map's scale (0 = farthest, 255 = nearest). The
 // scale is "nearness", so the far half of the world is squeezed into small numbers: hills and sky
@@ -42,10 +44,16 @@ export const STORY_PAINTINGS = {
     // just where the village stands; then the near ground (125) and the front flowers (205).
     splits: [14, 125, 205],
     // The owner's bridge, drawn alone by ChatGPT, over the stream where the path from the market
-    // crosses it on its way up to the wizard: its near end on the path, its far end on the far
-    // bank. It moves with the ground at the middle of the stream under it.
+    // crosses it on its way up to the wizard: its ramp runs onto the stone path, its far end
+    // meets the path on the far bank. It moves with the ground at the middle of the stream under it.
+    water: true,
+    soften: 2,
     props: {
-      bridge: { from: 'images/story/opening/bridge.png', left: 620, top: 500, width: 331, ground: [790, 640] },
+      bridge: {
+        from: 'images/story/opening/bridge.png', left: 572, top: 490, width: 345, ground: [770, 630],
+        // ChatGPT drew it a little brighter and pinker than the painting; a soft shadow sets it down.
+        saturation: 0.82, brightness: 0.96, shadow: 0.35,
+      },
     },
   },
   'talking-at-the-rune': {

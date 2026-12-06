@@ -3,12 +3,17 @@ import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../data/adventure/sto
 import {
   cameraAt, entryAt, flareAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../systems/adventure/storyParallax.js';
+import { StoryWaterFX } from '../systems/adventure/AdventureStoryWater.js';
+import {
+  SMOKE_COLOR, SMOKE_PUFFS, birdAt, hazeAt, petalAt, puffAt,
+} from '../systems/adventure/storyLife.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
 // layers sliding at their own speeds as the camera moves, the characters standing in it, sparkles
 // floating and glows pulsing; drawn characters change pose, glows flare and words change at the
-// shot's set times. Started with { shot, loop }; story-preview.html also changes its
-// settings while it plays (playing, speed, strength, shown).
+// shot's set times. The water ripples, chimneys smoke, petals fall and birds cross the far sky,
+// and a haze lies over the distance, where the shot asks for them. Started with { shot, loop };
+// story-preview.html also changes its settings while it plays (playing, speed, strength, shown).
 
 // The soft light used for sparkles and glows: its size in pixels, drawn once.
 const LIGHT_TEXTURE = 'story-light';
@@ -45,6 +50,12 @@ const RUN_ROCK = 0.04;
 const RUN_SHADOW = 0.25;
 // A runner shows up at its path's first key, fading in over RUN_FADE seconds.
 const RUN_FADE = 0.3;
+// Petals' and birds' size (painting pixels across) and the birds' colour.
+const PETAL_SIZE = 9;
+const BIRD_SIZE = 16;
+const BIRD_COLOR = 0x3d4250;
+// The haze is drawn as a picture this many pixels tall, stretched over the painting.
+const HAZE_ROWS = 128;
 // The words under the shot: their band's height and the type size, in screen pixels.
 const WORDS_BAND = 92;
 const WORDS_SIZE = 26;
@@ -63,7 +74,7 @@ export class AdventureStoryScene extends Phaser.Scene {
       playing: true,
       speed: 1,
       strength: 1,
-      shown: { cast: true, sparkles: true, glows: true, words: true },
+      shown: { cast: true, sparkles: true, glows: true, words: true, water: true, haze: true, life: true },
     };
     this.time0 = 0;
     // Not ready until this shot's layers have loaded and been built: a restart (another shot) keeps
@@ -128,6 +139,12 @@ export class AdventureStoryScene extends Phaser.Scene {
       const pivot = layer.feet ?? [layer.x, layer.y];
       const entry = { layer, image, pivot, phase: i * 1.7, pose: null, posedAt: -Infinity };
       this.showPose(entry, layer.pose, -Infinity);
+      // The painting's water ripples, where the shot says which way it flows (WebGL only).
+      if (layer.water && this.shot.water && this.renderer.type === Phaser.WEBGL) {
+        image.setPostPipeline(StoryWaterFX);
+        entry.water = image.getPostPipeline(StoryWaterFX);
+        entry.water.flow = this.shot.water.flow;
+      }
       return entry;
     });
     const inFront = (near) => layerFor(layers, near) * 2 + 1;
@@ -170,6 +187,8 @@ export class AdventureStoryScene extends Phaser.Scene {
       return { ...glow, near, image };
     });
 
+    this.buildLife(layers, inFront);
+
     const top = layers.length * 2 + 1;
     const view = this.scale;
     this.wordsBand = this.add.rectangle(0, view.height - WORDS_BAND, view.width, WORDS_BAND, 0x000000, 0.4)
@@ -181,6 +200,71 @@ export class AdventureStoryScene extends Phaser.Scene {
 
     this.ready = true;
     this.place();
+  }
+
+  /**
+   * The shot's haze over the distance, smoke from its chimneys, falling petals and birds
+   * (storyLife.js), each drawn just in front of the layer it belongs to.
+   */
+  buildLife(layers, inFront) {
+    const rand = Math.random;
+    const far = layers[0];
+    this.makeLifeTextures();
+    // The haze: over the farthest layer only, so everything nearer stands out clear in front of it.
+    this.haze = null;
+    if (this.shot.haze) {
+      const key = `story-haze-${this.shotId}`;
+      if (this.textures.exists(key)) this.textures.remove(key);
+      const canvas = this.textures.createCanvas(key, 1, HAZE_ROWS);
+      const ctx = canvas.getContext();
+      const color = Phaser.Display.Color.IntegerToColor(this.shot.haze.color);
+      for (let row = 0; row < HAZE_ROWS; row++) {
+        const a = hazeAt(this.shot.haze, ((row + 0.5) / HAZE_ROWS) * this.manifest.height);
+        ctx.fillStyle = `rgba(${color.red},${color.green},${color.blue},${a})`;
+        ctx.fillRect(0, row, 1, 1);
+      }
+      canvas.refresh();
+      this.haze = { near: far.near, image: this.add.image(0, 0, key).setOrigin(0).setDepth(1) };
+    }
+    // Smoke rises from chimneys standing on a layer the shot names (an object or a placed picture).
+    this.smoke = [];
+    if (this.shot.smoke) {
+      const on = layers.findIndex((l) => l.object === this.shot.smoke.on || l.prop === this.shot.smoke.on);
+      const { near } = layers[on];
+      for (const chimney of this.shot.smoke.chimneys) {
+        for (let k = 0; k < SMOKE_PUFFS; k++) {
+          const image = this.add.image(0, 0, LIGHT_TEXTURE).setTint(SMOKE_COLOR).setDepth(on * 2 + 1);
+          this.smoke.push({ chimney, k, near, image });
+        }
+      }
+    }
+    const petals = this.shot.petals;
+    this.petals = Array.from({ length: petals?.count ?? 0 }, () => ({
+      seed: { x: rand(), phase: rand(), speed: rand() },
+      image: this.add.image(0, 0, 'story-petal').setTint(petals.color).setDepth(inFront(petals.near)),
+    }));
+    const birds = this.shot.birds;
+    this.birds = Array.from({ length: birds?.count ?? 0 }, () => ({
+      seed: { y: rand(), phase: rand(), speed: rand() },
+      image: this.add.image(0, 0, 'story-bird').setTint(BIRD_COLOR).setDepth(1),
+    }));
+  }
+
+  makeLifeTextures() {
+    if (!this.textures.exists('story-petal')) {
+      const g = this.make.graphics({ add: false });
+      g.fillStyle(0xffffff).fillEllipse(8, 5, 16, 9);
+      g.generateTexture('story-petal', 16, 10);
+      g.destroy();
+    }
+    if (!this.textures.exists('story-bird')) {
+      // Two wings in a shallow V: squashed and flipped as they beat.
+      const g = this.make.graphics({ add: false });
+      g.lineStyle(3, 0xffffff).beginPath();
+      g.moveTo(1, 3).lineTo(8, 8).lineTo(15, 3).strokePath();
+      g.generateTexture('story-bird', 16, 11);
+      g.destroy();
+    }
   }
 
   /**
@@ -237,6 +321,13 @@ export class AdventureStoryScene extends Phaser.Scene {
       image.setPosition(p.left + pivot[0] * p.scale, p.top + (pivot[1] - hop) * p.scale)
         .setScale(k, k * (1 + breath))
         .setVisible(!layer.who || shown.cast);
+      if (entry.water) {
+        // The water keeps flowing on the clock, even while the shot is paused or held at its end.
+        entry.water.time = this.time.now / 1000;
+        entry.water.origin = [p.left, p.top];
+        entry.water.scale = p.scale;
+        entry.water.on = shown.water;
+      }
     }
 
     for (const c of this.cast) {
@@ -287,11 +378,49 @@ export class AdventureStoryScene extends Phaser.Scene {
         .setVisible(shown.glows);
     }
 
+    this.placeLife(t, at, shown);
+
     // The words: one line for the shot, or lines that change at set times.
     const line = typeof this.shot.words === 'string' ? this.shot.words : entryAt(this.shot.words, t)?.text ?? '';
     if (this.words.text !== line) this.words.setText(line);
     this.words.setVisible(shown.words);
     this.wordsBand.setVisible(shown.words && !!line);
+  }
+
+  /** Puts the haze, smoke, petals and birds where they are at `t` seconds. */
+  placeLife(t, at, shown) {
+    if (this.haze) {
+      const p = at(this.haze.near);
+      this.haze.image.setPosition(p.left, p.top)
+        .setDisplaySize(this.manifest.width * p.scale, this.manifest.height * p.scale)
+        .setVisible(shown.haze);
+    }
+    for (const s of this.smoke) {
+      const p = at(s.near);
+      const puff = puffAt(s.chimney, s.k, t);
+      s.image.setPosition(p.left + puff.x * p.scale, p.top + puff.y * p.scale)
+        .setDisplaySize(puff.size * p.scale, puff.size * p.scale)
+        .setAlpha(puff.alpha).setVisible(shown.life);
+    }
+    if (this.petals.length) {
+      const { area, near } = this.shot.petals;
+      const p = at(near);
+      for (const petal of this.petals) {
+        const f = petalAt(area, petal.seed, t);
+        petal.image.setPosition(p.left + f.x * p.scale, p.top + f.y * p.scale)
+          .setDisplaySize(PETAL_SIZE * p.scale, PETAL_SIZE * 0.6 * p.scale * Math.max(0.15, Math.abs(f.flutter)))
+          .setRotation(f.turn).setAlpha(f.alpha).setVisible(shown.life);
+      }
+    }
+    if (this.birds.length) {
+      const p = at(this.layers[0].layer.near);
+      for (const bird of this.birds) {
+        const b = birdAt(this.shot.birds.area, bird.seed, t);
+        bird.image.setPosition(p.left + b.x * p.scale, p.top + b.y * p.scale)
+          .setDisplaySize(BIRD_SIZE * p.scale, BIRD_SIZE * 0.7 * p.scale * b.flap)
+          .setVisible(shown.life);
+      }
+    }
   }
 
   /** The shot's time, in seconds, for the preview's slider. */

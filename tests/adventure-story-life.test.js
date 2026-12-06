@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
+import {
+  SMOKE_PUFFS, SMOKE_SECONDS, birdAt, hazeAt, petalAt, puffAt,
+} from '../src/systems/adventure/storyLife.js';
+
+const manifest = (shot) => JSON.parse(readFileSync(`public/${STORY_PATH}/opening/${shot.painting}/layers.json`, 'utf8'));
+
+describe('chimney smoke', () => {
+  it('rises from the chimney, growing, and fades before it starts again', () => {
+    const chimney = [100, 300];
+    const young = puffAt(chimney, 0, 0.5);
+    const old = puffAt(chimney, 0, SMOKE_SECONDS * 0.9);
+    expect(young.y).toBeLessThan(300);
+    expect(old.y).toBeLessThan(young.y);
+    expect(old.size).toBeGreaterThan(young.size);
+    expect(old.alpha).toBeLessThan(young.alpha);
+    expect(puffAt(chimney, 0, 0).alpha).toBe(0); // a new puff starts unseen, at the chimney
+    expect(puffAt(chimney, 0, 0).y).toBe(300);
+  });
+
+  it('sends its puffs up in turn, so there is always smoke', () => {
+    for (let t = 0; t < SMOKE_SECONDS; t += 0.25) {
+      const seen = Array.from({ length: SMOKE_PUFFS }, (_, k) => puffAt([0, 0], k, t).alpha);
+      expect(Math.max(...seen)).toBeGreaterThan(0.2);
+    }
+  });
+});
+
+describe('falling petals', () => {
+  it('fall and drift with the wind, fading in and out', () => {
+    const area = [0, 0, 500, 100];
+    const seed = { x: 0.5, phase: 0, speed: 0.5 };
+    const a = petalAt(area, seed, 1);
+    const b = petalAt(area, seed, 3);
+    expect(b.y).toBeGreaterThan(a.y);
+    expect(a.alpha).toBeGreaterThanOrEqual(0);
+    expect(a.alpha).toBeLessThanOrEqual(1);
+    expect(petalAt(area, seed, 0).alpha).toBe(0);
+  });
+});
+
+describe('birds', () => {
+  it('cross their area from left to right, beating their wings', () => {
+    const area = [100, 50, 800, 100];
+    const seed = { y: 0.5, phase: 0, speed: 0.5 };
+    const a = birdAt(area, seed, 1);
+    const b = birdAt(area, seed, 5);
+    expect(b.x).toBeGreaterThan(a.x);
+    for (const bird of [a, b]) {
+      expect(bird.x).toBeGreaterThanOrEqual(100);
+      expect(bird.x).toBeLessThanOrEqual(900);
+      expect(Math.abs(bird.flap)).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('the haze', () => {
+  it('is clear above its top, full from its bottom down, and smooth between', () => {
+    const haze = { top: 100, bottom: 300, alpha: 0.4 };
+    expect(hazeAt(haze, 50)).toBe(0);
+    expect(hazeAt(haze, 200)).toBeCloseTo(0.2);
+    expect(hazeAt(haze, 500)).toBe(0.4);
+  });
+});
+
+describe('the way to the wizard', () => {
+  const shot = STORY_SHOTS['way-to-the-wizard'];
+  const { layers } = manifest(shot);
+
+  it('has rippling water just in front of its band, behind what stands in it', () => {
+    const water = layers.filter((l) => l.water);
+    expect(water.length).toBeGreaterThan(0);
+    for (const layer of water) {
+      const at = layers.indexOf(layer);
+      const band = layers.findLastIndex((l, i) => i < at && /^layer-/.test(l.file));
+      // Only other water lies between it and its band: the village and the bridge come after it.
+      expect(layers.slice(band + 1, at).every((l) => l.water)).toBe(true);
+      expect(layer.from).toBe(layers[band].from);
+    }
+    const village = layers.findIndex((l) => l.object === 'village');
+    const bridge = layers.findIndex((l) => l.prop === 'bridge');
+    expect(bridge).toBeGreaterThan(village);
+    expect(village).toBeGreaterThan(layers.findIndex((l) => l.file === 'water-1.webp'));
+  });
+
+  it('smokes from chimneys on a layer it has', () => {
+    expect(layers.some((l) => l.object === shot.smoke.on || l.prop === shot.smoke.on)).toBe(true);
+  });
+});

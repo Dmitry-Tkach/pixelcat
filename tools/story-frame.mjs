@@ -1,8 +1,10 @@
 // Draws frames of a story shot as pictures, without a browser: the painting's layers and the cast
 // where the camera puts them at each time, with the same camera code the game uses
 // (systems/adventure/storyParallax.js). For checking a shot: that nothing tears, shows twice or
-// leaves a hole as the camera moves, and that the characters stand where they should. Sparkles,
-// glows, words, breathing and a runner's hop are left out.
+// leaves a hole as the camera moves, and that the characters stand where they should. The haze,
+// chimney smoke, petals and birds are drawn too (systems/adventure/storyLife.js), plainly, to check
+// where they are. Sparkles, glows, words, the water's ripples, breathing and a runner's hop are
+// left out.
 //
 // Run: node tools/story-frame.mjs <shot> [seconds ...]  (default: its start, middle and end)
 // Writes images/story/opening/preview/<shot>-<seconds>.png for each, and with more than one,
@@ -15,6 +17,9 @@ import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../src/data/adventure
 import {
   cameraAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
+import {
+  SMOKE_COLOR, SMOKE_PUFFS, birdAt, hazeAt, petalAt, puffAt,
+} from '../src/systems/adventure/storyLife.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -31,6 +36,61 @@ if (!shot) throw new Error(`No shot named ${id} in data/adventure/storyOpening.j
 const seconds = times.length ? times.map(Number) : [0, shot.seconds / 2, shot.seconds];
 const dir = join(PUBLIC, STORY_PATH, 'opening', shot.painting);
 const manifest = JSON.parse(readFileSync(join(dir, 'layers.json'), 'utf8'));
+
+/** A picture the size of the screen, as SVG, holding `body`. */
+const screenSvg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${VIEW.width}" height="${VIEW.height}">${body}</svg>`;
+const hex = (color) => `#${color.toString(16).padStart(6, '0')}`;
+
+/** The shot's haze, smoke, petals and birds at `t` seconds, as items drawn in their place in the order. */
+function life(t, cam) {
+  const { layers } = manifest;
+  const items = [];
+  const far = placeAt(layers[0].near, cam, manifest, VIEW);
+  if (shot.haze) {
+    const stops = Array.from({ length: 11 }, (_, i) => `<stop offset="${i / 10}" stop-color="${hex(shot.haze.color)}" `
+      + `stop-opacity="${hazeAt(shot.haze, (i / 10) * manifest.height)}"/>`);
+    items.push({
+      order: 1,
+      svg: screenSvg(`<defs><linearGradient id="h" x1="0" y1="0" x2="0" y2="1">${stops.join('')}</linearGradient></defs>`
+        + `<rect x="${far.left}" y="${far.top}" width="${manifest.width * far.scale}" height="${manifest.height * far.scale}" fill="url(#h)"/>`),
+    });
+  }
+  if (shot.smoke) {
+    const on = layers.findIndex((l) => l.object === shot.smoke.on || l.prop === shot.smoke.on);
+    const p = placeAt(layers[on].near, cam, manifest, VIEW);
+    const puffs = shot.smoke.chimneys.flatMap((chimney) => Array.from({ length: SMOKE_PUFFS }, (_, k) => {
+      const f = puffAt(chimney, k, t);
+      return `<circle cx="${p.left + f.x * p.scale}" cy="${p.top + f.y * p.scale}" r="${(f.size * p.scale) / 2}" `
+        + `fill="${hex(SMOKE_COLOR)}" fill-opacity="${f.alpha}" filter="url(#s)"/>`;
+    }));
+    items.push({ order: on * 2 + 1, svg: screenSvg(`<defs><filter id="s"><feGaussianBlur stdDeviation="4"/></filter></defs>${puffs.join('')}`) });
+  }
+  // Petals and birds from fixed seeds: where they are matters here, not which.
+  const seeds = (count) => Array.from({ length: count }, (_, i) => ({
+    x: (i * 0.61) % 1, y: (i * 0.37) % 1, phase: (i * 0.29) % 1, speed: (i * 0.53) % 1,
+  }));
+  if (shot.petals) {
+    const p = placeAt(shot.petals.near, cam, manifest, VIEW);
+    const petals = seeds(shot.petals.count).map((seed) => {
+      const f = petalAt(shot.petals.area, seed, t);
+      return `<ellipse cx="${p.left + f.x * p.scale}" cy="${p.top + f.y * p.scale}" rx="${4.5 * p.scale}" `
+        + `ry="${2.7 * p.scale * Math.max(0.15, Math.abs(f.flutter))}" fill="${hex(shot.petals.color)}" fill-opacity="${f.alpha}"/>`;
+    });
+    items.push({ order: layerFor(layers, shot.petals.near) * 2 + 1, svg: screenSvg(petals.join('')) });
+  }
+  if (shot.birds) {
+    const birds = seeds(shot.birds.count).map((seed) => {
+      const b = birdAt(shot.birds.area, seed, t);
+      const x = far.left + b.x * far.scale;
+      const y = far.top + b.y * far.scale;
+      const w = 8 * far.scale;
+      const dip = 5 * far.scale * b.flap;
+      return `<path d="M${x - w} ${y - dip / 2} L${x} ${y + dip / 2} L${x + w} ${y - dip / 2}" stroke="#3d4250" stroke-width="2" fill="none"/>`;
+    });
+    items.push({ order: 1, svg: screenSvg(birds.join('')) });
+  }
+  return items;
+}
 
 /** One frame at `t` seconds, as a PNG buffer. */
 async function frame(t) {
@@ -50,10 +110,15 @@ async function frame(t) {
       order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, character.frames[0]), at, character,
     });
   }
+  items.push(...life(t, cam));
   items.sort((a, b) => a.order - b.order);
 
   const parts = [];
   for (const item of items) {
+    if (item.svg) {
+      parts.push({ input: Buffer.from(item.svg), left: 0, top: 0 });
+      continue;
+    }
     const place = placeAt(item.near, cam, manifest, VIEW);
     const meta = await sharp(item.file).metadata();
     let scale;

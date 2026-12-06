@@ -11,7 +11,7 @@ const settings = {
   playing: true,
   speed: 1,
   strength: 1,
-  shown: { cast: true, sparkles: true, glows: true, words: true },
+  shown: { cast: true, sparkles: true, glows: true, words: true, water: true, haze: true, life: true },
 };
 // The shot it opens on: the page's own (data-shot on its <body>, as story-talking-preview.html has),
 // or ?shot=<name> in its address, or the first one.

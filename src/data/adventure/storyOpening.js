@@ -56,6 +56,12 @@ export const STORY_CHARACTERS = {
 // near). `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
 // pulsing lights (the rune stone's runes), each may `flare` up brighter and bigger at `t` over
 // `seconds`. `poses`: when drawn characters change pose ([{ t, pose }], storyPaintings.js `drawn`).
+// `water`: { flow: [x, y] }, the way the painting's water runs, to make it ripple (storyPaintings.js
+// `water` finds it). `haze`: { color, alpha, top, bottom }, a haze over the farthest layer, from
+// none at painting row `top` to `alpha` at `bottom`. `smoke`: { on, chimneys }, puffs rising from
+// each chimney [x, y] of the object or placed picture `on`. `petals`: { count, color, area, near },
+// falling from the top of `area` ([left, top, width, height]). `birds`: { count, area }, crossing
+// the far sky (storyLife.js).
 // `words`: the line shown under the shot, or lines that change ([{ t, text }]).
 export const STORY_SHOTS = {
   'village-day': {
@@ -91,9 +97,10 @@ export const STORY_SHOTS = {
     seconds: 9.5,
     camera: [
       // Zoomed in a little, for room to travel: it turns to follow them from the lane to the house
-      // (pan), walking a little that way too (x), so near things slide past faster.
-      { t: 0, pan: -290, x: -60, y: 30, zoom: 1.14, push: 0 },
-      { t: 9.5, pan: 290, x: 60, y: -20, zoom: 1.16, push: 0.06 },
+      // (pan), walking that way too (x), so near things slide past faster than far ones: the
+      // depth.
+      { t: 0, pan: -290, x: -90, y: 30, zoom: 1.18, push: 0 },
+      { t: 9.5, pan: 290, x: 90, y: -20, zoom: 1.2, push: 0.08 },
     ],
     // The owner's choice: they don't run along, they stand in the painting, caught mid-run on the
     // path by the wizard's steps, as in a storybook picture; the camera travels to them.
@@ -103,6 +110,16 @@ export const STORY_SHOTS = {
     ],
     sparkles: { count: 40, color: 0xfff4c2 },
     glows: [{ x: 1552, y: 410, radius: 70, color: 0xffd27a }],
+    // The stream runs from the water wheel at the left down to the right.
+    water: { flow: [1, 0.3] },
+    // A soft blue-white haze over the far hills, strongest where they meet the meadow: far things
+    // look paler, so the village stands out in front of them.
+    haze: { color: 0xe4edf5, alpha: 0.3, top: 120, bottom: 470 },
+    // Smoke from the village's chimneys (the left house, the second house, the middle and the
+    // right cottage), petals from the pink tree at the top left, birds over the far hills.
+    smoke: { on: 'village', chimneys: [[115, 228], [348, 350], [718, 338], [1121, 323]] },
+    petals: { count: 14, color: 0xf7b3cc, area: [0, 20, 560, 160], near: 0.45 },
+    birds: { count: 3, area: [380, 120, 900, 130] },
     words: 'Sidi knew the way: the old wizard lived at the edge of the village.',
   },
   'talking-at-the-rune': {

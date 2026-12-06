@@ -102,6 +102,24 @@ const OBJECT_EDGE = 1.2;
 // (out of 255) are cleared, and those from PROP_SOLID up made solid.
 const PROP_FAINT = 32;
 const PROP_SOLID = 200;
+// A placed picture's soft shadow (its `shadow`: how dark, 0-1): its own shape, dropped this many of
+// its pixels down, blurred over PROP_SHADOW_BLUR, so it sits on the ground instead of floating.
+const PROP_SHADOW_DROP = 6;
+const PROP_SHADOW_BLUR = 5;
+// The water (STORY_PAINTINGS' `water`), found by its colour: blue-green between WATER_HUE degrees,
+// at least WATER_SATURATION and WATER_VALUE (0-1) strong, or white foam (less than FOAM_SATURATION,
+// over FOAM_VALUE), never in the farthest band (sky and haze are blue too). Only pieces at least
+// WATER_PIECE of the biggest one are kept: a blue awning or a bottle is not water. Its edge is
+// softened over WATER_EDGE pixels. The game makes it ripple (AdventureStoryWater.js).
+const WATER_HUE = [175, 215];
+const WATER_SATURATION = 0.3;
+const WATER_VALUE = 0.35;
+const FOAM_SATURATION = 0.12;
+const FOAM_VALUE = 0.88;
+const WATER_PIECE = 0.05;
+const WATER_EDGE = 1;
+// A band with less water than this many pixels gets no water layer (a few glints on a flower).
+const WATER_LEAST = 2000;
 // The small depth map saved with the layers: this many cells across.
 const DEPTH_GRID_COLUMNS = 48;
 
@@ -404,6 +422,56 @@ async function objectMask(file, base, width, height) {
     .blur(OBJECT_EDGE).extractChannel(0).raw().toBuffer();
 }
 
+/** Whether a colour (0-255 each) is water by WATER_HUE and the rest, or foam. */
+function isWater(r, g, b) {
+  const max = Math.max(r, g, b) / 255;
+  const min = Math.min(r, g, b) / 255;
+  const saturation = max ? (max - min) / max : 0;
+  if (saturation < FOAM_SATURATION) return max > FOAM_VALUE && b >= r;
+  let hue = 0;
+  const range = max - min;
+  if (max === r / 255) hue = 60 * ((((g - b) / 255) / range) % 6);
+  else if (max === g / 255) hue = 60 * (((b - r) / 255) / range + 2);
+  else hue = 60 * (((r - g) / 255) / range + 4);
+  if (hue < 0) hue += 360;
+  return hue >= WATER_HUE[0] && hue <= WATER_HUE[1] && saturation >= WATER_SATURATION && max >= WATER_VALUE;
+}
+
+/**
+ * The painting's water: one byte a pixel, 255 water, 0 not: water-coloured pixels nearer than the
+ * first split, in pieces at least WATER_PIECE of the biggest.
+ */
+function waterMask(rgb, depth, nearest, width, height) {
+  const n = width * height;
+  const found = new Uint8Array(n);
+  for (let p = 0; p < n; p++) {
+    found[p] = depth[p] >= nearest && isWater(rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) ? 1 : 0;
+  }
+  const piece = new Int32Array(n).fill(-1);
+  const sizes = [];
+  for (let start = 0; start < n; start++) {
+    if (!found[start] || piece[start] >= 0) continue;
+    const id = sizes.length;
+    const stack = [start];
+    piece[start] = id;
+    let size = 0;
+    while (stack.length) {
+      const p = stack.pop();
+      size++;
+      const x = p % width;
+      for (const q of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width]) {
+        if (q >= 0 && q < n && found[q] && piece[q] < 0) {
+          piece[q] = id;
+          stack.push(q);
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  const least = Math.max(...sizes, 0) * WATER_PIECE;
+  return Uint8Array.from(piece, (id) => (id >= 0 && sizes[id] >= least ? 255 : 0));
+}
+
 /**
  * The pixels outside `keep` reached from it by steps between neighbours whose depth differs by at
  * most SURFACE_STEP, within SURFACE_REACH steps: the kept surface going on past the layer's edge.
@@ -497,6 +565,7 @@ function fillUnknown(values, channels, known, width, height) {
 /** Cuts one painting into its layers. */
 async function cutPainting(name, {
   from, cutOut: characters = {}, behind, drawn, sizes = {}, splits = SPLITS, objects = {}, props = {},
+  water = false, soften = 0,
 }) {
   const src = join(ROOT, from);
   const outDir = join(OUT, name);
@@ -633,7 +702,10 @@ async function cutPainting(name, {
       out[p * 4 + 3] = alpha[p];
     }
     const near = count ? sum / count / 255 : lo / 255;
-    const layer = await save(`layer-${i}.webp`, out);
+    // The nearest band, softened like a camera's focus (`soften`: the blur's size, in pixels): the
+    // eye reads the front as near and the rest as far.
+    const layer = await save(`layer-${i}.webp`, last && soften ? await sharp(out, { raw: { width, height, channels: 4 } })
+      .blur(soften).raw().toBuffer() : out);
     layers.push({ ...layer, from: round(lo / 255), near: round(near) });
     console.log(`  ${layer.file}: depth ${lo}-${hi}, nearness ${near.toFixed(3)}`);
   }
@@ -674,7 +746,9 @@ async function cutPainting(name, {
   // at `left`, `top` in the painting, and drawn in front of the band its ground is in (`ground`: a
   // spot in the painting it stands on; it moves with that ground). The painting under it is whole,
   // so what shows round it as it slides is painted.
-  for (const [what, { from: file, left, top, width: wide, ground: [gx, gy] }] of Object.entries(props)) {
+  for (const [what, {
+    from: file, left, top, width: wide, ground: [gx, gy], saturation = 1, brightness = 1, shadow = 0,
+  }] of Object.entries(props)) {
     const { data, info } = await sharp(join(ROOT, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     for (let i = 3; i < data.length; i += 4) {
       data[i] = Math.round(Math.min(1, Math.max(0, (data[i] - PROP_FAINT) / (PROP_SOLID - PROP_FAINT))) * 255);
@@ -684,9 +758,23 @@ async function cutPainting(name, {
     const { data: cut, info: box } = await sharp(await sharp(data, { raw: info }).png().toBuffer())
       .trim({ threshold: 0 }).raw().toBuffer({ resolveWithObject: true });
     const tall = Math.round((box.height * wide) / box.width);
-    const picture = await sharp(cut, { raw: box }).resize(wide, tall).png().toBuffer();
+    // Its colours brought to the painting's (`saturation`, `brightness`: 1 keeps them).
+    const picture = await sharp(await sharp(cut, { raw: box }).resize(wide, tall).png().toBuffer())
+      .modulate({ saturation, brightness }).png().toBuffer();
+    const pieces = [{ input: picture, left, top }];
+    if (shadow) {
+      const pad = PROP_SHADOW_BLUR * 3;
+      const shape = await sharp(picture).extractChannel(3).raw().toBuffer();
+      const dark = Buffer.alloc((wide + pad * 2) * (tall + pad * 2) * 4);
+      for (let y = 0; y < tall; y++) {
+        for (let x = 0; x < wide; x++) dark[((y + pad) * (wide + pad * 2) + x + pad) * 4 + 3] = Math.round(shape[y * wide + x] * shadow);
+      }
+      const soft = await sharp(dark, { raw: { width: wide + pad * 2, height: tall + pad * 2, channels: 4 } })
+        .blur(PROP_SHADOW_BLUR).png().toBuffer();
+      pieces.unshift({ input: soft, left: left - pad, top: top - pad + PROP_SHADOW_DROP });
+    }
     const out = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-      .composite([{ input: picture, left, top }]).raw().toBuffer();
+      .composite(pieces).raw().toBuffer();
     const groundDepth = depth[gy * width + gx];
     const band = splits.filter((split) => split <= groundDepth).length;
     const layer = await save(`prop-${what}.webp`, out);
@@ -696,6 +784,31 @@ async function cutPainting(name, {
     while (layers[at + 1]?.object || layers[at + 1]?.prop) at++;
     layers.splice(at + 1, 0, { ...layer, from: bandFrom, near, prop: what });
     console.log(`  ${layer.file}: ${wide} x ${tall}, stands on depth ${groundDepth}, in layer-${band}.webp`);
+  }
+
+  // The water (`water`), a layer for each band it is in, just in front of that band and behind
+  // anything standing in it (a bridge over it, a water wheel): the painting's own water, which the
+  // game makes ripple.
+  if (water) {
+    const found = waterMask(rgb, depth, splits[0], width, height);
+    const soft = await sharp(Buffer.from(found), { raw: { width, height, channels: 1 } })
+      .blur(WATER_EDGE).extractChannel(0).raw().toBuffer();
+    for (let i = 1; i < edges.length - 1; i++) {
+      const out = Buffer.alloc(n * 4);
+      let count = 0;
+      for (let p = 0; p < n; p++) {
+        if (!soft[p] || depth[p] < edges[i] || depth[p] >= edges[i + 1]) continue;
+        for (let k = 0; k < 3; k++) out[p * 4 + k] = rgb[p * 3 + k];
+        out[p * 4 + 3] = soft[p];
+        count++;
+      }
+      if (count < WATER_LEAST) continue;
+      const at = layers.findIndex((l) => l.file === `layer-${i}.webp`);
+      const { from: bandFrom, near } = layers[at];
+      const layer = await save(`water-${i}.webp`, out);
+      layers.splice(at + 1, 0, { ...layer, from: bandFrom, near, water: true });
+      console.log(`  ${layer.file}: ${count} pixels of water`);
+    }
   }
 
   // Each character's layer, drawn just in front of the band its feet stand in: the owner's own

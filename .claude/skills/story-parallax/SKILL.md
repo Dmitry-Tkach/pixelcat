@@ -181,6 +181,21 @@ keep-list for fixes), plus these rules for paintings that cut well:
 - Fixing: one change at a time, always ending with "Keep unchanged: ...". Start again if the layout
   or style is wrong, or after 3 fixes that didn't work.
 
+## Life and atmosphere (way-to-the-wizard has them all)
+
+- **Moving water:** `water: true` on the painting finds the water by colour (blue-green or white
+  foam, nearer than the first split, big pieces only) and saves `water-<band>.webp`, just in front
+  of its band and behind what stands in it. The shot's `water: { flow: [x, y] }` makes it ripple
+  with glints running downstream (`systems/adventure/AdventureStoryWater.js`, a WebGL shader). The
+  frame tool can't show ripples: only the browser can.
+- **Haze** over the farthest layer (`haze: { color, alpha, top, bottom }`): far hills paler, so the
+  village stands out. **Smoke** from chimneys on a named object or prop (`smoke: { on, chimneys }`),
+  **petals** (`petals: { count, color, area, near }`), **birds** over the far sky
+  (`birds: { count, area }`): their maths is in `systems/adventure/storyLife.js` (tested), and the
+  frame tool draws them plainly, so check where they are there.
+- **Soft focus:** `soften` on the painting blurs the nearest layer in the tool (free at run time).
+- The preview page has switches for water, haze, and smoke/petals/birds, to compare.
+
 ## Checks before showing the owner
 
 Look at the cut map and at frames from the start, middle, end and at each change (the guide's
