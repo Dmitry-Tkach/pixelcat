@@ -13,12 +13,16 @@ const MOTION_FLOOR = 0.03;
 export const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t)));
 
 /**
- * The camera at `t` seconds, between its keys ({ t, x, y, zoom, push }), each step eased.
+ * The camera at `t` seconds, between its keys ({ t, x, y, zoom, push, pan, tilt }).
  * x, y: how far the camera has moved, in painting pixels, as the nearest layer sees it.
  * zoom: the lens, the same for every layer. push: the camera moving in, which grows near layers more.
  * pan: the camera turning to look aside, in painting pixels: every layer slides the same, near or
  * far, so it can travel across the whole painting (x alone moves far layers only a little).
  * tilt: the same, up and down: the camera looking lower (positive) or higher.
+ * The camera eases out of each key and into the next, as an operator would: it stops at each one
+ * (two equal keys hold it still). A key with `through: true` is passed through instead, without
+ * slowing: the camera keeps the speed it has between the keys either side of it, so several keys
+ * make one smooth move.
  */
 export function cameraAt(keys, t) {
   const at = (k) => ({
@@ -29,15 +33,33 @@ export function cameraAt(keys, t) {
     if (t <= keys[i].t) {
       const a = at(keys[i - 1]);
       const b = at(keys[i]);
-      const k = ease((t - keys[i - 1].t) / (keys[i].t - keys[i - 1].t));
-      return {
-        x: a.x + (b.x - a.x) * k,
-        y: a.y + (b.y - a.y) * k,
-        zoom: a.zoom + (b.zoom - a.zoom) * k,
-        push: a.push + (b.push - a.push) * k,
-        pan: a.pan + (b.pan - a.pan) * k,
-        tilt: a.tilt + (b.tilt - a.tilt) * k,
+      const span = keys[i].t - keys[i - 1].t;
+      const s = (t - keys[i - 1].t) / span;
+      // Its speed at a key passed through: from the key before it to the one after; else none.
+      const speed = (j) => {
+        if (!keys[j].through || j === 0 || j === keys.length - 1) return null;
+        const before = at(keys[j - 1]);
+        const after = at(keys[j + 1]);
+        const time = keys[j + 1].t - keys[j - 1].t;
+        return (name) => (after[name] - before[name]) / time;
       };
+      const va = speed(i - 1);
+      const vb = speed(i);
+      const out = {};
+      for (const name of Object.keys(a)) {
+        if (!va && !vb) {
+          out[name] = a[name] + (b[name] - a[name]) * ease(s);
+        } else {
+          // A smooth curve (cubic Hermite) leaving `a` and reaching `b` at their speeds.
+          const ma = va ? va(name) * span : 0;
+          const mb = vb ? vb(name) * span : 0;
+          const s2 = s * s;
+          const s3 = s2 * s;
+          out[name] = (2 * s3 - 3 * s2 + 1) * a[name] + (s3 - 2 * s2 + s) * ma
+            + (-2 * s3 + 3 * s2) * b[name] + (s3 - s2) * mb;
+        }
+      }
+      return out;
     }
   }
   return at(keys[keys.length - 1]);

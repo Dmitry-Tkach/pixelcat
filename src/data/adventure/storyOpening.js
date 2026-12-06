@@ -96,13 +96,17 @@ export const STORY_SHOTS = {
   // After the rune stone shines, Sidi leads Pix through the village to the old wizard's house.
   'way-to-the-wizard': {
     painting: 'way-to-the-wizard',
-    seconds: 9.5,
+    seconds: 10.5,
     camera: [
-      // Zoomed in a little, for room to travel: it turns to follow them from the lane to the house
-      // (pan), walking that way too (x), so near things slide past faster than far ones: the
-      // depth.
-      { t: 0, pan: -290, x: -90, y: 30, zoom: 1.18, push: 0 },
-      { t: 9.5, pan: 290, x: 90, y: -20, zoom: 1.2, push: 0.08 },
+      // One smooth move with a reason for each part (the owner's guide): it opens high on the sky,
+      // the castle and the village roofs (where we are); comes down to the bridge and the stream as
+      // it turns; tracks along the path to Pix and Sidi, with room ahead of them; and ends moving
+      // in on the wizard's glowing door, where the next shot begins. The middle keys are passed
+      // through without stopping. x walks it too, so near things slide faster: the depth.
+      { t: 0, pan: -275, tilt: -70, x: -90, zoom: 1.18 },
+      { t: 3.5, pan: -40, tilt: 10, x: -30, zoom: 1.16, through: true },
+      { t: 7, pan: 210, tilt: 40, x: 50, zoom: 1.2, push: 0.04, through: true },
+      { t: 10.5, pan: 380, tilt: 0, x: 80, zoom: 1.32, push: 0.1 },
     ],
     // The owner's choice: they don't run along, they stand in the painting, caught mid-run on the
     // path by the wizard's steps, as in a storybook picture; the camera travels to them.

@@ -25,6 +25,17 @@ describe('the story camera', () => {
     expect(cameraAt(keys, 20)).toEqual({ x: 100, y: 0, zoom: 2, push: 0, pan: 0, tilt: 0 });
   });
 
+  it('passes through a key marked through without stopping there', () => {
+    const keys = [{ t: 0, x: 0 }, { t: 5, x: 50, through: true }, { t: 10, x: 100 }];
+    const speedAt = (t) => (cameraAt(keys, t + 0.01).x - cameraAt(keys, t - 0.01).x) / 0.02;
+    expect(cameraAt(keys, 5).x).toBeCloseTo(50);
+    expect(speedAt(5)).toBeCloseTo(10, 0); // still moving at the key: 100 over 10 seconds
+    expect(speedAt(0.01)).toBeLessThan(2); // easing out of the first key
+    // Without `through`, it stops at the middle key.
+    const stops = [{ t: 0, x: 0 }, { t: 5, x: 50 }, { t: 10, x: 100 }];
+    expect(Math.abs(cameraAt(stops, 5.01).x - cameraAt(stops, 4.99).x)).toBeLessThan(0.01);
+  });
+
   it('slides near things further than far ones as the camera moves', () => {
     const painting = { width: 1600, height: 900 };
     const still = { x: 0, y: 0, zoom: 1, push: 0 };

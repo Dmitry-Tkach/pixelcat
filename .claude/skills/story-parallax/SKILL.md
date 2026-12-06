@@ -160,6 +160,9 @@ Keys `{ t, pan, tilt, x, y, zoom, push }`, eased between (two equal keys hold it
   small next to a pan (±60), or near layers run out of picture while far ones barely move.
 - **zoom**: a little zoom-in (1.1-1.16) gives room to pan and move.
 - **push**: moving in; near things grow more.
+- **through: true** on a key: the camera passes through it without stopping (a smooth curve through
+  the keys either side), so several keys make one flowing move. Without it, the camera eases into
+  each key and stops there: right for "move, then hold still while they talk".
 
 The tests fail if a whole-picture layer's edge shows at any time: when they do, lower pan or x, or
 zoom in a little. A painting about 2:1 has much more room side to side than up and down.
