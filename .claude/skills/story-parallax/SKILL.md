@@ -199,6 +199,13 @@ keep-list for fixes), plus these rules for paintings that cut well:
 - **Soft focus:** `soften` on the painting blurs the nearest layer in the tool (free at run time).
 - The preview page has switches for water, haze, and smoke/petals/birds, to compare.
 
+## Words: the dialog box
+
+Lines show in a dialog box (`systems/adventure/storyWords.js`, drawn by the scene and by the frame
+tool): ink-blue, gold border, rounded. A spoken line (`words: [{ t, who, text }]`) gets its speaker's
+name label in their colour (`STORY_SPEAKERS` in storyOpening.js: Pix red, Sidi teal) and cream
+words, without quote marks; narration (a plain string, or no `who`) is pale-gold italic.
+
 ## Checks before showing the owner
 
 Look at the cut map and at frames from the start, middle, end and at each change (the guide's

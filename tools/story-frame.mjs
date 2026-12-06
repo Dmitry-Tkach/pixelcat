@@ -3,8 +3,8 @@
 // (systems/adventure/storyParallax.js). For checking a shot: that nothing tears, shows twice or
 // leaves a hole as the camera moves, and that the characters stand where they should. The haze,
 // chimney smoke, petals and birds are drawn too (systems/adventure/storyLife.js), plainly, to check
-// where they are. Sparkles, glows, words, the water's ripples, breathing and a runner's hop are
-// left out.
+// where they are, and the dialog box with its words (storyWords.js; long lines aren't wrapped
+// here). Sparkles, glows, the water's ripples, breathing and a runner's hop are left out.
 //
 // Run: node tools/story-frame.mjs <shot> [seconds ...]  (default: its start, middle and end)
 // Writes images/story/opening/preview/<shot>-<seconds>.png for each, and with more than one,
@@ -13,7 +13,13 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
+import {
+  STORY_CHARACTERS, STORY_PATH, STORY_SHOTS, STORY_SPEAKERS,
+} from '../src/data/adventure/storyOpening.js';
+import {
+  BOX_ALPHA, BOX_BORDER, BOX_BORDER_WIDTH, BOX_FILL, BOX_INNER_ALPHA, BOX_INNER_INSET, BOX_RADIUS, FONT,
+  LABEL_RADIUS, LABEL_TEXT, NARRATION, SPOKEN, lineAt, wordsLayout,
+} from '../src/systems/adventure/storyWords.js';
 import {
   cameraAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
@@ -121,6 +127,32 @@ function life(t, cam) {
   return items;
 }
 
+/** The dialog box with the shot's line at `t` seconds, as SVG over the whole screen ('' if none). */
+function wordsSvg(t) {
+  const line = lineAt(shot.words, t);
+  if (!line.text) return '';
+  const speaker = line.who ? STORY_SPEAKERS[line.who] : null;
+  const { box, label, text } = wordsLayout(VIEW, speaker);
+  const esc = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const font = FONT.replace(/"/g, "'");
+  const i = BOX_INNER_INSET;
+  const look = speaker ? SPOKEN : NARRATION;
+  let body = `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="${BOX_RADIUS}" fill="${hex(BOX_FILL)}" `
+    + `fill-opacity="${BOX_ALPHA}" stroke="${hex(BOX_BORDER)}" stroke-width="${BOX_BORDER_WIDTH}"/>`
+    + `<rect x="${box.x + i}" y="${box.y + i}" width="${box.width - i * 2}" height="${box.height - i * 2}" rx="${BOX_RADIUS - i / 2}" `
+    + `fill="none" stroke="${hex(BOX_BORDER)}" stroke-opacity="${BOX_INNER_ALPHA}"/>`
+    + `<text x="${text.x}" y="${text.y}" text-anchor="middle" dominant-baseline="central" font-family="${font}" `
+    + `font-size="${look.size}" font-weight="500" ${look.style.includes('italic') ? 'font-style="italic" ' : ''}fill="${look.color}">${esc(line.text)}</text>`;
+  if (label) {
+    body += `<rect x="${label.x}" y="${label.y}" width="${label.width}" height="${label.height}" rx="${LABEL_RADIUS}" `
+      + `fill="${hex(speaker.color)}" stroke="${hex(BOX_BORDER)}" stroke-width="${BOX_BORDER_WIDTH}"/>`
+      + `<text x="${label.x + label.width / 2}" y="${label.y + label.height / 2}" text-anchor="middle" dominant-baseline="central" `
+      + `font-family="${font}" font-size="${LABEL_TEXT.size}" font-weight="700" fill="${LABEL_TEXT.color}" stroke="${LABEL_TEXT.stroke}" `
+      + `stroke-width="${LABEL_TEXT.strokeWidth}" paint-order="stroke">${esc(speaker.name)}</text>`;
+  }
+  return screenSvg(body);
+}
+
 /** One frame at `t` seconds, as a PNG buffer. */
 async function frame(t) {
   const cam = cameraAt(shot.camera, t);
@@ -140,6 +172,8 @@ async function frame(t) {
     });
   }
   items.push(...life(t, cam));
+  const words = wordsSvg(t);
+  if (words) items.push({ order: Infinity, svg: words });
   items.sort((a, b) => a.order - b.order);
 
   const parts = [];

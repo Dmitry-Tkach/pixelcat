@@ -44,6 +44,13 @@ export const STORY_CHARACTERS = {
   },
 };
 
+// Who speaks in the story's dialog box: their name on its label, in their colour (Pix's red scarf,
+// Sidi's teal jacket).
+export const STORY_SPEAKERS = {
+  pix: { name: 'Pix', color: 0xd2453a },
+  sidi: { name: 'Sidi', color: 0x1f9c90 },
+};
+
 // Each shot. `painting`: its layers' folder under STORY_PATH/opening, cut from one of the owner's
 // paintings (data/adventure/storyPaintings.js). `seconds`: how long it lasts.
 // `camera`: its moves (storyParallax.js cameraAt): keep x within ±150 and y within ±60 at zoom 1,
@@ -64,7 +71,8 @@ export const STORY_CHARACTERS = {
 // falling from the top of `area` ([left, top, width, height]). `birds`: { count, area }, crossing
 // the far sky. `falls`: waterfalls ({ left, right, top, foot }), with streaks running down them,
 // mist and spray at their foot (storyLife.js).
-// `words`: the line shown under the shot, or lines that change ([{ t, text }]).
+// `words`: the line shown under the shot (narration), or lines that change ([{ t, text, who }]: `who`
+// speaks it, from STORY_SPEAKERS, or none for narration), in the dialog box (storyWords.js).
 export const STORY_SHOTS = {
   'village-day': {
     painting: 'village-day',
@@ -150,8 +158,8 @@ export const STORY_SHOTS = {
     sparkles: { count: 36, color: 0xfff4c2 },
     glows: [{ x: 1256, y: 565, radius: 130, color: 0x6fe8ff, flare: { t: 5, seconds: 0.8 } }],
     words: [
-      { t: 0, text: '"So, Sidi, what does your old map say?"' },
-      { t: 5.6, text: '"Pix, look! The rune stone is shining!"' },
+      { t: 0, who: 'pix', text: 'So, Sidi, what does your old map say?' },
+      { t: 5.6, who: 'sidi', text: 'Pix, look! The rune stone is shining!' },
     ],
   },
 };
