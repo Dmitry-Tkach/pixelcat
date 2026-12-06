@@ -19,6 +19,8 @@
 // layer it moves with; `saturation`, `brightness` to match its colours to the painting's (1 keeps
 // them), and `shadow`, how dark a soft shadow under it is (0-1). `water`: true to find the painting's water by its colour and make it ripple.
 // `soften`: a blur for the nearest layer (the front flowers), in pixels, like a camera's focus.
+// `look`: { like, strength }: the painting's colours moved toward another painting's (`like`), by
+// `strength` (0-1), so shots painted a little differently match in mood. Drawn characters keep theirs.
 
 // Where the layers split by default, on the depth map's scale (0 = farthest, 255 = nearest). The
 // scale is "nearness", so the far half of the world is squeezed into small numbers: hills and sky
@@ -64,6 +66,8 @@ export const STORY_PAINTINGS = {
       talking: 'images/story/opening/talking.png',
       wonder: 'images/story/opening/wander.png',
     },
+    // A little paler, like the way to the wizard (the owner's wish): 75% of the way to its colours.
+    look: { like: 'images/story/opening/way-no-village.png', strength: 0.75 },
     // Sidi is painted a third taller than Pix; the owner wants her nearer his size.
     sizes: { sidi: 0.82 },
     cutOut: {

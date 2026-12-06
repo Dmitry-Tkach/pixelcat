@@ -563,9 +563,73 @@ function fillUnknown(values, channels, known, width, height) {
 }
 
 /** Cuts one painting into its layers. */
+// Colours in Lab (lightness, green-red, blue-yellow): the way people see them, so moving a
+// painting's colours there changes its mood (paler, cooler) without strange hues.
+const toLinear = (c) => {
+  const v = c / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+const toByte = (c) => {
+  const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+  return Math.max(0, Math.min(255, Math.round(v * 255)));
+};
+const labF = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+const labFi = (t) => (t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787);
+function rgbToLab(r, g, b) {
+  const [lr, lg, lb] = [toLinear(r), toLinear(g), toLinear(b)];
+  const x = labF((0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.95047);
+  const y = labF(0.2126 * lr + 0.7152 * lg + 0.0722 * lb);
+  const z = labF((0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+function labToRgb(l, a, b) {
+  const fy = (l + 16) / 116;
+  const x = labFi(fy + a / 500) * 0.95047;
+  const y = labFi(fy);
+  const z = labFi(fy - b / 200) * 1.08883;
+  return [
+    toByte(3.2406 * x - 1.5372 * y - 0.4986 * z),
+    toByte(-0.9689 * x + 1.8758 * y + 0.0415 * z),
+    toByte(0.0557 * x - 0.204 * y + 1.057 * z),
+  ];
+}
+/** Each of Lab's three parts' average and spread over an RGB picture. */
+function labStats(rgb) {
+  const sum = [0, 0, 0];
+  const squares = [0, 0, 0];
+  const n = rgb.length / 3;
+  for (let p = 0; p < rgb.length; p += 3) {
+    const lab = rgbToLab(rgb[p], rgb[p + 1], rgb[p + 2]);
+    for (let c = 0; c < 3; c++) {
+      sum[c] += lab[c];
+      squares[c] += lab[c] * lab[c];
+    }
+  }
+  return sum.map((s, c) => ({ mean: s / n, spread: Math.sqrt(squares[c] / n - (s / n) ** 2) }));
+}
+/**
+ * Moves `rgb`'s colours (in place) `strength` of the way to `like`'s: each Lab part's average and
+ * spread made the other's (a colour transfer), so a bright painting takes on a paler one's mood.
+ */
+function matchLook(rgb, like, strength) {
+  const from = labStats(rgb);
+  const to = labStats(like);
+  for (let p = 0; p < rgb.length; p += 3) {
+    const lab = rgbToLab(rgb[p], rgb[p + 1], rgb[p + 2]);
+    const moved = lab.map((v, c) => {
+      const matched = ((v - from[c].mean) / from[c].spread) * to[c].spread + to[c].mean;
+      return v + (matched - v) * strength;
+    });
+    const out = labToRgb(...moved);
+    rgb[p] = out[0];
+    rgb[p + 1] = out[1];
+    rgb[p + 2] = out[2];
+  }
+}
+
 async function cutPainting(name, {
   from, cutOut: characters = {}, behind, drawn, sizes = {}, splits = SPLITS, objects = {}, props = {},
-  water = false, soften = 0,
+  water = false, soften = 0, look,
 }) {
   const src = join(ROOT, from);
   const outDir = join(OUT, name);
@@ -574,6 +638,13 @@ async function cutPainting(name, {
   const { data: rgb, info } = await sharp(src).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const n = width * height;
+  // Its colours moved toward another painting's (`look`), so the shots match. The models still
+  // read the painting as it was drawn.
+  if (look) {
+    const like = await sharp(join(ROOT, look.like)).removeAlpha().raw().toBuffer();
+    matchLook(rgb, like, look.strength ?? 1);
+    console.log(`${name}: colours moved ${Math.round((look.strength ?? 1) * 100)}% toward ${look.like}`);
+  }
   console.log(`${name}: finding depth in ${from} (${width} x ${height})...`);
   const depth = await depthMap(src, width, height);
   // The whole depth map, to look at, beside the models (not shipped with the game).
