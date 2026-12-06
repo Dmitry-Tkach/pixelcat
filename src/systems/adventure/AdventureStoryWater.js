@@ -7,20 +7,20 @@ import Phaser from 'phaser';
 // little: where they pull at its edge, the same painted water shows from the layer behind.
 
 // How far the water's pixels sway, in painting pixels: along the flow, and across it.
-const WOBBLE_ALONG = 3.5;
-const WOBBLE_ACROSS = 1.8;
+const WOBBLE_ALONG = 6;
+const WOBBLE_ACROSS = 3;
 // The ripples: how long (painting pixels) and how fast (radians a second) they are, along the flow
 // and across it.
 const RIPPLE_LENGTH = 0.06;
-const RIPPLE_SPEED = 2.8;
+const RIPPLE_SPEED = 3.4;
 const CROSS_LENGTH = 0.11;
 const CROSS_SPEED = 1.3;
 // The glints: how long, how fast they run downstream, how thin (a higher power, thinner lines), and
 // how bright at their brightest (0-1 added to the water's colour).
 const GLINT_LENGTH = 0.045;
-const GLINT_SPEED = 2.2;
-const GLINT_SHARPNESS = 10;
-const GLINT_BRIGHTNESS = 0.5;
+const GLINT_SPEED = 2.6;
+const GLINT_SHARPNESS = 8;
+const GLINT_BRIGHTNESS = 0.65;
 
 // The clock starts again after this many seconds (a tiny jump in the ripples, once in a while).
 const TIME_WRAP = 600;
