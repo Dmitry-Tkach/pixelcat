@@ -40,7 +40,11 @@ const STRIPS = {
 };
 // Drawings of several characters side by side (on a see-through background): each is cut apart at
 // the empty columns between them, left to right, trimmed and saved at `height` as <name>.png.
-const GROUPS = {};
+const GROUPS = {
+  // The owner's drawing of Pix and Sidi in wonder, both facing right: still pictures of them
+  // listening (the wizard's legend).
+  wander: { from: 'images/story/opening/wander.png', names: ['pix-wonder', 'sidi-wonder'], height: 400 },
+};
 // Animation sheets: a row of frames for each character (`rows`, top to bottom), each frame drawn
 // apart from the next on a see-through background. Every frame is found as one piece and placed in
 // a cell the same for all of its row, lined up on the middle of its upper body (head and chest,

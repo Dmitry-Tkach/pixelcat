@@ -44,6 +44,11 @@ export const STORY_CHARACTERS = {
     middle: 213,
     scale: 0.32,
   },
+  // Pix and Sidi in wonder, still, from the owner's drawing (wander.png, cut apart by
+  // tools/story-characters.mjs), both facing right: listening to the wizard. Middle: between
+  // their feet.
+  'pix-wonder': { frames: [`${STORY_PATH}/characters/pix-wonder.png`], feet: 400, middle: 157, scale: 0.4 },
+  'sidi-wonder': { frames: [`${STORY_PATH}/characters/sidi-wonder.png`], feet: 400, middle: 190, scale: 0.45 },
   // The old wizard, in the owner's four poses (each drawn alone, all at one size, prepared by
   // tools/story-characters.mjs, which prints their feet and middle). A shot starts him in one and
   // changes to others with its cast's `poses`. All face left, to the visitors.
@@ -209,10 +214,11 @@ export const STORY_SHOTS = {
       { t: 12, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
       { t: 15, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
     ],
-    // He sits in his armchair at the right; Pix and Sidi stand on the rug at the left, facing him.
+    // He sits in his armchair at the right; Pix and Sidi stand still on the rug at the left, facing
+    // him in wonder (the owner's still drawing, not the game's moving sprite).
     cast: [
-      { who: 'pix', x: 610, y: 700, height: 190 },
-      { who: 'sidi', x: 800, y: 694, height: 170 },
+      { who: 'pix-wonder', x: 610, y: 700, height: 160 },
+      { who: 'sidi-wonder', x: 800, y: 694, height: 172 },
       { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 9.5, who: 'wizard-magic' }] },
     ],
     sparkles: { count: 30, color: 0xffd9a0 },
