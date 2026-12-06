@@ -130,7 +130,8 @@ describe('the opening shots', () => {
         expect(spot.x).toBeGreaterThan(0);
         expect(spot.x).toBeLessThan(m.width);
         expect(spot.y).toBeLessThan(m.height);
-        expect(nearnessAt(m.depth, spot.x, spot.y)).toBeGreaterThan(0.1); // not on the sky
+        // Not on the sky (about 0); a far path on the hills reads about 0.09.
+        expect(nearnessAt(m.depth, spot.x, spot.y)).toBeGreaterThan(0.05);
       }
     });
   }

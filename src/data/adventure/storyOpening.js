@@ -118,12 +118,33 @@ export const STORY_SHOTS = {
       { t: 7, pan: 210, tilt: 40, x: 50, zoom: 1.2, push: 0.04, through: true },
       { t: 10.5, pan: 380, tilt: 0, x: 80, zoom: 1.32, push: 0.1 },
     ],
-    // They run along the stone path from the bridge to the wizard's steps, Sidi in front (she
-    // knows the way), all through the shot; the camera comes down to them and follows. Their paths
-    // start before the shot, so they are already running when it opens.
+    // They come running down the far path from the hills, small and far away when the shot opens,
+    // growing as they come nearer (the owner's wish), then along the stones to the wizard's steps,
+    // Sidi in front (she knows the way); the camera comes down to them and follows. Their size
+    // follows the distance: as tall as their height at row 600, in proportion to how far below the
+    // horizon (row 400) their feet are. Their paths start before the shot, so they're already running.
     cast: [
-      { who: 'pix-run', dust: true, path: [{ t: -0.5, x: 880, y: 604, height: 120 }, { t: 10.5, x: 1250, y: 606, height: 120 }] },
-      { who: 'sidi-run', dust: true, path: [{ t: -0.5, x: 1010, y: 604, height: 124 }, { t: 10.5, x: 1440, y: 598, height: 124 }] },
+      {
+        who: 'pix-run',
+        dust: true,
+        path: [
+          { t: -0.5, x: 862, y: 494, height: 56 },
+          { t: 1.8, x: 920, y: 500, height: 62 },
+          { t: 5, x: 1045, y: 518, height: 71 },
+          { t: 9, x: 1150, y: 600, height: 120 },
+          { t: 10.5, x: 1215, y: 603, height: 121 },
+        ],
+      },
+      {
+        who: 'sidi-run',
+        dust: true,
+        path: [
+          { t: -0.5, x: 900, y: 497, height: 60 },
+          { t: 2.5, x: 1045, y: 518, height: 73 },
+          { t: 6.5, x: 1180, y: 600, height: 124 },
+          { t: 10.5, x: 1440, y: 598, height: 123 },
+        ],
+      },
     ],
     sparkles: { count: 40, color: 0xfff4c2 },
     glows: [{ x: 1552, y: 410, radius: 70, color: 0xffd27a }],
