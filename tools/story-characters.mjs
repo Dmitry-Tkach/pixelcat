@@ -1,6 +1,6 @@
 // Prepares the story's characters for the opening's parallax scenes, from the owner's drawings:
-// stills trimmed to the drawing at a set height, strips cut into frames, and drawings of several
-// characters cut apart.
+// stills trimmed to the drawing at a set height, strips cut into frames, drawings of several
+// characters cut apart, and animation sheets with a row of frames for each character.
 // Pix: his idle strip's cells at the owner's own size, not the game's (which are shrunk to 0.64), as
 // the story shows him bigger than the levels do.
 // Run: node tools/story-characters.mjs
@@ -23,9 +23,26 @@ const STRIPS = {
 };
 // Drawings of several characters side by side (on a see-through background): each is cut apart at
 // the empty columns between them, left to right, trimmed and saved at `height` as <name>.png.
-const GROUPS = {
-  run: { from: 'images/story/opening/run.png', names: ['pix-run', 'sidi-run'], height: 480 },
+const GROUPS = {};
+// Animation sheets: a row of frames for each character (`rows`, top to bottom), each frame drawn
+// apart from the next on a see-through background. Every frame is found as one piece and placed in
+// a cell the same for all of its row, lined up on the middle of its upper body (head and chest,
+// SHEET_BODY of its height from the top), which runs steady while the legs, tail and scarf swing;
+// saved as <name>-1.png and on. It prints each row's feet row and middle column, for
+// STORY_CHARACTERS.
+const SHEETS = {
+  'running-sprite-3': { from: 'images/story/opening/running-sprite-3.png', rows: ['pix-run', 'sidi-run'] },
 };
+const SHEET_BODY = 0.55;
+// A frame is a piece of at least SHEET_PIECE solid pixels; smaller bits near one (a whisker, a
+// paw's gap) join it, and the rest are dropped. SHEET_PAD: room left round the frames, in pixels.
+const SHEET_PIECE = 5000;
+const SHEET_BIT = 30;
+const SHEET_PAD = 10;
+// The sheets' edges fade from see-through to solid between these strengths (out of 255): fainter is
+// cleared, stronger made solid (ChatGPT's drawings come a little see-through).
+const SHEET_FAINT = 32;
+const SHEET_SOLID = 200;
 // Pixels fainter than this (out of 255) are cleared: the haze some strips have (as cut-paws-cat.mjs).
 const FAINT = 40;
 
@@ -72,5 +89,103 @@ for (const [group, { from, names, height }] of Object.entries(GROUPS)) {
     const trimmed = await sharp(piece).trim({ threshold: 0 }).png().toBuffer();
     const out = await sharp(trimmed).resize({ height }).png().toFile(join(OUT, `${names[i]}.png`));
     console.log(`${names[i]}.png: ${out.width} x ${out.height} (from ${group})`);
+  }
+}
+
+for (const [sheet, { from, rows }] of Object.entries(SHEETS)) {
+  const { data, info } = await sharp(join(ROOT, from)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width;
+  const H = info.height;
+  for (let i = 3; i < data.length; i += 4) {
+    data[i] = Math.round(Math.min(1, Math.max(0, (data[i] - SHEET_FAINT) / (SHEET_SOLID - SHEET_FAINT))) * 255);
+  }
+  // The solid pieces, each a list of its pixels and its box.
+  const solid = (p) => data[p * 4 + 3] >= 128;
+  const seen = new Uint8Array(W * H);
+  const pieces = [];
+  for (let start = 0; start < W * H; start++) {
+    if (seen[start] || !solid(start)) continue;
+    const piece = { left: W, right: 0, top: H, bottom: 0, pixels: [] };
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const p = stack.pop();
+      const x = p % W;
+      const y = Math.floor(p / W);
+      piece.pixels.push(p);
+      piece.left = Math.min(piece.left, x);
+      piece.right = Math.max(piece.right, x);
+      piece.top = Math.min(piece.top, y);
+      piece.bottom = Math.max(piece.bottom, y);
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+        if (q >= 0 && q < W * H && !seen[q] && solid(q)) { seen[q] = 1; stack.push(q); }
+      }
+    }
+    pieces.push(piece);
+  }
+  const frames = pieces.filter((p) => p.pixels.length >= SHEET_PIECE);
+  for (const bit of pieces.filter((p) => p.pixels.length < SHEET_PIECE && p.pixels.length > SHEET_BIT)) {
+    const cx = (bit.left + bit.right) / 2;
+    const cy = (bit.top + bit.bottom) / 2;
+    const host = frames.find((f) => cx >= f.left - 10 && cx <= f.right + 10 && cy >= f.top - 10 && cy <= f.bottom + 10);
+    if (!host) continue;
+    host.pixels.push(...bit.pixels);
+    Object.assign(host, {
+      left: Math.min(host.left, bit.left), right: Math.max(host.right, bit.right),
+      top: Math.min(host.top, bit.top), bottom: Math.max(host.bottom, bit.bottom),
+    });
+  }
+  // Rows: frames sorted by their middle, top to bottom, cut where the gap between them is widest.
+  frames.sort((a, b) => (a.top + a.bottom) - (b.top + b.bottom));
+  const byRow = rows.map(() => []);
+  const mids = frames.map((f) => (f.top + f.bottom) / 2);
+  const span = (mids[mids.length - 1] - mids[0]) || 1;
+  for (const [i, f] of frames.entries()) {
+    byRow[Math.min(rows.length - 1, Math.floor(((mids[i] - mids[0]) / span) * rows.length))].push(f);
+  }
+  for (const [r, row] of byRow.entries()) {
+    row.sort((a, b) => a.left - b.left);
+    const rowTop = Math.min(...row.map((f) => f.top));
+    const rowBottom = Math.max(...row.map((f) => f.bottom));
+    // Each frame's steady middle: its upper body's middle column.
+    const anchors = row.map((f) => {
+      const limit = f.top + (f.bottom - f.top) * SHEET_BODY;
+      let sum = 0;
+      let count = 0;
+      for (const p of f.pixels) if (Math.floor(p / W) <= limit) { sum += p % W; count++; }
+      return sum / count;
+    });
+    const left = Math.ceil(Math.max(...row.map((f, i) => anchors[i] - f.left))) + SHEET_PAD;
+    const right = Math.ceil(Math.max(...row.map((f, i) => f.right - anchors[i]))) + SHEET_PAD;
+    const width = left + right;
+    const height = rowBottom - rowTop + 1 + SHEET_PAD * 2;
+    for (const [i, f] of row.entries()) {
+      const own = new Uint8Array(W * H);
+      for (const p of f.pixels) own[p] = 1;
+      // Soft edge pixels go too, but only right next to the frame, so stray specks stay out.
+      const nextTo = (x, y) => {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const q = (y + dy) * W + x + dx;
+            if (q >= 0 && q < W * H && own[q]) return true;
+          }
+        }
+        return false;
+      };
+      const cell = Buffer.alloc(width * height * 4);
+      for (let y = f.top - 2; y <= f.bottom + 2; y++) {
+        for (let x = f.left - 2; x <= f.right + 2; x++) {
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const p = y * W + x;
+          if (!data[p * 4 + 3] || !(own[p] || nextTo(x, y))) continue;
+          const cx = Math.round(x - anchors[i] + left);
+          const cy = y - rowTop + SHEET_PAD;
+          if (cx < 0 || cx >= width || cy < 0 || cy >= height) continue;
+          data.copy(cell, (cy * width + cx) * 4, p * 4, p * 4 + 4);
+        }
+      }
+      await sharp(cell, { raw: { width, height, channels: 4 } }).png().toFile(join(OUT, `${rows[r]}-${i + 1}.png`));
+    }
+    console.log(`${rows[r]}: ${row.length} frames of ${width} x ${height}, feet ${height - SHEET_PAD}, middle ${left} (from ${sheet})`);
   }
 }

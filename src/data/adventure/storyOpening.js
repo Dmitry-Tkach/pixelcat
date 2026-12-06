@@ -27,20 +27,22 @@ export const STORY_CHARACTERS = {
     middle: 180,
     scale: 0.52,
   },
-  // Pix and Sidi running, from the owner's run.png (cut by tools/story-characters.mjs, 480 tall).
+  // Pix and Sidi running, from the owner's running-sprite-3.png: 6 drawn frames each (cut by
+  // tools/story-characters.mjs, which prints their feet and middle), played slower than the game's
+  // run, as the owner chose. The drawings have the steps in them, so no made-up hop (`run`).
   'pix-run': {
-    frames: [`${STORY_PATH}/characters/pix-run.png`],
-    feet: 480,
-    middle: 220,
-    scale: 0.5,
-    run: 3.2,
+    frames: [1, 2, 3, 4, 5, 6].map((i) => `${STORY_PATH}/characters/pix-run-${i}.png`),
+    fps: 9,
+    feet: 328,
+    middle: 203,
+    scale: 0.35,
   },
   'sidi-run': {
-    frames: [`${STORY_PATH}/characters/sidi-run.png`],
-    feet: 480,
-    middle: 300,
-    scale: 0.5,
-    run: 3,
+    frames: [1, 2, 3, 4, 5, 6].map((i) => `${STORY_PATH}/characters/sidi-run-${i}.png`),
+    fps: 9,
+    feet: 380,
+    middle: 213,
+    scale: 0.32,
   },
 };
 
@@ -116,11 +118,12 @@ export const STORY_SHOTS = {
       { t: 7, pan: 210, tilt: 40, x: 50, zoom: 1.2, push: 0.04, through: true },
       { t: 10.5, pan: 380, tilt: 0, x: 80, zoom: 1.32, push: 0.1 },
     ],
-    // The owner's choice: they don't run along, they stand in the painting, caught mid-run on the
-    // path by the wizard's steps, as in a storybook picture; the camera travels to them.
+    // They run along the stone path from the bridge to the wizard's steps, Sidi in front (she
+    // knows the way), all through the shot; the camera comes down to them and follows. Their paths
+    // start before the shot, so they are already running when it opens.
     cast: [
-      { who: 'pix-run', x: 1170, y: 612, height: 110, dust: true },
-      { who: 'sidi-run', x: 1400, y: 600, height: 114, dust: true },
+      { who: 'pix-run', dust: true, path: [{ t: -0.5, x: 880, y: 604, height: 120 }, { t: 10.5, x: 1250, y: 606, height: 120 }] },
+      { who: 'sidi-run', dust: true, path: [{ t: -0.5, x: 1010, y: 604, height: 124 }, { t: 10.5, x: 1440, y: 598, height: 124 }] },
     ],
     sparkles: { count: 40, color: 0xfff4c2 },
     glows: [{ x: 1552, y: 410, radius: 70, color: 0xffd27a }],

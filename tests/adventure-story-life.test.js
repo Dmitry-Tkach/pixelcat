@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
+import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import {
   DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAKS, SMOKE_PUFFS, SMOKE_SECONDS,
   birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
@@ -128,5 +128,22 @@ describe('the way to the wizard', () => {
 
   it('smokes from chimneys on a layer it has', () => {
     expect(layers.some((l) => l.object === shot.smoke.on || l.prop === shot.smoke.on)).toBe(true);
+  });
+});
+
+describe('the story\'s characters', () => {
+  it('have every frame they play prepared', () => {
+    for (const look of Object.values(STORY_CHARACTERS)) {
+      for (const file of look.frames) expect(existsSync(`public/${file}`), file).toBe(true);
+    }
+  });
+
+  it('run along a path in the way to the wizard, from before the shot to its end', () => {
+    const shot = STORY_SHOTS['way-to-the-wizard'];
+    for (const spot of shot.cast) {
+      expect(spot.path[0].t).toBeLessThanOrEqual(0);
+      expect(spot.path[spot.path.length - 1].t).toBeGreaterThanOrEqual(shot.seconds);
+      expect(STORY_CHARACTERS[spot.who].frames.length).toBeGreaterThan(1);
+    }
   });
 });

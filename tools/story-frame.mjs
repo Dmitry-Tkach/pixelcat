@@ -85,8 +85,9 @@ function life(t, cam) {
     });
     items.push({ order: layerFor(layers, shot.petals.near) * 2 + 1, svg: screenSvg(petals.join('')) });
   }
-  for (const spot of shot.cast) {
-    if (!spot.dust || spot.path) continue;
+  for (const castSpot of shot.cast) {
+    if (!castSpot.dust || (castSpot.path && t < castSpot.path[0].t)) continue;
+    const spot = castSpot.path ? { ...castSpot, ...pathAt(castSpot.path, t) } : castSpot;
     const near = nearnessAt(manifest.depth, spot.x, spot.y);
     const p = placeAt(near, cam, manifest, VIEW);
     const tall = spot.height ?? 100;
@@ -168,7 +169,7 @@ async function frame(t) {
     const near = nearnessAt(manifest.depth, at.x, at.y);
     const character = STORY_CHARACTERS[spot.who];
     items.push({
-      order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, character.frames[0]), at, character,
+      order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, character.frames[Math.floor(t * (character.fps ?? 0)) % character.frames.length]), at, character,
     });
   }
   items.push(...life(t, cam));

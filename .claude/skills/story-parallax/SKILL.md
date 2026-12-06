@@ -50,8 +50,9 @@ The opening follows its story order:
 7. development: the legend.
 
 The owner's choices so far, within the guide:
-- In the run to the wizard, Pix and Sidi stay still (mid-run) and the camera travels to them. Don't
-  make them move unless the owner asks.
+- In the run to the wizard, Pix and Sidi run along the stone path to the wizard's steps, with the
+  owner's drawn run (running-sprite-3.png, 6 frames, 9 a second: the owner wanted it slower), and the
+  camera follows (owner's choice, 2026-12-06).
 - Characters must stand clear of the words band (its bottom 92 screen pixels).
 
 ## The files
@@ -142,9 +143,10 @@ Three ways to put characters in a shot:
    `run.png`). In the shot's `cast`: `{ who, x, y }` at their feet, `height` in painting pixels,
    `flip` to face left. Put their feet on open ground, clear of bridges, posts and fences, and size
    them against nearby things (a door, a barrel): smaller further away.
-3. **Running along a path**: `path: [{ t, x, y, height }]` (an even pace, a hop and lean per step).
-   The owner preferred them standing still in the way-to-the-wizard shot: ask before making
-   characters move.
+3. **Running along a path**: `path: [{ t, x, y, height }]` at an even pace. With drawn run frames
+   (an animation sheet, a row per character, cut by `SHEETS` in `tools/story-characters.mjs`, which
+   prints the feet and middle), leave `run` out; `run` adds a made-up hop and lean for a single
+   drawing. Start the path before 0 s so they're already running when the shot opens.
 
 A character is drawn just in front of the layer under its feet. Nearer layers leave its shape
 empty, so if its feet's layer changes (new splits), it still isn't covered by a blurry fill.
