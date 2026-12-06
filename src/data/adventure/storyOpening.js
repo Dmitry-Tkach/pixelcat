@@ -96,7 +96,7 @@ export const STORY_SHOTS = {
       { t: 9.5, pan: 290, x: 60, y: -20, zoom: 1.16, push: 0.06 },
     ],
     // The owner's choice: they don't run along, they stand in the painting, caught mid-run on the
-    // lane past the bridge, as in a storybook picture; the camera travels to them.
+    // path by the wizard's steps, as in a storybook picture; the camera travels to them.
     cast: [
       { who: 'pix-run', x: 1240, y: 608, height: 110 },
       { who: 'sidi-run', x: 1385, y: 600, height: 114 },

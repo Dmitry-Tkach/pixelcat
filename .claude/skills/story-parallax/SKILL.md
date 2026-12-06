@@ -109,8 +109,15 @@ owner saw this as "the building doubles" and "the bridge parallax looks wrong".
   goes on (`continuedSurface`), so no seam shows.
 - Tree leaves at the picture's top corners usually get cut; they are at the edge and soft. Mention
   it, don't chase it.
-- The cut-out model (isnet-anime) only finds characters. It cannot cut out a bridge or a house:
-  for those, fix the splits instead.
+- The cut-out model (isnet-anime) only finds characters. It cannot cut out a bridge or a house.
+- **Objects of their own** (way-to-the-wizard's village): the owner brushes the objects out of the
+  painting in ChatGPT (a brush edit, not a new picture; prompts/story/parallax/05-way-layers.md).
+  The empty picture becomes `from`, and `objects: { name: 'picture with them' }` cuts each object
+  where the two pictures differ (local colour and detail, so a slight change of light across the
+  edit isn't taken for an object). It moves with the band its ground is in, and real painting shows
+  behind it. Check the cut with a picture of `object-<name>.webp` on magenta: it should hold whole
+  objects only. A redrawn picture (the stream moved, the path changed) can't give an object: only
+  a brush edit can.
 
 ## Characters
 

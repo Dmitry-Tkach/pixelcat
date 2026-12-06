@@ -11,6 +11,9 @@
 // the painted one's, to set them right against each other (on the same feet). `splits`: where the
 // layers part, by depth (0 far to 255 near), for a painting where the usual ones (tools/
 // story-layers.mjs SPLITS) would cut through something that must move as one, like a bridge.
+// `objects`: things that get a layer of their own, each from a picture of the same place with it in
+// (the painting itself is the place without them, brushed out in ChatGPT): the object is where the
+// two pictures differ, and it slides at its own depth, with real painting showing behind it.
 
 // Where the layers split by default, on the depth map's scale (0 = farthest, 255 = nearest). The
 // scale is "nearness", so the far half of the world is squeezed into small numbers: hills and sky
@@ -26,12 +29,15 @@ export const STORY_PAINTINGS = {
   'village-day': { from: 'images/story/opening/willage-day.png', splits: [30, 58, 100] },
   'village-evening': { from: 'images/story/opening/willage-evening.png', splits: [38, 68, 105] },
   'way-to-the-wizard': {
-    from: 'images/story/opening/way-to-the-wizard.png',
-    // Its houses, well-house, bridge and the wizard's house overlap in depth (6 to 115), and the
-    // windmill's sails read as sky (0): any split above the ground cut something in two, and its
-    // halves slid apart and showed twice. So the village moves as one, and only the near ground
-    // (from 125) and the front flowers (from 205) are parted from it, where nothing stands.
-    splits: [125, 205],
+    // The owner's paler version, without the bridge (way-no-bridge.png), is the shot's look. The
+    // painting is that place with the village brushed out too (way-no-village.png): the cottages,
+    // the windmill, the water wheel and the big house at the left come back as one object of their
+    // own, so the village slides in front of the far hills instead of with them.
+    from: 'images/story/opening/way-no-village.png',
+    objects: { village: 'images/story/opening/way-no-bridge.png' },
+    // The far hills and the castle (up to 14) part from the meadow and the wizard's house (from 17),
+    // just where the village stands; then the near ground (125) and the front flowers (205).
+    splits: [14, 125, 205],
   },
   'talking-at-the-rune': {
     from: 'images/story/opening/talking-at-the-rune.png',

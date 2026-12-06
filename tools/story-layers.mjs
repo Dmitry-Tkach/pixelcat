@@ -8,6 +8,8 @@
 // stand in: by depth alone their feet would go with the ground and their bodies with the next band,
 // and tear. Behind them goes the same place painted without them (`behind`), when there is one; in
 // front, the owner's drawings of the characters alone (`drawn`, a pose each), fitted over them.
+// Objects that must slide on their own (`objects`: houses in front of hills) come from a second
+// picture: the painting is the place without them, and an object is where the two pictures differ.
 //
 // Run: node tools/story-layers.mjs [name ...] (every painting in data/adventure/storyPaintings.js if
 // none). Writes into public/assets/adventure/story/opening/<name>: layer-0.webp (farthest) ..
@@ -80,6 +82,20 @@ const OUTLINE_REACH = 4;
 // How far round a character, in pixels, the painting without it (STORY_PAINTINGS' `behind`) is used
 // behind it: more than the layers ever slide apart.
 const BEHIND_PLATE = 60;
+// An object (STORY_PAINTINGS' `objects`) is where its picture differs from the painting by more
+// than OBJECT_DIFF: half the change in the colour round each spot (over OBJECT_AREA pixels) plus half
+// the change in its fine detail, the three colours added up. So a gentle change of light over the
+// whole picture (ChatGPT's edits shift it a little) isn't taken for an object. Both pictures are
+// softened over OBJECT_SOFTEN pixels first, to hide brush strokes a re-saved picture changes. Gaps narrower than
+// OBJECT_CLOSE pixels inside it are closed (a window the same colour as the sky behind), and pieces
+// smaller than OBJECT_SPECK pixels are dropped (a flower ChatGPT redrew by chance). Its edge fades
+// over OBJECT_EDGE pixels.
+const OBJECT_DIFF = 45;
+const OBJECT_AREA = 12;
+const OBJECT_SOFTEN = 1.5;
+const OBJECT_CLOSE = 4;
+const OBJECT_SPECK = 1500;
+const OBJECT_EDGE = 1.2;
 // The small depth map saved with the layers: this many cells across.
 const DEPTH_GRID_COLUMNS = 48;
 
@@ -332,6 +348,56 @@ function shrinkMask(mask, width, height, r) {
   return along(rows, width, height, (x, y) => y * width + x);
 }
 
+/** The mask with every unset pixel within `r` pixels of a set one set too (the opposite of shrinking). */
+function growMask(mask, width, height, r) {
+  return Uint8Array.from(shrinkMask(Uint8Array.from(mask, (v) => 1 - v), width, height, r), (v) => 1 - v);
+}
+
+/**
+ * An object in the painting, from a picture of the same place with the object in it (the painting is
+ * the place without it, painted by brushing the object out in ChatGPT): its see-through mask, one byte
+ * a pixel, 0 where the two pictures are the same.
+ */
+async function objectMask(file, base, width, height) {
+  const soft = (input, raw) => sharp(input, raw).removeAlpha().resize(width, height, { fit: 'fill' })
+    .blur(OBJECT_SOFTEN).raw().toBuffer();
+  const a = await soft(file);
+  const b = await soft(base, { raw: { width, height, channels: 3 } });
+  const area = (pixels) => sharp(pixels, { raw: { width, height, channels: 3 } }).blur(OBJECT_AREA).raw().toBuffer();
+  const aRound = await area(a);
+  const bRound = await area(b);
+  const n = width * height;
+  let mask = new Uint8Array(n);
+  for (let p = 0; p < n; p++) {
+    let d = 0;
+    for (let k = p * 3; k < p * 3 + 3; k++) {
+      d += Math.abs(aRound[k] - bRound[k]) / 2 + Math.abs((a[k] - aRound[k]) - (b[k] - bRound[k])) / 2;
+    }
+    mask[p] = d > OBJECT_DIFF ? 1 : 0;
+  }
+  mask = shrinkMask(growMask(mask, width, height, OBJECT_CLOSE), width, height, OBJECT_CLOSE);
+  // Only the pieces big enough to be things.
+  const seen = new Uint8Array(n);
+  for (let start = 0; start < n; start++) {
+    if (seen[start] || !mask[start]) continue;
+    const piece = [start];
+    seen[start] = 1;
+    for (let k = 0; k < piece.length; k++) {
+      const p = piece[k];
+      const x = p % width;
+      for (const q of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width]) {
+        if (q >= 0 && q < n && !seen[q] && mask[q]) {
+          seen[q] = 1;
+          piece.push(q);
+        }
+      }
+    }
+    if (piece.length < OBJECT_SPECK) for (const p of piece) mask[p] = 0;
+  }
+  return sharp(Buffer.from(mask.map((v) => v * 255)), { raw: { width, height, channels: 1 } })
+    .blur(OBJECT_EDGE).extractChannel(0).raw().toBuffer();
+}
+
 /**
  * The pixels outside `keep` reached from it by steps between neighbours whose depth differs by at
  * most SURFACE_STEP, within SURFACE_REACH steps: the kept surface going on past the layer's edge.
@@ -424,7 +490,7 @@ function fillUnknown(values, channels, known, width, height) {
 
 /** Cuts one painting into its layers. */
 async function cutPainting(name, {
-  from, cutOut: characters = {}, behind, drawn, sizes = {}, splits = SPLITS,
+  from, cutOut: characters = {}, behind, drawn, sizes = {}, splits = SPLITS, objects = {},
 }) {
   const src = join(ROOT, from);
   const outDir = join(OUT, name);
@@ -564,6 +630,38 @@ async function cutPainting(name, {
     const layer = await save(`layer-${i}.webp`, out);
     layers.push({ ...layer, from: round(lo / 255), near: round(near) });
     console.log(`  ${layer.file}: depth ${lo}-${hi}, nearness ${near.toFixed(3)}`);
+  }
+
+  // Each object (`objects`): its pixels from its own picture, in a layer of its own, drawn just in
+  // front of the band its ground is in (as a character is). The painting itself is the place without
+  // it, so what shows round it as it slides is painted, not filled in.
+  for (const [what, file] of Object.entries(objects)) {
+    const picture = join(ROOT, file);
+    const mask = await objectMask(picture, rgb, width, height);
+    const pixels = await sharp(picture).removeAlpha().resize(width, height, { fit: 'fill' }).raw().toBuffer();
+    let solidPixels = 0;
+    const out = Buffer.alloc(n * 4);
+    for (let p = 0; p < n; p++) {
+      for (let k = 0; k < 3; k++) out[p * 4 + k] = pixels[p * 3 + k];
+      out[p * 4 + 3] = mask[p];
+      if (mask[p] >= 128) solidPixels++;
+    }
+    // It stands on the ground just under its lowest pixels, column by column, and moves with the
+    // band that ground is in, so it never drifts on its own ground as the camera moves.
+    const under = [];
+    for (let x = 0; x < width; x++) {
+      let bottom = -1;
+      for (let y = height - 1; y >= 0 && bottom < 0; y--) if (mask[y * width + x] >= 128) bottom = y;
+      if (bottom >= 0) under.push(depth[Math.min(height - 1, bottom + FEET_GAP) * width + x]);
+    }
+    under.sort((x, y) => x - y);
+    const ground = under[Math.floor(under.length / 2)];
+    const band = splits.filter((split) => split <= ground).length;
+    const layer = await save(`object-${what}.webp`, out);
+    const bandAt = layers.findIndex((l) => l.file === `layer-${band}.webp`);
+    const { from, near } = layers[bandAt];
+    layers.splice(bandAt + 1, 0, { ...layer, from, near, object: what });
+    console.log(`  ${layer.file}: ${solidPixels} pixels, stands on depth ${ground}, in layer-${band}.webp`);
   }
 
   // Each character's layer, drawn just in front of the band its feet stand in: the owner's own
