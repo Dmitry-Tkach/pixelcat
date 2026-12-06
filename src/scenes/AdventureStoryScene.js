@@ -5,7 +5,7 @@ import {
 } from '../systems/adventure/storyParallax.js';
 import { StoryWaterFX } from '../systems/adventure/AdventureStoryWater.js';
 import {
-  SMOKE_COLOR, SMOKE_PUFFS, birdAt, hazeAt, petalAt, puffAt,
+  DUST_COLOR, DUST_PUFFS, SMOKE_COLOR, SMOKE_PUFFS, birdAt, dustAt, hazeAt, petalAt, puffAt,
 } from '../systems/adventure/storyLife.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
@@ -152,11 +152,15 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.inFront = inFront;
     this.cast = this.shot.cast.map((spot, i) => {
       const look = STORY_CHARACTERS[spot.who];
+      // Dust kicked up behind a runner's feet (`dust`), drawn under it.
+      const dust = spot.dust
+        ? Array.from({ length: DUST_PUFFS }, () => this.add.image(0, 0, LIGHT_TEXTURE).setTint(DUST_COLOR))
+        : [];
       const shadow = this.add.image(0, 0, LIGHT_TEXTURE).setTint(0x000000);
       const sprite = this.add.image(0, 0, `story-${spot.who}-0`);
       sprite.setOrigin(look.middle / sprite.width, look.feet / sprite.height).setFlipX(!!spot.flip);
       if (spot.flip) sprite.setOrigin(1 - sprite.originX, sprite.originY);
-      return { spot, look, sprite, shadow, phase: i * 0.37 };
+      return { spot, look, sprite, shadow, dust, phase: i * 0.37 };
     });
 
     const rand = (a, b) => a + Math.random() * (b - a);
@@ -350,6 +354,13 @@ export class AdventureStoryScene extends Phaser.Scene {
       const w = c.sprite.width * size * SHADOW_WIDTH * (1 - RUN_SHADOW * step);
       c.shadow.setPosition(x, y).setDisplaySize(w, w * 0.22).setAlpha(SHADOW_ALPHA * fade * (1 - RUN_SHADOW * step))
         .setDepth(this.inFront(near)).setVisible(shown.cast && fade > 0);
+      const tall = spot.height ?? c.sprite.frame.height * c.look.scale;
+      c.dust.forEach((image, k) => {
+        const d = dustAt([spot.x, spot.y], k, t + c.phase, tall, c.spot.flip ? 1 : -1);
+        image.setPosition(p.left + d.x * p.scale, p.top + d.y * p.scale)
+          .setDisplaySize(d.size * p.scale, d.size * 0.7 * p.scale).setAlpha(d.alpha * fade)
+          .setDepth(this.inFront(near)).setVisible(shown.cast && shown.life && fade > 0);
+      });
     }
 
     for (const s of this.sparkles) {

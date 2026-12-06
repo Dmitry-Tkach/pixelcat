@@ -18,7 +18,7 @@ import {
   cameraAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
 import {
-  SMOKE_COLOR, SMOKE_PUFFS, birdAt, hazeAt, petalAt, puffAt,
+  DUST_COLOR, DUST_PUFFS, SMOKE_COLOR, SMOKE_PUFFS, birdAt, dustAt, hazeAt, petalAt, puffAt,
 } from '../src/systems/adventure/storyLife.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -77,6 +77,19 @@ function life(t, cam) {
         + `ry="${2.7 * p.scale * Math.max(0.15, Math.abs(f.flutter))}" fill="${hex(shot.petals.color)}" fill-opacity="${f.alpha}"/>`;
     });
     items.push({ order: layerFor(layers, shot.petals.near) * 2 + 1, svg: screenSvg(petals.join('')) });
+  }
+  for (const spot of shot.cast) {
+    if (!spot.dust || spot.path) continue;
+    const near = nearnessAt(manifest.depth, spot.x, spot.y);
+    const p = placeAt(near, cam, manifest, VIEW);
+    const tall = spot.height ?? 100;
+    const dust = Array.from({ length: DUST_PUFFS }, (_, k) => {
+      const d = dustAt([spot.x, spot.y], k, t, tall, spot.flip ? 1 : -1);
+      return `<ellipse cx="${p.left + d.x * p.scale}" cy="${p.top + d.y * p.scale}" rx="${(d.size * p.scale) / 2}" `
+        + `ry="${(d.size * 0.35 * p.scale)}" fill="${hex(DUST_COLOR)}" fill-opacity="${d.alpha}" filter="url(#d)"/>`;
+    });
+    // Under the character: just before it in the drawing order.
+    items.push({ order: layerFor(layers, near) * 2 + 0.5, svg: screenSvg(`<defs><filter id="d"><feGaussianBlur stdDeviation="3"/></filter></defs>${dust.join('')}`) });
   }
   if (shot.birds) {
     const birds = seeds(shot.birds.count).map((seed) => {

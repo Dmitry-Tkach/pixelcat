@@ -34,6 +34,17 @@ const BIRD_SECONDS = 22;
 const BIRD_BOB = 6;
 const BIRD_FLAPS = 2.4;
 
+// Dust kicked up at a runner's feet: DUST_PUFFS puffs in turn, each living DUST_SECONDS, thrown
+// DUST_BACK painting pixels behind (a share of the runner's height), rising DUST_RISE, growing from
+// DUST_SIZE[0] to DUST_SIZE[1] (shares of its height) and at most DUST_ALPHA strong, in DUST_COLOR.
+export const DUST_PUFFS = 8;
+const DUST_SECONDS = 1.1;
+const DUST_BACK = 1.1;
+const DUST_RISE = 0.25;
+const DUST_SIZE = [0.25, 0.7];
+const DUST_ALPHA = 0.95;
+export const DUST_COLOR = 0xe6d6b4;
+
 /** The part of a cycle `length` long that `t` is in, 0 to 1. */
 const cycle = (t, length) => ((t % length) + length) % length / length;
 
@@ -45,6 +56,22 @@ export function puffAt([x, y], k, t) {
     y: y - age * SMOKE_RISE,
     size: SMOKE_SIZE[0] + age * (SMOKE_SIZE[1] - SMOKE_SIZE[0]),
     alpha: SMOKE_ALPHA * Math.min(1, age / SMOKE_FADE_IN) * (1 - age) ** 1.2,
+  };
+}
+
+/**
+ * Dust puff `k` at a runner's feet [x, y], at `t` seconds, for a runner `height` painting pixels
+ * tall, facing right (`back` -1, the dust flies left) or left (`back` 1): its place, size, strength.
+ */
+export function dustAt([x, y], k, t, height, back = -1) {
+  const age = cycle(t + (k * DUST_SECONDS) / DUST_PUFFS, DUST_SECONDS);
+  // Each puff goes off a little differently: higher or lower, nearer or further.
+  const spread = Math.sin(k * 2.3);
+  return {
+    x: x + back * age * DUST_BACK * height * (0.8 + 0.2 * spread),
+    y: y - age * DUST_RISE * height * (1 + 0.4 * spread),
+    size: (DUST_SIZE[0] + age * (DUST_SIZE[1] - DUST_SIZE[0])) * height,
+    alpha: DUST_ALPHA * Math.min(1, age / 0.1) * (1 - age) ** 0.8,
   };
 }
 

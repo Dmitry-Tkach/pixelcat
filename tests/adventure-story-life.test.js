@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import {
-  SMOKE_PUFFS, SMOKE_SECONDS, birdAt, hazeAt, petalAt, puffAt,
+  DUST_PUFFS, SMOKE_PUFFS, SMOKE_SECONDS, birdAt, dustAt, hazeAt, petalAt, puffAt,
 } from '../src/systems/adventure/storyLife.js';
 
 const manifest = (shot) => JSON.parse(readFileSync(`public/${STORY_PATH}/opening/${shot.painting}/layers.json`, 'utf8'));
@@ -25,6 +25,20 @@ describe('chimney smoke', () => {
       const seen = Array.from({ length: SMOKE_PUFFS }, (_, k) => puffAt([0, 0], k, t).alpha);
       expect(Math.max(...seen)).toBeGreaterThan(0.2);
     }
+  });
+});
+
+describe('dust at a runner\'s feet', () => {
+  it('flies out behind the runner, rising and fading', () => {
+    const feet = [500, 600];
+    const puffs = Array.from({ length: DUST_PUFFS }, (_, k) => dustAt(feet, k, 2, 100, -1));
+    for (const d of puffs) {
+      expect(d.x).toBeLessThanOrEqual(500); // facing right: the dust goes left
+      expect(d.y).toBeLessThanOrEqual(600);
+      expect(d.alpha).toBeGreaterThanOrEqual(0);
+    }
+    expect(Math.max(...puffs.map((d) => d.alpha))).toBeGreaterThan(0.3); // always some dust
+    expect(dustAt(feet, 0, 2, 100, 1).x).toBeGreaterThanOrEqual(500); // facing left: it goes right
   });
 });
 

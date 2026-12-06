@@ -50,7 +50,8 @@ export const STORY_CHARACTERS = {
 // or a layer's edge shows (the tests check); `pan` turns it to travel across the painting, `tilt`
 // up and down (positive looks lower).
 // `cast`: who stands where (x, y: their feet; `height` in painting pixels, else the character's
-// own scale), facing `flip` for left; or who runs along a `path`
+// own scale), facing `flip` for left, with `dust` kicked up behind their feet; or who runs along a
+// `path`
 // ([{ t, x, y, height }]: their feet at t seconds, and how tall they are there, in painting pixels,
 // smaller further away; a runner shows up at its first key, fading in, so start it behind something
 // near). `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
@@ -105,8 +106,8 @@ export const STORY_SHOTS = {
     // The owner's choice: they don't run along, they stand in the painting, caught mid-run on the
     // path by the wizard's steps, as in a storybook picture; the camera travels to them.
     cast: [
-      { who: 'pix-run', x: 1170, y: 612, height: 110 },
-      { who: 'sidi-run', x: 1400, y: 600, height: 114 },
+      { who: 'pix-run', x: 1170, y: 612, height: 110, dust: true },
+      { who: 'sidi-run', x: 1400, y: 600, height: 114, dust: true },
     ],
     sparkles: { count: 40, color: 0xfff4c2 },
     glows: [{ x: 1552, y: 410, radius: 70, color: 0xffd27a }],
