@@ -5,7 +5,8 @@ import {
 } from '../systems/adventure/storyParallax.js';
 import { StoryWaterFX } from '../systems/adventure/AdventureStoryWater.js';
 import {
-  DUST_COLOR, DUST_PUFFS, SMOKE_COLOR, SMOKE_PUFFS, birdAt, dustAt, hazeAt, petalAt, puffAt,
+  DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
+  birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
 } from '../systems/adventure/storyLife.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
@@ -54,6 +55,10 @@ const RUN_FADE = 0.3;
 const PETAL_SIZE = 9;
 const BIRD_SIZE = 16;
 const BIRD_COLOR = 0x3d4250;
+// A waterfall's streaks (painting pixels across), spray droplets (across) and mist's colour.
+const STREAK_WIDTH = 2.5;
+const DROP_SIZE = 4;
+const MIST_COLOR = 0xf4fbff;
 // The haze is drawn as a picture this many pixels tall, stretched over the painting.
 const HAZE_ROWS = 128;
 // The words under the shot: their band's height and the type size, in screen pixels.
@@ -247,6 +252,21 @@ export class AdventureStoryScene extends Phaser.Scene {
       seed: { x: rand(), phase: rand(), speed: rand() },
       image: this.add.image(0, 0, 'story-petal').setTint(petals.color).setDepth(inFront(petals.near)),
     }));
+    // Each waterfall: streaks running down it, mist and spray at its foot, in front of everything
+    // in the layer its foot is in.
+    this.falls = (this.shot.falls ?? []).map((fall) => {
+      const near = nearnessAt(this.manifest.depth, (fall.left + fall.right) / 2, fall.foot);
+      const depth = inFront(near);
+      const light = (n, tint, blend) => Array.from({ length: n }, () => this.add.image(0, 0, LIGHT_TEXTURE)
+        .setTint(tint).setBlendMode(blend).setDepth(depth));
+      return {
+        fall,
+        near,
+        mists: light(FALL_MISTS, MIST_COLOR, Phaser.BlendModes.NORMAL),
+        streaks: light(FALL_STREAKS, 0xffffff, Phaser.BlendModes.ADD),
+        drops: light(FALL_DROPS, 0xffffff, Phaser.BlendModes.NORMAL),
+      };
+    });
     const birds = this.shot.birds;
     this.birds = Array.from({ length: birds?.count ?? 0 }, () => ({
       seed: { y: rand(), phase: rand(), speed: rand() },
@@ -422,6 +442,23 @@ export class AdventureStoryScene extends Phaser.Scene {
           .setDisplaySize(PETAL_SIZE * p.scale, PETAL_SIZE * 0.6 * p.scale * Math.max(0.15, Math.abs(f.flutter)))
           .setRotation(f.turn).setAlpha(f.alpha).setVisible(shown.life);
       }
+    }
+    for (const { fall, near, mists, streaks, drops } of this.falls) {
+      const p = at(near);
+      const put = (image, x, y, w, h, alpha) => image.setPosition(p.left + x * p.scale, p.top + y * p.scale)
+        .setDisplaySize(w * p.scale, h * p.scale).setAlpha(alpha).setVisible(shown.water);
+      streaks.forEach((image, k) => {
+        const f = streakAt(fall, k, t);
+        put(image, f.x, f.y, STREAK_WIDTH, FALL_STREAK, f.alpha);
+      });
+      mists.forEach((image, k) => {
+        const f = mistAt(fall, k, t);
+        put(image, f.x, f.y, f.size, f.size * 0.6, f.alpha);
+      });
+      drops.forEach((image, k) => {
+        const f = dropAt(fall, k, t);
+        put(image, f.x, f.y, DROP_SIZE, DROP_SIZE, f.alpha);
+      });
     }
     if (this.birds.length) {
       const p = at(this.layers[0].layer.near);

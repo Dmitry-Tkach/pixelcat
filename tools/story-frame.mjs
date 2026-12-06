@@ -18,7 +18,8 @@ import {
   cameraAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
 import {
-  DUST_COLOR, DUST_PUFFS, SMOKE_COLOR, SMOKE_PUFFS, birdAt, dustAt, hazeAt, petalAt, puffAt,
+  DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
+  birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
 } from '../src/systems/adventure/storyLife.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,6 +91,21 @@ function life(t, cam) {
     });
     // Under the character: just before it in the drawing order.
     items.push({ order: layerFor(layers, near) * 2 + 0.5, svg: screenSvg(`<defs><filter id="d"><feGaussianBlur stdDeviation="3"/></filter></defs>${dust.join('')}`) });
+  }
+  for (const fall of shot.falls ?? []) {
+    const near = nearnessAt(manifest.depth, (fall.left + fall.right) / 2, fall.foot);
+    const p = placeAt(near, cam, manifest, VIEW);
+    const X = (x) => p.left + x * p.scale;
+    const Y = (y) => p.top + y * p.scale;
+    const shapes = [
+      ...Array.from({ length: FALL_MISTS }, (_, k) => mistAt(fall, k, t)).map((f) => `<ellipse cx="${X(f.x)}" cy="${Y(f.y)}" `
+        + `rx="${(f.size * p.scale) / 2}" ry="${(f.size * 0.3 * p.scale)}" fill="#f4fbff" fill-opacity="${f.alpha}" filter="url(#m)"/>`),
+      ...Array.from({ length: FALL_STREAKS }, (_, k) => streakAt(fall, k, t)).map((f) => `<rect x="${X(f.x) - p.scale}" `
+        + `y="${Y(f.y - FALL_STREAK / 2)}" width="${2 * p.scale}" height="${FALL_STREAK * p.scale}" fill="#fff" fill-opacity="${f.alpha}"/>`),
+      ...Array.from({ length: FALL_DROPS }, (_, k) => dropAt(fall, k, t)).map((f) => `<circle cx="${X(f.x)}" cy="${Y(f.y)}" `
+        + `r="${1.5 * p.scale}" fill="#fff" fill-opacity="${f.alpha}"/>`),
+    ];
+    items.push({ order: layerFor(layers, near) * 2 + 1, svg: screenSvg(`<defs><filter id="m"><feGaussianBlur stdDeviation="3"/></filter></defs>${shapes.join('')}`) });
   }
   if (shot.birds) {
     const birds = seeds(shot.birds.count).map((seed) => {

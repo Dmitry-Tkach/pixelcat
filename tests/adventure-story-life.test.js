@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import {
-  DUST_PUFFS, SMOKE_PUFFS, SMOKE_SECONDS, birdAt, dustAt, hazeAt, petalAt, puffAt,
+  DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAKS, SMOKE_PUFFS, SMOKE_SECONDS,
+  birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
 } from '../src/systems/adventure/storyLife.js';
 
 const manifest = (shot) => JSON.parse(readFileSync(`public/${STORY_PATH}/opening/${shot.painting}/layers.json`, 'utf8'));
@@ -39,6 +40,32 @@ describe('dust at a runner\'s feet', () => {
     }
     expect(Math.max(...puffs.map((d) => d.alpha))).toBeGreaterThan(0.3); // always some dust
     expect(dustAt(feet, 0, 2, 100, 1).x).toBeGreaterThanOrEqual(500); // facing left: it goes right
+  });
+});
+
+describe('a waterfall', () => {
+  const fall = { left: 100, right: 200, top: 300, foot: 400 };
+
+  it('runs its streaks down within it, from top to foot', () => {
+    for (let t = 0; t < 2; t += 0.1) {
+      for (let k = 0; k < FALL_STREAKS; k++) {
+        const s = streakAt(fall, k, t);
+        expect(s.x).toBeGreaterThanOrEqual(100);
+        expect(s.x).toBeLessThanOrEqual(200);
+        expect(s.y).toBeGreaterThanOrEqual(300);
+        expect(s.y).toBeLessThanOrEqual(400);
+      }
+    }
+    const a = streakAt(fall, 0, 0.1);
+    const b = streakAt(fall, 0, 0.2);
+    expect(b.y === a.y).toBe(false);
+  });
+
+  it('throws spray up from its foot and never below it, and lifts mist from there', () => {
+    for (let t = 0; t < 2; t += 0.1) {
+      for (let k = 0; k < FALL_DROPS; k++) expect(dropAt(fall, k, t).y).toBeLessThanOrEqual(400);
+      for (let k = 0; k < FALL_MISTS; k++) expect(mistAt(fall, k, t).y).toBeLessThanOrEqual(400);
+    }
   });
 });
 

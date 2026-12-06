@@ -45,6 +45,26 @@ const DUST_SIZE = [0.25, 0.7];
 const DUST_ALPHA = 0.95;
 export const DUST_COLOR = 0xe6d6b4;
 
+// A waterfall ({ left, right, top, foot } in painting pixels): FALL_STREAKS white streaks running
+// down it, each taking FALL_SECONDS (its own speed varies), FALL_STREAK long and at most
+// FALL_STREAK_ALPHA strong; FALL_MISTS soft puffs of mist at its foot, each living MIST_SECONDS,
+// rising MIST_RISE and growing from MIST_SIZE[0] to MIST_SIZE[1] (shares of the fall's width), at
+// most MIST_ALPHA strong; and FALL_DROPS droplets of spray thrown up to DROP_HEIGHT and out
+// DROP_REACH (shares of its width) over DROP_SECONDS, falling back.
+export const FALL_STREAKS = 9;
+const FALL_SECONDS = 0.7;
+export const FALL_STREAK = 18;
+const FALL_STREAK_ALPHA = 0.7;
+export const FALL_MISTS = 7;
+const MIST_SECONDS = 2.2;
+const MIST_RISE = 22;
+const MIST_SIZE = [0.3, 0.75];
+const MIST_ALPHA = 0.5;
+export const FALL_DROPS = 12;
+const DROP_SECONDS = 0.8;
+const DROP_HEIGHT = 0.35;
+const DROP_REACH = 0.5;
+
 /** The part of a cycle `length` long that `t` is in, 0 to 1. */
 const cycle = (t, length) => ((t % length) + length) % length / length;
 
@@ -72,6 +92,49 @@ export function dustAt([x, y], k, t, height, back = -1) {
     y: y - age * DUST_RISE * height * (1 + 0.4 * spread),
     size: (DUST_SIZE[0] + age * (DUST_SIZE[1] - DUST_SIZE[0])) * height,
     alpha: DUST_ALPHA * Math.min(1, age / 0.1) * (1 - age) ** 0.8,
+  };
+}
+
+/** A number 0-1 that looks random but is always the same for `k` (so each streak or drop differs). */
+const scatter = (k) => {
+  const v = Math.sin(k * 12.9898 + 4.1414) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** Streak `k` running down a waterfall at `t` seconds: its place (its middle), and strength. */
+export function streakAt({ left, right, top, foot }, k, t) {
+  const speed = 0.8 + 0.4 * scatter(k + 1);
+  const age = cycle(t * speed + scatter(k) * FALL_SECONDS, FALL_SECONDS);
+  return {
+    x: left + (right - left) * (0.1 + 0.8 * scatter(k + 7)),
+    y: top + age * (foot - top),
+    alpha: FALL_STREAK_ALPHA * Math.sin(Math.PI * age),
+  };
+}
+
+/** Mist puff `k` at a waterfall's foot at `t` seconds: its place, size across and strength. */
+export function mistAt({ left, right, foot }, k, t) {
+  const age = cycle(t + (k * MIST_SECONDS) / FALL_MISTS, MIST_SECONDS);
+  const width = right - left;
+  return {
+    x: left + width * (0.1 + 0.8 * scatter(k + 3)) + Math.sin(age * 3 + k) * width * 0.05,
+    y: foot - age * MIST_RISE,
+    size: (MIST_SIZE[0] + age * (MIST_SIZE[1] - MIST_SIZE[0])) * width,
+    alpha: MIST_ALPHA * Math.sin(Math.PI * age),
+  };
+}
+
+/** Spray droplet `k` at a waterfall's foot at `t` seconds: its place and strength. */
+export function dropAt({ left, right, foot }, k, t) {
+  const width = right - left;
+  const age = cycle(t + scatter(k + 11) * DROP_SECONDS, DROP_SECONDS);
+  const out = (scatter(k + 5) - 0.5) * 2 * DROP_REACH * width;
+  const up = DROP_HEIGHT * width * (0.5 + 0.5 * scatter(k + 9));
+  return {
+    x: left + width * (0.2 + 0.6 * scatter(k + 2)) + out * age,
+    // Up and back down again: a throw under gravity.
+    y: foot - 4 * up * age * (1 - age),
+    alpha: 1 - age,
   };
 }
 

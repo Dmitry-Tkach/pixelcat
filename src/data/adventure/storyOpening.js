@@ -62,7 +62,8 @@ export const STORY_CHARACTERS = {
 // none at painting row `top` to `alpha` at `bottom`. `smoke`: { on, chimneys }, puffs rising from
 // each chimney [x, y] of the object or placed picture `on`. `petals`: { count, color, area, near },
 // falling from the top of `area` ([left, top, width, height]). `birds`: { count, area }, crossing
-// the far sky (storyLife.js).
+// the far sky. `falls`: waterfalls ({ left, right, top, foot }), with streaks running down them,
+// mist and spray at their foot (storyLife.js).
 // `words`: the line shown under the shot, or lines that change ([{ t, text }]).
 export const STORY_SHOTS = {
   'village-day': {
@@ -121,6 +122,11 @@ export const STORY_SHOTS = {
     smoke: { on: 'village', chimneys: [[115, 228], [348, 350], [718, 338], [1121, 323]] },
     petals: { count: 14, color: 0xf7b3cc, area: [0, 20, 560, 160], near: 0.45 },
     birds: { count: 3, area: [380, 120, 900, 130] },
+    // The water wheel's fall and the stream's, with streaks, mist and spray.
+    falls: [
+      { left: 506, right: 566, top: 456, foot: 518 },
+      { left: 1225, right: 1345, top: 648, foot: 712 },
+    ],
     words: 'Sidi knew the way: the old wizard lived at the edge of the village.',
   },
   'talking-at-the-rune': {
