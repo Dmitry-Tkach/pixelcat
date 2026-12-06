@@ -12,9 +12,9 @@ export const SMOKE_SECONDS = 5;
 const SMOKE_RISE = 120;
 const SMOKE_DRIFT = 40;
 const SMOKE_SWAY = 6;
-const SMOKE_SIZE = [16, 52];
-const SMOKE_ALPHA = 0.55;
-export const SMOKE_COLOR = 0xd8d2cc;
+const SMOKE_SIZE = [20, 64];
+const SMOKE_ALPHA = 0.85;
+export const SMOKE_COLOR = 0xc8c0b8;
 // A puff fades in over this share of its life, quickly, so the smoke starts at the chimney's top.
 const SMOKE_FADE_IN = 0.08;
 
