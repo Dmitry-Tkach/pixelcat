@@ -157,6 +157,11 @@ Three ways to put characters in a shot:
    pose is its own `STORY_CHARACTERS` entry with the same `scale`; the cast entry starts in one
    (`who`) and changes with `poses: [{ t, who }]`, on the same spot, with a small hop.
 
+A runner can stop and stand (the-legend: Pix and Sidi run in, then listen): its `path` ends, and a
+pose `{ t, who, height }` at that time swaps the run frames for a still picture (no hop for a
+runner). Any character standing still in a single picture breathes (CAST_BREATHE in the scene);
+the frame tool leaves breathing out.
+
 A glow on something a character holds (the wizard's staff crystal) takes `ground: [x, y]`, the
 holder's feet, to move with them, and `from` to light up only when the pose changes.
 

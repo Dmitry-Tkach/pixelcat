@@ -118,13 +118,14 @@ export function entryAt(list, t, before = null) {
 }
 
 /**
- * Which picture a character standing in a shot shows at `t` seconds: its own (`who`) until its
- * first pose change begins, then the last one begun (`poses`: [{ t, who }]). `since`: when that
- * pose began, so the scene can hop as it changes (-Infinity for the first).
+ * Which picture a character in a shot shows at `t` seconds: its own (`who`) until its first pose
+ * change begins, then the last one begun (`poses`: [{ t, who, height }]). `since`: when that pose
+ * began, so the scene can hop as it changes (-Infinity for the first). `height`: the pose's own
+ * height in the painting, if it gives one (a runner who stops and stands is drawn differently).
  */
 export function castAt(spot, t) {
   const pose = entryAt(spot.poses, t);
-  return pose ? { who: pose.who, since: pose.t } : { who: spot.who, since: -Infinity };
+  return pose ? { who: pose.who, since: pose.t, height: pose.height } : { who: spot.who, since: -Infinity };
 }
 
 /** How far a glow's flare ({ t, seconds }) has risen at `t` seconds: 0 before it, 1 once full. */

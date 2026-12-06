@@ -202,24 +202,34 @@ export const STORY_SHOTS = {
       { t: 5.6, who: 'sidi', text: 'Pix, look! The rune stone is shining!' },
     ],
   },
-  // Inside the wizard's house: by the fire, he tells Pix and Sidi the legend of the crown (the
-  // owner's guide: development). A still camera while he talks; when he rises with his staff and
-  // its crystal shines (the news: someone found the first piece), a slow move in on him.
+  // Inside the wizard's house: Pix and Sidi run in, and by the fire he tells them the legend of the
+  // crown (the owner's guide: development). When he rises with his staff and its crystal shines
+  // (the news: someone found the first piece), a slow move in on him.
   'the-legend': {
     painting: 'wizard-room',
-    seconds: 15,
+    seconds: 17.5,
+    // Still while they come in and while he talks; when he rises with his staff, a slow move in.
     camera: [
       { t: 0, pan: 0, tilt: 50, zoom: 1.06 },
-      { t: 9.4, pan: 0, tilt: 50, zoom: 1.06 },
-      { t: 12, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
-      { t: 15, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+      { t: 11.9, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: 14.5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+      { t: 17.5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
     ],
-    // He sits in his armchair at the right; Pix and Sidi stand still on the rug at the left, facing
-    // him in wonder (the owner's still drawing, not the game's moving sprite).
+    // Pix and Sidi run in from the left (from behind the table at the front), Sidi first, and stop
+    // on the rug in front of him; then they stand still in wonder and listen, breathing (the owner's
+    // wish). He sits in his armchair at the right, and rises with his staff for the news.
     cast: [
-      { who: 'pix-wonder', x: 610, y: 700, height: 160 },
-      { who: 'sidi-wonder', x: 800, y: 694, height: 172 },
-      { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 9.5, who: 'wizard-magic' }] },
+      {
+        who: 'sidi-run',
+        path: [{ t: 0, x: 40, y: 704, height: 165 }, { t: 2.3, x: 800, y: 694, height: 165 }],
+        poses: [{ t: 2.3, who: 'sidi-wonder', height: 172 }],
+      },
+      {
+        who: 'pix-run',
+        path: [{ t: 0.4, x: 40, y: 712, height: 140 }, { t: 2.6, x: 610, y: 700, height: 140 }],
+        poses: [{ t: 2.6, who: 'pix-wonder', height: 160 }],
+      },
+      { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 12, who: 'wizard-magic' }] },
     ],
     sparkles: { count: 30, color: 0xffd9a0 },
     glows: [
@@ -227,12 +237,13 @@ export const STORY_SHOTS = {
       { x: 885, y: 520, radius: 140, color: 0xffa040 },
       { x: 1000, y: 245, radius: 50, color: 0x6fe8ff },
       // His staff's crystal, held high as he rises: it lights up and flares (the news).
-      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 9.5, flare: { t: 9.6, seconds: 1 } },
+      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 12, flare: { t: 12.1, seconds: 1 } },
     ],
     words: [
-      { t: 0, who: 'wizard', text: 'Long ago, a magic crown could control the great dragon.' },
-      { t: 4.7, who: 'wizard', text: 'So it was broken into seven pieces, hidden across the Lands.' },
-      { t: 9.5, who: 'wizard', text: 'Tonight the rune stone shone. Someone found the first piece!' },
+      { t: 0, who: 'wizard', text: 'Come in, come in! Come close to the fire.' },
+      { t: 3.2, who: 'wizard', text: 'Long ago, a magic crown could control the great dragon.' },
+      { t: 7.4, who: 'wizard', text: 'So it was broken into seven pieces, hidden across the Lands.' },
+      { t: 12, who: 'wizard', text: 'Tonight the rune stone shone. Someone found the first piece!' },
     ],
   },
 };

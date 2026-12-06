@@ -44,6 +44,9 @@ const SHADOW_ALPHA = 0.28;
 // by this much of their height and back, once every BREATHE_SECONDS, from their feet.
 const BREATHE = 0.012;
 const BREATHE_SECONDS = 2.6;
+// Characters standing still in a single picture (Pix and Sidi listening) breathe too, a little
+// more, as they're drawn smaller.
+const CAST_BREATHE = 0.02;
 // When a character changes pose, it hops up this much of its height and down, over HOP_SECONDS:
 // a small start of surprise, which also hides the swap.
 const HOP = 0.05;
@@ -383,28 +386,33 @@ export class AdventureStoryScene extends Phaser.Scene {
       // Where it stands, or where it has run to by now along its path; drawn in front of the layer
       // under its feet there, which changes as it runs further in.
       const spot = c.spot.path ? pathAt(c.spot.path, t) : c.spot;
-      // A character that changes pose (`poses`) shows its new picture, with a small hop.
+      // A character that changes pose (`poses`) shows its new picture, with a small hop (not a
+      // runner who stops: it just stands).
       const pose = castAt(c.spot, t);
       if (pose.who !== c.who) this.showCastPose(c, pose.who, pose.since);
       const hopT = (t - c.since) / HOP_SECONDS;
-      const poseHop = hopT >= 0 && hopT < 1 ? Math.sin(Math.PI * hopT) * HOP : 0;
+      const poseHop = !c.spot.path && hopT >= 0 && hopT < 1 ? Math.sin(Math.PI * hopT) * HOP : 0;
+      // Standing still in a single picture, it breathes, stretching up a little from its feet.
+      const still = !spot.moving && c.look.frames.length === 1;
+      const breath = still ? CAST_BREATHE * Math.sin((t / BREATHE_SECONDS) * Math.PI * 2 + c.phase * 5) : 0;
+      const height = pose.height ?? spot.height;
       const near = nearnessAt(this.manifest.depth, spot.x, spot.y);
       const p = at(near);
       const frame = Math.floor(t * (c.look.fps ?? 0)) % c.look.frames.length;
       const x = p.left + spot.x * p.scale;
       const y = p.top + spot.y * p.scale;
-      const size = (spot.height ? spot.height / c.sprite.frame.height : c.look.scale) * p.scale;
+      const size = (height ? height / c.sprite.frame.height : c.look.scale) * p.scale;
       // Running: a hop with each step, leaning into the run.
       const step = spot.moving && c.look.run ? Math.abs(Math.sin((t * c.look.run + c.phase) * Math.PI)) : 0;
       const hop = (step * RUN_BOB + poseHop) * c.sprite.frame.height * size;
       const lean = spot.moving && c.look.run ? RUN_LEAN + RUN_ROCK * Math.cos((t * c.look.run + c.phase) * Math.PI * 2) : 0;
       const fade = c.spot.path ? Math.min(1, Math.max(0, (t - c.spot.path[0].t) / RUN_FADE)) : 1;
-      c.sprite.setTexture(`story-${c.who}-${frame}`).setPosition(x, y - hop).setScale(size).setRotation(lean)
+      c.sprite.setTexture(`story-${c.who}-${frame}`).setPosition(x, y - hop).setScale(size, size * (1 + breath)).setRotation(lean)
         .setDepth(this.inFront(near)).setAlpha(fade).setVisible(shown.cast && fade > 0);
       const w = c.sprite.width * size * SHADOW_WIDTH * (1 - RUN_SHADOW * step);
       c.shadow.setPosition(x, y).setDisplaySize(w, w * 0.22).setAlpha(SHADOW_ALPHA * fade * (1 - RUN_SHADOW * step))
         .setDepth(this.inFront(near)).setVisible(shown.cast && fade > 0);
-      const tall = spot.height ?? c.sprite.frame.height * c.look.scale;
+      const tall = height ?? c.sprite.frame.height * c.look.scale;
       c.dust.forEach((image, k) => {
         const d = dustAt([spot.x, spot.y], k, t + c.phase, tall, c.spot.flip ? 1 : -1);
         image.setPosition(p.left + d.x * p.scale, p.top + d.y * p.scale)

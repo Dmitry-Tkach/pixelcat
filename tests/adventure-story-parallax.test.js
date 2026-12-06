@@ -90,7 +90,8 @@ describe('timed changes in a shot', () => {
   it('shows a standing character in its own picture, then in each pose as it begins', () => {
     const spot = { who: 'sit', poses: [{ t: 4, who: 'stand' }, { t: 8, who: 'give' }] };
     expect(castAt(spot, 0)).toEqual({ who: 'sit', since: -Infinity });
-    expect(castAt(spot, 5)).toEqual({ who: 'stand', since: 4 });
+    expect(castAt(spot, 5)).toEqual({ who: 'stand', since: 4, height: undefined });
+    expect(castAt({ who: 'run', poses: [{ t: 2, who: 'stop', height: 160 }] }, 3).height).toBe(160);
     expect(castAt(spot, 9).who).toBe('give');
     expect(castAt({ who: 'pix' }, 3).who).toBe('pix');
   });

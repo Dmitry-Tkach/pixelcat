@@ -165,7 +165,8 @@ async function frame(t) {
   });
   for (const spot of shot.cast) {
     if (spot.path && t < spot.path[0].t) continue; // a runner shows up at its first key
-    const at = spot.path ? { ...spot, ...pathAt(spot.path, t) } : spot;
+    const at = spot.path ? { ...spot, ...pathAt(spot.path, t) } : { ...spot };
+    at.height = castAt(spot, t).height ?? at.height;
     const near = nearnessAt(manifest.depth, at.x, at.y);
     const character = STORY_CHARACTERS[castAt(spot, t).who];
     items.push({
