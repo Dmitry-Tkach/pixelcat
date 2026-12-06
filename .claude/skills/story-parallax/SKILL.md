@@ -110,6 +110,9 @@ owner saw this as "the building doubles" and "the bridge parallax looks wrong".
   goes on (`continuedSurface`), so no seam shows.
 - Tree leaves at the picture's top corners usually get cut; they are at the edge and soft. Mention
   it, don't chase it.
+- **Rooms** (wizard-room): a round room's back wall, staircase and armchair overlap in depth, so
+  the room moves as one, and only the things at the front edges part from it (`splits: [100]`).
+  A room needs little parallax: its shots are mostly still, for talking.
 - The cut-out model (isnet-anime) only finds characters. It cannot cut out a bridge or a house.
 - **Objects of their own** (way-to-the-wizard's village): the owner brushes the objects out of the
   painting in ChatGPT (a brush edit, not a new picture; prompts/story/parallax/05-way-layers.md).
@@ -147,6 +150,15 @@ Three ways to put characters in a shot:
    (an animation sheet, a row per character, cut by `SHEETS` in `tools/story-characters.mjs`, which
    prints the feet and middle), leave `run` out; `run` adds a made-up hop and lean for a single
    drawing. Start the path before 0 s so they're already running when the shot opens.
+
+4. **Changing pose while standing** (the-legend's wizard): the owner draws each pose alone, all at
+   one size; `POSES` in `tools/story-characters.mjs` keeps them at one `scale` (so the character
+   doesn't grow or shrink) and prints each one's feet and middle (the body's, not the staff's). Each
+   pose is its own `STORY_CHARACTERS` entry with the same `scale`; the cast entry starts in one
+   (`who`) and changes with `poses: [{ t, who }]`, on the same spot, with a small hop.
+
+A glow on something a character holds (the wizard's staff crystal) takes `ground: [x, y]`, the
+holder's feet, to move with them, and `from` to light up only when the pose changes.
 
 A character is drawn just in front of the layer under its feet. Nearer layers leave its shape
 empty, so if its feet's layer changes (new splits), it still isn't covered by a blurry fill.

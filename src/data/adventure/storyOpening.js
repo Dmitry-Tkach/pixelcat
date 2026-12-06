@@ -44,6 +44,13 @@ export const STORY_CHARACTERS = {
     middle: 213,
     scale: 0.32,
   },
+  // The old wizard, in the owner's four poses (each drawn alone, all at one size, prepared by
+  // tools/story-characters.mjs, which prints their feet and middle). A shot starts him in one and
+  // changes to others with its cast's `poses`. All face left, to the visitors.
+  'wizard-telling': { frames: [`${STORY_PATH}/characters/wizard-telling.png`], feet: 621, middle: 210, scale: 0.56 },
+  'wizard-magic': { frames: [`${STORY_PATH}/characters/wizard-magic.png`], feet: 623, middle: 279, scale: 0.56 },
+  'wizard-welcome': { frames: [`${STORY_PATH}/characters/wizard-welcome.png`], feet: 621, middle: 305, scale: 0.56 },
+  'wizard-give': { frames: [`${STORY_PATH}/characters/wizard-give.png`], feet: 627, middle: 295, scale: 0.56 },
 };
 
 // Who speaks in the story's dialog box: their name on its label, in their colour (Pix's red scarf,
@@ -51,6 +58,8 @@ export const STORY_CHARACTERS = {
 export const STORY_SPEAKERS = {
   pix: { name: 'Pix', color: 0xd2453a },
   sidi: { name: 'Sidi', color: 0x1f9c90 },
+  // A stand-in name until the owner names him; his robe's deep blue.
+  wizard: { name: 'Wizard', color: 0x3448a8 },
 };
 
 // Each shot. `painting`: its layers' folder under STORY_PATH/opening, cut from one of the owner's
@@ -65,7 +74,9 @@ export const STORY_SPEAKERS = {
 // smaller further away; a runner shows up at its first key, fading in, so start it behind something
 // near). `sparkles`: floating motes of light, `count` of them in `color`. `glows`: soft
 // pulsing lights (the rune stone's runes), each may `flare` up brighter and bigger at `t` over
-// `seconds`. `poses`: when drawn characters change pose ([{ t, pose }], storyPaintings.js `drawn`).
+// `seconds`, light up only `from` a time, and move with a `ground` spot [x, y] (its holder's feet).
+// `poses`: when drawn characters change pose ([{ t, pose }], storyPaintings.js `drawn`); a cast
+// member's own `poses` ([{ t, who }]) change it to another picture, standing on the same spot.
 // `water`: { flow: [x, y] }, the way the painting's water runs, to make it ripple (storyPaintings.js
 // `water` finds it). `haze`: { color, alpha, top, bottom }, a haze over the farthest layer, from
 // none at painting row `top` to `alpha` at `bottom`. `smoke`: { on, chimneys }, puffs rising from
@@ -184,6 +195,38 @@ export const STORY_SHOTS = {
     words: [
       { t: 0, who: 'pix', text: 'So, Sidi, what does your old map say?' },
       { t: 5.6, who: 'sidi', text: 'Pix, look! The rune stone is shining!' },
+    ],
+  },
+  // Inside the wizard's house: by the fire, he tells Pix and Sidi the legend of the crown (the
+  // owner's guide: development). A still camera while he talks; when he rises with his staff and
+  // its crystal shines (the news: someone found the first piece), a slow move in on him.
+  'the-legend': {
+    painting: 'wizard-room',
+    seconds: 15,
+    camera: [
+      { t: 0, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: 9.4, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: 12, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+      { t: 15, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+    ],
+    // He sits in his armchair at the right; Pix and Sidi stand on the rug at the left, facing him.
+    cast: [
+      { who: 'pix', x: 610, y: 700, height: 190 },
+      { who: 'sidi', x: 800, y: 694, height: 170 },
+      { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 9.5, who: 'wizard-magic' }] },
+    ],
+    sparkles: { count: 30, color: 0xffd9a0 },
+    glows: [
+      // The fire's warm light, and the crystal ball's on the mantel.
+      { x: 885, y: 520, radius: 140, color: 0xffa040 },
+      { x: 1000, y: 245, radius: 50, color: 0x6fe8ff },
+      // His staff's crystal, held high as he rises: it lights up and flares (the news).
+      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 9.5, flare: { t: 9.6, seconds: 1 } },
+    ],
+    words: [
+      { t: 0, who: 'wizard', text: 'Long ago, a magic crown could control the great dragon.' },
+      { t: 4.7, who: 'wizard', text: 'So it was broken into seven pieces, hidden across the Lands.' },
+      { t: 9.5, who: 'wizard', text: 'Tonight the rune stone shone. Someone found the first piece!' },
     ],
   },
 };

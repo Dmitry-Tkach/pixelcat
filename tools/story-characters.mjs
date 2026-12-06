@@ -17,6 +17,23 @@ const OUT = join(ROOT, 'public/assets/adventure/story/characters');
 const CHARACTERS = {
   sidi: { from: 'images/sprites/sidi/design.png', height: 360 },
 };
+// A character's poses, each drawn alone on its own picture by the owner at the same size: all kept at
+// one `scale` (of the drawings), so a pose change doesn't make it grow or shrink; each trimmed and
+// saved as <name>-<pose>.png. It prints each pose's feet row and middle column, for STORY_CHARACTERS:
+// the middle is the body's (robe and boots, POSE_BODY of its height down), so a thin staff off to
+// one side doesn't pull it over, and the poses stand on the same spot.
+const POSES = {
+  wizard: {
+    scale: 0.5,
+    poses: {
+      welcome: 'images/story/wizard/welcome.png',
+      telling: 'images/story/wizard/telling.png',
+      magic: 'images/story/wizard/magic.png',
+      give: 'images/story/wizard/give.png',
+    },
+  },
+};
+const POSE_BODY = [0.6, 0.97];
 // Strips cut into equal cells, kept at their size: `frames` cells, saved as <name>-1.png and on.
 const STRIPS = {
   'pix-idle': { from: 'images/sprites/paws-cat/cat_idle_spriteshe.png', frames: 6 },
@@ -52,6 +69,25 @@ for (const [name, { from, height }] of Object.entries(CHARACTERS)) {
   const trimmed = await sharp(join(ROOT, from)).trim({ threshold: 0 }).png().toBuffer();
   const info = await sharp(trimmed).resize({ height }).png().toFile(join(OUT, `${name}.png`));
   console.log(`${name}.png: ${info.width} x ${info.height}`);
+}
+
+for (const [name, { scale, poses }] of Object.entries(POSES)) {
+  for (const [pose, from] of Object.entries(poses)) {
+    const { data, info } = await sharp(join(ROOT, from)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let i = 3; i < data.length; i += 4) if (data[i] < FAINT) data[i - 3] = data[i - 2] = data[i - 1] = data[i] = 0;
+    // Resize first, then trim, each into a buffer (sharp resizes before trimming in one chain).
+    const sized = await sharp(data, { raw: info }).resize(Math.round(info.width * scale)).png().toBuffer();
+    const trimmed = await sharp(sized).trim({ threshold: 0 }).png().toBuffer();
+    const out = await sharp(trimmed).raw().toBuffer({ resolveWithObject: true });
+    const { width, height } = out.info;
+    let sum = 0;
+    let count = 0;
+    for (let y = Math.floor(height * POSE_BODY[0]); y < Math.floor(height * POSE_BODY[1]); y++) {
+      for (let x = 0; x < width; x++) if (out.data[(y * width + x) * 4 + 3] >= 128) { sum += x; count++; }
+    }
+    await sharp(trimmed).toFile(join(OUT, `${name}-${pose}.png`));
+    console.log(`${name}-${pose}.png: ${width} x ${height}, feet ${height}, middle ${Math.round(sum / count)}`);
+  }
 }
 
 for (const [name, { from, frames }] of Object.entries(STRIPS)) {

@@ -21,7 +21,7 @@ import {
   LABEL_RADIUS, LABEL_TEXT, NARRATION, SPOKEN, lineAt, wordsLayout,
 } from '../src/systems/adventure/storyWords.js';
 import {
-  cameraAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
+  cameraAt, castAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
 import {
   DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
@@ -167,7 +167,7 @@ async function frame(t) {
     if (spot.path && t < spot.path[0].t) continue; // a runner shows up at its first key
     const at = spot.path ? { ...spot, ...pathAt(spot.path, t) } : spot;
     const near = nearnessAt(manifest.depth, at.x, at.y);
-    const character = STORY_CHARACTERS[spot.who];
+    const character = STORY_CHARACTERS[castAt(spot, t).who];
     items.push({
       order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, character.frames[Math.floor(t * (character.fps ?? 0)) % character.frames.length]), at, character,
     });

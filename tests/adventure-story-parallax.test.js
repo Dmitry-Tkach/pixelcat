@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import { STORY_PAINTINGS } from '../src/data/adventure/storyPaintings.js';
 import {
-  cameraAt, ease, entryAt, fillsView, flareAt, layerFor, nearnessAt, pathAt, placeAt,
+  cameraAt, castAt, ease, entryAt, fillsView, flareAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
 
 const VIEW = { width: 1280, height: 720 };
@@ -87,6 +87,14 @@ describe('timed changes in a shot', () => {
     expect(entryAt(undefined, 3)).toBe(null);
   });
 
+  it('shows a standing character in its own picture, then in each pose as it begins', () => {
+    const spot = { who: 'sit', poses: [{ t: 4, who: 'stand' }, { t: 8, who: 'give' }] };
+    expect(castAt(spot, 0)).toEqual({ who: 'sit', since: -Infinity });
+    expect(castAt(spot, 5)).toEqual({ who: 'stand', since: 4 });
+    expect(castAt(spot, 9).who).toBe('give');
+    expect(castAt({ who: 'pix' }, 3).who).toBe('pix');
+  });
+
   it('flares a glow up from nothing to full over its seconds', () => {
     const flare = { t: 5, seconds: 1 };
     expect(flareAt(flare, 4)).toBe(0);
@@ -127,11 +135,14 @@ describe('the opening shots', () => {
       const spots = shot.cast.flatMap((c) => (c.path ? c.path.map((k) => ({ ...k, who: c.who })) : [c]));
       for (const spot of [...spots, ...(shot.glows ?? [])]) {
         if (spot.who) expect(STORY_CHARACTERS[spot.who], spot.who).toBeDefined();
+        for (const pose of spot.poses ?? []) expect(STORY_CHARACTERS[pose.who], pose.who).toBeDefined();
         expect(spot.x).toBeGreaterThan(0);
         expect(spot.x).toBeLessThan(m.width);
         expect(spot.y).toBeLessThan(m.height);
-        // Not on the sky (about 0); a far path on the hills reads about 0.09.
-        expect(nearnessAt(m.depth, spot.x, spot.y)).toBeGreaterThan(0.05);
+        // Not on the sky (about 0); a far path on the hills reads about 0.09. A glow may be on a
+        // far wall (a room's crystal ball), but one held by someone moves with the ground they're on.
+        const ground = spot.ground ?? (spot.radius ? null : [spot.x, spot.y]);
+        if (ground) expect(nearnessAt(m.depth, ...ground), `${id} at ${ground}`).toBeGreaterThan(0.05);
       }
     });
   }

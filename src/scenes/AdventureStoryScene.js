@@ -3,7 +3,7 @@ import {
   STORY_CHARACTERS, STORY_PATH, STORY_SHOTS, STORY_SPEAKERS,
 } from '../data/adventure/storyOpening.js';
 import {
-  cameraAt, entryAt, flareAt, layerFor, nearnessAt, pathAt, placeAt,
+  cameraAt, castAt, entryAt, flareAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../systems/adventure/storyParallax.js';
 import { StoryWaterFX } from '../systems/adventure/AdventureStoryWater.js';
 import {
@@ -35,6 +35,8 @@ const SPARKLE_TWINKLE = [0.3, 0.9];
 // Glows: how strong at their faintest and brightest, and how many pulses a second.
 const GLOW_ALPHA = [0.35, 0.7];
 const GLOW_PULSE = 0.45;
+// How long a glow that lights up during a shot (its `from`) takes to light, in seconds.
+const GLOW_LIGHT_UP = 0.4;
 // The soft shadow under each character: its width against the character's, and how dark.
 const SHADOW_WIDTH = 0.55;
 const SHADOW_ALPHA = 0.28;
@@ -92,7 +94,9 @@ export class AdventureStoryScene extends Phaser.Scene {
 
   preload() {
     this.load.json(this.manifestKey(), `${STORY_PATH}/opening/${this.shot.painting}/layers.json`);
-    for (const { who } of this.shot.cast) {
+    // Each character's own pictures, and those of the poses it changes into.
+    const whos = this.shot.cast.flatMap((spot) => [spot.who, ...(spot.poses ?? []).map((pose) => pose.who)]);
+    for (const who of new Set(whos)) {
       STORY_CHARACTERS[who].frames.forEach((file, i) => {
         if (!this.textures.exists(`story-${who}-${i}`)) this.load.image(`story-${who}-${i}`, file);
       });
@@ -165,10 +169,10 @@ export class AdventureStoryScene extends Phaser.Scene {
         ? Array.from({ length: DUST_PUFFS }, () => this.add.image(0, 0, LIGHT_TEXTURE).setTint(DUST_COLOR))
         : [];
       const shadow = this.add.image(0, 0, LIGHT_TEXTURE).setTint(0x000000);
-      const sprite = this.add.image(0, 0, `story-${spot.who}-0`);
-      sprite.setOrigin(look.middle / sprite.width, look.feet / sprite.height).setFlipX(!!spot.flip);
-      if (spot.flip) sprite.setOrigin(1 - sprite.originX, sprite.originY);
-      return { spot, look, sprite, shadow, dust, phase: i * 0.37 };
+      const sprite = this.add.image(0, 0, `story-${spot.who}-0`).setFlipX(!!spot.flip);
+      const entry = { spot, look, sprite, shadow, dust, phase: i * 0.37 };
+      this.showCastPose(entry, spot.who, -Infinity);
+      return entry;
     });
 
     const rand = (a, b) => a + Math.random() * (b - a);
@@ -191,7 +195,8 @@ export class AdventureStoryScene extends Phaser.Scene {
     });
 
     this.glows = (this.shot.glows ?? []).map((glow) => {
-      const near = nearnessAt(depth, glow.x, glow.y);
+      // A glow on something held (a staff's crystal) moves with the ground its holder stands on.
+      const near = nearnessAt(depth, ...(glow.ground ?? [glow.x, glow.y]));
       const image = this.add.image(0, 0, LIGHT_TEXTURE)
         .setTint(glow.color)
         .setBlendMode(Phaser.BlendModes.ADD)
@@ -312,6 +317,19 @@ export class AdventureStoryScene extends Phaser.Scene {
     image.setOrigin((pivot[0] - look.x) / look.width, (pivot[1] - look.y) / look.height);
   }
 
+  /**
+   * Shows a standing character as `who` (its own picture, or a pose it changes into), from `since`
+   * seconds: stood on that picture's feet and middle.
+   */
+  showCastPose(entry, who, since) {
+    const look = STORY_CHARACTERS[who];
+    const { sprite, spot } = entry;
+    Object.assign(entry, { who, look, since });
+    sprite.setTexture(`story-${who}-0`);
+    const middle = look.middle / sprite.width;
+    sprite.setOrigin(spot.flip ? 1 - middle : middle, look.feet / sprite.height);
+  }
+
   update(_, delta) {
     if (!this.ready) return;
     if (this.settings.playing) {
@@ -365,6 +383,11 @@ export class AdventureStoryScene extends Phaser.Scene {
       // Where it stands, or where it has run to by now along its path; drawn in front of the layer
       // under its feet there, which changes as it runs further in.
       const spot = c.spot.path ? pathAt(c.spot.path, t) : c.spot;
+      // A character that changes pose (`poses`) shows its new picture, with a small hop.
+      const pose = castAt(c.spot, t);
+      if (pose.who !== c.who) this.showCastPose(c, pose.who, pose.since);
+      const hopT = (t - c.since) / HOP_SECONDS;
+      const poseHop = hopT >= 0 && hopT < 1 ? Math.sin(Math.PI * hopT) * HOP : 0;
       const near = nearnessAt(this.manifest.depth, spot.x, spot.y);
       const p = at(near);
       const frame = Math.floor(t * (c.look.fps ?? 0)) % c.look.frames.length;
@@ -373,10 +396,10 @@ export class AdventureStoryScene extends Phaser.Scene {
       const size = (spot.height ? spot.height / c.sprite.frame.height : c.look.scale) * p.scale;
       // Running: a hop with each step, leaning into the run.
       const step = spot.moving && c.look.run ? Math.abs(Math.sin((t * c.look.run + c.phase) * Math.PI)) : 0;
-      const hop = step * RUN_BOB * c.sprite.frame.height * size;
+      const hop = (step * RUN_BOB + poseHop) * c.sprite.frame.height * size;
       const lean = spot.moving && c.look.run ? RUN_LEAN + RUN_ROCK * Math.cos((t * c.look.run + c.phase) * Math.PI * 2) : 0;
       const fade = c.spot.path ? Math.min(1, Math.max(0, (t - c.spot.path[0].t) / RUN_FADE)) : 1;
-      c.sprite.setTexture(`story-${c.spot.who}-${frame}`).setPosition(x, y - hop).setScale(size).setRotation(lean)
+      c.sprite.setTexture(`story-${c.who}-${frame}`).setPosition(x, y - hop).setScale(size).setRotation(lean)
         .setDepth(this.inFront(near)).setAlpha(fade).setVisible(shown.cast && fade > 0);
       const w = c.sprite.width * size * SHADOW_WIDTH * (1 - RUN_SHADOW * step);
       c.shadow.setPosition(x, y).setDisplaySize(w, w * 0.22).setAlpha(SHADOW_ALPHA * fade * (1 - RUN_SHADOW * step))
@@ -408,12 +431,14 @@ export class AdventureStoryScene extends Phaser.Scene {
       const p = at(g.near);
       const pulse = 0.5 + 0.5 * Math.sin(t * GLOW_PULSE * Math.PI * 2);
       const flare = flareAt(g.flare, t);
+      // A glow that lights up during the shot (`from`) is dark before, and fades in as it flares.
+      const lit = g.from === undefined ? 1 : flareAt({ t: g.from, seconds: GLOW_LIGHT_UP }, t);
       const size = g.radius * 2 * p.scale * (1 + FLARE_GROW * flare);
       const alpha = GLOW_ALPHA[0] + (GLOW_ALPHA[1] - GLOW_ALPHA[0]) * pulse;
       g.image.setPosition(p.left + g.x * p.scale, p.top + g.y * p.scale)
         .setDisplaySize(size, size * 1.4)
-        .setAlpha(alpha + (FLARE_ALPHA - alpha) * flare)
-        .setVisible(shown.glows);
+        .setAlpha((alpha + (FLARE_ALPHA - alpha) * flare) * lit)
+        .setVisible(shown.glows && lit > 0);
     }
 
     this.placeLife(t, at, shown);

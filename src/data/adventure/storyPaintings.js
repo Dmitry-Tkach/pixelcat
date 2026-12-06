@@ -58,6 +58,11 @@ export const STORY_PAINTINGS = {
       },
     },
   },
+  // Inside the wizard's house, by the fire (the owner's wizard-room.png, 1774 x 887). The round
+  // room's back wall, the staircase and the armchair overlap in depth (wall 14-24, stairs 18-160,
+  // chair 44-66), so the room moves as one; only the table, books and plant at the front part
+  // from it, through the open floor (tools/story-cuts.mjs).
+  'wizard-room': { from: 'images/story/opening/wizard-room.png', splits: [100] },
   'talking-at-the-rune': {
     from: 'images/story/opening/talking-at-the-rune.png',
     splits: [30, 88, 115],
