@@ -14,6 +14,9 @@
 // `objects`: things that get a layer of their own, each from a picture of the same place with it in
 // (the painting itself is the place without them, brushed out in ChatGPT): the object is where the
 // two pictures differ, and it slides at its own depth, with real painting showing behind it.
+// `props`: pictures of things alone (on a see-through background), placed into the painting:
+// `left`, `top`, `width` in the painting's pixels, and `ground`, a spot [x, y] it stands on, whose
+// layer it moves with.
 
 // Where the layers split by default, on the depth map's scale (0 = farthest, 255 = nearest). The
 // scale is "nearness", so the far half of the world is squeezed into small numbers: hills and sky
@@ -38,6 +41,12 @@ export const STORY_PAINTINGS = {
     // The far hills and the castle (up to 14) part from the meadow and the wizard's house (from 17),
     // just where the village stands; then the near ground (125) and the front flowers (205).
     splits: [14, 125, 205],
+    // The owner's bridge, drawn alone by ChatGPT, over the stream where the path from the market
+    // crosses it on its way up to the wizard: its near end on the path, its far end on the far
+    // bank. It moves with the ground at the middle of the stream under it.
+    props: {
+      bridge: { from: 'images/story/opening/bridge.png', left: 620, top: 500, width: 331, ground: [790, 640] },
+    },
   },
   'talking-at-the-rune': {
     from: 'images/story/opening/talking-at-the-rune.png',

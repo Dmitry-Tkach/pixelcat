@@ -10,6 +10,7 @@
 // front, the owner's drawings of the characters alone (`drawn`, a pose each), fitted over them.
 // Objects that must slide on their own (`objects`: houses in front of hills) come from a second
 // picture: the painting is the place without them, and an object is where the two pictures differ.
+// Pictures of things alone (`props`: a bridge ChatGPT drew on its own) are placed into the painting.
 //
 // Run: node tools/story-layers.mjs [name ...] (every painting in data/adventure/storyPaintings.js if
 // none). Writes into public/assets/adventure/story/opening/<name>: layer-0.webp (farthest) ..
@@ -96,6 +97,11 @@ const OBJECT_SOFTEN = 1.5;
 const OBJECT_CLOSE = 4;
 const OBJECT_SPECK = 1500;
 const OBJECT_EDGE = 1.2;
+// A picture placed into the painting (STORY_PAINTINGS' `props`): ChatGPT's see-through pictures come
+// a little see-through all over, with a faint haze round them. Its pixels fainter than PROP_FAINT
+// (out of 255) are cleared, and those from PROP_SOLID up made solid.
+const PROP_FAINT = 32;
+const PROP_SOLID = 200;
 // The small depth map saved with the layers: this many cells across.
 const DEPTH_GRID_COLUMNS = 48;
 
@@ -490,7 +496,7 @@ function fillUnknown(values, channels, known, width, height) {
 
 /** Cuts one painting into its layers. */
 async function cutPainting(name, {
-  from, cutOut: characters = {}, behind, drawn, sizes = {}, splits = SPLITS, objects = {},
+  from, cutOut: characters = {}, behind, drawn, sizes = {}, splits = SPLITS, objects = {}, props = {},
 }) {
   const src = join(ROOT, from);
   const outDir = join(OUT, name);
@@ -662,6 +668,34 @@ async function cutPainting(name, {
     const { from, near } = layers[bandAt];
     layers.splice(bandAt + 1, 0, { ...layer, from, near, object: what });
     console.log(`  ${layer.file}: ${solidPixels} pixels, stands on depth ${ground}, in layer-${band}.webp`);
+  }
+
+  // Each placed picture (`props`): cut to what it holds, made solid, sized to `width` with its corner
+  // at `left`, `top` in the painting, and drawn in front of the band its ground is in (`ground`: a
+  // spot in the painting it stands on; it moves with that ground). The painting under it is whole,
+  // so what shows round it as it slides is painted.
+  for (const [what, { from: file, left, top, width: wide, ground: [gx, gy] }] of Object.entries(props)) {
+    const { data, info } = await sharp(join(ROOT, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let i = 3; i < data.length; i += 4) {
+      data[i] = Math.round(Math.min(1, Math.max(0, (data[i] - PROP_FAINT) / (PROP_SOLID - PROP_FAINT))) * 255);
+    }
+    // Cut to what it holds once the haze is gone (composited to a buffer first: sharp trims before
+    // anything else in one chain).
+    const { data: cut, info: box } = await sharp(await sharp(data, { raw: info }).png().toBuffer())
+      .trim({ threshold: 0 }).raw().toBuffer({ resolveWithObject: true });
+    const tall = Math.round((box.height * wide) / box.width);
+    const picture = await sharp(cut, { raw: box }).resize(wide, tall).png().toBuffer();
+    const out = await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: picture, left, top }]).raw().toBuffer();
+    const groundDepth = depth[gy * width + gx];
+    const band = splits.filter((split) => split <= groundDepth).length;
+    const layer = await save(`prop-${what}.webp`, out);
+    // After its band and anything already standing in it (an object further back).
+    let at = layers.findIndex((l) => l.file === `layer-${band}.webp`);
+    const { from: bandFrom, near } = layers[at];
+    while (layers[at + 1]?.object || layers[at + 1]?.prop) at++;
+    layers.splice(at + 1, 0, { ...layer, from: bandFrom, near, prop: what });
+    console.log(`  ${layer.file}: ${wide} x ${tall}, stands on depth ${groundDepth}, in layer-${band}.webp`);
   }
 
   // Each character's layer, drawn just in front of the band its feet stand in: the owner's own

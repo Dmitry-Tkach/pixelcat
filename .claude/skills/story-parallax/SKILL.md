@@ -118,6 +118,12 @@ owner saw this as "the building doubles" and "the bridge parallax looks wrong".
   behind it. Check the cut with a picture of `object-<name>.webp` on magenta: it should hold whole
   objects only. A redrawn picture (the stream moved, the path changed) can't give an object: only
   a brush edit can.
+- **Props** (way-to-the-wizard's bridge): a thing ChatGPT drew alone on a see-through background,
+  placed into the painting with `props: { name: { from, left, top, width, ground: [x, y] } }`.
+  ChatGPT's "transparent" pictures are ~90% solid with a faint haze: the tool clears the haze and
+  makes the rest solid (PROP_FAINT, PROP_SOLID). `ground` is a spot it stands on, in the middle of
+  its footing: it moves with that spot's band, so pick one whose band also holds both its ends
+  (check with story-cuts `--box`). Try the placement first by compositing on the painting.
 
 ## Characters
 
