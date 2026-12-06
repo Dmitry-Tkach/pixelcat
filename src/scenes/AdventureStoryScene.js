@@ -45,7 +45,7 @@ const SHADOW_ALPHA = 0.28;
 const BREATHE = 0.012;
 const BREATHE_SECONDS = 2.6;
 // Characters standing still in a single picture (Pix and Sidi listening) breathe too, a little
-// more, as they're drawn smaller.
+// more, as they're drawn smaller; a character may set its own (`breathe` in STORY_CHARACTERS).
 const CAST_BREATHE = 0.02;
 // When a character changes pose, it hops up this much of its height and down, over HOP_SECONDS:
 // a small start of surprise, which also hides the swap.
@@ -391,10 +391,10 @@ export class AdventureStoryScene extends Phaser.Scene {
       const pose = castAt(c.spot, t);
       if (pose.who !== c.who) this.showCastPose(c, pose.who, pose.since);
       const hopT = (t - c.since) / HOP_SECONDS;
-      const poseHop = !c.spot.path && hopT >= 0 && hopT < 1 ? Math.sin(Math.PI * hopT) * HOP : 0;
+      const poseHop = !c.spot.path && hopT >= 0 && hopT < 1 ? Math.sin(Math.PI * hopT) * (c.look.hop ?? HOP) : 0;
       // Standing still in a single picture, it breathes, stretching up a little from its feet.
       const still = !spot.moving && c.look.frames.length === 1;
-      const breath = still ? CAST_BREATHE * Math.sin((t / BREATHE_SECONDS) * Math.PI * 2 + c.phase * 5) : 0;
+      const breath = still ? (c.look.breathe ?? CAST_BREATHE) * Math.sin((t / BREATHE_SECONDS) * Math.PI * 2 + c.phase * 5) : 0;
       const height = pose.height ?? spot.height;
       const near = nearnessAt(this.manifest.depth, spot.x, spot.y);
       const p = at(near);

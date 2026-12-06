@@ -11,7 +11,9 @@ export const STORY_PATH = 'assets/adventure/story';
 
 // The characters the shots can use. `frames`: pictures played in a loop at `fps`. `feet`, `middle`:
 // where the character stands in its picture (its feet's row and its middle's column, in pixels).
-// `scale`: its size in the painting, against its picture. `run`: steps a second, for a character
+// `scale`: its size in the painting, against its picture. `breathe`: how much it stretches up as it
+// breathes, standing still (of its height), and `hop`: how high it hops as it changes pose, for one
+// that moves less than the others (AdventureStoryScene's CAST_BREATHE and HOP). `run`: steps a second, for a character
 // drawn running, which bobs and leans with each step as it moves along its path.
 export const STORY_CHARACTERS = {
   pix: {
@@ -51,11 +53,14 @@ export const STORY_CHARACTERS = {
   'sidi-wonder': { frames: [`${STORY_PATH}/characters/sidi-wonder.png`], feet: 400, middle: 190, scale: 0.45 },
   // The old wizard, in the owner's four poses (each drawn alone, all at one size, prepared by
   // tools/story-characters.mjs, which prints their feet and middle). A shot starts him in one and
-  // changes to others with its cast's `poses`. All face left, to the visitors.
-  'wizard-telling': { frames: [`${STORY_PATH}/characters/wizard-telling.png`], feet: 621, middle: 210, scale: 0.56 },
-  'wizard-magic': { frames: [`${STORY_PATH}/characters/wizard-magic.png`], feet: 623, middle: 279, scale: 0.56 },
-  'wizard-welcome': { frames: [`${STORY_PATH}/characters/wizard-welcome.png`], feet: 621, middle: 305, scale: 0.56 },
-  'wizard-give': { frames: [`${STORY_PATH}/characters/wizard-give.png`], feet: 627, middle: 295, scale: 0.56 },
+  // changes to others with its cast's `poses`. All face left, to the visitors. He's big, so he
+  // breathes much less than Pix and Sidi, and doesn't hop when he changes pose (the owner found
+  // him moving too much).
+  ...Object.fromEntries(Object.entries({
+    telling: [621, 210], magic: [623, 279], welcome: [621, 305], give: [627, 295],
+  }).map(([pose, [feet, middle]]) => [`wizard-${pose}`, {
+    frames: [`${STORY_PATH}/characters/wizard-${pose}.png`], feet, middle, scale: 0.56, breathe: 0.004, hop: 0,
+  }])),
 };
 
 // Who speaks in the story's dialog box: their name on its label, in their colour (Pix's red scarf,
