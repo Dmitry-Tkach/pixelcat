@@ -1,5 +1,5 @@
-// Prepares the story's book (the wizard's legend) from the owner's page pictures, and draws the book
-// itself in SVG: its leather cover and paper, a sheet for a page turning, and the shadow in its
+// Prepares the story's book (the wizard's legend) from the owner's page pictures, each printed on
+// its paper, and draws the book itself in SVG: its leather cover and paper, and the shadow in its
 // middle (the gutter). Also a soft, dark picture of the wizard's room behind it, so the book lies in
 // his room as the camera moves into it. Sizes come from systems/adventure/storyBook.js.
 // Run: node tools/story-book-art.mjs (pages not painted yet are skipped, and listed).
@@ -8,16 +8,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { STORY_LEGEND_ALL } from '../src/data/adventure/storyLegend.js';
-import { BOOK_BLOCK, BOOK_COVER, bookLayout } from '../src/systems/adventure/storyBook.js';
+import {
+  BOOK_BLOCK, BOOK_COVER, BOOK_PAPER, bookLayout,
+} from '../src/systems/adventure/storyBook.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public/assets/adventure/story/legend');
 const PAGES = join(ROOT, 'images/story/legend');
 
-// The pages are kept this big (a little more than the book shows them at, so the camera's slow move
-// in stays sharp), and this good as WebP.
-const PAGE_SIZE = { width: 1280, height: 720 };
-const PAGE_QUALITY = 84;
+// How good the pages are kept, as WebP.
+const PAGE_QUALITY = 86;
 // The room behind the book: how blurred and how dark.
 const ROOM = 'images/story/opening/wizard-room.png';
 const ROOM_BLUR = 7;
@@ -33,17 +33,7 @@ const GUTTER_DARK = 0.42;
 
 mkdirSync(OUT, { recursive: true });
 
-const missing = [];
-for (const { picture } of STORY_LEGEND_ALL) {
-  const from = join(PAGES, `${picture}.png`);
-  if (!existsSync(from)) { missing.push(picture); continue; }
-  await sharp(from).resize(PAGE_SIZE.width, PAGE_SIZE.height, { fit: 'cover' }).webp({ quality: PAGE_QUALITY })
-    .toFile(join(OUT, `${picture}.webp`));
-  console.log(`${picture}.webp`);
-}
-if (missing.length) console.log(`not painted yet: ${missing.join(', ')}`);
-
-const { cover, paper } = bookLayout();
+const { picture, cover, paper } = bookLayout();
 const W = cover.width;
 const H = cover.height;
 const px = BOOK_COVER;
@@ -69,9 +59,22 @@ const book = `<defs><radialGradient id="leather" cx="0.5" cy="0.45" r="0.75">`
   + `<rect x="${px + half}" y="${py}" width="${half}" height="${paper.height}" rx="3" fill="url(#right)"/>`;
 await sharp(svg(W, H, book)).png().toFile(join(OUT, 'book.png'));
 
-// A sheet of paper for a page as it turns: one page's paper, plain (the picture goes on it).
-await sharp(svg(half, paper.height, `<rect width="${half}" height="${paper.height}" fill="${PAPER[0]}"/>`))
-  .png().toFile(join(OUT, 'sheet.png'));
+// Each page: the owner's picture printed on its two pages of paper, the paper's edges a little
+// darker (as on the book), at the book's own size. The whole sheet turns, paper and all.
+const paperSvg = svg(paper.width, paper.height, `<defs>${pageGradient('left', false)}${pageGradient('right', true)}</defs>`
+  + `<rect width="${half}" height="${paper.height}" fill="url(#left)"/>`
+  + `<rect x="${half}" width="${half}" height="${paper.height}" fill="url(#right)"/>`);
+const paperPng = await sharp(paperSvg).png().toBuffer();
+const missing = [];
+for (const { picture: name } of STORY_LEGEND_ALL) {
+  const from = join(PAGES, `${name}.png`);
+  if (!existsSync(from)) { missing.push(name); continue; }
+  const art = await sharp(from).resize(picture.width, picture.height, { fit: 'cover' }).toBuffer();
+  await sharp(paperPng).composite([{ input: art, left: BOOK_PAPER, top: BOOK_PAPER }])
+    .webp({ quality: PAGE_QUALITY }).toFile(join(OUT, `${name}.webp`));
+  console.log(`${name}.webp`);
+}
+if (missing.length) console.log(`not painted yet: ${missing.join(', ')}`);
 
 // The gutter: the shadow where the two pages meet, laid over the pictures, and a faint shade at
 // the pages' outer edges, so they look curved.
@@ -90,4 +93,4 @@ await sharp(svg(paper.width, paper.height, gutter)).png().toFile(join(OUT, 'gutt
 // The wizard's room behind the book, soft and dark.
 await sharp(join(ROOT, ROOM)).resize(1280, 720, { fit: 'cover' }).blur(ROOM_BLUR)
   .modulate({ brightness: ROOM_BRIGHTNESS }).webp({ quality: 80 }).toFile(join(OUT, 'room.webp'));
-console.log(`book.png ${W} x ${H} (block ${BOOK_BLOCK}), sheet.png, gutter.png, room.webp`);
+console.log(`book.png ${W} x ${H} (block ${BOOK_BLOCK}), gutter.png, room.webp`);

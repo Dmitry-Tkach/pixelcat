@@ -226,7 +226,7 @@ The legend is told from a book, not in parallax (the owner's choice: flat pictur
 - `systems/adventure/storyBook.js`: the timing (move in, pages, turns, move out), the page turn and
   the book's sizes; tested in `tests/adventure-story-book.test.js`.
 - `node tools/story-book-art.mjs`: prepares `images/story/legend/page-N.png` as WebP and draws the
-  book (cover, paper, turning sheet, gutter) and the dark room behind it.
+  book (cover, paper, gutter), each page printed on its paper and the dark room behind it.
 - `scenes/AdventureStoryBookScene.js` plays a shot with `book` (`the-legend-book`); the preview
   switches to it. `node tools/story-frame.mjs the-legend-book <seconds>` draws its frames.
 - The owner's page prompts: `prompts/story/legend/legend-pages.md`, scenario in `scenario.md`.

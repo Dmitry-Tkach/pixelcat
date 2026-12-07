@@ -19,6 +19,13 @@ export const BOOK_DRIFT = 0.035;
 export const BOOK_INTRO = 2.2;
 export const BOOK_TURN = 1.1;
 export const BOOK_OUTRO = 1.8;
+// A turning page: how many strips it is drawn in, how much its outer part bends ahead (radians),
+// how far the viewer's eye is (in half-page widths: nearer makes the lifted page grow more), and how
+// dark it gets standing on its edge.
+export const CURL_STRIPS = 32;
+export const CURL_BEND = 0.9;
+export const CURL_EYE = 4;
+export const CURL_SHADE = 0.5;
 // A page shows this long unless it says otherwise.
 export const BOOK_PAGE_SECONDS = 6.5;
 
@@ -92,16 +99,37 @@ export function bookAt(book, t) {
 }
 
 /**
- * How a turning page looks at `turn` (0 to 1): the right half of the page showing folds over to
- * the gutter, then the next page's left half unfolds from it. `side`: which half is in the air,
- * 'right' (the old page's) or 'left' (the new one's); `width`: its width, of a half page (1 flat,
- * 0 on its edge); `shade`: how dark it is (darker as it stands up from the page).
+ * A turning page at `turn` (0 to 1), bent like paper, in `strips` thin strips from the spine out to
+ * the page's outer edge. The page swings over the spine (its angle there goes from flat on the right,
+ * 0, to flat on the left, pi), and bends as it goes: its outer part is a little ahead, as if lifted
+ * by its edge (CURL_BEND), so it curves. Each strip: `x0`, `x1`, where its spine side and outer side
+ * are seen across the screen (in half-page widths from the spine: -1 to 1, negative on the left);
+ * `scale`, how much nearer it looks as it lifts toward the viewer (CURL_EYE); `back`, whether its
+ * back (the next page's left half) is seen rather than its front (this page's right half); `shade`,
+ * how dark it is as it tilts away from the light; and `lift`, how high it is (for its shadow).
  */
-export function turnAt(turn) {
-  const k = ease(turn);
-  const side = k < 0.5 ? 'right' : 'left';
-  const width = side === 'right' ? 1 - k * 2 : k * 2 - 1;
-  return { side, width, shade: 0.45 * (1 - width) };
+export function curlAt(turn, strips = CURL_STRIPS) {
+  const swing = Math.PI * ease(turn);
+  const out = [];
+  let x = 0;
+  let z = 0;
+  for (let i = 0; i < strips; i++) {
+    const u = (i + 0.5) / strips;
+    const angle = Math.min(Math.PI, swing + CURL_BEND * Math.sin(swing) * u);
+    const dx = Math.cos(angle) / strips;
+    const dz = Math.sin(angle) / strips;
+    const lift = z + dz / 2;
+    const scale = CURL_EYE / (CURL_EYE - lift);
+    const facing = Math.cos(angle);
+    out.push({
+      x0: x * scale, x1: (x + dx) * scale, scale, lift,
+      back: facing < 0,
+      shade: CURL_SHADE * (1 - Math.abs(facing)),
+    });
+    x += dx;
+    z += dz;
+  }
+  return out;
 }
 
 /**

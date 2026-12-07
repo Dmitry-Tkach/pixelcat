@@ -25,7 +25,9 @@ import {
 import {
   cameraAt, castAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
-import { bookAt, bookLayout, bookPlace, turnAt } from '../src/systems/adventure/storyBook.js';
+import {
+  CURL_STRIPS, bookAt, bookLayout, bookPlace, curlAt,
+} from '../src/systems/adventure/storyBook.js';
 import { STORY_LEGEND_PATH } from '../src/data/adventure/storyLegend.js';
 import {
   DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
@@ -231,40 +233,62 @@ async function frame(t) {
 /** One frame of a shot told from a book, at `t` seconds, as a PNG buffer. */
 async function bookFrame(t) {
   const legend = (file) => join(PUBLIC, STORY_LEGEND_PATH, file);
-  const { picture, paper, cover } = bookLayout();
+  const { paper, cover } = bookLayout();
+  const half = paper.width / 2;
   const b = bookAt(shot.book, t);
   const pages = shot.book.pages;
-  // A page's picture at the book's size, and one of its halves.
-  const pageHalf = async (i, side) => sharp(await sharp(legend(`${pages[i].picture}.webp`))
-    .resize(picture.width, picture.height).toBuffer())
-    .extract({ left: side === 'left' ? 0 : picture.width / 2, top: 0, width: picture.width / 2, height: picture.height })
-    .toBuffer();
+  // A part of a page (its picture on its paper), `left` px from the page's left, `width` wide.
+  const pagePart = (i, left, width) => sharp(legend(`${pages[i].picture}.webp`))
+    .extract({ left: Math.round(left), top: 0, width: Math.max(1, Math.round(width)), height: paper.height }).toBuffer();
   // The book at zoom 1, its top left at the cover's corner.
   const at = (x, y) => ({ left: Math.round(x - cover.x), top: Math.round(y - cover.y) });
   const parts = [
-    { input: await pageHalf(b.page, 'left'), ...at(picture.x, picture.y) },
-    { input: await pageHalf(b.turn === null ? b.page : b.next, 'right'), ...at(0, picture.y) },
+    { input: await pagePart(b.page, 0, half), ...at(paper.x, paper.y) },
+    { input: await pagePart(b.turn === null ? b.page : b.next, half, half), ...at(0, paper.y) },
     { input: legend('gutter.png'), ...at(paper.x, paper.y) },
   ];
   if (b.turn !== null) {
-    const turn = turnAt(b.turn);
-    const half = paper.width / 2;
-    const sheet = await sharp(legend('sheet.png')).composite([{
-      input: await pageHalf(turn.side === 'right' ? b.page : b.next, turn.side),
-      left: turn.side === 'right' ? 0 : picture.x - paper.x, top: picture.y - paper.y,
-    }]).modulate({ brightness: 1 - turn.shade }).png().toBuffer();
-    const w = Math.max(1, Math.round(half * turn.width));
-    parts.push({ input: await sharp(sheet).resize(w, paper.height, { fit: 'fill' }).toBuffer(), ...at(turn.side === 'right' ? 0 : -w, paper.y) });
+    // The turning page, strip by strip, as the scene draws it (storyBook.js curlAt); its shadow too.
+    const strips = curlAt(b.turn);
+    const sw = half / CURL_STRIPS;
+    for (const strip of strips) {
+      if (strip.lift <= 0) continue;
+      const x = Math.min(strip.x0, strip.x1) * half + strip.lift * 0.25 * half;
+      const w = Math.max(1, Math.round(Math.abs(strip.x1 - strip.x0) * half + 1));
+      const alpha = 0.28 * Math.min(1, strip.lift * 4) * (1 - strip.lift * 0.5);
+      parts.push({ input: { create: { width: w, height: paper.height, channels: 4, background: { r: 42, g: 26, b: 10, alpha } } }, ...at(x, paper.y) });
+    }
+    for (const [i, strip] of strips.entries()) {
+      // Whole pixels, each strip reaching a pixel over the next, so no line shows between them.
+      const x = Math.floor(Math.min(strip.x0, strip.x1) * half);
+      const w = Math.max(1, Math.ceil(Math.max(strip.x0, strip.x1) * half) - x + 1);
+      const h = Math.round(paper.height * strip.scale);
+      const from = strip.back ? (CURL_STRIPS - 1 - i) * sw : half + i * sw;
+      const piece = await sharp(await pagePart(strip.back ? b.next : b.page, from, sw))
+        .resize(w, h, { fit: 'fill' }).modulate({ brightness: 1 - strip.shade }).toBuffer();
+      parts.push({ input: piece, ...at(x, -h / 2) });
+    }
   }
-  const book = await sharp(legend('book.png')).composite(parts).png().toBuffer();
+  // Pieces lifted toward the viewer may reach past the cover: draw on a canvas with room round it.
+  const pad = 80;
+  const canvas = await sharp({ create: { width: cover.width + pad * 2, height: cover.height + pad * 2, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: legend('book.png'), left: pad, top: pad },
+      ...parts.map((p) => ({ ...p, left: p.left + pad, top: p.top + pad }))]).png().toBuffer();
   const where = bookPlace(VIEW, b.zoom);
-  const w = Math.round(cover.width * where.scale);
-  const h = Math.round(cover.height * where.scale);
-  const scaled = await sharp(book).resize(w, h).toBuffer();
+  const w = Math.round((cover.width + pad * 2) * where.scale);
+  const h = Math.round((cover.height + pad * 2) * where.scale);
+  const scaled = await sharp(canvas).resize(w, h).toBuffer();
   const room = await sharp(legend('room.webp')).resize(VIEW.width, VIEW.height).toBuffer();
-  const framed = await sharp(room).composite([{
-    input: scaled, left: Math.round(where.x + cover.x * where.scale), top: Math.round(where.y + cover.y * where.scale),
-  }]).modulate({ brightness: Math.max(0.001, b.shown) }).png().toBuffer();
+  const left = Math.round(where.x + (cover.x - pad) * where.scale);
+  const top = Math.round(where.y + (cover.y - pad) * where.scale);
+  // Clip to the screen (sharp wants every piece inside the canvas).
+  const cut = { left: Math.max(0, -left), top: Math.max(0, -top) };
+  const piece = await sharp(scaled).extract({
+    left: cut.left, top: cut.top,
+    width: Math.min(w - cut.left, VIEW.width - Math.max(0, left)), height: Math.min(h - cut.top, VIEW.height - Math.max(0, top)),
+  }).toBuffer();
+  const framed = await sharp(room).composite([{ input: piece, left: Math.max(0, left), top: Math.max(0, top) }])
+    .modulate({ brightness: Math.max(0.001, b.shown) }).png().toBuffer();
   const words = wordsSvg(t);
   return words ? sharp(framed).composite([{ input: Buffer.from(words), left: 0, top: 0 }]).png().toBuffer() : framed;
 }
