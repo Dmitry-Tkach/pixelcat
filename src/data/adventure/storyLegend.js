@@ -58,28 +58,32 @@ const ALL_PAGES = [
     words: ['Then the seven wizards raised their staffs...', '...and their magic held the dragon still.'],
   },
   {
-    picture: 'page-10', drawn: false,
-    words: ['A brave young cat leapt onto the dragon...', '...kicked the Bandit King off and grabbed the crown!'],
+    picture: 'page-10', drawn: true,
+    words: ['Then a brave young cat leapt onto the dragon\'s back...', '...right behind the Bandit King!'],
   },
   {
-    picture: 'page-11', drawn: false, seconds: 8.5,
+    picture: 'page-11', drawn: true,
+    words: ['He kicked the Bandit King off the dragon...', '...and the crown flew from his head!'],
+  },
+  {
+    picture: 'page-12', drawn: true,
+    words: ['The Bandit King was beaten.', 'The golden crown lay in the dust.'],
+  },
+  {
+    picture: 'page-13', drawn: true, seconds: 8.5,
     words: [
       'The bandits ran for their lives.',
-      'The Bandit King escaped through the drains, shouting:',
+      'The Bandit King ran too, shouting:',
       '"My time will come! The kingdom will be mine!"',
     ],
   },
   {
-    picture: 'page-12', drawn: false, seconds: 9,
+    picture: 'page-14', drawn: true, seconds: 9,
     words: [
       'So no one could ever use it again, they broke the crown...',
-      '...into seven pieces, and hid them in seven worlds.',
+      '...and sent its pieces to hide in the magic worlds.',
       'And the dragon fell asleep under the old castle.',
     ],
-  },
-  {
-    picture: 'page-13', drawn: false,
-    words: ['Tonight, a rune stone shone...', '...that means someone has found the first piece.'],
   },
 ];
 
