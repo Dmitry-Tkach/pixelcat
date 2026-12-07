@@ -1,7 +1,5 @@
 import Phaser from 'phaser';
-import {
-  STORY_CHARACTERS, STORY_PATH, STORY_SHOTS, STORY_SPEAKERS,
-} from '../data/adventure/storyOpening.js';
+import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../data/adventure/storyOpening.js';
 import {
   cameraAt, castAt, entryAt, flareAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../systems/adventure/storyParallax.js';
@@ -10,10 +8,7 @@ import {
   DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
   birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
 } from '../systems/adventure/storyLife.js';
-import {
-  BOX_ALPHA, BOX_BORDER, BOX_BORDER_WIDTH, BOX_FILL, BOX_RADIUS, BOX_INNER_ALPHA, BOX_INNER_INSET, FONT, LABEL_RADIUS,
-  LABEL_TEXT, NARRATION, SPOKEN, WORDS_FADE, lineAt, wordsLayout,
-} from '../systems/adventure/storyWords.js';
+import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
 // layers sliding at their own speeds as the camera moves, the characters standing in it, sparkles
@@ -210,17 +205,8 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.buildLife(layers, inFront);
 
     const top = layers.length * 2 + 1;
-    const view = this.scale;
-    // The dialog box (storyWords.js): drawn again whenever the line changes.
-    this.wordsBox = this.add.graphics().setDepth(top);
-    this.words = this.add.text(0, 0, '', { fontFamily: FONT, align: 'center' }).setOrigin(0.5).setDepth(top);
-    this.speakerName = this.add.text(0, 0, '', {
-      fontFamily: FONT, fontSize: `${LABEL_TEXT.size}px`, fontStyle: LABEL_TEXT.style, color: LABEL_TEXT.color,
-      stroke: LABEL_TEXT.stroke, strokeThickness: LABEL_TEXT.strokeWidth,
-    }).setOrigin(0.5).setDepth(top);
-    this.line = null;
-    // The game's font loads from the web: draw the line again once it is in.
-    document.fonts?.ready.then(() => { this.line = null; });
+    // The dialog box (AdventureStoryDialog.js), in front of everything.
+    this.dialog = new StoryDialog(this, top);
 
     this.ready = true;
     this.place();
@@ -452,37 +438,7 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.placeLife(t, at, shown);
 
     // The words: one line for the shot, or lines that change at set times, fading in.
-    const line = lineAt(this.shot.words, t);
-    if (!this.line || this.line.text !== line.text || this.line.who !== line.who) this.showLine(line);
-    const fade = Math.min(1, Math.max(0, (t - line.t) / WORDS_FADE));
-    const on = shown.words && !!line.text;
-    this.wordsBox.setVisible(on);
-    this.words.setVisible(on);
-    this.speakerName.setVisible(on && !!line.who);
-    this.words.setAlpha(line.t === 0 ? 1 : fade);
-  }
-
-  /** Draws the dialog box for `line` ({ text, who }): its box, its speaker's label and its words. */
-  showLine(line) {
-    this.line = line;
-    const speaker = line.who ? STORY_SPEAKERS[line.who] : null;
-    const { box, label, text, wrap } = wordsLayout(this.scale, speaker);
-    const g = this.wordsBox.clear();
-    g.fillStyle(BOX_FILL, BOX_ALPHA).fillRoundedRect(box.x, box.y, box.width, box.height, BOX_RADIUS);
-    g.lineStyle(BOX_BORDER_WIDTH, BOX_BORDER, 1).strokeRoundedRect(box.x, box.y, box.width, box.height, BOX_RADIUS);
-    const i = BOX_INNER_INSET;
-    g.lineStyle(1, BOX_BORDER, BOX_INNER_ALPHA)
-      .strokeRoundedRect(box.x + i, box.y + i, box.width - i * 2, box.height - i * 2, BOX_RADIUS - i / 2);
-    if (label) {
-      g.fillStyle(speaker.color, 1).fillRoundedRect(label.x, label.y, label.width, label.height, LABEL_RADIUS);
-      g.lineStyle(BOX_BORDER_WIDTH, BOX_BORDER, 1).strokeRoundedRect(label.x, label.y, label.width, label.height, LABEL_RADIUS);
-      this.speakerName.setText(speaker.name).setPosition(label.x + label.width / 2, label.y + label.height / 2);
-    }
-    const look = speaker ? SPOKEN : NARRATION;
-    this.words.setText(line.text).setPosition(text.x, text.y).setStyle({
-      fontFamily: FONT, fontSize: `${look.size}px`, fontStyle: look.style, color: look.color,
-      align: 'center', wordWrap: { width: wrap },
-    });
+    this.dialog.place(this.shot.words, t, shown.words);
   }
 
   /** Puts the haze, smoke, petals and birds where they are at `t` seconds. */

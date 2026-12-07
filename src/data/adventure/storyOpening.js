@@ -7,6 +7,9 @@
 // alone), and Pix and Sidi painted into the village, talking at the rune stone (cut out by the
 // tool, see storyPaintings.js). The words are stand-ins until the owner writes the opening's lines.
 
+import { STORY_LEGEND } from './storyLegend.js';
+import { bookTimes, bookWords } from '../../systems/adventure/storyBook.js';
+
 export const STORY_PATH = 'assets/adventure/story';
 
 // The characters the shots can use. `frames`: pictures played in a loop at `fps`. `feet`, `middle`:
@@ -250,5 +253,12 @@ export const STORY_SHOTS = {
       { t: 7.4, who: 'wizard', text: 'So it was broken into seven pieces, hidden across the Lands.' },
       { t: 12, who: 'wizard', text: 'Tonight the rune stone shone. Someone found the first piece!' },
     ],
+  },
+  // The wizard's legend, told from his old book (storyLegend.js; AdventureStoryBookScene plays a
+  // shot with `book`): its length and words come from its pages.
+  'the-legend-book': {
+    book: STORY_LEGEND,
+    seconds: bookTimes(STORY_LEGEND).seconds,
+    words: bookWords(STORY_LEGEND),
   },
 };

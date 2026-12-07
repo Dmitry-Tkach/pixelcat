@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { STORY_SHOTS } from '../data/adventure/storyOpening.js';
 import { AdventureStoryScene } from '../scenes/AdventureStoryScene.js';
+import { AdventureStoryBookScene } from '../scenes/AdventureStoryBookScene.js';
 
 const el = (id) => document.getElementById(id);
 const settings = {
@@ -29,16 +30,25 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [],
 });
-game.scene.add('AdventureStory', AdventureStoryScene, true, { shot, loop: true, settings });
-const scene = () => game.scene.getScene('AdventureStory');
+// A shot told from a book (the wizard's legend) plays in its own scene; the others in the parallax one.
+const sceneFor = (id) => (STORY_SHOTS[id].book ? 'AdventureStoryBook' : 'AdventureStory');
+game.scene.add('AdventureStory', AdventureStoryScene, false);
+game.scene.add('AdventureStoryBook', AdventureStoryBookScene, false);
+game.scene.start(sceneFor(shot), { shot, loop: true, settings });
+const scene = () => game.scene.getScene(sceneFor(shot));
 
 // One button for each shot; the chosen one is lit.
 const shotButtons = Object.keys(STORY_SHOTS).map((id) => {
   const b = document.createElement('button');
   b.textContent = id;
   b.onclick = () => {
+    const before = sceneFor(shot);
     shot = id;
-    scene().scene.restart({ shot, loop: true, settings });
+    if (sceneFor(shot) === before) scene().scene.restart({ shot, loop: true, settings });
+    else {
+      game.scene.stop(before);
+      game.scene.start(sceneFor(shot), { shot, loop: true, settings });
+    }
     light();
   };
   el('shots').append(b);

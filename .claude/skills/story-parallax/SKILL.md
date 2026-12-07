@@ -218,10 +218,23 @@ keep-list for fixes), plus these rules for paintings that cut well:
 - **Soft focus:** `soften` on the painting blurs the nearest layer in the tool (free at run time).
 - The preview page has switches for water, haze, and smoke/petals/birds, to compare.
 
+## The book: the wizard's legend
+
+The legend is told from a book, not in parallax (the owner's choice: flat pictures, no layers):
+- `data/adventure/storyLegend.js`: its pages (`picture`, `words` up to WORDS_FIT letters a line,
+  `seconds`, `drawn`). Only `drawn` pages show: set it to true when the owner's picture is in.
+- `systems/adventure/storyBook.js`: the timing (move in, pages, turns, move out), the page turn and
+  the book's sizes; tested in `tests/adventure-story-book.test.js`.
+- `node tools/story-book-art.mjs`: prepares `images/story/legend/page-N.png` as WebP and draws the
+  book (cover, paper, turning sheet, gutter) and the dark room behind it.
+- `scenes/AdventureStoryBookScene.js` plays a shot with `book` (`the-legend-book`); the preview
+  switches to it. `node tools/story-frame.mjs the-legend-book <seconds>` draws its frames.
+- The owner's page prompts: `prompts/story/legend/legend-pages.md`, scenario in `scenario.md`.
+
 ## Words: the dialog box
 
-Lines show in a dialog box (`systems/adventure/storyWords.js`, drawn by the scene and by the frame
-tool): ink-blue, gold border, rounded. A spoken line (`words: [{ t, who, text }]`) gets its speaker's
+Lines show in a dialog box (`systems/adventure/storyWords.js`, drawn by `AdventureStoryDialog.js` in
+both scenes, and by the frame tool): ink-blue, gold border, rounded. A spoken line (`words: [{ t, who, text }]`) gets its speaker's
 name label in their colour (`STORY_SPEAKERS` in storyOpening.js: Pix red, Sidi teal) and cream
 words, without quote marks; narration (a plain string, or no `who`) is pale-gold italic.
 

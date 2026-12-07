@@ -7,6 +7,8 @@ import {
 } from '../src/systems/adventure/storyParallax.js';
 
 const VIEW = { width: 1280, height: 720 };
+// The painted shots (a shot told from a book has no painting: adventure-story-book.test.js).
+const PAINTED = Object.entries(STORY_SHOTS).filter(([, shot]) => !shot.book);
 const manifest = (shot) => JSON.parse(readFileSync(`public/${STORY_PATH}/opening/${shot.painting}/layers.json`, 'utf8'));
 
 describe('the story camera', () => {
@@ -117,7 +119,7 @@ describe('running along a path', () => {
 });
 
 describe('the opening shots', () => {
-  for (const [id, shot] of Object.entries(STORY_SHOTS)) {
+  for (const [id, shot] of PAINTED) {
     it(`${id}: every whole-picture layer fills the screen all through the camera move`, () => {
       const m = manifest(shot);
       for (const layer of m.layers) {
@@ -149,7 +151,7 @@ describe('the opening shots', () => {
   }
 
   it('cuts every shot\'s painting, with a layer for each character painted into it', () => {
-    for (const [id, shot] of Object.entries(STORY_SHOTS)) {
+    for (const [id, shot] of PAINTED) {
       const painting = STORY_PAINTINGS[shot.painting];
       expect(painting, id).toBeDefined();
       const m = manifest(shot);
@@ -166,14 +168,14 @@ describe('the opening shots', () => {
   });
 
   it('draws each shot\'s layers back to front', () => {
-    for (const shot of Object.values(STORY_SHOTS)) {
+    for (const [, shot] of PAINTED) {
       const { layers } = manifest(shot);
       for (let i = 1; i < layers.length; i++) expect(layers[i].from).toBeGreaterThanOrEqual(layers[i - 1].from);
     }
   });
 
   it('gives every pose a shot asks for to its drawn characters, with a picture for it', () => {
-    for (const [id, shot] of Object.entries(STORY_SHOTS)) {
+    for (const [id, shot] of PAINTED) {
       const drawn = manifest(shot).layers.filter((l) => l.poses);
       for (const { pose } of shot.poses ?? []) {
         expect(drawn.length, id).toBeGreaterThan(0);

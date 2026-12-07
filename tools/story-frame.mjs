@@ -8,7 +8,9 @@
 //
 // Run: node tools/story-frame.mjs <shot> [seconds ...]  (default: its start, middle and end)
 // Writes images/story/opening/preview/<shot>-<seconds>.png for each, and with more than one,
-// <shot>-sheet.png: all of them side by side, two to a row, at half size.
+// <shot>-sheet.png: all of them side by side, two to a row, at half size. A shot told from a book
+// (the wizard's legend) is drawn as AdventureStoryBookScene draws it: the room, the book, its pages
+// and a page turning (systems/adventure/storyBook.js).
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +25,8 @@ import {
 import {
   cameraAt, castAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
+import { bookAt, bookLayout, bookPlace, turnAt } from '../src/systems/adventure/storyBook.js';
+import { STORY_LEGEND_PATH } from '../src/data/adventure/storyLegend.js';
 import {
   DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
   birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
@@ -41,8 +45,9 @@ const [id, ...times] = process.argv.slice(2);
 const shot = STORY_SHOTS[id];
 if (!shot) throw new Error(`No shot named ${id} in data/adventure/storyOpening.js`);
 const seconds = times.length ? times.map(Number) : [0, shot.seconds / 2, shot.seconds];
-const dir = join(PUBLIC, STORY_PATH, 'opening', shot.painting);
-const manifest = JSON.parse(readFileSync(join(dir, 'layers.json'), 'utf8'));
+// A shot told from a book has no painting: its frames are drawn by bookFrame.
+const dir = shot.book ? null : join(PUBLIC, STORY_PATH, 'opening', shot.painting);
+const manifest = shot.book ? null : JSON.parse(readFileSync(join(dir, 'layers.json'), 'utf8'));
 
 /** A picture the size of the screen, as SVG, holding `body`. */
 const screenSvg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${VIEW.width}" height="${VIEW.height}">${body}</svg>`;
@@ -223,10 +228,51 @@ async function frame(t) {
   return sharp({ create: { ...VIEW, channels: 4, background: '#ff00ff' } }).composite(parts).png().toBuffer();
 }
 
+/** One frame of a shot told from a book, at `t` seconds, as a PNG buffer. */
+async function bookFrame(t) {
+  const legend = (file) => join(PUBLIC, STORY_LEGEND_PATH, file);
+  const { picture, paper, cover } = bookLayout();
+  const b = bookAt(shot.book, t);
+  const pages = shot.book.pages;
+  // A page's picture at the book's size, and one of its halves.
+  const pageHalf = async (i, side) => sharp(await sharp(legend(`${pages[i].picture}.webp`))
+    .resize(picture.width, picture.height).toBuffer())
+    .extract({ left: side === 'left' ? 0 : picture.width / 2, top: 0, width: picture.width / 2, height: picture.height })
+    .toBuffer();
+  // The book at zoom 1, its top left at the cover's corner.
+  const at = (x, y) => ({ left: Math.round(x - cover.x), top: Math.round(y - cover.y) });
+  const parts = [
+    { input: await pageHalf(b.page, 'left'), ...at(picture.x, picture.y) },
+    { input: await pageHalf(b.turn === null ? b.page : b.next, 'right'), ...at(0, picture.y) },
+    { input: legend('gutter.png'), ...at(paper.x, paper.y) },
+  ];
+  if (b.turn !== null) {
+    const turn = turnAt(b.turn);
+    const half = paper.width / 2;
+    const sheet = await sharp(legend('sheet.png')).composite([{
+      input: await pageHalf(turn.side === 'right' ? b.page : b.next, turn.side),
+      left: turn.side === 'right' ? 0 : picture.x - paper.x, top: picture.y - paper.y,
+    }]).modulate({ brightness: 1 - turn.shade }).png().toBuffer();
+    const w = Math.max(1, Math.round(half * turn.width));
+    parts.push({ input: await sharp(sheet).resize(w, paper.height, { fit: 'fill' }).toBuffer(), ...at(turn.side === 'right' ? 0 : -w, paper.y) });
+  }
+  const book = await sharp(legend('book.png')).composite(parts).png().toBuffer();
+  const where = bookPlace(VIEW, b.zoom);
+  const w = Math.round(cover.width * where.scale);
+  const h = Math.round(cover.height * where.scale);
+  const scaled = await sharp(book).resize(w, h).toBuffer();
+  const room = await sharp(legend('room.webp')).resize(VIEW.width, VIEW.height).toBuffer();
+  const framed = await sharp(room).composite([{
+    input: scaled, left: Math.round(where.x + cover.x * where.scale), top: Math.round(where.y + cover.y * where.scale),
+  }]).modulate({ brightness: Math.max(0.001, b.shown) }).png().toBuffer();
+  const words = wordsSvg(t);
+  return words ? sharp(framed).composite([{ input: Buffer.from(words), left: 0, top: 0 }]).png().toBuffer() : framed;
+}
+
 mkdirSync(PREVIEW, { recursive: true });
 const frames = [];
 for (const t of seconds) {
-  const png = await frame(t);
+  const png = await (shot.book ? bookFrame(t) : frame(t));
   const file = join(PREVIEW, `${id}-${t}.png`);
   await sharp(png).toFile(file);
   frames.push(png);
