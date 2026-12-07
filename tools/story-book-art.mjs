@@ -28,8 +28,8 @@ const GOLD = '#d9a944';
 const PAPER = ['#f6ead0', '#e8d6ae'];
 const PAGE_EDGE = '#efe0bd';
 // The gutter's shadow: how wide (of half the paper) and how dark at its deepest.
-const GUTTER_WIDTH = 0.16;
-const GUTTER_DARK = 0.42;
+const GUTTER_WIDTH = 0.05;
+const GUTTER_DARK = 0.35;
 
 mkdirSync(OUT, { recursive: true });
 
