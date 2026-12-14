@@ -5,11 +5,13 @@ import {
   BOOK_FAR, COVER_STRIPS, CURL_STRIPS, bookAt, bookLayout, bookPlace, bookShift, curlAt,
 } from '../systems/adventure/storyBook.js';
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
+import { playCues } from '../systems/adventure/storySounds.js';
 
 // Plays a story shot told from a book (data/adventure/storyOpening.js, a shot with `book`): the
 // wizard's legend. The book lies closed in his room; the camera moves into it, its cover swings
 // open, each page's picture shows while he reads it in the dialog box, and the pages turn one by
-// one; at the end the cover swings shut and the camera moves back out. Its timing and sizes are in systems/adventure/storyBook.js, its art is prepared by
+// one; at the end the cover swings shut and the camera moves back out. The cover creaks and thumps, and the
+// pages swish as they turn (its `sounds`, storySounds.js bookSounds). Its timing and sizes are in systems/adventure/storyBook.js, its art is prepared by
 // tools/story-book-art.mjs. Like AdventureStoryScene, story-preview.html changes its settings.
 
 // A turning page's strips overlap by this much (pixels), so no gap shows between them; its shadow
@@ -115,14 +117,19 @@ export class AdventureStoryBookScene extends Phaser.Scene {
   update(_, delta) {
     if (!this.ready) return;
     if (this.settings.playing) {
+      // The sounds whose time comes as it plays on (storySounds.js); starting over, from the start.
+      let from = this.time0;
       this.time0 += (delta / 1000) * this.settings.speed;
       if (this.time0 > this.shot.seconds) {
-        if (this.loop) this.time0 = 0;
-        else {
+        if (this.loop) {
+          this.time0 = 0;
+          from = -1;
+        } else {
           this.time0 = this.shot.seconds;
           this.events.emit('story-shot-done', this.shotId);
         }
       }
+      playCues(this.registry.get('audio'), this.shot.sounds, from, this.time0);
     }
     this.place();
   }

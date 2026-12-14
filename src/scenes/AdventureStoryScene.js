@@ -10,13 +10,15 @@ import {
 } from '../systems/adventure/storyLife.js';
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
 import { fadeAt, flightAt } from '../systems/adventure/storyFlight.js';
+import { playCues } from '../systems/adventure/storySounds.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
 // layers sliding at their own speeds as the camera moves, the characters standing in it, sparkles
 // floating and glows pulsing; drawn characters change pose, glows flare and words change at the
 // shot's set times. The water ripples, chimneys smoke, petals fall and birds cross the far sky,
 // and a haze lies over the distance, where the shot asks for them. Things fly by magic (`flying`:
-// the wizard's book, storyFlight.js), and a shot may fade in from black or out to it (`fade`). Started with { shot, loop };
+// the wizard's book, storyFlight.js), and a shot may fade in from black or out to it (`fade`).
+// Its `sounds` play at their times through the game's AudioManager (storySounds.js). Started with { shot, loop };
 // story-preview.html also changes its settings while it plays (playing, speed, strength, shown).
 
 // The soft light used for sparkles and glows: its size in pixels, drawn once.
@@ -347,14 +349,19 @@ export class AdventureStoryScene extends Phaser.Scene {
   update(_, delta) {
     if (!this.ready) return;
     if (this.settings.playing) {
+      // The sounds whose time comes as it plays on (storySounds.js); starting over, from the start.
+      let from = this.time0;
       this.time0 += (delta / 1000) * this.settings.speed;
       if (this.time0 > this.shot.seconds) {
-        if (this.loop) this.time0 = 0;
-        else {
+        if (this.loop) {
+          this.time0 = 0;
+          from = -1;
+        } else {
           this.time0 = this.shot.seconds;
           this.events.emit('story-shot-done', this.shotId);
         }
       }
+      playCues(this.registry.get('audio'), this.shot.sounds, from, this.time0);
     }
     this.place();
   }

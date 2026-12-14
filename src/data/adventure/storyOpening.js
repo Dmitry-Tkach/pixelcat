@@ -9,6 +9,7 @@
 
 import { STORY_LEGEND, STORY_LEGEND_PATH } from './storyLegend.js';
 import { bookTimes, bookWords } from '../../systems/adventure/storyBook.js';
+import { bookSounds } from '../../systems/adventure/storySounds.js';
 
 export const STORY_PATH = 'assets/adventure/story';
 
@@ -255,6 +256,8 @@ export const STORY_SHOTS = {
         { t: 6.1, x: 1025, y: 470, width: 110 },
       ],
     }],
+    // A sparkle of magic as the book glows out of its shelf (data/adventure/sounds.js).
+    sounds: [{ t: 3.7, sound: 'storyMagic' }],
     sparkles: { count: 30, color: 0xffd9a0 },
     glows: [
       // The fire's warm light, and the crystal ball's on the mantel.
@@ -274,6 +277,7 @@ export const STORY_SHOTS = {
     book: STORY_LEGEND,
     seconds: bookTimes(STORY_LEGEND).seconds,
     words: bookWords(STORY_LEGEND),
+    sounds: bookSounds(STORY_LEGEND),
   },
   // Back in the wizard's room after the legend (it fades in from black): the book flies back to its
   // shelf, and he rises with his staff for the news, its crystal flaring, as the camera moves in on
@@ -294,6 +298,8 @@ export const STORY_SHOTS = {
       { who: 'pix-wonder', x: 610, y: 700, height: 160 },
       { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 1.6, who: 'wizard-magic' }] },
     ],
+    // The magic falling away as the book flies home.
+    sounds: [{ t: 0.1, sound: 'storyMagicBack' }],
     flying: [{
       picture: `${STORY_LEGEND_PATH}/closed.png`,
       ground: [1025, 650],

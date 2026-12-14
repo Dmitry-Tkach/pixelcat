@@ -3,11 +3,12 @@
 // in AdventureStoryScene, over and over, and its controls change the scene's settings as it plays:
 // pause, scrub through the shot's time, speed, how deep the layers feel, and what is shown. With
 // "One after another" ticked, each shot plays once and the next one follows (to see how the wizard's
-// room leads into his book and back).
+// room leads into his book and back). Click anywhere once to hear its sounds (the browser's rule).
 import Phaser from 'phaser';
 import { STORY_SHOTS } from '../data/adventure/storyOpening.js';
 import { AdventureStoryScene } from '../scenes/AdventureStoryScene.js';
 import { AdventureStoryBookScene } from '../scenes/AdventureStoryBookScene.js';
+import { AudioManager } from '../audio/AudioManager.js';
 
 const el = (id) => document.getElementById(id);
 const settings = {
@@ -32,6 +33,11 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [],
 });
+// The game's sound, as startGame.js makes it: the story scenes play their sounds through it, and it
+// follows the game's sound switch. Browsers only allow sound after a click or a key press.
+const audio = new AudioManager();
+game.registry.set('audio', audio);
+for (const event of ['pointerdown', 'keydown']) document.addEventListener(event, () => audio.unlock());
 // A shot told from a book (the wizard's legend) plays in its own scene; the others in the parallax one.
 const sceneFor = (id) => (STORY_SHOTS[id].book ? 'AdventureStoryBook' : 'AdventureStory');
 game.scene.add('AdventureStory', AdventureStoryScene, false);
