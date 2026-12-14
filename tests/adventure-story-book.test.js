@@ -5,7 +5,8 @@ import {
 } from '../src/data/adventure/storyLegend.js';
 import { STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import {
-  BOOK_FAR, BOOK_INTRO, BOOK_MIDDLE_Y, BOOK_OUTRO, BOOK_TURN, bookAt, bookLayout, bookPlace, bookTimes, bookWords, curlAt,
+  BOOK_CLOSE, BOOK_FAR, BOOK_INTRO, BOOK_MIDDLE_Y, BOOK_OPEN, BOOK_OUTRO, BOOK_TURN, LEFT_APPEAR,
+  bookAt, bookLayout, bookPlace, bookShift, bookTimes, bookWords, curlAt,
 } from '../src/systems/adventure/storyBook.js';
 import { WORDS_BAND } from '../src/systems/adventure/storyWords.js';
 
@@ -16,25 +17,55 @@ const book = { who: 'wizard', intro: ['Hello'], pages: [
 ] };
 
 describe('the story book', () => {
-  it('shows each page in turn, with a page turn between them, then moves out', () => {
-    const { pages, seconds } = bookTimes(book);
-    expect(pages[0]).toEqual({ start: BOOK_INTRO, end: BOOK_INTRO + 4 });
-    expect(pages[1].start).toBeCloseTo(BOOK_INTRO + 4 + BOOK_TURN);
-    expect(seconds).toBeCloseTo(pages[1].end + BOOK_OUTRO);
+  it('opens, shows each page in turn with a page turn between them, closes, then moves out', () => {
+    const { pages, open, close, seconds } = bookTimes(book);
+    expect(open).toEqual({ start: BOOK_INTRO, end: BOOK_INTRO + BOOK_OPEN });
+    expect(pages[0].start).toBeCloseTo(open.end);
+    expect(pages[0].end).toBeCloseTo(open.end + 4);
+    expect(pages[1].start).toBeCloseTo(pages[0].end + BOOK_TURN);
+    expect(close.start).toBeCloseTo(pages[1].end);
+    expect(seconds).toBeCloseTo(close.start + BOOK_CLOSE + BOOK_OUTRO);
+  });
+
+  it('comes in closed, swings its cover open, and shuts it again at the end', () => {
+    const { pages, open, close, seconds } = bookTimes(book);
+    expect(bookAt(book, 1).cover).toBe(0);
+    expect(bookAt(book, open.start + BOOK_OPEN / 2).cover).toBeCloseTo(0.5);
+    expect(bookAt(book, pages[0].start + 1).cover).toBeNull();
+    expect(bookAt(book, close.start + BOOK_CLOSE / 4).cover).toBeCloseTo(0.75);
+    expect(bookAt(book, seconds).cover).toBe(0);
+    // The left page's picture appears once the cover lies open, and fades before it closes.
+    expect(bookAt(book, pages[0].start).left).toBe(0);
+    expect(bookAt(book, pages[0].start + LEFT_APPEAR).left).toBeCloseTo(1);
+    expect(bookAt(book, pages[1].start + 0.1).left).toBe(1);
+    expect(bookAt(book, pages[1].end).left).toBeCloseTo(0);
+    // Closed, it moves left a quarter of its width to stay in the middle; open, not at all.
+    expect(bookShift(0)).toBeCloseTo(0.25);
+    expect(bookShift(1)).toBeCloseTo(0);
+    expect(bookShift(null)).toBe(0);
+  });
+
+  it('swings the stiff cover without bending it', () => {
+    // Every strip tilts the same, so all are as dark, and all show the same side; a page bends.
+    const board = curlAt(0.4, 16, 0);
+    for (const strip of board) expect(strip.shade).toBeCloseTo(board[0].shade);
+    expect(board.every((strip) => strip.back === board[0].back)).toBe(true);
+    const page = curlAt(0.4, 16);
+    expect(page[15].shade).not.toBeCloseTo(page[0].shade);
   });
 
   it('moves in from far away, holds the pages near, turns them, and moves back out', () => {
     const { pages, seconds } = bookTimes(book);
     expect(bookAt(book, 0).zoom).toBeCloseTo(BOOK_FAR);
     expect(bookAt(book, 0).shown).toBe(0);
-    expect(bookAt(book, BOOK_INTRO + 1)).toMatchObject({ page: 0, next: null, turn: null, shown: 1 });
-    expect(bookAt(book, BOOK_INTRO + 1).zoom).toBeGreaterThanOrEqual(1);
+    expect(bookAt(book, pages[0].start + 1)).toMatchObject({ page: 0, next: null, turn: null, shown: 1 });
+    expect(bookAt(book, pages[0].start + 1).zoom).toBeGreaterThanOrEqual(1);
     const turning = bookAt(book, pages[0].end + BOOK_TURN / 2);
     expect(turning).toMatchObject({ page: 0, next: 1 });
     expect(turning.turn).toBeCloseTo(0.5);
     expect(bookAt(book, pages[1].start + 1).page).toBe(1);
     expect(bookAt(book, seconds).zoom).toBeCloseTo(BOOK_FAR);
-    expect(bookAt(book, seconds).shown).toBe(0);
+    expect(bookAt(book, seconds).shown).toBeCloseTo(0);
   });
 
   it('bends a turning page like paper: flat on the right, over the spine, flat on the left', () => {
@@ -84,7 +115,7 @@ describe('the legend', () => {
     for (const { picture } of STORY_LEGEND.pages) {
       expect(existsSync(`public/${STORY_LEGEND_PATH}/${picture}.webp`), picture).toBe(true);
     }
-    for (const file of ['book.png', 'gutter.png', 'room.webp']) {
+    for (const file of ['book.png', 'front.png', 'closed.png', 'gutter.png', 'room.webp']) {
       expect(existsSync(`public/${STORY_LEGEND_PATH}/${file}`), file).toBe(true);
     }
   });

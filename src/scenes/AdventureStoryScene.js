@@ -9,12 +9,14 @@ import {
   birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
 } from '../systems/adventure/storyLife.js';
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
+import { fadeAt, flightAt } from '../systems/adventure/storyFlight.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
 // layers sliding at their own speeds as the camera moves, the characters standing in it, sparkles
 // floating and glows pulsing; drawn characters change pose, glows flare and words change at the
 // shot's set times. The water ripples, chimneys smoke, petals fall and birds cross the far sky,
-// and a haze lies over the distance, where the shot asks for them. Started with { shot, loop };
+// and a haze lies over the distance, where the shot asks for them. Things fly by magic (`flying`:
+// the wizard's book, storyFlight.js), and a shot may fade in from black or out to it (`fade`). Started with { shot, loop };
 // story-preview.html also changes its settings while it plays (playing, speed, strength, shown).
 
 // The soft light used for sparkles and glows: its size in pixels, drawn once.
@@ -67,6 +69,12 @@ const DROP_SIZE = 4;
 const MIST_COLOR = 0xf4fbff;
 // The haze is drawn as a picture this many pixels tall, stretched over the painting.
 const HAZE_ROWS = 128;
+// A flying thing's trail: this many sparkles, each where it was this many seconds earlier, at
+// most this big (painting pixels), and only as it moves (full once it has moved TRAIL_FULL pixels).
+const TRAIL_SPARKS = 10;
+const TRAIL_GAP = 0.05;
+const TRAIL_SIZE = 26;
+const TRAIL_FULL = 30;
 
 export class AdventureStoryScene extends Phaser.Scene {
   constructor() {
@@ -93,6 +101,9 @@ export class AdventureStoryScene extends Phaser.Scene {
   preload() {
     this.load.json(this.manifestKey(), `${STORY_PATH}/opening/${this.shot.painting}/layers.json`);
     // Each character's own pictures, and those of the poses it changes into.
+    for (const { picture } of this.shot.flying ?? []) {
+      if (!this.textures.exists(`story-fly-${picture}`)) this.load.image(`story-fly-${picture}`, picture);
+    }
     const whos = this.shot.cast.flatMap((spot) => [spot.who, ...(spot.poses ?? []).map((pose) => pose.who)]);
     for (const who of new Set(whos)) {
       STORY_CHARACTERS[who].frames.forEach((file, i) => {
@@ -202,11 +213,25 @@ export class AdventureStoryScene extends Phaser.Scene {
       return { ...glow, near, image };
     });
 
+    // Things flying by magic: each drawn in front of the layer of the ground below where it ends,
+    // its trail of sparkles and its glow behind it.
+    this.flying = (this.shot.flying ?? []).map((fly) => {
+      const near = nearnessAt(depth, ...fly.ground);
+      const light = () => this.add.image(0, 0, LIGHT_TEXTURE).setTint(fly.glow.color)
+        .setBlendMode(Phaser.BlendModes.ADD).setDepth(inFront(near));
+      const glow = light();
+      const trail = Array.from({ length: TRAIL_SPARKS }, light);
+      const image = this.add.image(0, 0, `story-fly-${fly.picture}`).setDepth(inFront(near));
+      return { fly, near, glow, trail, image };
+    });
+
     this.buildLife(layers, inFront);
 
     const top = layers.length * 2 + 1;
-    // The dialog box (AdventureStoryDialog.js), in front of everything.
+    // The dialog box (AdventureStoryDialog.js), in front of everything; the fade to black over it.
     this.dialog = new StoryDialog(this, top);
+    this.dark = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000)
+      .setOrigin(0).setDepth(top + 1).setAlpha(0);
 
     this.ready = true;
     this.place();
@@ -435,10 +460,36 @@ export class AdventureStoryScene extends Phaser.Scene {
         .setVisible(shown.glows && lit > 0);
     }
 
+    this.placeFlying(t, at, shown);
     this.placeLife(t, at, shown);
 
     // The words: one line for the shot, or lines that change at set times, fading in.
     this.dialog.place(this.shot.words, t, shown.words);
+    this.dark.setAlpha(fadeAt(this.shot.fade, this.shot.seconds, t));
+  }
+
+  /** Puts each flying thing, its glow and its trail where they are at `t` seconds (storyFlight.js). */
+  placeFlying(t, at, shown) {
+    for (const { fly, near, glow, trail, image } of this.flying) {
+      const p = at(near);
+      const f = flightAt(fly.path, t, fly.away);
+      const x = p.left + f.x * p.scale;
+      const y = p.top + f.y * p.scale;
+      const width = f.width * p.scale;
+      image.setPosition(x, y).setScale(width / image.width).setRotation(f.tip).setAlpha(f.alpha).setVisible(f.alpha > 0);
+      const pulse = 0.5 + 0.5 * Math.sin(t * GLOW_PULSE * Math.PI * 2);
+      const size = fly.glow.radius * 2 * p.scale * (0.9 + 0.2 * pulse);
+      glow.setPosition(x, y).setDisplaySize(size, size)
+        .setAlpha((GLOW_ALPHA[0] + (GLOW_ALPHA[1] - GLOW_ALPHA[0]) * pulse) * f.alpha).setVisible(shown.glows && f.alpha > 0);
+      trail.forEach((spark, k) => {
+        const back = flightAt(fly.path, t - (k + 1) * TRAIL_GAP, fly.away);
+        const moved = Math.min(1, Math.hypot(back.x - f.x, back.y - f.y) / TRAIL_FULL);
+        const fade = 1 - k / TRAIL_SPARKS;
+        const s = TRAIL_SIZE * fade * p.scale;
+        spark.setPosition(p.left + back.x * p.scale, p.top + back.y * p.scale).setDisplaySize(s, s)
+          .setAlpha(fade * moved * back.alpha).setVisible(shown.sparkles && moved > 0);
+      });
+    }
   }
 
   /** Puts the haze, smoke, petals and birds where they are at `t` seconds. */

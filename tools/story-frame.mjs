@@ -4,13 +4,14 @@
 // leaves a hole as the camera moves, and that the characters stand where they should. The haze,
 // chimney smoke, petals and birds are drawn too (systems/adventure/storyLife.js), plainly, to check
 // where they are, and the dialog box with its words (storyWords.js; long lines aren't wrapped
-// here). Sparkles, glows, the water's ripples, breathing and a runner's hop are left out.
+// here). Things flying by magic are drawn, and a fade to or from black. Sparkles, glows, a flying
+// thing's trail, the water's ripples, breathing and a runner's hop are left out.
 //
 // Run: node tools/story-frame.mjs <shot> [seconds ...]  (default: its start, middle and end)
 // Writes images/story/opening/preview/<shot>-<seconds>.png for each, and with more than one,
 // <shot>-sheet.png: all of them side by side, two to a row, at half size. A shot told from a book
-// (the wizard's legend) is drawn as AdventureStoryBookScene draws it: the room, the book, its pages
-// and a page turning (systems/adventure/storyBook.js).
+// (the wizard's legend) is drawn as AdventureStoryBookScene draws it: the room, the book, its pages,
+// a page turning and its cover opening or closing (systems/adventure/storyBook.js).
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,9 +27,10 @@ import {
   cameraAt, castAt, entryAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../src/systems/adventure/storyParallax.js';
 import {
-  CURL_STRIPS, bookAt, bookLayout, bookPlace, curlAt,
+  COVER_STRIPS, CURL_STRIPS, bookAt, bookLayout, bookPlace, bookShift, curlAt,
 } from '../src/systems/adventure/storyBook.js';
 import { STORY_LEGEND_PATH } from '../src/data/adventure/storyLegend.js';
+import { fadeAt, flightAt } from '../src/systems/adventure/storyFlight.js';
 import {
   DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
   birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
@@ -180,6 +182,13 @@ async function frame(t) {
       order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, character.frames[Math.floor(t * (character.fps ?? 0)) % character.frames.length]), at, character,
     });
   }
+  // Things flying by magic (the wizard's book), without their glow and trail.
+  for (const fly of shot.flying ?? []) {
+    const f = flightAt(fly.path, t, fly.away);
+    if (f.alpha <= 0) continue;
+    const near = nearnessAt(manifest.depth, ...fly.ground);
+    items.push({ order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, fly.picture), flight: f });
+  }
   items.push(...life(t, cam));
   const words = wordsSvg(t);
   if (words) items.push({ order: Infinity, svg: words });
@@ -196,6 +205,26 @@ async function frame(t) {
     let scale;
     let left;
     let top;
+    if (item.flight) {
+      // Its middle at its spot, as wide as its flight says, turned as it tips.
+      const { flight } = item;
+      const w0 = Math.max(1, Math.round(flight.width * place.scale));
+      const turned = await sharp(await sharp(item.file).resize(w0).png().toBuffer())
+        .rotate((flight.tip * 180) / Math.PI, { background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .ensureAlpha().composite([{ input: { create: { width: 1, height: 1, channels: 4, background: { r: 0, g: 0, b: 0, alpha: flight.alpha } } }, tile: true, blend: 'dest-in' }])
+        .png().toBuffer();
+      const tm = await sharp(turned).metadata();
+      const x = Math.round(place.left + flight.x * place.scale - tm.width / 2);
+      const y = Math.round(place.top + flight.y * place.scale - tm.height / 2);
+      const cl = Math.max(0, -x);
+      const ct = Math.max(0, -y);
+      const cw = Math.min(tm.width - cl, VIEW.width - Math.max(0, x));
+      const chh = Math.min(tm.height - ct, VIEW.height - Math.max(0, y));
+      if (cw > 0 && chh > 0) {
+        parts.push({ input: await sharp(turned).extract({ left: cl, top: ct, width: cw, height: chh }).png().toBuffer(), left: Math.max(0, x), top: Math.max(0, y) });
+      }
+      continue;
+    }
     if (item.character) {
       const { at, character } = item;
       scale = place.scale * (at.height ? at.height / meta.height : character.scale);
@@ -226,7 +255,10 @@ async function frame(t) {
       .extract({ left: cropLeft, top: cropTop, width: cropWidth, height: cropHeight }).png().toBuffer();
     parts.push({ input, left: Math.max(0, x), top: Math.max(0, y) });
   }
-  // Magenta under it all: any hole the layers leave shows at once.
+  // Magenta under it all: any hole the layers leave shows at once. A shot fading to or from black
+  // is darkened as it fades.
+  const dark = fadeAt(shot.fade, shot.seconds, t);
+  if (dark > 0) parts.push({ input: { create: { ...VIEW, channels: 4, background: { r: 0, g: 0, b: 0, alpha: dark } } }, left: 0, top: 0 });
   return sharp({ create: { ...VIEW, channels: 4, background: '#ff00ff' } }).composite(parts).png().toBuffer();
 }
 
@@ -242,11 +274,36 @@ async function bookFrame(t) {
     .extract({ left: Math.round(left), top: 0, width: Math.max(1, Math.round(width)), height: paper.height }).toBuffer();
   // The book at zoom 1, its top left at the cover's corner.
   const at = (x, y) => ({ left: Math.round(x - cover.x), top: Math.round(y - cover.y) });
+  const closed = b.cover !== null;
+  // Closed or opening, only the book's right half is there, and the left page's picture fades in
+  // as it opens (b.left).
+  const leftPage = b.left > 0 && !closed
+    ? [{ input: await sharp(await pagePart(b.page, 0, half)).ensureAlpha().composite([{
+      input: { create: { width: Math.round(half), height: paper.height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: b.left } } }, blend: 'dest-in',
+    }]).png().toBuffer(), ...at(paper.x, paper.y) }]
+    : [];
+  const gutter = closed
+    ? await sharp(legend('gutter.png')).extract({ left: Math.round(half), top: 0, width: Math.floor(half), height: paper.height }).toBuffer()
+    : legend('gutter.png');
   const parts = [
-    { input: await pagePart(b.page, 0, half), ...at(paper.x, paper.y) },
+    ...leftPage,
     { input: await pagePart(b.turn === null ? b.page : b.next, half, half), ...at(0, paper.y) },
-    { input: legend('gutter.png'), ...at(paper.x, paper.y) },
+    { input: gutter, ...at(closed ? 0 : paper.x, paper.y) },
   ];
+  if (closed) {
+    // The front cover, a stiff board swinging over the spine: its outside, then its inside.
+    const ch = cover.width / 2;
+    const sw = ch / COVER_STRIPS;
+    for (const [i, strip] of curlAt(b.cover, COVER_STRIPS, 0).entries()) {
+      const x = Math.floor(Math.min(strip.x0, strip.x1) * ch);
+      const w = Math.max(1, Math.ceil(Math.max(strip.x0, strip.x1) * ch) - x + 1);
+      const h = Math.round(cover.height * strip.scale);
+      const piece = await sharp(await sharp(legend(strip.back ? 'book.png' : 'front.png'))
+        .extract({ left: Math.floor((strip.back ? COVER_STRIPS - 1 - i : i) * sw), top: 0, width: Math.floor(sw), height: cover.height }).toBuffer())
+        .resize(w, h, { fit: 'fill' }).modulate({ brightness: 1 - strip.shade }).toBuffer();
+      parts.push({ input: piece, ...at(x, cover.y + cover.height / 2 - h / 2) });
+    }
+  }
   if (b.turn !== null) {
     // The turning page, strip by strip, as the scene draws it (storyBook.js curlAt); its shadow too.
     const strips = curlAt(b.turn);
@@ -270,11 +327,12 @@ async function bookFrame(t) {
     }
   }
   // Pieces lifted toward the viewer may reach past the cover: draw on a canvas with room round it.
-  const pad = 80;
+  const pad = 130;
   const canvas = await sharp({ create: { width: cover.width + pad * 2, height: cover.height + pad * 2, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite([{ input: legend('book.png'), left: pad, top: pad },
+    .composite([{ input: closed ? await sharp(legend('book.png')).extract({ left: cover.width / 2, top: 0, width: cover.width / 2, height: cover.height }).toBuffer() : legend('book.png'), left: pad + (closed ? cover.width / 2 : 0), top: pad },
       ...parts.map((p) => ({ ...p, left: p.left + pad, top: p.top + pad }))]).png().toBuffer();
   const where = bookPlace(VIEW, b.zoom);
+  where.x -= bookShift(b.cover) * cover.width * where.scale;
   const w = Math.round((cover.width + pad * 2) * where.scale);
   const h = Math.round((cover.height + pad * 2) * where.scale);
   const scaled = await sharp(canvas).resize(w, h).toBuffer();

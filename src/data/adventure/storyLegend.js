@@ -6,7 +6,8 @@
 // `pages`: in order, each with its `picture` (page-N, the owner's file name) and the wizard's
 // `words`, short lines (up to WORDS_FIT letters, so each fits the dialog box), shown one after the
 // other while the page shows (`seconds`, else storyBook.js BOOK_PAGE_SECONDS). `drawn`: whether the owner has painted it yet; the book shows
-// only the drawn pages, so it grows as the pictures come in. `intro`: what he says as he opens it.
+// only the drawn pages, so it grows as the pictures come in. He says "Let me show you" in his room
+// (the-legend in storyOpening.js), before his book flies off the shelf, so the book has no `intro` of its own.
 
 export const STORY_LEGEND_PATH = 'assets/adventure/story/legend';
 // The most letters a line of the wizard's may have and still fit on one line of the dialog box.
@@ -89,7 +90,6 @@ const ALL_PAGES = [
 
 export const STORY_LEGEND = {
   who: 'wizard',
-  intro: ['Let me show you, in my old book.'],
   pages: ALL_PAGES.filter((page) => page.drawn),
 };
 

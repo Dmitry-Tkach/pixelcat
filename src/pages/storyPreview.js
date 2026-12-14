@@ -1,7 +1,9 @@
 // A page to watch the adventure's story shots while they're made (story-preview.html, and pages for
 // one shot such as story-talking-preview.html; only in development: npm run dev, then the page). It plays one shot of data/adventure/storyOpening.js
 // in AdventureStoryScene, over and over, and its controls change the scene's settings as it plays:
-// pause, scrub through the shot's time, speed, how deep the layers feel, and what is shown.
+// pause, scrub through the shot's time, speed, how deep the layers feel, and what is shown. With
+// "One after another" ticked, each shot plays once and the next one follows (to see how the wizard's
+// room leads into his book and back).
 import Phaser from 'phaser';
 import { STORY_SHOTS } from '../data/adventure/storyOpening.js';
 import { AdventureStoryScene } from '../scenes/AdventureStoryScene.js';
@@ -37,23 +39,35 @@ game.scene.add('AdventureStoryBook', AdventureStoryBookScene, false);
 game.scene.start(sceneFor(shot), { shot, loop: true, settings });
 const scene = () => game.scene.getScene(sceneFor(shot));
 
+// Plays shot `id` from its start: over and over, or once when they play one after another.
+const inOrder = () => el('inOrder').checked;
+// When the last shot was started: a scene still shows its last run's end for a moment after it is
+// asked to start again, which mustn't count as the new shot's end.
+let playedAt = 0;
+const play = (id) => {
+  playedAt = performance.now();
+  const before = sceneFor(shot);
+  shot = id;
+  const data = { shot, loop: !inOrder(), settings };
+  if (sceneFor(shot) === before) scene().scene.restart(data);
+  else {
+    game.scene.stop(before);
+    game.scene.start(sceneFor(shot), data);
+  }
+  light();
+};
 // One button for each shot; the chosen one is lit.
 const shotButtons = Object.keys(STORY_SHOTS).map((id) => {
   const b = document.createElement('button');
   b.textContent = id;
-  b.onclick = () => {
-    const before = sceneFor(shot);
-    shot = id;
-    if (sceneFor(shot) === before) scene().scene.restart({ shot, loop: true, settings });
-    else {
-      game.scene.stop(before);
-      game.scene.start(sceneFor(shot), { shot, loop: true, settings });
-    }
-    light();
-  };
+  b.onclick = () => play(id);
   el('shots').append(b);
   return b;
 });
+el('inOrder').onchange = () => {
+  const s = scene();
+  if (s) s.loop = !inOrder();
+};
 const light = () => shotButtons.forEach((b) => b.classList.toggle('on', b.textContent === shot));
 light();
 
@@ -77,6 +91,10 @@ for (const what of Object.keys(settings.shown)) {
 const show = () => {
   const s = scene();
   if (s?.ready) {
+    // At its end, the next shot follows (after the last, the first).
+    const ids = Object.keys(STORY_SHOTS);
+    const ended = s.shotId === shot && s.seconds >= STORY_SHOTS[shot].seconds && performance.now() - playedAt > 500;
+    if (inOrder() && settings.playing && ended) play(ids[(ids.indexOf(shot) + 1) % ids.length]);
     el('time').max = STORY_SHOTS[shot].seconds;
     if (settings.playing) el('time').value = s.seconds;
     el('timeText').textContent = `${s.seconds.toFixed(1)} s`;

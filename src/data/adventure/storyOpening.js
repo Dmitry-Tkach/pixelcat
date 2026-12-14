@@ -7,7 +7,7 @@
 // alone), and Pix and Sidi painted into the village, talking at the rune stone (cut out by the
 // tool, see storyPaintings.js). The words are stand-ins until the owner writes the opening's lines.
 
-import { STORY_LEGEND } from './storyLegend.js';
+import { STORY_LEGEND, STORY_LEGEND_PATH } from './storyLegend.js';
 import { bookTimes, bookWords } from '../../systems/adventure/storyBook.js';
 
 export const STORY_PATH = 'assets/adventure/story';
@@ -210,22 +210,25 @@ export const STORY_SHOTS = {
       { t: 5.6, who: 'sidi', text: 'Pix, look! The rune stone is shining!' },
     ],
   },
-  // Inside the wizard's house: Pix and Sidi run in, and by the fire he tells them the legend of the
-  // crown (the owner's guide: development). When he rises with his staff and its crystal shines
-  // (the news: someone found the first piece), a slow move in on him.
+  // Inside the wizard's house: Pix and Sidi run in, and he welcomes them by the fire (the owner's
+  // guide: development). "Let me show you": he points, his staff's crystal glows, and his old book
+  // glows out of the shelf behind him and flies to float before them. The camera moves in on it
+  // (a discovery), and the shot fades to black into the book (the-legend-book).
   'the-legend': {
     painting: 'wizard-room',
-    seconds: 17.5,
-    // Still while they come in and while he talks; when he rises with his staff, a slow move in.
+    seconds: 9.4,
+    fade: { out: 0.9 },
+    // Still while they come in and while he talks; then in on the floating book, till it fills the
+    // middle of the screen as the book shot's closed book does at its start.
     camera: [
       { t: 0, pan: 0, tilt: 50, zoom: 1.06 },
-      { t: 11.9, pan: 0, tilt: 50, zoom: 1.06 },
-      { t: 14.5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
-      { t: 17.5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+      { t: 6.2, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: 9.2, pan: 138, tilt: 45, zoom: 1.6 },
+      { t: 9.4, pan: 138, tilt: 45, zoom: 1.6 },
     ],
     // Pix and Sidi run in from the left (from behind the table at the front), Sidi first, and stop
     // on the rug in front of him; then they stand still in wonder and listen, breathing (the owner's
-    // wish). He sits in his armchair at the right, and rises with his staff for the news.
+    // wish). He sits in his armchair at the right, telling, his finger up.
     cast: [
       {
         who: 'sidi-run',
@@ -237,21 +240,32 @@ export const STORY_SHOTS = {
         path: [{ t: 0.4, x: 40, y: 712, height: 140 }, { t: 2.6, x: 610, y: 700, height: 140 }],
         poses: [{ t: 2.6, who: 'pix-wonder', height: 160 }],
       },
-      { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 12, who: 'wizard-magic' }] },
+      { who: 'wizard-telling', x: 1300, y: 702 },
     ],
+    // His book: it glows out of the top shelf behind him, lifts, and flies in an arc to float over
+    // the rug between them, glowing (storyFlight.js). `ground`: the rug below where it floats.
+    flying: [{
+      picture: `${STORY_LEGEND_PATH}/closed.png`,
+      ground: [1025, 650],
+      glow: { color: 0xffd98a, radius: 110 },
+      path: [
+        { t: 3.7, x: 1231, y: 326, width: 32 },
+        { t: 4.3, x: 1200, y: 290, width: 50, through: true },
+        { t: 5.1, x: 1110, y: 300, width: 82, through: true },
+        { t: 6.1, x: 1025, y: 470, width: 110 },
+      ],
+    }],
     sparkles: { count: 30, color: 0xffd9a0 },
     glows: [
       // The fire's warm light, and the crystal ball's on the mantel.
       { x: 885, y: 520, radius: 140, color: 0xffa040 },
       { x: 1000, y: 245, radius: 50, color: 0x6fe8ff },
-      // His staff's crystal, held high as he rises: it lights up and flares (the news).
-      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 12, flare: { t: 12.1, seconds: 1 } },
+      // His staff's crystal, as he calls the book: it lights up and flares.
+      { x: 1419, y: 437, ground: [1300, 702], radius: 55, color: 0x6fe8ff, from: 3.4, flare: { t: 3.5, seconds: 0.8 } },
     ],
     words: [
       { t: 0, who: 'wizard', text: 'Come in, come in! Come close to the fire.' },
-      { t: 3.2, who: 'wizard', text: 'Long ago, a magic crown could control the great dragon.' },
-      { t: 7.4, who: 'wizard', text: 'So it was broken into seven pieces, hidden across the Lands.' },
-      { t: 12, who: 'wizard', text: 'Tonight the rune stone shone. Someone found the first piece!' },
+      { t: 3.2, who: 'wizard', text: 'Let me show you, in my old book.' },
     ],
   },
   // The wizard's legend, told from his old book (storyLegend.js; AdventureStoryBookScene plays a
@@ -260,5 +274,46 @@ export const STORY_SHOTS = {
     book: STORY_LEGEND,
     seconds: bookTimes(STORY_LEGEND).seconds,
     words: bookWords(STORY_LEGEND),
+  },
+  // Back in the wizard's room after the legend (it fades in from black): the book flies back to its
+  // shelf, and he rises with his staff for the news, its crystal flaring, as the camera moves in on
+  // him slowly.
+  'the-news': {
+    painting: 'wizard-room',
+    seconds: 8.5,
+    fade: { in: 0.8 },
+    camera: [
+      { t: 0, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: 2.2, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: 5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+      { t: 8.5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+    ],
+    // Pix and Sidi where they stopped to listen; he sits, then rises with his staff.
+    cast: [
+      { who: 'sidi-wonder', x: 800, y: 694, height: 172 },
+      { who: 'pix-wonder', x: 610, y: 700, height: 160 },
+      { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 1.6, who: 'wizard-magic' }] },
+    ],
+    flying: [{
+      picture: `${STORY_LEGEND_PATH}/closed.png`,
+      ground: [1025, 650],
+      glow: { color: 0xffd98a, radius: 110 },
+      away: true,
+      path: [
+        { t: 0, x: 1025, y: 470, width: 110 },
+        { t: 0.8, x: 1120, y: 290, width: 80, through: true },
+        { t: 1.5, x: 1231, y: 326, width: 32 },
+      ],
+    }],
+    sparkles: { count: 30, color: 0xffd9a0 },
+    glows: [
+      { x: 885, y: 520, radius: 140, color: 0xffa040 },
+      { x: 1000, y: 245, radius: 50, color: 0x6fe8ff },
+      // His staff's crystal, held high as he rises: it lights up and flares (the news).
+      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 1.6, flare: { t: 1.7, seconds: 1 } },
+    ],
+    words: [
+      { t: 1.6, who: 'wizard', text: 'Tonight the rune stone shone. Someone found the first piece!' },
+    ],
   },
 };

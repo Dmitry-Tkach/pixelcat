@@ -230,6 +230,18 @@ The legend is told from a book, not in parallax (the owner's choice: flat pictur
 - `scenes/AdventureStoryBookScene.js` plays a shot with `book` (`the-legend-book`); the preview
   switches to it. `node tools/story-frame.mjs the-legend-book <seconds>` draws its frames.
 - The owner's page prompts: `prompts/story/legend/legend-pages.md`, scenario in `scenario.md`.
+- The book comes in **closed** (its front cover, `front.png`, drawn by story-book-art), the cover
+  swings open over the spine as a stiff board (`curlAt` with no bend, COVER_STRIPS), the left
+  page's picture appears like magic ink (LEFT_APPEAR), and at the end the cover shuts again.
+- **Room, book, news** (owner's choices, 2026-12-14): `the-legend` (they run in; "Let me show you";
+  his book glows out of the shelf and flies to float before them; the camera moves in on it; fade
+  to black), `the-legend-book`, then `the-news` (fade in; the book flies back to its shelf; he
+  rises with his staff for the news). The room shot's camera ends with the book where the book
+  shot's closed book starts (the middle of the screen, about as big), so the fade feels continuous.
+- Things flying by magic: a shot's `flying` (`systems/adventure/storyFlight.js`): a picture, a
+  `path` of `{ t, x, y, width, through }` eased like the camera, a `ground` spot for its layer, a
+  `glow`, and `away` to fade as it gets back. A shot's `fade: { in, out }` fades from or to black.
+- The preview's "One after another" plays the shots in order, to see the joins.
 
 ## Words: the dialog box
 
