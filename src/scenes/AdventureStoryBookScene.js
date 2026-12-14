@@ -7,6 +7,7 @@ import {
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
 import { playCues } from '../systems/adventure/storySounds.js';
 import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
+import { StoryVoice } from '../systems/adventure/AdventureStoryVoice.js';
 
 // Plays a story shot told from a book (data/adventure/storyOpening.js, a shot with `book`): the
 // wizard's legend. The book lies closed in his room; the camera moves into it, its cover swings
@@ -40,6 +41,8 @@ export class AdventureStoryBookScene extends Phaser.Scene {
   }
 
   preload() {
+    // The shot's recorded voice (AdventureStoryVoice.js).
+    StoryVoice.preload(this, this.shot.voices);
     const at = (file) => `${STORY_LEGEND_PATH}/${file}`;
     this.load.image('book-room', at('room.webp'));
     this.load.image('book-cover', at('book.png'));
@@ -77,6 +80,7 @@ export class AdventureStoryBookScene extends Phaser.Scene {
     this.dialog = new StoryDialog(this, DEPTH.words);
     // Skip (a click or Escape) ends the shot, and tells the game, which may leave the whole story.
     new StorySkip(this, DEPTH.words + 1, () => this.skip());
+    this.voice = new StoryVoice(this, this.shot.voices);
     this.ready = true;
     this.place();
   }
@@ -134,6 +138,8 @@ export class AdventureStoryBookScene extends Phaser.Scene {
       }
       playCues(this.registry.get('audio'), this.shot.sounds, from, this.time0);
     }
+    // The voice keeps in step with the time, and stops when it does (paused, or the slider moved).
+    this.voice.update(this.time0, this.settings.playing, this.settings.speed);
     this.place();
   }
 

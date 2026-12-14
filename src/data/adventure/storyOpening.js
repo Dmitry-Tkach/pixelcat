@@ -8,7 +8,9 @@
 // tool, see storyPaintings.js). The words are stand-ins until the owner writes the opening's lines.
 
 import { STORY_LEGEND, STORY_LEGEND_PATH } from './storyLegend.js';
-import { bookTimes, bookWords } from '../../systems/adventure/storyBook.js';
+import { bookTimes, bookVoices, bookWords } from '../../systems/adventure/storyBook.js';
+import { voiceLines } from '../../systems/adventure/storyVoice.js';
+import { STORY_VOICES } from './storyVoices.js';
 import { readLines } from '../../systems/adventure/storyWords.js';
 
 export const STORY_PATH = 'assets/adventure/story';
@@ -125,10 +127,11 @@ const BOOK_FLIGHT = 2.4;
 const BOOK_LANDS = BOOK_CALLED + BOOK_FLIGHT;
 const ROOM_END = 1.6;
 const ROOM_SECONDS = Math.max(ROOM_BOOK.end, BOOK_LANDS + 2) + ROOM_END;
-// Back in the room after the legend: the news, from when he rises with his staff (NEWS_START), and
-// the shot holds NEWS_END seconds after his last word.
+// Back in the room after the legend: the news, in the owner's recording (storyVoices.js), from when
+// he rises with his staff (NEWS_START), its words changing at the voice's pauses; the shot holds
+// NEWS_END seconds after it ends.
 const NEWS_START = 1.6;
-const NEWS = readLines('wizard', [
+const NEWS = voiceLines('wizard', [
   'But now, my little ones...',
   'something extraordinary has happened.',
   'Tonight, the ancient rune stone has awakened.',
@@ -136,7 +139,7 @@ const NEWS = readLines('wizard', [
   'And hidden within its glow...',
   'the first piece of the golden crown has been found!',
   'The old legend is beginning again...',
-], NEWS_START);
+], STORY_VOICES.news, NEWS_START);
 const NEWS_END = 2;
 const NEWS_SECONDS = NEWS.end + NEWS_END;
 // Then, far away, the one who found it: Rocco, in the autumn ruins, holding up the piece, his dream
@@ -347,6 +350,7 @@ export const STORY_SHOTS = {
     book: STORY_LEGEND,
     seconds: bookTimes(STORY_LEGEND).seconds,
     words: bookWords(STORY_LEGEND),
+    voices: bookVoices(STORY_LEGEND),
   },
   // Back in the wizard's room after the legend (it fades in from black): the book flies back to its
   // shelf, and he rises with his staff for the news, its crystal flaring, as the camera moves in on
@@ -388,6 +392,7 @@ export const STORY_SHOTS = {
       { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 1.6, flare: { t: 1.7, seconds: 1 } },
     ],
     words: NEWS.lines,
+    voices: [{ t: NEWS_START, name: 'news', seconds: STORY_VOICES.news.seconds }],
   },
   // Rocco with the first piece (see PIECE above). Glows: the piece flaring as he lifts it, the
   // round stone's runes, the gold in the chest, and his dream, which swells as the camera reaches it.

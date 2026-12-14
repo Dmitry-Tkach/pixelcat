@@ -250,6 +250,18 @@ The legend is told from a book, not in parallax (the owner's choice: flat pictur
 - **Skip** (`AdventureStorySkip.js`, both scenes): a click or Escape ends the shot and emits
   'story-skip', for the game to leave the whole story.
 
+## The recorded voice
+
+The owner records the wizard's words (mp3, in `images/story/legend/mp3/`: 1-14 the book's pages,
+15 the news). `node tools/story-voice.mjs` (macOS: it reads them with afconvert) copies them to
+`public/assets/adventure/story/voice/<name>.mp3` and saves each one's length and pieces of speech in
+`data/adventure/storyVoices.js` (made by the tool: don't edit). A page with a recording lasts as long
+as it (storyBook.js pageSeconds), and its words change at the voice's pauses (storyVoice.js
+voiceLines); a shot's `voices` ([{ t, name, seconds }]) are played by AdventureStoryVoice.js
+through the game's sound channel, in step with the shot's time (it stops or jumps with it).
+To check a recording matches its text, compare its length with the text's letters (about 15 a
+second) and its pauses with the sentences.
+
 ## Words: the dialog box
 
 Lines show in a dialog box (`systems/adventure/storyWords.js`, drawn by `AdventureStoryDialog.js` in

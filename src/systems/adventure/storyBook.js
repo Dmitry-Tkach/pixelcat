@@ -4,6 +4,8 @@
 // way: the camera moves in to the wizard's closed book, its cover swings open, the pages turn one by
 // one, and at the end the cover closes again before the camera moves out.
 
+import { STORY_VOICES } from '../../data/adventure/storyVoices.js';
+import { voiceLines } from './storyVoice.js';
 import { readLines, readingSeconds } from './storyWords.js';
 
 // The book's size at zoom 1, in screen pixels: each picture (two facing pages), the paper round it,
@@ -42,10 +44,16 @@ export const CURL_SHADE = 0.5;
 // readingSeconds), with BOOK_PAGE_REST after them for the picture alone; or as long as it says.
 export const BOOK_PAGE_SECONDS = 6.5;
 export const BOOK_PAGE_REST = 1;
+// A page with the owner's recording (its `voice`, data/adventure/storyVoices.js): the voice starts
+// BOOK_VOICE_WAIT after the page has turned, and the page waits for it to end, then BOOK_PAGE_REST.
+export const BOOK_VOICE_WAIT = 0.4;
 
 /** How long a page shows (seconds). */
-export const pageSeconds = (page) => page.seconds
-  ?? Math.max(BOOK_PAGE_SECONDS, readingSeconds(page.words) + BOOK_PAGE_REST);
+export function pageSeconds(page) {
+  if (page.seconds) return page.seconds;
+  if (page.voice) return BOOK_VOICE_WAIT + STORY_VOICES[page.voice].seconds + BOOK_PAGE_REST;
+  return Math.max(BOOK_PAGE_SECONDS, readingSeconds(page.words) + BOOK_PAGE_REST);
+}
 
 export const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t)));
 
@@ -184,12 +192,22 @@ export function curlAt(turn, strips = CURL_STRIPS, bend = CURL_BEND) {
 
 /**
  * The book's words as a shot's timed lines ([{ t, who, text }]): the intro's, then each page's
- * lines read one after the other from its start, each for as long as it takes to read
- * (storyWords.js readLines).
+ * lines: with its voice, changing at the voice's pauses (storyVoice.js voiceLines); without, read
+ * one after the other from its start, each for as long as it takes to read (storyWords.js readLines).
  */
 export function bookWords(book) {
   const { pages } = bookTimes(book);
   const lines = (book.intro ?? []).map((text) => ({ t: 0, who: book.who, text }));
-  book.pages.forEach((page, i) => lines.push(...readLines(book.who, page.words, pages[i].start).lines));
+  book.pages.forEach((page, i) => lines.push(...(page.voice
+    ? voiceLines(book.who, page.words, STORY_VOICES[page.voice], pages[i].start + BOOK_VOICE_WAIT)
+    : readLines(book.who, page.words, pages[i].start)).lines));
   return lines;
+}
+
+/** The book's recordings, when each plays ([{ t, name, seconds }], storyVoice.js voiceAt). */
+export function bookVoices(book) {
+  const { pages } = bookTimes(book);
+  return book.pages.flatMap((page, i) => (page.voice
+    ? [{ t: pages[i].start + BOOK_VOICE_WAIT, name: page.voice, seconds: STORY_VOICES[page.voice].seconds }]
+    : []));
 }

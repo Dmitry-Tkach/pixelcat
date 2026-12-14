@@ -12,6 +12,7 @@ import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
 import { fadeAt, flightAt } from '../systems/adventure/storyFlight.js';
 import { playCues } from '../systems/adventure/storySounds.js';
 import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
+import { StoryVoice } from '../systems/adventure/AdventureStoryVoice.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
 // layers sliding at their own speeds as the camera moves, the characters standing in it, sparkles
@@ -103,6 +104,8 @@ export class AdventureStoryScene extends Phaser.Scene {
 
   preload() {
     this.load.json(this.manifestKey(), `${STORY_PATH}/opening/${this.shot.painting}/layers.json`);
+    // The shot's recorded voice (AdventureStoryVoice.js).
+    StoryVoice.preload(this, this.shot.voices);
     // Each character's own pictures, and those of the poses it changes into.
     for (const { picture } of this.shot.flying ?? []) {
       if (!this.textures.exists(`story-fly-${picture}`)) this.load.image(`story-fly-${picture}`, picture);
@@ -237,6 +240,7 @@ export class AdventureStoryScene extends Phaser.Scene {
       .setOrigin(0).setDepth(top + 1).setAlpha(0);
     // Skip (a click or Escape) ends the shot, and tells the game, which may leave the whole story.
     new StorySkip(this, top + 2, () => this.skip());
+    this.voice = new StoryVoice(this, this.shot.voices);
 
     this.ready = true;
     this.place();
@@ -366,6 +370,8 @@ export class AdventureStoryScene extends Phaser.Scene {
       }
       playCues(this.registry.get('audio'), this.shot.sounds, from, this.time0);
     }
+    // The voice keeps in step with the time, and stops when it does (paused, or the slider moved).
+    this.voice.update(this.time0, this.settings.playing, this.settings.speed);
     this.place();
   }
 

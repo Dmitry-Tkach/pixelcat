@@ -11,6 +11,8 @@
 // only the drawn pages, so it grows as the pictures come in. He says "Let me show you" in his room
 // (the-legend in storyOpening.js), before his book flies off the shelf, so the book has no `intro` of its own.
 
+import { STORY_VOICES } from './storyVoices.js';
+
 export const STORY_LEGEND_PATH = 'assets/adventure/story/legend';
 // The most letters a line of the wizard's may have and still fit on one line of the dialog box.
 export const WORDS_FIT = 58;
@@ -194,7 +196,10 @@ const ALL_PAGES = [
 
 export const STORY_LEGEND = {
   who: 'wizard',
-  pages: ALL_PAGES.filter((page) => page.drawn),
+  // Each page with the owner's recording of it (data/adventure/storyVoices.js), once there is one:
+  // the page lasts as long as its voice, and its words change at the voice's pauses (storyBook.js).
+  pages: ALL_PAGES.filter((page) => page.drawn)
+    .map((page) => (STORY_VOICES[page.picture] ? { ...page, voice: page.picture } : page)),
 };
 
 // Every page, drawn or not: for the art tool and the tests.
