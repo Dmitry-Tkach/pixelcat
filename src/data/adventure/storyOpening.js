@@ -151,6 +151,27 @@ const PIECE = readLines('rocco', [
 const PIECE_TURN = 4.5;
 const PIECE_END = 2.4;
 const PIECE_SECONDS = Math.max(PIECE.end, PIECE_TURN + 4) + PIECE_END;
+// Back in the wizard's room: Pix and Sidi decide to find the other pieces first, though they don't
+// know who has the first; then the wizard offers help (the flying pack he gives Sidi comes in the
+// next shot, once its picture is drawn). Each speaker's lines follow the last one's, DECIDE_GAP apart.
+const DECIDE_START = 1.2;
+const DECIDE_GAP = 0.4;
+const DECIDE = [
+  ['sidi', 'But who found it? The stone doesn\'t say...'],
+  ['pix', 'Whoever it is, we can\'t let them find all seven!'],
+  ['sidi', 'Then we\'ll find the other pieces first!'],
+  ['pix', 'Together!'],
+  ['wizard', 'Brave words, little ones. Then you will need some help.'],
+  ['wizard', 'Sidi, this is for you: my old flying pack.'],
+  ['wizard', 'It will carry you where paws cannot climb.'],
+].reduce((said, [who, text]) => {
+  const next = readLines(who, [text], said.end + (said.lines.length ? DECIDE_GAP : 0));
+  return { lines: [...said.lines, ...next.lines], end: next.end };
+}, { lines: [], end: DECIDE_START });
+// The camera is on the two friends while they talk, and turns to take in the wizard as he speaks.
+const DECIDE_WIZARD = DECIDE.lines.find((line) => line.who === 'wizard').t;
+const DECIDE_END = 2;
+const DECIDE_SECONDS = DECIDE.end + DECIDE_END;
 
 export const STORY_SHOTS = {
   'village-day': {
@@ -391,5 +412,30 @@ export const STORY_SHOTS = {
       { x: 1390, y: 260, radius: 260, color: 0xff9a40, flare: { t: PIECE_TURN + 2.5, seconds: 2 } },
     ],
     words: PIECE.lines,
+  },
+  // Pix and Sidi decide (see DECIDE above), in the wizard's room as the news left it: the friends
+  // still wondering, the wizard standing with his staff.
+  'the-decision': {
+    painting: 'wizard-room',
+    seconds: DECIDE_SECONDS,
+    fade: { in: 0.8 },
+    camera: [
+      { t: 0, pan: -230, tilt: 100, zoom: 1.3 },
+      { t: DECIDE_WIZARD - 1.2, pan: -220, tilt: 100, zoom: 1.32 },
+      { t: DECIDE_WIZARD + 1.2, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: DECIDE_SECONDS, pan: 0, tilt: 50, zoom: 1.06 },
+    ],
+    cast: [
+      { who: 'sidi-wonder', x: 800, y: 694, height: 172 },
+      { who: 'pix-wonder', x: 610, y: 700, height: 160 },
+      { who: 'wizard-magic', x: 1300, y: 702 },
+    ],
+    sparkles: { count: 30, color: 0xffd9a0 },
+    glows: [
+      { x: 885, y: 520, radius: 140, color: 0xffa040 },
+      { x: 1000, y: 245, radius: 50, color: 0x6fe8ff },
+      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff },
+    ],
+    words: DECIDE.lines,
   },
 };
