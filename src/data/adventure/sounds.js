@@ -93,16 +93,6 @@ export const ADVENTURE_SOUNDS = {
     { kind: 'noise', filter: 'highpass', at: 0.05, cutoff: 4000, duration: 0.3, gain: 0.15 },
     { wave: 'sine', from: 300, to: 120, duration: 0.2, gain: 0.2 },
   ],
-  // The book's leather cover starting to swing: a low creak of its spine.
-  storyCoverCreak: [
-    { wave: 'sawtooth', from: 120, to: 170, duration: 0.4, gain: 0.07, cutoff: 650, attack: 0.08 },
-    { kind: 'noise', filter: 'bandpass', cutoff: 500, q: 2, duration: 0.35, gain: 0.08, attack: 0.08 },
-  ],
-  // The cover coming down flat: a soft, heavy thump.
-  storyCoverThump: [
-    { wave: 'sine', from: 120, to: 55, duration: 0.22, gain: 0.45 },
-    { kind: 'noise', filter: 'lowpass', cutoff: 700, sweepTo: 150, duration: 0.16, gain: 0.32 },
-  ],
   // Magic: the wizard's book glowing out of its shelf, a rising sparkle of bells over a shimmer.
   storyMagic: [
     { wave: 'sine', from: 523, to: 1047, duration: 0.9, gain: 0.07, attack: 0.25 },

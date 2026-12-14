@@ -11,8 +11,8 @@ import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
 // Plays a story shot told from a book (data/adventure/storyOpening.js, a shot with `book`): the
 // wizard's legend. The book lies closed in his room; the camera moves into it, its cover swings
 // open, each page's picture shows while he reads it in the dialog box, and the pages turn one by
-// one; at the end the cover swings shut and the camera moves back out. The cover creaks and thumps as it
-// opens and shuts (its `sounds`, storySounds.js bookSounds). Its timing and sizes are in systems/adventure/storyBook.js, its art is prepared by
+// one; at the end the cover swings shut and the camera moves back out. The book itself is
+// quiet. Its timing and sizes are in systems/adventure/storyBook.js, its art is prepared by
 // tools/story-book-art.mjs. Like AdventureStoryScene, story-preview.html changes its settings.
 
 // A turning page's strips overlap by this much (pixels), so no gap shows between them; its shadow

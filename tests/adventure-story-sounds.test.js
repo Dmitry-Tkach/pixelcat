@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SOUNDS } from '../src/data/sounds.js';
 import { STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
-import { STORY_LEGEND } from '../src/data/adventure/storyLegend.js';
-import { bookTimes } from '../src/systems/adventure/storyBook.js';
-import { CUE_SKIP, bookSounds, cuesBetween, playCues } from '../src/systems/adventure/storySounds.js';
+import { CUE_SKIP, cuesBetween, playCues } from '../src/systems/adventure/storySounds.js';
 
 const cues = [{ t: 0.1, sound: 'a' }, { t: 1, sound: 'b' }, { t: 1.2, sound: 'c' }];
 
@@ -26,14 +24,6 @@ describe('story sounds', () => {
     playCues({ playSfx: (name) => played.push(name) }, cues, 0.9, 1.1);
     expect(played).toEqual(['b']);
     expect(() => playCues(undefined, cues, 0, 0.2)).not.toThrow();
-  });
-
-  it('creaks and thumps the book\'s cover as it opens and shuts, and turns its pages quietly', () => {
-    const { open, close } = bookTimes(STORY_LEGEND);
-    const sounds = bookSounds(STORY_LEGEND);
-    expect(sounds.map((c) => c.sound)).toEqual(['storyCoverCreak', 'storyCoverThump', 'storyCoverCreak', 'storyCoverThump']);
-    expect(sounds.filter((c) => c.sound === 'storyCoverThump').map((c) => c.t))
-      .toEqual([open.end - 0.05, close.end - 0.05]);
   });
 
   it('names only sounds the game has, in every shot', () => {

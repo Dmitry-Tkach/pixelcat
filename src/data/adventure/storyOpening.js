@@ -9,7 +9,6 @@
 
 import { STORY_LEGEND, STORY_LEGEND_PATH } from './storyLegend.js';
 import { bookTimes, bookWords } from '../../systems/adventure/storyBook.js';
-import { bookSounds } from '../../systems/adventure/storySounds.js';
 import { readLines } from '../../systems/adventure/storyWords.js';
 
 export const STORY_PATH = 'assets/adventure/story';
@@ -299,7 +298,6 @@ export const STORY_SHOTS = {
     book: STORY_LEGEND,
     seconds: bookTimes(STORY_LEGEND).seconds,
     words: bookWords(STORY_LEGEND),
-    sounds: bookSounds(STORY_LEGEND),
   },
   // Back in the wizard's room after the legend (it fades in from black): the book flies back to its
   // shelf, and he rises with his staff for the news, its crystal flaring, as the camera moves in on

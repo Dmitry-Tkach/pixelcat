@@ -1,24 +1,11 @@
 // When a story shot's sounds play, without Phaser: a shot's `sounds` are cues ([{ t, sound }], the
-// sound's name in data/sounds.js), and each plays as the shot's time passes it. The book shot's cues
-// come from its timing (storyBook.js): the cover's creak and thump as it opens and shuts. (The
-// pages turn quietly: the owner didn't want a swish.) Both story scenes play them through the
-// game's AudioManager, so they follow its sound switch.
-
-import { bookTimes } from './storyBook.js';
+// sound's name in data/sounds.js), and each plays as the shot's time passes it: the magic as the
+// wizard's book flies. (The book itself is quiet: the owner didn't want its cover or pages to make
+// a sound.) Both story scenes play them through the game's AudioManager, so they follow its sound
+// switch.
 
 // A jump in time longer than this (seconds) is the preview's slider, not playing: no sounds for it.
 export const CUE_SKIP = 0.5;
-
-/** The book's sounds as a shot's cues, at their times (storyBook.js bookTimes). */
-export function bookSounds(book) {
-  const { open, close } = bookTimes(book);
-  return [
-    { t: open.start, sound: 'storyCoverCreak' },
-    { t: open.end - 0.05, sound: 'storyCoverThump' },
-    { t: close.start, sound: 'storyCoverCreak' },
-    { t: close.end - 0.05, sound: 'storyCoverThump' },
-  ];
-}
 
 /**
  * The cues whose time has come as the shot's time went from `from` to `to` (after `from`, up to and

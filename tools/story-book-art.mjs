@@ -36,8 +36,9 @@ const CROWN_SCALE = 1.3;
 // The closed book flying in the room: how thick its pages' edges look, and how wide it's kept.
 const CLOSED_EDGE = 14;
 const CLOSED_WIDTH = 240;
-// The gutter's shadow: how wide (of half the paper) and how dark at its deepest.
-const GUTTER_WIDTH = 0.05;
+// The gutter's shadow: how wide (of the whole paper) and how dark at its deepest. Thin, so it
+// reads as a fine line where the pages meet (the owner found the wide one too heavy).
+const GUTTER_WIDTH = 0.012;
 const GUTTER_DARK = 0.35;
 
 mkdirSync(OUT, { recursive: true });
