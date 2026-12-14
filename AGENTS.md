@@ -45,7 +45,8 @@ They keep separate progress and share nothing but the home screen and the menus'
   - `/`: the first page, the choice of the two games (plain HTML, no Phaser);
   - `/runner.html`: the runner (`src/pages/runner.js`);
   - `/adventure.html`: the adventure (`src/pages/adventure.js`). In development, add `?adventure` to
-    go straight to its first level, or `?boss=troll1` for the troll's test arena.
+    go straight to its first level, `?boss=troll1` for the troll's test arena, or `?sidi` for
+    Sidi's test level (her help: a scene, a call spot and the decoy).
   - Add `?unlockAll` to either game's page to open every level.
   - The start-up both games share is `src/startGame.js`.
 - `npm test`: the unit tests (vitest). They must pass before every commit.
