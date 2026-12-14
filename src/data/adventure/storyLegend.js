@@ -17,73 +17,103 @@ const ALL_PAGES = [
   {
     picture: 'page-1', drawn: true, seconds: 8.5,
     words: [
-      'Long ago, seven wise wizards made a golden crown...',
-      '...for the good queen, so she could call the dragon...',
-      '...whenever the Lands needed his help.',
+      'Long ago, seven wise wizards forged a crown of gold...',
+      '...a gift for the good queen of the Lands.',
+      'With it, she could call the great blue dragon.',
     ],
   },
   {
     picture: 'page-2', drawn: true,
-    words: ['Every year, at the Moon Feast, the whole kingdom danced.', 'Even the dragon came to listen.'],
+    words: [
+      'Each year, under the silver moon, the kingdom feasted.',
+      'Even the dragon came, to listen to the songs.',
+    ],
   },
   {
     picture: 'page-3', drawn: true,
-    words: ['But that night, a sly rat bandit crept in...', '...through the drains, where nobody was watching.'],
+    words: [
+      'But that night, a shadow crept up through the drains...',
+      '...a sly rat bandit, with greed in his heart.',
+    ],
   },
   {
     picture: 'page-4', drawn: true,
-    words: ['He took the golden crown...', '...and left one of tin and bottle caps in its place!'],
+    words: [
+      'Quick as a whisper, he stole the golden crown...',
+      '...and left a crown of tin and bottle caps behind!',
+    ],
   },
   {
     picture: 'page-5', drawn: true, seconds: 8.5,
     words: [
-      'In the morning, the crown bent in the queen\'s hands.',
-      'Far away, the bandit put on the real one...',
-      '...and the dragon had to obey him.',
+      'At dawn, the false crown bent in the queen\'s hands.',
+      'Far away, the bandit placed the true crown on his head...',
+      '...and the dragon could no longer refuse him.',
     ],
   },
   {
     picture: 'page-6', drawn: true,
-    words: ['He called himself the Bandit King.', 'Bandits came from all over the kingdom to join him.'],
+    words: [
+      '"Bow to me!" he cried. "I am the Bandit King!"',
+      'Thieves and rogues flocked to him from every corner.',
+    ],
   },
   {
     picture: 'page-7', drawn: true,
-    words: ['They marched against the queen...', '...and the dragon had to fight for them.'],
+    words: [
+      'Their army marched upon the queen\'s castle...',
+      '...and the dragon, bound by the crown, flew with them.',
+    ],
   },
   {
     picture: 'page-8', drawn: true,
-    words: ['The dragon was too strong.', 'The knights were pushed back to the castle walls.'],
+    words: [
+      'Fire filled the sky. No shield could stand against it.',
+      'The queen\'s knights fell back to the castle walls.',
+    ],
   },
   {
     picture: 'page-9', drawn: true,
-    words: ['Then the seven wizards raised their staffs...', '...and their magic held the dragon still.'],
+    words: [
+      'Then the seven wizards raised their staffs as one...',
+      '...and their magic held the dragon fast.',
+    ],
   },
   {
     picture: 'page-10', drawn: true,
-    words: ['Then a brave young cat leapt onto the dragon\'s back...', '...right behind the Bandit King!'],
+    words: [
+      'Then a brave young cat leapt onto the dragon\'s back...',
+      '...right behind the Bandit King!',
+    ],
   },
   {
     picture: 'page-11', drawn: true,
-    words: ['He kicked the Bandit King off the dragon...', '...and the crown flew from his head!'],
+    words: [
+      'With one mighty kick, he sent the bandit tumbling...',
+      '...and the crown flew from his head!',
+    ],
   },
   {
     picture: 'page-12', drawn: true,
-    words: ['The Bandit King was beaten.', 'The golden crown lay in the dust.'],
+    words: [
+      'The Bandit King was beaten.',
+      'The golden crown lay shining in the dust.',
+    ],
   },
   {
     picture: 'page-13', drawn: true, seconds: 8.5,
     words: [
-      'The bandits ran for their lives.',
-      'The Bandit King ran too, shouting:',
-      '"My time will come! The kingdom will be mine!"',
+      'The bandits fled for their lives.',
+      'The Bandit King fled too, crying out:',
+      'My time will come! The kingdom will be mine!',
     ],
   },
   {
     picture: 'page-14', drawn: true, seconds: 9,
     words: [
-      'So no one could ever use it again, they broke the crown...',
-      '...and sent its pieces to hide in the magic worlds.',
-      'And the dragon fell asleep under the old castle.',
+      'So that no one could ever misuse its power again...',
+      '...the wizards broke it in seven and hid the pieces.',
+      'And the dragon sank into sleep beneath the old castle.',
     ],
   },
 ];

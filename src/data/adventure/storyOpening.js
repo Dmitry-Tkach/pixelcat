@@ -267,8 +267,8 @@ export const STORY_SHOTS = {
       { x: 1419, y: 437, ground: [1300, 702], radius: 55, color: 0x6fe8ff, from: 3.4, flare: { t: 3.5, seconds: 0.8 } },
     ],
     words: [
-      { t: 0, who: 'wizard', text: 'Come in, come in! Come close to the fire.' },
-      { t: 3.2, who: 'wizard', text: 'Let me show you, in my old book.' },
+      { t: 0, who: 'wizard', text: 'Come in, little ones, come in! Sit by the fire.' },
+      { t: 3.2, who: 'wizard', text: 'Let me show you. It is all written in my old book.' },
     ],
   },
   // The wizard's legend, told from his old book (storyLegend.js; AdventureStoryBookScene plays a
@@ -319,7 +319,7 @@ export const STORY_SHOTS = {
       { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 1.6, flare: { t: 1.7, seconds: 1 } },
     ],
     words: [
-      { t: 1.6, who: 'wizard', text: 'Tonight the rune stone shone. Someone found the first piece!' },
+      { t: 1.6, who: 'wizard', text: 'Tonight the rune stone woke. The first piece is found!' },
     ],
   },
 };
