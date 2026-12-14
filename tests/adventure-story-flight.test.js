@@ -33,6 +33,14 @@ describe('things flying in a story shot', () => {
     expect(flightAt(path, 5, true)).toMatchObject({ y: 200, alpha: 0 });
   });
 
+  it('going into something, fades in at its start and out as it gets there, and does not float', () => {
+    expect(flightAt(path, 0, false, true).alpha).toBe(0);
+    expect(flightAt(path, 1 + FLIGHT_APPEAR / 2, false, true).alpha).toBeCloseTo(0.5);
+    expect(flightAt(path, 2, false, true).alpha).toBe(1);
+    expect(flightAt(path, 3 - FLIGHT_APPEAR / 2, false, true).alpha).toBeCloseTo(0.5);
+    expect(flightAt(path, 5, false, true)).toMatchObject({ y: 200, alpha: 0 });
+  });
+
   it('fades a shot in from black and out to black', () => {
     expect(fadeAt(undefined, 10, 0)).toBe(0);
     expect(fadeAt({ in: 1 }, 10, 0)).toBe(1);

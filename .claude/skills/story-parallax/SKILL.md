@@ -163,7 +163,12 @@ runner). Any character standing still in a single picture breathes (CAST_BREATHE
 the frame tool leaves breathing out.
 
 A glow on something a character holds (the wizard's staff crystal) takes `ground: [x, y]`, the
-holder's feet, to move with them, and `from` to light up only when the pose changes.
+holder's feet, to move with them, and `from` to light up only when the pose changes; `until` puts
+it out (when the holder changes to a pose where the thing is elsewhere: give it two glows).
+
+Things flying by magic (`flying`, storyFlight.js): the book off its shelf and back (`away`), and
+the wizard's flying pack from his palms into Sidi's back (`into`: it fades in at its start and out
+at its end, where her pose with the pack takes over).
 
 A character is drawn just in front of the layer under its feet. Nearer layers leave its shape
 empty, so if its feet's layer changes (new splits), it still isn't covered by a blurry fill.

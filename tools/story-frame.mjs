@@ -184,7 +184,7 @@ async function frame(t) {
   }
   // Things flying by magic (the wizard's book), without their glow and trail.
   for (const fly of shot.flying ?? []) {
-    const f = flightAt(fly.path, t, fly.away);
+    const f = flightAt(fly.path, t, fly.away, fly.into);
     if (f.alpha <= 0) continue;
     const near = nearnessAt(manifest.depth, ...fly.ground);
     items.push({ order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, fly.picture), flight: f });

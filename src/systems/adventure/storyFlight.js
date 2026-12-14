@@ -3,6 +3,8 @@
 // AdventureStoryScene draws it, with its glow and a trail of sparkles; tools/story-frame.mjs draws
 // the same. A shot's `flying`: [{ picture, path: [{ t, x, y, width, through }], ground, glow, away }].
 // `away`: it goes back where it came from and fades as it gets there (the book back on its shelf).
+// `into`: it appears where it starts and goes into something at its end, fading as it gets there
+// (the flying pack onto Sidi's back, where her pose with it takes over).
 
 import { cameraAt } from './storyParallax.js';
 
@@ -24,9 +26,10 @@ export const FLIGHT_LEAN_MAX = 0.3;
  * through one marked `through` without slowing), then floats where its path ends. Returns { x, y,
  * width, tip, alpha }: its middle in the painting, its width there, how far it tips (radians) and how
  * much it shows (0 before its first key, then fading in over FLIGHT_APPEAR; going `away`, it fades
- * out over the FLIGHT_APPEAR before its last key instead, and doesn't float).
+ * out over the FLIGHT_APPEAR before its last key instead, and doesn't float; going `into`
+ * something, it fades in at the start and out at the end, and doesn't float).
  */
-export function flightAt(path, t, away = false) {
+export function flightAt(path, t, away = false, into = false) {
   const keys = path.map((k) => ({ t: k.t, x: k.x, y: k.y, zoom: k.width, through: k.through }));
   const at = (time) => cameraAt(keys, time);
   const now = at(t);
@@ -37,16 +40,17 @@ export function flightAt(path, t, away = false) {
   const speed = (at(t + dt).x - at(t - dt).x) / (dt * 2);
   const lean = Math.max(-FLIGHT_LEAN_MAX, Math.min(FLIGHT_LEAN_MAX, speed * FLIGHT_LEAN));
   // Floating once it has arrived, easing into it so it doesn't jump.
-  const floating = away ? 0 : Math.min(1, Math.max(0, t - end));
+  const floating = away || into ? 0 : Math.min(1, Math.max(0, t - end));
   const phase = (t - end) * FLOAT_SPEED * Math.PI * 2;
   return {
     x: now.x,
     y: now.y - Math.sin(phase) * FLOAT_BOB * floating,
     width: now.zoom,
     tip: lean + Math.sin(phase * 0.7) * FLOAT_TIP * floating,
-    alpha: away
-      ? Math.min(1, Math.max(0, (end - t) / FLIGHT_APPEAR))
-      : (t < start ? 0 : Math.min(1, (t - start) / FLIGHT_APPEAR)),
+    alpha: Math.min(
+      away ? 1 : (t < start ? 0 : Math.min(1, (t - start) / FLIGHT_APPEAR)),
+      away || into ? Math.min(1, Math.max(0, (end - t) / FLIGHT_APPEAR)) : 1,
+    ),
   };
 }
 

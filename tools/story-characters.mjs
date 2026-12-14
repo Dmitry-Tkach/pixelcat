@@ -16,6 +16,8 @@ const OUT = join(ROOT, 'public/assets/adventure/story/characters');
 // shows it at, so a camera push stays sharp).
 const CHARACTERS = {
   sidi: { from: 'images/sprites/sidi/design.png', height: 360 },
+  // The old wizard's flying pack alone, as it flies to Sidi (the gift).
+  'fly-pack': { from: 'images/sprites/sidi/fly-pack.png', height: 300 },
 };
 // A character's poses, each drawn alone on its own picture by the owner at the same size: all kept at
 // one `scale` (of the drawings), so a pose change doesn't make it grow or shrink; each trimmed and
@@ -44,6 +46,8 @@ const GROUPS = {
   // The owner's drawing of Pix and Sidi in wonder, both facing right: still pictures of them
   // listening (the wizard's legend).
   wander: { from: 'images/story/opening/wander.png', names: ['pix-wonder', 'sidi-wonder'], height: 400 },
+  // Sidi with the wizard's flying pack on her back, proud, facing right (the end of the gift).
+  'sidi-pack': { from: 'images/sprites/sidi/sidi-pack.png', names: ['sidi-pack'], height: 400 },
 };
 // Animation sheets: a row of frames for each character (`rows`, top to bottom), each frame drawn
 // apart from the next on a see-through background. Every frame is found as one piece and placed in

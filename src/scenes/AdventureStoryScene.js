@@ -466,8 +466,10 @@ export class AdventureStoryScene extends Phaser.Scene {
       const p = at(g.near);
       const pulse = 0.5 + 0.5 * Math.sin(t * GLOW_PULSE * Math.PI * 2);
       const flare = flareAt(g.flare, t);
-      // A glow that lights up during the shot (`from`) is dark before, and fades in as it flares.
-      const lit = g.from === undefined ? 1 : flareAt({ t: g.from, seconds: GLOW_LIGHT_UP }, t);
+      // A glow that lights up during the shot (`from`) is dark before, and fades in as it flares;
+      // one that goes out (`until`: its holder changes pose) fades out as quickly.
+      const lit = (g.from === undefined ? 1 : flareAt({ t: g.from, seconds: GLOW_LIGHT_UP }, t))
+        * (g.until === undefined ? 1 : 1 - flareAt({ t: g.until, seconds: GLOW_LIGHT_UP }, t));
       const size = g.radius * 2 * p.scale * (1 + FLARE_GROW * flare);
       const alpha = GLOW_ALPHA[0] + (GLOW_ALPHA[1] - GLOW_ALPHA[0]) * pulse;
       g.image.setPosition(p.left + g.x * p.scale, p.top + g.y * p.scale)
@@ -488,7 +490,7 @@ export class AdventureStoryScene extends Phaser.Scene {
   placeFlying(t, at, shown) {
     for (const { fly, near, glow, trail, image } of this.flying) {
       const p = at(near);
-      const f = flightAt(fly.path, t, fly.away);
+      const f = flightAt(fly.path, t, fly.away, fly.into);
       const x = p.left + f.x * p.scale;
       const y = p.top + f.y * p.scale;
       const width = f.width * p.scale;
@@ -498,7 +500,7 @@ export class AdventureStoryScene extends Phaser.Scene {
       glow.setPosition(x, y).setDisplaySize(size, size)
         .setAlpha((GLOW_ALPHA[0] + (GLOW_ALPHA[1] - GLOW_ALPHA[0]) * pulse) * f.alpha).setVisible(shown.glows && f.alpha > 0);
       trail.forEach((spark, k) => {
-        const back = flightAt(fly.path, t - (k + 1) * TRAIL_GAP, fly.away);
+        const back = flightAt(fly.path, t - (k + 1) * TRAIL_GAP, fly.away, fly.into);
         const moved = Math.min(1, Math.hypot(back.x - f.x, back.y - f.y) / TRAIL_FULL);
         const fade = 1 - k / TRAIL_SPARKS;
         const s = TRAIL_SIZE * fade * p.scale;

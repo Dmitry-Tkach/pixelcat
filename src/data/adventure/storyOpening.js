@@ -57,6 +57,9 @@ export const STORY_CHARACTERS = {
   // their feet.
   'pix-wonder': { frames: [`${STORY_PATH}/characters/pix-wonder.png`], feet: 400, middle: 157, scale: 0.4 },
   'sidi-wonder': { frames: [`${STORY_PATH}/characters/sidi-wonder.png`], feet: 400, middle: 190, scale: 0.45 },
+  // Sidi with the wizard's flying pack on her back (the owner's sidi-pack.png), proud: the end of
+  // the gift. Middle: between her feet, like her wonder pose, so she stays on her spot.
+  'sidi-pack': { frames: [`${STORY_PATH}/characters/sidi-pack.png`], feet: 400, middle: 162, scale: 0.45 },
   // The old wizard, in the owner's four poses (each drawn alone, all at one size, prepared by
   // tools/story-characters.mjs, which prints their feet and middle). A shot starts him in one and
   // changes to others with its cast's `poses`. All face left, to the visitors. He's big, so he
@@ -155,26 +158,40 @@ const PIECE_TURN = 4.5;
 const PIECE_END = 2.4;
 const PIECE_SECONDS = Math.max(PIECE.end, PIECE_TURN + 4) + PIECE_END;
 // Back in the wizard's room: Pix and Sidi decide to find the other pieces first, though they don't
-// know who has the first; then the wizard offers help (the flying pack he gives Sidi comes in the
-// next shot, once its picture is drawn). Each speaker's lines follow the last one's, DECIDE_GAP apart.
+// know who has the first; then the wizard gives Sidi his flying pack. Each speaker's lines follow the
+// last one's, DECIDE_GAP apart (said, below).
 const DECIDE_START = 1.2;
 const DECIDE_GAP = 0.4;
-const DECIDE = [
+const said = (lines, from) => lines.reduce((before, [who, text]) => {
+  const next = readLines(who, [text], before.end + (before.lines.length ? DECIDE_GAP : 0));
+  return { lines: [...before.lines, ...next.lines], end: next.end };
+}, { lines: [], end: from });
+const DECIDE = said([
   ['sidi', 'But who found it? The stone doesn\'t say...'],
   ['pix', 'Whoever it is, we can\'t let them find all seven!'],
   ['sidi', 'Then we\'ll find the other pieces first!'],
   ['pix', 'Together!'],
   ['wizard', 'Brave words, little ones. Then you will need some help.'],
   ['wizard', 'Sidi, this is for you: my old flying pack.'],
+], DECIDE_START);
+// The gift: as he says it, the wizard holds out his open palms (his give pose: his staff's crystal
+// moves with it), and the pack glows into being above them PACK_SHOWS later, floats there, then
+// flies to Sidi (PACK_FLIGHT) and fades into her back, where her pose with it takes over (a hop).
+// His last words wait for it to land, PACK_WAIT after; Sidi thanks him (a stand-in line).
+const GIFT_LINE = DECIDE.lines.at(-1).t;
+const PACK_SHOWS = GIFT_LINE + 1.4;
+const PACK_FLIES = PACK_SHOWS + 1.2;
+const PACK_FLIGHT = 2;
+const PACK_LANDS = PACK_FLIES + PACK_FLIGHT;
+const PACK_WAIT = 0.5;
+const THANKS = said([
   ['wizard', 'It will carry you where paws cannot climb.'],
-].reduce((said, [who, text]) => {
-  const next = readLines(who, [text], said.end + (said.lines.length ? DECIDE_GAP : 0));
-  return { lines: [...said.lines, ...next.lines], end: next.end };
-}, { lines: [], end: DECIDE_START });
+  ['sidi', 'Thank you! I\'ll keep it safe, I promise!'],
+], Math.max(DECIDE.end + DECIDE_GAP, PACK_LANDS + PACK_WAIT));
 // The camera is on the two friends while they talk, and turns to take in the wizard as he speaks.
 const DECIDE_WIZARD = DECIDE.lines.find((line) => line.who === 'wizard').t;
-const DECIDE_END = 2;
-const DECIDE_SECONDS = DECIDE.end + DECIDE_END;
+const DECIDE_END = 2.4;
+const DECIDE_SECONDS = THANKS.end + DECIDE_END;
 
 export const STORY_SHOTS = {
   'village-day': {
@@ -418,12 +435,13 @@ export const STORY_SHOTS = {
     ],
     words: PIECE.lines,
   },
-  // Pix and Sidi decide (see DECIDE above), in the wizard's room as the news left it: the friends
-  // still wondering, the wizard standing with his staff.
+  // Pix and Sidi decide, and the wizard gives Sidi his flying pack (see DECIDE above), in his room
+  // as the news left it: the friends still wondering, the wizard standing with his staff. The
+  // opening ends here, fading out.
   'the-decision': {
     painting: 'wizard-room',
     seconds: DECIDE_SECONDS,
-    fade: { in: 0.8 },
+    fade: { in: 0.8, out: 1.4 },
     camera: [
       { t: 0, pan: -230, tilt: 100, zoom: 1.3 },
       { t: DECIDE_WIZARD - 1.2, pan: -220, tilt: 100, zoom: 1.32 },
@@ -431,16 +449,33 @@ export const STORY_SHOTS = {
       { t: DECIDE_SECONDS, pan: 0, tilt: 50, zoom: 1.06 },
     ],
     cast: [
-      { who: 'sidi-wonder', x: 800, y: 694, height: 172 },
+      { who: 'sidi-wonder', x: 800, y: 694, height: 172, poses: [{ t: PACK_LANDS, who: 'sidi-pack', height: 172 }] },
       { who: 'pix-wonder', x: 610, y: 700, height: 160 },
-      { who: 'wizard-magic', x: 1300, y: 702 },
+      { who: 'wizard-magic', x: 1300, y: 702, poses: [{ t: GIFT_LINE, who: 'wizard-give' }] },
     ],
+    // The pack: it glows into being above his palms, floats, then flies in an arc to Sidi's back.
+    sounds: [{ t: PACK_SHOWS, sound: 'storyMagic' }],
+    flying: [{
+      picture: `${STORY_PATH}/characters/fly-pack.png`,
+      ground: [800, 694],
+      glow: { color: 0x6fe8ff, radius: 90 },
+      into: true,
+      path: [
+        // Just above his open palms in his give pose, growing as it glows into being.
+        { t: PACK_SHOWS, x: 1150, y: 505, width: 70 },
+        { t: PACK_FLIES, x: 1150, y: 485, width: 120 },
+        { t: PACK_FLIES + PACK_FLIGHT * 0.5, x: 975, y: 420, width: 100, through: true },
+        { t: PACK_LANDS, x: 772, y: 592, width: 60 },
+      ],
+    }],
     sparkles: { count: 30, color: 0xffd9a0 },
     glows: [
       { x: 885, y: 520, radius: 140, color: 0xffa040 },
       { x: 1000, y: 245, radius: 50, color: 0x6fe8ff },
-      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff },
+      // His staff's crystal, in his magic pose, then in his give pose (it moves with the pose).
+      { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, until: GIFT_LINE },
+      { x: 1377, y: 440, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: GIFT_LINE },
     ],
-    words: DECIDE.lines,
+    words: [...DECIDE.lines, ...THANKS.lines],
   },
 };
