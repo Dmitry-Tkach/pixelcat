@@ -28,12 +28,10 @@ describe('story sounds', () => {
     expect(() => playCues(undefined, cues, 0, 0.2)).not.toThrow();
   });
 
-  it('creaks and thumps the book\'s cover as it opens and shuts, and swishes each page turn', () => {
-    const { pages, open, close } = bookTimes(STORY_LEGEND);
+  it('creaks and thumps the book\'s cover as it opens and shuts, and turns its pages quietly', () => {
+    const { open, close } = bookTimes(STORY_LEGEND);
     const sounds = bookSounds(STORY_LEGEND);
-    const turns = sounds.filter((c) => c.sound === 'storyPageTurn');
-    expect(turns).toHaveLength(pages.length - 1);
-    turns.forEach((c, i) => expect(c.t).toBeCloseTo(pages[i].end));
+    expect(sounds.map((c) => c.sound)).toEqual(['storyCoverCreak', 'storyCoverThump', 'storyCoverCreak', 'storyCoverThump']);
     expect(sounds.filter((c) => c.sound === 'storyCoverThump').map((c) => c.t))
       .toEqual([open.end - 0.05, close.end - 0.05]);
   });

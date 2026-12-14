@@ -93,13 +93,6 @@ export const ADVENTURE_SOUNDS = {
     { kind: 'noise', filter: 'highpass', at: 0.05, cutoff: 4000, duration: 0.3, gain: 0.15 },
     { wave: 'sine', from: 300, to: 120, duration: 0.2, gain: 0.2 },
   ],
-  // The story's book: a page turning, a soft swish of paper through the air, and a light flap as
-  // it lands on the other side (a page turns in storyBook.js BOOK_TURN, 1.1 seconds).
-  storyPageTurn: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 900, q: 0.7, duration: 0.6, gain: 0.28, attack: 0.15 },
-    { kind: 'noise', filter: 'highpass', at: 0.08, cutoff: 4500, duration: 0.3, gain: 0.05, attack: 0.05 },
-    { kind: 'noise', filter: 'lowpass', at: 0.78, cutoff: 1400, sweepTo: 400, duration: 0.14, gain: 0.22 },
-  ],
   // The book's leather cover starting to swing: a low creak of its spine.
   storyCoverCreak: [
     { wave: 'sawtooth', from: 120, to: 170, duration: 0.4, gain: 0.07, cutoff: 650, attack: 0.08 },
