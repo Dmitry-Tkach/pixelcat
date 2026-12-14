@@ -11,6 +11,7 @@ import {
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
 import { fadeAt, flightAt } from '../systems/adventure/storyFlight.js';
 import { playCues } from '../systems/adventure/storySounds.js';
+import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
 // layers sliding at their own speeds as the camera moves, the characters standing in it, sparkles
@@ -234,6 +235,8 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.dialog = new StoryDialog(this, top);
     this.dark = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000)
       .setOrigin(0).setDepth(top + 1).setAlpha(0);
+    // Skip (a click or Escape) ends the shot, and tells the game, which may leave the whole story.
+    new StorySkip(this, top + 2, () => this.skip());
 
     this.ready = true;
     this.place();
@@ -550,6 +553,12 @@ export class AdventureStoryScene extends Phaser.Scene {
           .setVisible(shown.life);
       }
     }
+  }
+
+  /** Skips to the shot's end (its Skip button): the game hears 'story-skip'. */
+  skip() {
+    this.time0 = this.shot.seconds;
+    this.events.emit('story-skip', this.shotId);
   }
 
   /** The shot's time, in seconds, for the preview's slider. */

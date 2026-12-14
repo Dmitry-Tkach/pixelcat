@@ -51,7 +51,7 @@ describe('the wizard\'s book between the shots', () => {
   it('goes room, book, news, fading through black between them', () => {
     expect(order.indexOf('the-legend-book')).toBe(order.indexOf('the-legend') + 1);
     expect(order.indexOf('the-news')).toBe(order.indexOf('the-legend-book') + 1);
-    expect(fadeAt(room.fade, room.seconds, room.seconds)).toBe(1);
+    expect(fadeAt(room.fade, room.seconds, room.seconds)).toBeCloseTo(1);
     expect(fadeAt(news.fade, news.seconds, 0)).toBe(1);
   });
 
@@ -62,5 +62,13 @@ describe('the wizard\'s book between the shots', () => {
     expect(back.path[0]).toMatchObject({ x: out.path.at(-1).x, y: out.path.at(-1).y });
     expect(back.path.at(-1)).toMatchObject({ x: out.path[0].x, y: out.path[0].y });
     expect(back.away).toBe(true);
+  });
+
+  it('calls the book as he says "my old book", and lands it before the camera moves in', () => {
+    const [out] = room.flying;
+    const called = room.words.find((w) => w.text.includes('my old book'));
+    expect(out.path[0].t).toBeGreaterThan(called.t);
+    expect(out.path[0].t).toBeLessThan(called.t + 4);
+    expect(room.camera[1].t).toBeGreaterThan(out.path.at(-1).t);
   });
 });

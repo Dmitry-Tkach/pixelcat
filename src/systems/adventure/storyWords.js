@@ -62,3 +62,28 @@ export function lineAt(words, t) {
   for (const entry of words) if (entry.t <= t) line = { text: entry.text, who: entry.who ?? null, t: entry.t };
   return line;
 }
+
+// How long the wizard takes to read his lines, until his recorded voice gives the real times: a
+// slow storyteller's pace, seconds for each letter, and a little pause after each box.
+export const READ_LETTER = 0.072;
+export const READ_PAUSE = 0.45;
+
+/** How long it takes to read `lines` aloud (seconds), box after box. */
+export const readingSeconds = (lines) => lines.reduce((sum, line) => sum + line.length * READ_LETTER + READ_PAUSE, 0);
+
+/**
+ * `lines` read one after the other by `who`, from `start` seconds: the shot's timed lines
+ * ([{ t, who, text }]), each shown for as long as it takes to read (readingSeconds), and `end`, when
+ * the last one has been read. With `seconds`, they're spread over that long instead, each for its
+ * share by length.
+ */
+export function readLines(who, lines, start, seconds = readingSeconds(lines)) {
+  const k = seconds / readingSeconds(lines);
+  let t = start;
+  const out = lines.map((text) => {
+    const line = { t, who, text };
+    t += (text.length * READ_LETTER + READ_PAUSE) * k;
+    return line;
+  });
+  return { lines: out, end: start + seconds };
+}

@@ -6,6 +6,7 @@ import {
 } from '../systems/adventure/storyBook.js';
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
 import { playCues } from '../systems/adventure/storySounds.js';
+import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
 
 // Plays a story shot told from a book (data/adventure/storyOpening.js, a shot with `book`): the
 // wizard's legend. The book lies closed in his room; the camera moves into it, its cover swings
@@ -74,6 +75,8 @@ export class AdventureStoryBookScene extends Phaser.Scene {
       this.shadow, ...this.strips, ...this.coverStrips,
     ]).setDepth(DEPTH.book);
     this.dialog = new StoryDialog(this, DEPTH.words);
+    // Skip (a click or Escape) ends the shot, and tells the game, which may leave the whole story.
+    new StorySkip(this, DEPTH.words + 1, () => this.skip());
     this.ready = true;
     this.place();
   }
@@ -212,6 +215,12 @@ export class AdventureStoryBookScene extends Phaser.Scene {
           .fillRect(x + strip.lift * SHADOW_REACH * half, this.paper.y, w + STRIP_OVERLAP, this.paper.height);
       }
     });
+  }
+
+  /** Skips to the shot's end (its Skip button): the game hears 'story-skip'. */
+  skip() {
+    this.time0 = this.shot.seconds;
+    this.events.emit('story-skip', this.shotId);
   }
 
   /** The shot's time, in seconds, for the preview's slider. */

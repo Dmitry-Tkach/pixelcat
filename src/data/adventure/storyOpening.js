@@ -10,6 +10,7 @@
 import { STORY_LEGEND, STORY_LEGEND_PATH } from './storyLegend.js';
 import { bookTimes, bookWords } from '../../systems/adventure/storyBook.js';
 import { bookSounds } from '../../systems/adventure/storySounds.js';
+import { readLines } from '../../systems/adventure/storyWords.js';
 
 export const STORY_PATH = 'assets/adventure/story';
 
@@ -100,6 +101,30 @@ export const STORY_SPEAKERS = {
 // mist and spray at their foot (storyLife.js).
 // `words`: the line shown under the shot (narration), or lines that change ([{ t, text, who }]: `who`
 // speaks it, from STORY_SPEAKERS, or none for narration), in the dialog box (storyWords.js).
+// The wizard's room, before his book: he welcomes Pix and Sidi as they run in (ROOM_WELCOME), then
+// says he'll show them his book (ROOM_BOOK). His staff calls the book as he says "my old book"
+// (its line, ROOM_BOOK's second), and it flies for BOOK_FLIGHT seconds to float before them; the
+// camera moves in on it as he finishes, and the shot fades out ROOM_END after his last word.
+// Times come from how long his lines take to read (storyWords.js readLines), until his recorded
+// voice gives the real ones.
+const ROOM_WELCOME = readLines('wizard', [
+  'Come in, my little ones, come in!',
+  "There's room for you both beside the fire.",
+  'Make yourselves comfortable.',
+  'Tonight, I have a most extraordinary tale to tell.',
+], 1);
+const ROOM_BOOK = readLines('wizard', [
+  "Ah, I see you're curious!",
+  'Then let me show you something very special: my old book.',
+  'Its pages hold a secret older than this kingdom itself,',
+  'hidden for centuries.',
+], ROOM_WELCOME.end + 0.4);
+const BOOK_CALLED = ROOM_BOOK.lines[1].t + 2.6;
+const BOOK_FLIGHT = 2.4;
+const BOOK_LANDS = BOOK_CALLED + BOOK_FLIGHT;
+const ROOM_END = 1.6;
+const ROOM_SECONDS = Math.max(ROOM_BOOK.end, BOOK_LANDS + 2) + ROOM_END;
+
 export const STORY_SHOTS = {
   'village-day': {
     painting: 'village-day',
@@ -217,15 +242,15 @@ export const STORY_SHOTS = {
   // (a discovery), and the shot fades to black into the book (the-legend-book).
   'the-legend': {
     painting: 'wizard-room',
-    seconds: 9.4,
+    seconds: ROOM_SECONDS,
     fade: { out: 0.9 },
     // Still while they come in and while he talks; then in on the floating book, till it fills the
     // middle of the screen as the book shot's closed book does at its start.
     camera: [
       { t: 0, pan: 0, tilt: 50, zoom: 1.06 },
-      { t: 6.2, pan: 0, tilt: 50, zoom: 1.06 },
-      { t: 9.2, pan: 138, tilt: 45, zoom: 1.6 },
-      { t: 9.4, pan: 138, tilt: 45, zoom: 1.6 },
+      { t: BOOK_LANDS + 0.5, pan: 0, tilt: 50, zoom: 1.06 },
+      { t: ROOM_SECONDS - 0.2, pan: 138, tilt: 45, zoom: 1.6 },
+      { t: ROOM_SECONDS, pan: 138, tilt: 45, zoom: 1.6 },
     ],
     // Pix and Sidi run in from the left (from behind the table at the front), Sidi first, and stop
     // on the rug in front of him; then they stand still in wonder and listen, breathing (the owner's
@@ -250,26 +275,23 @@ export const STORY_SHOTS = {
       ground: [1025, 650],
       glow: { color: 0xffd98a, radius: 110 },
       path: [
-        { t: 3.7, x: 1231, y: 326, width: 32 },
-        { t: 4.3, x: 1200, y: 290, width: 50, through: true },
-        { t: 5.1, x: 1110, y: 300, width: 82, through: true },
-        { t: 6.1, x: 1025, y: 470, width: 110 },
+        { t: BOOK_CALLED, x: 1231, y: 326, width: 32 },
+        { t: BOOK_CALLED + 0.6, x: 1200, y: 290, width: 50, through: true },
+        { t: BOOK_CALLED + 1.4, x: 1110, y: 300, width: 82, through: true },
+        { t: BOOK_LANDS, x: 1025, y: 470, width: 110 },
       ],
     }],
     // A sparkle of magic as the book glows out of its shelf (data/adventure/sounds.js).
-    sounds: [{ t: 3.7, sound: 'storyMagic' }],
+    sounds: [{ t: BOOK_CALLED, sound: 'storyMagic' }],
     sparkles: { count: 30, color: 0xffd9a0 },
     glows: [
       // The fire's warm light, and the crystal ball's on the mantel.
       { x: 885, y: 520, radius: 140, color: 0xffa040 },
       { x: 1000, y: 245, radius: 50, color: 0x6fe8ff },
       // His staff's crystal, as he calls the book: it lights up and flares.
-      { x: 1419, y: 437, ground: [1300, 702], radius: 55, color: 0x6fe8ff, from: 3.4, flare: { t: 3.5, seconds: 0.8 } },
+      { x: 1419, y: 437, ground: [1300, 702], radius: 55, color: 0x6fe8ff, from: BOOK_CALLED - 0.3, flare: { t: BOOK_CALLED - 0.2, seconds: 0.8 } },
     ],
-    words: [
-      { t: 0, who: 'wizard', text: 'Come in, little ones, come in! Sit by the fire.' },
-      { t: 3.2, who: 'wizard', text: 'Let me show you. It is all written in my old book.' },
-    ],
+    words: [...ROOM_WELCOME.lines, ...ROOM_BOOK.lines],
   },
   // The wizard's legend, told from his old book (storyLegend.js; AdventureStoryBookScene plays a
   // shot with `book`): its length and words come from its pages.

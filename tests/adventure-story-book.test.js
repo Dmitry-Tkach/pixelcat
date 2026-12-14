@@ -6,9 +6,9 @@ import {
 import { STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import {
   BOOK_CLOSE, BOOK_FAR, BOOK_INTRO, BOOK_MIDDLE_Y, BOOK_OPEN, BOOK_OUTRO, BOOK_TURN, LEFT_APPEAR,
-  bookAt, bookLayout, bookPlace, bookShift, bookTimes, bookWords, curlAt,
+  BOOK_PAGE_REST, BOOK_PAGE_SECONDS, bookAt, bookLayout, bookPlace, bookShift, bookTimes, bookWords, curlAt, pageSeconds,
 } from '../src/systems/adventure/storyBook.js';
-import { WORDS_BAND } from '../src/systems/adventure/storyWords.js';
+import { WORDS_BAND, readingSeconds } from '../src/systems/adventure/storyWords.js';
 
 const VIEW = { width: 1280, height: 720 };
 const book = { who: 'wizard', intro: ['Hello'], pages: [
@@ -84,13 +84,21 @@ describe('the story book', () => {
     expect(half[0].back).toBe(false);
   });
 
-  it('reads the intro, then each page\'s lines spread over its time', () => {
+  it('reads the intro, then each page\'s lines one after the other, each as long as it takes to read', () => {
     const { pages } = bookTimes(book);
     const words = bookWords(book);
     expect(words.map((w) => w.text)).toEqual(['Hello', 'one', 'two', 'three']);
     expect(words[1].t).toBeCloseTo(pages[0].start);
-    expect(words[2].t).toBeCloseTo(pages[0].start + 2);
+    expect(words[2].t).toBeCloseTo(pages[0].start + readingSeconds(['one']));
+    expect(words[3].t).toBeCloseTo(pages[1].start);
     expect(words.every((w) => w.who === 'wizard')).toBe(true);
+  });
+
+  it('shows a page long enough to read its words, or as long as it says', () => {
+    const long = { words: Array(12).fill('A long line of the legend, nearly as long as a box.') };
+    expect(pageSeconds(long)).toBeCloseTo(readingSeconds(long.words) + BOOK_PAGE_REST);
+    expect(pageSeconds({ words: ['Short.'] })).toBe(BOOK_PAGE_SECONDS);
+    expect(pageSeconds({ words: ['Short.'], seconds: 3 })).toBe(3);
   });
 
   it('keeps the near book on the screen and clear of the dialog box', () => {

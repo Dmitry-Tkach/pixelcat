@@ -242,6 +242,13 @@ The legend is told from a book, not in parallax (the owner's choice: flat pictur
   `path` of `{ t, x, y, width, through }` eased like the camera, a `ground` spot for its layer, a
   `glow`, and `away` to fade as it gets back. A shot's `fade: { in, out }` fades from or to black.
 - The preview's "One after another" plays the shots in order, to see the joins.
+- **Words and timing until the voice comes:** lines are timed by `readLines` (storyWords.js, a slow
+  storyteller's pace by letters); a page shows as long as its words take (`pageSeconds`). A long
+  sentence breaks at a comma and the next box starts in small letters (no "..."; dots only for a
+  spoken pause). The owner records the wizard from `prompts/story/voice/wizard-voice-script.md`
+  (17 files into `images/story/voice/`); then times come from the recordings' pauses.
+- **Skip** (`AdventureStorySkip.js`, both scenes): a click or Escape ends the shot and emits
+  'story-skip', for the game to leave the whole story.
 
 ## Words: the dialog box
 

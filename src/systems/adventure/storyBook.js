@@ -4,6 +4,8 @@
 // way: the camera moves in to the wizard's closed book, its cover swings open, the pages turn one by
 // one, and at the end the cover closes again before the camera moves out.
 
+import { readLines, readingSeconds } from './storyWords.js';
+
 // The book's size at zoom 1, in screen pixels: each picture (two facing pages), the paper round it,
 // and the leather cover round the paper. The spread's middle sits BOOK_MIDDLE_Y down the screen,
 // above the dialog box. BOOK_BLOCK: how thick the stack of pages under the paper looks.
@@ -36,8 +38,14 @@ export const CURL_STRIPS = 32;
 export const CURL_BEND = 0.9;
 export const CURL_EYE = 4;
 export const CURL_SHADE = 0.5;
-// A page shows this long unless it says otherwise.
+// A page shows at least this long, and long enough for its words to be read aloud (storyWords.js
+// readingSeconds), with BOOK_PAGE_REST after them for the picture alone; or as long as it says.
 export const BOOK_PAGE_SECONDS = 6.5;
+export const BOOK_PAGE_REST = 1;
+
+/** How long a page shows (seconds). */
+export const pageSeconds = (page) => page.seconds
+  ?? Math.max(BOOK_PAGE_SECONDS, readingSeconds(page.words) + BOOK_PAGE_REST);
 
 export const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t)));
 
@@ -76,7 +84,7 @@ export function bookTimes(book) {
   let t = open.end;
   const pages = book.pages.map((page, i) => {
     const start = t;
-    const end = start + (page.seconds ?? BOOK_PAGE_SECONDS);
+    const end = start + pageSeconds(page);
     t = end + (i < book.pages.length - 1 ? BOOK_TURN : 0);
     return { start, end };
   });
@@ -176,14 +184,12 @@ export function curlAt(turn, strips = CURL_STRIPS, bend = CURL_BEND) {
 
 /**
  * The book's words as a shot's timed lines ([{ t, who, text }]): the intro's, then each page's
- * lines spread evenly over its time.
+ * lines read one after the other from its start, each for as long as it takes to read
+ * (storyWords.js readLines).
  */
 export function bookWords(book) {
   const { pages } = bookTimes(book);
   const lines = (book.intro ?? []).map((text) => ({ t: 0, who: book.who, text }));
-  book.pages.forEach((page, i) => {
-    const { start, end } = pages[i];
-    page.words.forEach((text, k) => lines.push({ t: start + ((end - start) * k) / page.words.length, who: book.who, text }));
-  });
+  book.pages.forEach((page, i) => lines.push(...readLines(book.who, page.words, pages[i].start).lines));
   return lines;
 }
