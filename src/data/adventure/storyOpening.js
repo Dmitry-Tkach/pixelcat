@@ -74,6 +74,8 @@ export const STORY_SPEAKERS = {
   sidi: { name: 'Sidi', color: 0x1f9c90 },
   // A stand-in name until the owner names him; his robe's deep blue.
   wizard: { name: 'Wizard', color: 0x3448a8 },
+  // His ragged coat's purple.
+  rocco: { name: 'Rocco', color: 0x8a3c9c },
 };
 
 // Each shot. `painting`: its layers' folder under STORY_PATH/opening, cut from one of the owner's
@@ -137,6 +139,18 @@ const NEWS = readLines('wizard', [
 ], NEWS_START);
 const NEWS_END = 2;
 const NEWS_SECONDS = NEWS.end + NEWS_END;
+// Then, far away, the one who found it: Rocco, in the autumn ruins, holding up the piece, his dream
+// of the throne glowing beside him. Only the viewer sees him: Pix and Sidi never learn who it was.
+// The camera starts close on him and the piece (the discovery), then turns slowly to his dream (the
+// reveal), and the shot fades out PIECE_END after his last word.
+const PIECE_START = 1.4;
+const PIECE = readLines('rocco', [
+  'Ha! The first piece is mine!',
+  'Six more... and the whole kingdom will bow to King Rocco!',
+], PIECE_START);
+const PIECE_TURN = 4.5;
+const PIECE_END = 2.4;
+const PIECE_SECONDS = Math.max(PIECE.end, PIECE_TURN + 4) + PIECE_END;
 
 export const STORY_SHOTS = {
   'village-day': {
@@ -319,7 +333,7 @@ export const STORY_SHOTS = {
   'the-news': {
     painting: 'wizard-room',
     seconds: NEWS_SECONDS,
-    fade: { in: 0.8 },
+    fade: { in: 0.8, out: 0.8 },
     camera: [
       { t: 0, pan: 0, tilt: 50, zoom: 1.06 },
       { t: 2.2, pan: 0, tilt: 50, zoom: 1.06 },
@@ -353,5 +367,29 @@ export const STORY_SHOTS = {
       { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 1.6, flare: { t: 1.7, seconds: 1 } },
     ],
     words: NEWS.lines,
+  },
+  // Rocco with the first piece (see PIECE above). Glows: the piece flaring as he lifts it, the
+  // round stone's runes, the gold in the chest, and his dream, which swells as the camera reaches it.
+  'piece-found': {
+    painting: 'piece-found',
+    seconds: PIECE_SECONDS,
+    fade: { in: 0.8, out: 1 },
+    // Rocco is painted into the picture, and moves with it.
+    cast: [],
+    camera: [
+      { t: 0, pan: -150, tilt: 60, zoom: 1, push: 0.04 },
+      { t: PIECE_TURN - 1.5, pan: -150, tilt: 60, zoom: 1, push: 0.04 },
+      // Wide enough at the end for the dream's crown at the top and Rocco's feet above the words.
+      { t: PIECE_TURN + 3.5, pan: 40, tilt: -13, zoom: 0.85 },
+      { t: PIECE_SECONDS, pan: 48, tilt: -13, zoom: 0.85 },
+    ],
+    sparkles: { count: 40, color: 0xffc860 },
+    glows: [
+      { x: 868, y: 255, radius: 120, color: 0xffd060, flare: { t: 0.6, seconds: 1.4 } },
+      { x: 350, y: 390, radius: 190, color: 0x5fc8ff },
+      { x: 245, y: 660, radius: 70, color: 0xffb040 },
+      { x: 1390, y: 260, radius: 260, color: 0xff9a40, flare: { t: PIECE_TURN + 2.5, seconds: 2 } },
+    ],
+    words: PIECE.lines,
   },
 };

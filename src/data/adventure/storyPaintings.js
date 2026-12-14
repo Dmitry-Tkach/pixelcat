@@ -63,6 +63,11 @@ export const STORY_PAINTINGS = {
   // chair 44-66), so the room moves as one; only the table, books and plant at the front part
   // from it, through the open floor (tools/story-cuts.mjs).
   'wizard-room': { from: 'images/story/opening/wizard-room.png', splits: [100] },
+  // Rocco in the autumn ruins with the first piece of the crown (the owner's piece-found.png, 1774 x
+  // 887), shown after the wizard's news. Rocco reads from depth 11 (his hat against the sky) to 160
+  // (his feet), and the dream and ruins overlap him in depth, so everything moves as one; only the
+  // dark rocks and plants at the front part from it (tools/story-cuts.mjs).
+  'piece-found': { from: 'images/story/legend/piece-found.png', splits: [200] },
   'talking-at-the-rune': {
     from: 'images/story/opening/talking-at-the-rune.png',
     splits: [30, 88, 115],
