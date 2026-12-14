@@ -123,6 +123,20 @@ const BOOK_FLIGHT = 2.4;
 const BOOK_LANDS = BOOK_CALLED + BOOK_FLIGHT;
 const ROOM_END = 1.6;
 const ROOM_SECONDS = Math.max(ROOM_BOOK.end, BOOK_LANDS + 2) + ROOM_END;
+// Back in the room after the legend: the news, from when he rises with his staff (NEWS_START), and
+// the shot holds NEWS_END seconds after his last word.
+const NEWS_START = 1.6;
+const NEWS = readLines('wizard', [
+  'But now, my little ones...',
+  'something extraordinary has happened.',
+  'Tonight, the ancient rune stone has awakened.',
+  'Its forgotten symbols are shining once more.',
+  'And hidden within its glow...',
+  'the first piece of the golden crown has been found!',
+  'The old legend is beginning again...',
+], NEWS_START);
+const NEWS_END = 2;
+const NEWS_SECONDS = NEWS.end + NEWS_END;
 
 export const STORY_SHOTS = {
   'village-day': {
@@ -304,19 +318,19 @@ export const STORY_SHOTS = {
   // him slowly.
   'the-news': {
     painting: 'wizard-room',
-    seconds: 8.5,
+    seconds: NEWS_SECONDS,
     fade: { in: 0.8 },
     camera: [
       { t: 0, pan: 0, tilt: 50, zoom: 1.06 },
       { t: 2.2, pan: 0, tilt: 50, zoom: 1.06 },
       { t: 5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
-      { t: 8.5, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
+      { t: NEWS_SECONDS, pan: 70, tilt: 55, zoom: 1.14, push: 0.05 },
     ],
     // Pix and Sidi where they stopped to listen; he sits, then rises with his staff.
     cast: [
       { who: 'sidi-wonder', x: 800, y: 694, height: 172 },
       { who: 'pix-wonder', x: 610, y: 700, height: 160 },
-      { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: 1.6, who: 'wizard-magic' }] },
+      { who: 'wizard-telling', x: 1300, y: 702, poses: [{ t: NEWS_START, who: 'wizard-magic' }] },
     ],
     // The magic falling away as the book flies home.
     sounds: [{ t: 0.1, sound: 'storyMagicBack' }],
@@ -338,8 +352,6 @@ export const STORY_SHOTS = {
       // His staff's crystal, held high as he rises: it lights up and flares (the news).
       { x: 1183, y: 392, ground: [1300, 702], radius: 70, color: 0x6fe8ff, from: 1.6, flare: { t: 1.7, seconds: 1 } },
     ],
-    words: [
-      { t: 1.6, who: 'wizard', text: 'Tonight the rune stone woke. The first piece is found!' },
-    ],
+    words: NEWS.lines,
   },
 };
