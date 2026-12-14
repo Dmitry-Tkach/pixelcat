@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SIDI_MOVES } from '../src/data/adventure/sidi.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'images', 'sprites');
@@ -32,6 +33,11 @@ const SETS = [
   { dir: 'paws-cat/frames', out: 'paws-cat-armed', scale: 1, anims: { Swipe: 4, ClimbUp: 4, Slide: 4, Dash: 4, Hit: 3, Defeated: 5, Rage: 4, Special: 4, SpecialEnd: 3 } },
   // His own standing, running, jumping, shooting and climbing (the minigun on his back) with the minigun.
   { dir: 'paws-cat/frames-minigun', out: 'paws-cat-armed', scale: 1, anims: { Idle: 6, Run: 8, Jump: 4, Shoot: 6, RunShoot: 8, Climb: 6 } },
+  // Sidi the fox, Pix's helper: her moves (data/adventure/sidi.js), cut by tools/cut-sidi.mjs.
+  {
+    dir: 'sidi/frames', out: 'sidi', scale: 1,
+    anims: Object.fromEntries(Object.entries(SIDI_MOVES).filter(([, m]) => m.frames).map(([name, m]) => [name, m.frames])),
+  },
 ];
 
 // Sets whose source files use their own naming. `every` keeps one frame in N, to save memory.

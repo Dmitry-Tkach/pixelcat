@@ -83,4 +83,10 @@ for (const character of Object.values(CHARACTERS)) {
     count += 1;
   }
 }
+// Sidi, Pix's helper in the adventure (data/adventure/sidi.js): shown at Pix's size, so his ring.
+for (const file of readdirSync(join(PUBLIC, 'assets', 'sprites', 'sidi'))) {
+  if (!file.endsWith('.png')) continue;
+  await outlineFile(join(PUBLIC, 'assets', 'sprites', 'sidi', file), 2);
+  count += 1;
+}
 console.log(`Outlined ${count} images`);
