@@ -155,9 +155,14 @@ export function drawsFire(sidi, gunner, tile, decoy = SIDI_HELP.decoy) {
 
 // ----- Bombs -----
 
-/** Her energy after Pix picks up coins: a coin a point, up to a full bar (a bomb's worth). */
-export function energyAfter(energy, coins, bomb = SIDI_BOMB) {
-  return Math.min(bomb.coins, energy + Math.max(0, coins));
+/** Her energy (0 to 1, a full bar is a bomb) after `ms` more of filling by itself. */
+export function energyAfter(energy, ms, bomb = SIDI_BOMB) {
+  return Math.min(1, energy + Math.max(0, ms) / bomb.chargeMs);
+}
+
+/** The seconds left until her bar is full. */
+export function secondsToFull(energy, bomb = SIDI_BOMB) {
+  return Math.ceil(((1 - energy) * bomb.chargeMs) / 1000);
 }
 
 /** The enemy she'd bomb: the nearest awake one within reach of Pix (px), or null. */

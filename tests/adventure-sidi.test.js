@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { SIDI_BOMB, SIDI_FRAME, SIDI_MOVES, sidiFrames, sidiTiming } from '../src/data/adventure/sidi.js';
-import { bombLead, bombTarget, energyAfter, inBlast } from '../src/systems/adventure/sidiPlan.js';
+import { bombLead, bombTarget, energyAfter, inBlast, secondsToFull } from '../src/systems/adventure/sidiPlan.js';
 
 const cut = (move, i) => `images/sprites/sidi/frames/${move} (${i}).png`;
 const prepared = (move, i) => `public/assets/sprites/sidi/${move.toLowerCase()}-${i}.png`;
@@ -179,10 +179,14 @@ describe('Sidi in a level', async () => {
 
 describe("Sidi's bombs", () => {
   const T = 64;
-  it('fills her energy a coin a point, up to a full bar', () => {
-    expect(energyAfter(0, 3)).toBe(3);
-    expect(energyAfter(8, 5)).toBe(SIDI_BOMB.coins);
-    expect(energyAfter(4, -2)).toBe(4);
+  it('fills her energy by itself, a full bar every 30 seconds', () => {
+    expect(SIDI_BOMB.chargeMs).toBe(30000);
+    expect(energyAfter(0, 15000)).toBeCloseTo(0.5);
+    expect(energyAfter(0.9, 10000)).toBe(1);
+    expect(energyAfter(0.4, -100)).toBe(0.4);
+    expect(secondsToFull(0)).toBe(30);
+    expect(secondsToFull(0.5)).toBe(15);
+    expect(secondsToFull(1)).toBe(0);
   });
 
   it('picks the nearest awake enemy within reach of Pix', () => {

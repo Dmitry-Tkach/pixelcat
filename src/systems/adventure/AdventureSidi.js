@@ -81,7 +81,7 @@ export class AdventureSidi {
   // ----- Each frame -----
 
   update(ms, time) {
-    this.bombs.updateEnergy(this.scene.coins);
+    this.bombs.updateEnergy(ms);
     if (this.held) this.holdBomb();
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     this.sign.setVisible(Boolean(job) && !this.busy);
@@ -161,8 +161,8 @@ export class AdventureSidi {
     }
     const gunner = decoyGunner(this.cat, enemies.filter((e) => typeof e.seesCat === 'function'), TILE);
     if (!gunner) {
-      const coins = this.bombs.needed;
-      scene.showHint(target ? `Sidi: "${coins} more coin${coins === 1 ? '' : 's'} and I'll have a bomb!"` : 'Sidi: "Nothing for me to do here!"', 1400);
+      const seconds = this.bombs.secondsLeft;
+      scene.showHint(target ? `Sidi: "My bomb is ready in ${seconds} second${seconds === 1 ? '' : 's'}!"` : 'Sidi: "Nothing for me to do here!"', 1400);
       return;
     }
     if (scene.time.now < this.restUntil) {

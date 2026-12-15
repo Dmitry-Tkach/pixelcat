@@ -2,12 +2,12 @@ import Phaser from 'phaser';
 import { EXPLOSION_KEY } from '../../data/adventure/ammo.js';
 import { SIDI_BOMB } from '../../data/adventure/sidi.js';
 import { TILE } from '../adventureMap.js';
-import { energyAfter, inBlast } from './sidiPlan.js';
+import { energyAfter, inBlast, secondsToFull } from './sidiPlan.js';
 import { spinStars } from './sidiStars.js';
 import { SIDI_ART } from './sidiStandIns.js';
 
 // Sidi's bombs (her side is AdventureSidi.js; settings in data/adventure/sidi.js SIDI_BOMB): her
-// energy, filled by Pix's coins and shown as a small bar by the hearts; the bomb she carries and
+// energy, filling by itself over time and shown as a small bar by the hearts; the bomb she carries and
 // drops; its blast; and the enemies it stuns. The scene asks holds(enemy, ms) before moving each
 // enemy (a stunned one stays still), and isStunned(enemy) when one touches Pix (it can't hurt him).
 const HUD_COLORS = { empty: 0x1e2a4a, fill: 0xe0752d, full: 0xffd23a, border: 0xffffff };
@@ -20,8 +20,8 @@ const SPIN_DEG_PER_SECOND = 360; // the falling bomb turns slowly
 export class AdventureSidiBombs {
   constructor(scene) {
     this.scene = scene;
-    this.energy = 0;
-    this.coinsSeen = 0;
+    this.energy = 0; // 0 to 1: a full bar is a bomb
+    this.segmentsShown = -1;
     this.stunned = new Map(); // enemy -> ms left
     this.bombs = scene.physics.add.group({ allowGravity: true, gravityY: SIDI_BOMB.gravity });
     scene.physics.add.collider(this.bombs, scene.groundLayer, (bomb) => this.burst(bomb));
@@ -33,21 +33,23 @@ export class AdventureSidiBombs {
   // ----- Energy -----
 
   get full() {
-    return this.energy >= SIDI_BOMB.coins;
+    return this.energy >= 1;
   }
 
-  get needed() {
-    return SIDI_BOMB.coins - this.energy;
+  /** The seconds left until she has a bomb. */
+  get secondsLeft() {
+    return secondsToFull(this.energy);
   }
 
-  // Each coin Pix has picked up since last time fills a point (however he got it: a coin, a ? block,
-  // a chest).
-  updateEnergy(coins) {
-    const gained = coins - this.coinsSeen;
-    this.coinsSeen = coins;
-    if (gained <= 0 || this.full) return;
-    this.energy = energyAfter(this.energy, gained);
-    this.drawHud();
+  // Her bar fills a little each moment; it's drawn again only when a segment fills.
+  updateEnergy(ms) {
+    if (this.full) return;
+    this.energy = energyAfter(this.energy, ms);
+    if (this.litSegments() !== this.segmentsShown) this.drawHud();
+  }
+
+  litSegments() {
+    return this.full ? SIDI_BOMB.segments : Math.floor(this.energy * SIDI_BOMB.segments);
   }
 
   spend() {
@@ -63,14 +65,16 @@ export class AdventureSidiBombs {
     this.drawHud();
   }
 
-  // A segment a coin, orange as it fills, gold when full; the bomb icon pulses when it's ready.
+  // Its segments light orange as it fills, gold when full; the bomb icon pulses when it's ready.
   drawHud() {
-    const { hud, coins } = SIDI_BOMB;
+    const { hud, segments: coins } = SIDI_BOMB;
+    const lit = this.litSegments();
+    this.segmentsShown = lit;
     const left = hud.x + 22;
     const top = hud.y - hud.height / 2;
     const g = this.bar.clear();
     for (let i = 0; i < coins; i++) {
-      const color = i < this.energy ? (this.full ? HUD_COLORS.full : HUD_COLORS.fill) : HUD_COLORS.empty;
+      const color = i < lit ? (this.full ? HUD_COLORS.full : HUD_COLORS.fill) : HUD_COLORS.empty;
       g.fillStyle(color, 1).fillRect(left + i * (hud.segment + hud.gap), top, hud.segment, hud.height);
     }
     g.lineStyle(2, HUD_COLORS.border, 0.9).strokeRect(left - 2, top - 2, coins * (hud.segment + hud.gap) + 2, hud.height + 4);
