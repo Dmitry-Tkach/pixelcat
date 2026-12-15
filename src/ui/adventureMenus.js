@@ -4,6 +4,8 @@ import { ADVENTURE_ROADMAP } from '../data/adventure/roadmap.js';
 import { ADVENTURE_KEYS } from './adventureGameMenu.js';
 import { adventureHome } from './adventureHome.js';
 import { adventureRoadmap } from './adventureRoadmap.js';
+import { runStory } from '../systems/adventure/AdventureStoryRun.js';
+import { storyBeforeLevel, storySeen } from '../systems/adventure/storyRun.js';
 
 // Behind the home screen's own pages (settings, credits...), its landscape. The pages are wooden
 // boards (layout 'paws-page', styled in adventure-home.css).
@@ -14,7 +16,7 @@ const PAGE_BACKDROP = `${HOME_ART}/landscape.webp`;
 // the way back to the first page, the choice of games.
 
 // The adventure's home screen, "Adventure Paws" (ui/adventureHome.js): the landscape and its
-// characters, the logo and six wooden buttons.
+// characters, the logo and its wooden buttons.
 export function showAdventureHome(scene) {
   const progress = scene.registry.get('adventureProgress');
   scene.playHomeMusic();
@@ -28,6 +30,7 @@ export function showAdventureHome(scene) {
         // The next level not yet finished, so Play is also "carry on".
         play: () => openAdventure(scene, nextAdventureLevel(progress)),
         levels: () => showAdventureMap(scene),
+        story: () => runStory(scene, (story) => story.scene.start('AdventureMenu', { screen: 'home' })),
         settings: () => showSettings(scene),
         achievements: () => showAchievements(scene),
         credits: () => showCredits(scene),
@@ -119,8 +122,13 @@ export function showAdventureMap(scene) {
   roadmap.element.querySelector('.roadmap-level.current, .roadmap-back')?.focus({ preventScroll: true });
 }
 
-// Leaves the menus for one of the battle cat's adventure levels.
+// Leaves the menus for one of the battle cat's adventure levels. The first time the first level is
+// opened, the opening story plays before it (systems/adventure/AdventureStoryRun.js).
 export function openAdventure(scene, levelIndex) {
+  if (storyBeforeLevel(levelIndex, storySeen())) {
+    runStory(scene, (story) => story.scene.start('Adventure', { levelIndex }));
+    return;
+  }
   scene.screenFx.cover(() => {
     scene.time.paused = false;
     scene.audio.stopMusic();

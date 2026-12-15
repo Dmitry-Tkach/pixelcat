@@ -41,6 +41,7 @@ export const HOME_LEAVES = [
 export const HOME_BUTTONS = [
   { name: 'play', action: 'play', label: 'Play', big: true },
   { name: 'levels', action: 'levels', label: 'Level select' },
+  { name: 'story', action: 'story', label: 'Story' }, // the opening story again
   { name: 'settings', action: 'settings', label: 'Settings' },
   { name: 'achievements', action: 'achievements', label: 'Achievements' },
   { name: 'credits', action: 'credits', label: 'Credits' },
