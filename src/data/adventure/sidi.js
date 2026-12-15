@@ -71,6 +71,24 @@ export const SIDI_BODY = { w: 70, h: 90, offsetUp: 120 };
 // bobs `bob` px up and down every `bobMs`. Further than `jumpTo` from her place (after a fall back
 // to a checkpoint), she's put there at once. Now and then, when he stands still for `idleMs`, she
 // cheers a moment, at most every `cheerEveryMs`.
+// Free flight near Pix (systems/adventure/sidiWander.js): she isn't fixed to one place beside him.
+// - Wandering: she picks a spot near him (from `back` px behind to `ahead` px ahead of him, `up`
+//   px above his feet: always over his gun's line, so she's never in front of his shots), flies
+//   there gently (`pace`), hovers `hoverMs` (shortest, longest), and picks another.
+// - Leash: further than `leash` px from him, or when he runs faster than `keepUpSpeed` px a
+//   second, she drops what she's doing and keeps up, at her following speed (SIDI_FOLLOW).
+// - Curious: every `look.everyMs` or so she flies over to something near him (within `look.reach`, inside the leash,
+//   px) she hasn't looked at yet, hovers `look.over` px over it for `look.ms`, facing it.
+// - Resting: when he stands still for `rest.afterMs`, she lands on the ground `rest.side` px beside
+//   him and stands there until he moves.
+export const SIDI_WANDER = {
+  back: 140, ahead: 220, up: [100, 200], hoverMs: [700, 1800],
+  pace: { smoothMs: 650, maxSpeed: 300, jumpTo: 1400 },
+  leash: 300, keepUpSpeed: 280,
+  look: { everyMs: 5000, reach: 240, ms: 1500, over: { coin: 70, chest: 90, enemy: 150, job: 90, item: 70 } },
+  rest: { afterMs: 6000, side: 90 },
+};
+
 export const SIDI_FOLLOW = {
   behind: 80, above: 120, smoothMs: 220, maxSpeed: 1100, bob: 7, bobMs: 1100, jumpTo: 1400,
   idleMs: 2500, cheerEveryMs: 9000,

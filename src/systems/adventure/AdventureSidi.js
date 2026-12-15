@@ -1,10 +1,11 @@
-import { SIDI_BODY, SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, sidiAnimKey, sidiFrameKey, sidiTiming } from '../../data/adventure/sidi.js';
+import { SIDI_BODY, SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, sidiAnimKey, sidiFrameKey, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
 import { TILE } from '../adventureMap.js';
 import { AdventureBird } from '../../entities/AdventureBird.js';
 import { AdventureSidiBombs } from './AdventureSidiBombs.js';
 import { AdventureSidiJobs } from './AdventureSidiJobs.js';
 import { isFrozen } from './iceBlocks.js';
 import { spinStars } from './sidiStars.js';
+import { newWander, wanderPlan } from './sidiWander.js';
 import { bombLead, bombTarget, callSpotNear, decoyGunner, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
 
@@ -17,6 +18,8 @@ import { SIDI_ART } from './sidiStandIns.js';
 const SIGN_BOB = { px: 6, ms: 600 };
 const DIZZY = { wobbleDeg: 12, wobbleMs: 180 };
 const STILL_SPEED = 20; // px a second: slower than this, Pix counts as standing still
+const LAND_NEAR = 10; // px: this close to her perch, she lands on it
+const PERCH_PROBE = 4; // px under his feet' height, where the ground she'd stand on is looked for
 
 export class AdventureSidi {
   /**
@@ -40,6 +43,8 @@ export class AdventureSidi {
     this.restUntil = 0;
     this.stillMs = 0;
     this.lastCheer = 0;
+    this.wander = newWander(); // her free flight near Pix (sidiWander.js)
+    this.pose = null; // a move playing out that her flight mustn't cut: 'land', 'stand', 'takeOff' or 'cheer'
     this.timers = [];
     // The call spot's sign: a bubble with the help key's letter, bobbing.
     const bubble = scene.add.image(0, 0, SIDI_ART.sign);
@@ -101,19 +106,78 @@ export class AdventureSidi {
     return followPlace({ x: this.cat.x, y: this.cat.body.bottom }, this.facing(), time);
   }
 
-  // Beside Pix: a soft catch-up to her place, facing his way, fading in with him at the start gate.
-  // Now and then, while he stands still, she cheers a moment.
+  // Near Pix, free: she wanders round him, flies over to look at things, keeps up when he runs, and
+  // lands beside him when he stands still a long time (sidiWander.js decides; this flies her and
+  // plays her moves). She fades in with him at the start gate. Now and then, while he stands still,
+  // she cheers a moment.
   follow(ms, time) {
     const { sprite, cat } = this;
-    const at = followStep(sprite, this.followPlace(time), ms);
-    sprite.setPosition(at.x, at.y).setFlipX(this.facing() < 0).setAlpha(this.scene.gates.catAlpha);
     const still = Math.abs(cat.body.velocity.x) < STILL_SPEED && cat.onGround;
-    this.stillMs = still ? this.stillMs + ms : 0;
-    if (this.stillMs > SIDI_FOLLOW.idleMs && time - this.lastCheer > SIDI_FOLLOW.cheerEveryMs) {
-      this.lastCheer = time;
-      this.play('Cheer');
-      this.after(SIDI_HELP.cheerMs * 2, () => { if (!this.busy) this.play('Fly'); });
+    const was = this.wander.mode;
+    const plan = wanderPlan(this.wander, {
+      cat: { x: cat.x, feet: cat.body.bottom, facing: this.facing(), speed: cat.body.velocity.x, still },
+      sidi: { x: sprite.x, y: sprite.y },
+      time,
+      things: () => this.thingsNear(),
+      perchAt: (x, feet) => this.perchAt(x, feet),
+    }, ms);
+    if (was === 'rest' && plan.mode !== 'rest') this.takeOff();
+    if (this.pose !== 'land' && this.pose !== 'stand') {
+      const at = followStep(sprite, plan.target, ms, { ...SIDI_FOLLOW, ...plan.pace });
+      sprite.setPosition(at.x, at.y);
     }
+    sprite.setFlipX(plan.face < 0).setAlpha(this.scene.gates.catAlpha);
+    if (plan.mode === 'rest') {
+      if (!this.pose && Math.hypot(sprite.x - plan.target.x, sprite.y - plan.target.y) < LAND_NEAR) this.land(plan.target);
+      return;
+    }
+    if (!this.pose) this.play('Fly');
+    this.stillMs = still ? this.stillMs + ms : 0;
+    if (!this.pose && this.stillMs > SIDI_FOLLOW.idleMs && time - this.lastCheer > SIDI_FOLLOW.cheerEveryMs) {
+      this.lastCheer = time;
+      this.pose = 'cheer';
+      this.play('Cheer');
+      this.after(SIDI_HELP.cheerMs * 2, () => { if (this.pose === 'cheer') this.pose = null; });
+    }
+  }
+
+  // She comes down on the ground beside him, and stands.
+  land(perch) {
+    this.pose = 'land';
+    this.sprite.setPosition(perch.x, perch.y);
+    this.play('Land');
+    this.after(sidiMoveMs('Land'), () => {
+      if (this.pose !== 'land') return;
+      this.pose = 'stand';
+      this.play('Stand');
+    });
+  }
+
+  // He moved: up she goes.
+  takeOff() {
+    this.pose = 'takeOff';
+    this.play('TakeOff');
+    this.after(sidiMoveMs('TakeOff'), () => { if (this.pose === 'takeOff') this.pose = null; });
+  }
+
+  // What's near to fly over and look at: coins and pickups not taken, chests not opened, enemies
+  // awake, and her jobs not done.
+  thingsNear() {
+    const { scene } = this;
+    const things = [];
+    for (const item of scene.pickups) if (item.active && item.visible) things.push({ id: item, x: item.x, y: item.y, kind: item.kind === 'coin' ? 'coin' : 'item' });
+    for (const chest of scene.chests) if (!chest.opened) things.push({ id: chest, x: chest.x, y: chest.y - TILE / 2, kind: 'chest' });
+    for (const enemy of scene.enemies.getChildren()) if (!enemy.dead && enemy.body) things.push({ id: enemy, x: enemy.x, y: enemy.body.top, kind: 'enemy' });
+    for (const job of this.jobs.list) if (!job.done) things.push({ id: job, x: job.at.x, y: job.at.y, kind: 'job' });
+    return things;
+  }
+
+  // The ground to stand on at x, at his feet's height: solid ground under, open air over it.
+  perchAt(x, feet) {
+    const layer = this.scene.groundLayer;
+    const under = layer.getTileAtWorldXY(x, feet + PERCH_PROBE);
+    const over = layer.getTileAtWorldXY(x, feet - TILE / 2);
+    return under?.collides && !over?.collides ? { x, y: under.pixelY } : null;
   }
 
   /** Whom a gunner shoots at: her while she's drawing its fire, else null (Pix). */
@@ -196,6 +260,9 @@ export class AdventureSidi {
   // Back to Pix: she follows him again (her catch-up brings her to her place).
   rejoin() {
     this.busy = null;
+    this.pose = null;
+    this.wander.mode = 'wander'; // back to wandering near him, after a job or a bomb
+    this.wander.offset = null;
     this.play('Fly');
   }
 
@@ -206,6 +273,7 @@ export class AdventureSidi {
   }
 
   stopAll() {
+    this.pose = null;
     this.tween?.stop();
     this.swayTween?.stop();
     for (const timer of this.timers) timer.remove();
