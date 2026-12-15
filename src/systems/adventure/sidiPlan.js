@@ -1,7 +1,8 @@
-// Sidi's plans in a level, with no Phaser, so they can be tested: when her scenes play, how long a
-// job takes, where she stands for it, which call spot is near Pix, and which gunner she draws.
-// AdventureSidi.js (the scene's side) follows them. Her settings are in data/adventure/sidi.js.
-import { SIDI_HELP, SIDI_JOBS, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
+// Sidi's plans in a level, with no Phaser, so they can be tested: where she flies beside Pix, when her
+// scenes play, where she is for a job and how long it takes, where a cut tree falls, which call spot
+// is near Pix, and which gunner she draws. AdventureSidi.js and AdventureSidiJobs.js (the scene's
+// side) follow them. Her settings are in data/adventure/sidi.js.
+import { SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
 
 /**
  * Whether a level's scenes play: until the level is first finished (its result is saved), and
@@ -11,34 +12,103 @@ export function scenesPlay(level, result) {
   return Boolean(level.test) || !result;
 }
 
+// ----- Following Pix -----
+
+/**
+ * Her place beside Pix (px): behind him and above his feet, bobbing. `feet` is his feet's point,
+ * `facing` 1 (right) or -1, `ms` the time, for the bob.
+ */
+export function followPlace(feet, facing, ms, follow = SIDI_FOLLOW) {
+  const bob = Math.sin((ms / follow.bobMs) * Math.PI * 2) * follow.bob;
+  return { x: feet.x - facing * follow.behind, y: feet.y - follow.above + bob };
+}
+
+/**
+ * One step of her flight towards her place: a soft catch-up (the further, the faster, up to her
+ * top speed), or straight there if it's too far (he went back to a checkpoint).
+ */
+export function followStep(at, place, ms, follow = SIDI_FOLLOW) {
+  const dx = place.x - at.x;
+  const dy = place.y - at.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance > follow.jumpTo) return { x: place.x, y: place.y };
+  let share = 1 - Math.exp(-ms / follow.smoothMs);
+  const most = (follow.maxSpeed * ms) / 1000;
+  if (distance * share > most) share = most / distance;
+  return { x: at.x + dx * share, y: at.y + dy * share };
+}
+
 /** How long (ms) she takes to fly between two points (px). */
 export function flightMs(from, to, help = SIDI_HELP) {
   return Math.max(help.flyMinMs, (Math.hypot(to.x - from.x, to.y - from.y) / help.flySpeed) * 1000);
 }
 
+// ----- Jobs -----
+
 /**
- * Where she stands to do a job: her feet (px), and which way she faces (1 right, -1 left). `at` is
- * the middle of the thing she works on, at its foot. A job's `side` (1 or -1) puts her on the
- * other side of it.
+ * Where she is to do a job, and which way she faces (1 right, -1 left). `at` is the point she works
+ * on: the foot of a lever, button or ladder (she lands beside it), or a rope's cut (she hovers with
+ * her hands at it). A job's `side` (1 or -1, default 1) puts her on its left facing right, or on
+ * its right facing left.
  */
 export function jobPlace(job, at) {
   const side = job.side ?? 1;
-  return { x: at.x + side * SIDI_JOBS[job.kind].stand, y: at.y, facing: side };
+  const info = SIDI_JOBS[job.kind];
+  if (info.air) return { x: at.x - side * info.hands.x, y: at.y + info.hands.up, facing: side, air: true };
+  return { x: at.x + side * info.stand, y: at.y, facing: side, air: false };
 }
 
 /**
- * A job's timeline once she's at it (ms from when she starts to land): she lands, does the job
- * (it happens at `act`), holds a moment, takes off and cheers (`done`: she flies on ahead).
+ * A job's timeline once she's at it (ms). On the ground: she lands, works (the job happens at
+ * `act`), holds a moment, takes off and cheers. In the air there's no landing: she works at once.
+ * `done`: she flies back to Pix.
  */
 export function jobTimeline(kind, help = SIDI_HELP) {
   const job = SIDI_JOBS[kind];
-  const land = sidiMoveMs('Land');
+  const land = job.air ? 0 : sidiMoveMs('Land');
   const work = sidiMoveMs(job.move);
   const act = land + ((job.actAt - 1) / sidiTiming(job.move).fps) * 1000;
-  const takeOff = land + work + help.jobBeatMs;
-  const cheer = takeOff + sidiMoveMs('TakeOff');
+  const takeOff = job.air ? null : land + work + help.jobBeatMs;
+  const cheer = job.air ? land + work + help.jobBeatMs : takeOff + sidiMoveMs('TakeOff');
   return { land: 0, work: land, act, takeOff, cheer, done: cheer + help.cheerMs };
 }
+
+/**
+ * A rope job's tree (px; `tile` the cell size): its foot (`foot`, the middle of its cell, on the
+ * ground), the rope's two ends (from the trunk `rope.up` cells up, to a stake `rope.across` cells
+ * away on the side it doesn't fall to) and its middle (`cut`), and where it lies once fallen:
+ * `fallen` is its span across, at its foot's height.
+ */
+export function treeShape(job, tile) {
+  const foot = { x: job.col * tile + tile / 2, y: (job.row + 1) * tile };
+  const falls = job.falls ?? -1;
+  const length = job.length * tile;
+  const top = { x: foot.x, y: foot.y - job.rope.up * tile };
+  const stake = { x: foot.x - falls * job.rope.across * tile, y: foot.y };
+  const cut = { x: (top.x + stake.x) / 2, y: (top.y + stake.y) / 2 };
+  const ends = [foot.x, foot.x + falls * length].sort((a, b) => a - b);
+  return { foot, falls, length, rope: { top, stake }, cut, fallen: { left: ends[0], right: ends[1], y: foot.y } };
+}
+
+/**
+ * The cells Sidi's help adds to a level, for the route checker (systems/adventureRoutes.js): the
+ * floor of each fallen tree (the cells under it, which it lies on), and each dropped ladder's
+ * cells. Her help is always there for the player: scenes always play, and a call spot waits.
+ */
+export function sidiHelpCells(level, tile = 64) {
+  const floors = [];
+  const ladders = [];
+  for (const job of level.sidi?.jobs ?? []) {
+    if (job.kind === 'rope') {
+      const { fallen } = treeShape(job, tile);
+      for (let col = Math.floor(fallen.left / tile); col <= Math.floor((fallen.right - 1) / tile); col++) floors.push({ col, row: job.row + 1 });
+    }
+    if (job.kind === 'ladder') for (let row = job.row; row <= job.bottom; row++) ladders.push({ col: job.col, row });
+  }
+  return { floors, ladders };
+}
+
+// ----- Call spots and the decoy -----
 
 /**
  * The call spot Pix is near (cells), whose job isn't done yet, or null. A job's `reachRow` is the row

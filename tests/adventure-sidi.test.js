@@ -48,10 +48,13 @@ describe('Sidi, the helper', () => {
 });
 
 describe('Sidi in a level', async () => {
-  const { scenesPlay, jobTimeline, callSpotNear, decoyGunner, decoyPlace, drawsFire, jobPlace } = await import('../src/systems/adventure/sidiPlan.js');
-  const { SIDI_HELP, SIDI_JOBS } = await import('../src/data/adventure/sidi.js');
+  const plan = await import('../src/systems/adventure/sidiPlan.js');
+  const { scenesPlay, jobTimeline, callSpotNear, decoyGunner, decoyPlace, drawsFire, jobPlace, followPlace, followStep, treeShape, sidiHelpCells } = plan;
+  const { SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS } = await import('../src/data/adventure/sidi.js');
   const { SIDI_TEST } = await import('../src/data/adventure/sidiTest.js');
+  const { WOOD_LEVEL } = await import('../src/data/adventure/wood.js');
   const { readAdventureMap } = await import('../src/systems/adventureMap.js');
+  const { adventureRoutes } = await import('../src/systems/adventureRoutes.js');
   const TILE = 64;
 
   it('plays her scenes until the level is first finished, and always in a test level', () => {
@@ -60,23 +63,49 @@ describe('Sidi in a level', async () => {
     expect(scenesPlay({ test: true }, { stars: 1, coins: 3 })).toBe(true);
   });
 
-  it('does a job in order: lands, works, acts, takes off, cheers, flies on', () => {
-    for (const kind of Object.keys(SIDI_JOBS)) {
-      const t = jobTimeline(kind);
-      expect(t.land).toBe(0);
-      expect(t.work).toBeGreaterThan(t.land);
-      expect(t.act).toBeGreaterThanOrEqual(t.work);
-      expect(t.takeOff).toBeGreaterThan(t.act);
-      expect(t.cheer).toBeGreaterThan(t.takeOff);
-      expect(t.done).toBe(t.cheer + SIDI_HELP.cheerMs);
-    }
-    // A scene is short: the camera's glide there and back, and her job, in about 4 seconds.
-    expect(jobTimeline('lever').done + SIDI_HELP.scenePanMs * 2).toBeLessThan(4500);
+  it('flies behind Pix and above him, catching up softly, and straight there from far away', () => {
+    const place = followPlace({ x: 1000, y: 800 }, 1, 0);
+    expect(place).toEqual({ x: 1000 - SIDI_FOLLOW.behind, y: 800 - SIDI_FOLLOW.above });
+    expect(followPlace({ x: 1000, y: 800 }, -1, 0).x).toBe(1000 + SIDI_FOLLOW.behind);
+    const step = followStep({ x: 0, y: 0 }, { x: 100, y: 0 }, 16);
+    expect(step.x).toBeGreaterThan(0);
+    expect(step.x).toBeLessThan(100);
+    // Her top speed: never further in a step than it allows.
+    expect(followStep({ x: 0, y: 0 }, { x: 1000, y: 0 }, 100).x).toBeCloseTo(SIDI_FOLLOW.maxSpeed / 10);
+    expect(followStep({ x: 0, y: 0 }, { x: SIDI_FOLLOW.jumpTo + 1, y: 0 }, 16)).toEqual({ x: SIDI_FOLLOW.jumpTo + 1, y: 0 });
   });
 
-  it('stands beside what she works on, facing it', () => {
-    expect(jobPlace({ kind: 'lever' }, { x: 500, y: 700 })).toEqual({ x: 500 + SIDI_JOBS.lever.stand, y: 700, facing: 1 });
-    expect(jobPlace({ kind: 'ladder', side: -1 }, { x: 500, y: 700 })).toEqual({ x: 500 - SIDI_JOBS.ladder.stand, y: 700, facing: -1 });
+  it('does a job in order, landing for one on the ground, at once in the air', () => {
+    for (const kind of Object.keys(SIDI_JOBS)) {
+      const t = jobTimeline(kind);
+      expect(t.act).toBeGreaterThanOrEqual(t.work);
+      expect(t.cheer).toBeGreaterThan(t.act);
+      expect(t.done).toBe(t.cheer + SIDI_HELP.cheerMs);
+      if (SIDI_JOBS[kind].air) {
+        expect(t.work).toBe(0);
+        expect(t.takeOff).toBe(null);
+      } else {
+        expect(t.work).toBeGreaterThan(0);
+        expect(t.takeOff).toBeGreaterThan(t.act);
+        expect(t.cheer).toBeGreaterThan(t.takeOff);
+      }
+    }
+  });
+
+  it('stands beside what she works on, or hovers with her hands at a rope, facing it', () => {
+    expect(jobPlace({ kind: 'lever' }, { x: 500, y: 700 })).toEqual({ x: 500 + SIDI_JOBS.lever.stand, y: 700, facing: 1, air: false });
+    expect(jobPlace({ kind: 'ladder', side: -1 }, { x: 500, y: 700 })).toEqual({ x: 500 - SIDI_JOBS.ladder.stand, y: 700, facing: -1, air: false });
+    const { hands } = SIDI_JOBS.rope;
+    expect(jobPlace({ kind: 'rope', side: -1 }, { x: 500, y: 700 })).toEqual({ x: 500 + hands.x, y: 700 + hands.up, facing: -1, air: true });
+  });
+
+  it('fells a tree the way it leans: its rope to a stake on the other side, and it lies its length', () => {
+    const shape = treeShape({ col: 10, row: 5, length: 4, falls: -1, rope: { up: 2, across: 1 } }, TILE);
+    expect(shape.foot).toEqual({ x: 10.5 * TILE, y: 6 * TILE });
+    expect(shape.rope.stake.x).toBeGreaterThan(shape.foot.x);
+    expect(shape.fallen).toEqual({ left: 6.5 * TILE, right: 10.5 * TILE, y: 6 * TILE });
+    expect(sidiHelpCells({ sidi: { jobs: [{ kind: 'rope', col: 10, row: 5, length: 4, rope: { up: 2, across: 1 } }] } }).floors)
+      .toEqual([6, 7, 8, 9, 10].map((col) => ({ col, row: 6 })));
   });
 
   it('finds the call spot Pix is near, measured from a ladder\'s foot, and not one already done', () => {
@@ -120,5 +149,29 @@ describe('Sidi in a level', async () => {
         expect(SIDI_TEST.sidi.gates.some((g) => g.name === job.opens)).toBe(true);
       }
     }
+  });
+
+  describe('Wood 1\'s falling tree', () => {
+    const tree = WOOD_LEVEL.sidi.jobs.find((job) => job.kind === 'rope');
+    const layout = readAdventureMap(WOOD_LEVEL.map);
+    const solidAt = (x, y) => layout.tiles[Math.floor(y / TILE)]?.[Math.floor(x / TILE)] !== -1;
+    const shape = treeShape(tree, TILE);
+
+    it('stands on the bridge, and fallen, reaches back to the Mace Ledge', () => {
+      expect(solidAt(shape.foot.x, shape.foot.y + 1), 'its foot').toBe(true);
+      expect(solidAt(shape.fallen.left, shape.fallen.y + 1), 'its top end rests on the ledge').toBe(true);
+    });
+
+    it('stands clear of every island over it, and its rope\'s stake is on the bridge', () => {
+      for (let y = shape.foot.y - shape.length; y < shape.foot.y; y += 8) {
+        for (const x of [shape.foot.x - 32, shape.foot.x + 32]) expect(solidAt(x, y), `${x},${y}`).toBe(false);
+      }
+      expect(solidAt(shape.rope.stake.x, shape.rope.stake.y + 1)).toBe(true);
+    });
+
+    it('is the only way on: without it, the water is too wide', () => {
+      expect(adventureRoutes(WOOD_LEVEL).portal).toBe(true);
+      expect(adventureRoutes({ ...WOOD_LEVEL, sidi: undefined }).portal).toBe(false);
+    });
   });
 });

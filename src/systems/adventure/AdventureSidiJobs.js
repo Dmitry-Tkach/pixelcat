@@ -1,0 +1,172 @@
+import { TILE } from '../adventureMap.js';
+import { treeShape } from './sidiPlan.js';
+import { ROPE, SIDI_ART, TREE_THICK, makeSidiStandIns, makeSidiTree } from './sidiStandIns.js';
+
+// The things in a level that Sidi works on (her side is AdventureSidi.js). A level lists them in its
+// `sidi` (data/adventure/wood.js has one):
+//   gates: [{ name, col, rows: [top, bottom] }]   a wooden gate across the way, shut until a job opens it
+//   jobs: [{ kind, col, row, ... }]   each at the cell (col, row) it stands in:
+//     lever, button: `opens` a gate by name;
+//     ladder: rolled up on the island at row `row`, dropped down column `col` to row `bottom`;
+//     rope: a dead tree standing in the cell, `length` cells tall, held up by a rope from `rope.up`
+//       cells up its trunk to a stake `rope.across` cells away; cut, it falls the other way (`falls`,
+//       -1 left or 1 right) and lies as a bridge Pix can walk on.
+//   `side`: 1 puts her on a job's left facing right, -1 on its right facing left.
+//   `scene: { when: { cols, rows }, look? }`: a scene spot, played when Pix stands there.
+//   `call: true`: a call spot, for the help key.
+const GATE_OPEN_MS = 700;
+const LEVER_TURN = { fromDeg: -40, toDeg: 40, ms: 250 };
+const LADDER_ROW_MS = 70; // the dropped ladder unrolls one cell after another
+// The tree's fall: how long it takes to go over (faster and faster), the little bounce as it lands,
+// the shake, and the dust along it. depth: just behind the tiles (2), so a bank covers its end.
+const TREE_FALL = { ms: 750, bounceDeg: 4, bounceMs: 120, shakeMs: 220, shake: 0.006, dustEvery: 90, depth: 1.9 };
+// Pix stands on the fallen tree from above only (he can't bump into its side): his feet must be no
+// lower than this below its top as he comes down.
+const TREE_LAND_MARGIN = 14;
+
+export class AdventureSidiJobs {
+  constructor(scene, plan = {}) {
+    this.scene = scene;
+    makeSidiStandIns(scene, TILE);
+    this.gates = new Map((plan.gates ?? []).map((gate) => [gate.name, this.buildGate(gate)]));
+    this.bridges = scene.physics.add.staticGroup();
+    this.list = (plan.jobs ?? []).map((job) => this.buildJob(job));
+  }
+
+  /** Pix stands on fallen trees, landing on them from above. canLand: whether he can (not climbing). */
+  addColliders(cat, canLand) {
+    this.scene.physics.add.collider(cat, this.bridges, null,
+      (c, bridge) => canLand() && c.body.velocity.y >= 0 && c.body.bottom - c.body.deltaY() <= bridge.body.top + TREE_LAND_MARGIN);
+  }
+
+  // ----- Building -----
+
+  buildGate({ col, rows }) {
+    const blocks = [];
+    for (let row = rows[0]; row <= rows[1]; row++) {
+      const block = this.scene.physics.add.staticImage(col * TILE + TILE / 2, row * TILE + TILE / 2, SIDI_ART.gate).setDepth(3);
+      blocks.push(block);
+      this.scene.solids.push(block);
+    }
+    return { blocks, open: false };
+  }
+
+  // Each job's `at`: the point Sidi works on (sidiPlan.js jobPlace).
+  buildJob(def) {
+    const job = { ...def, done: false };
+    const { scene } = this;
+    const { x, y } = scene.cellFeet(def);
+    job.at = { x, y };
+    if (def.kind === 'lever') {
+      scene.add.image(x, y, SIDI_ART.leverPost).setOrigin(0.5, 1).setDepth(3);
+      job.handle = scene.add.image(x, y - 14, SIDI_ART.leverHandle).setOrigin(0.5, 1).setDepth(2.9).setAngle(LEVER_TURN.fromDeg);
+    } else if (def.kind === 'button') {
+      job.button = scene.add.image(x, y, SIDI_ART.button).setOrigin(0.5, 1).setDepth(3);
+    } else if (def.kind === 'ladder') {
+      // The roll lies on the island's top, at the ladder's column; she stands beside it.
+      job.at = { x, y: def.row * TILE };
+      job.reachRow = def.bottom; // its call spot is by its foot, where Pix will climb
+      job.roll = scene.add.image(x, def.row * TILE, SIDI_ART.ladderRoll).setOrigin(0.5, 1).setDepth(3);
+    } else if (def.kind === 'rope') {
+      job.shape = treeShape(def, TILE);
+      job.side = def.side ?? job.shape.falls; // she hovers on the side the tree falls to, facing the rope
+      job.at = job.shape.cut;
+      job.tree = scene.add.image(x, y, makeSidiTree(scene, job.shape.length)).setOrigin(0.5, 1).setDepth(TREE_FALL.depth);
+      const { stake } = job.shape.rope;
+      scene.add.image(stake.x, stake.y + 6, SIDI_ART.stake).setOrigin(0.5, 1).setDepth(3);
+      job.rope = scene.add.graphics().setDepth(TREE_FALL.depth + 0.05);
+      this.drawRope(job);
+    }
+    return job;
+  }
+
+  drawRope(job, cut = false) {
+    const { top, stake } = job.shape.rope;
+    const g = job.rope.clear().lineStyle(ROPE.width, ROPE.color);
+    if (!cut) {
+      g.lineBetween(top.x, top.y, stake.x, stake.y);
+      return;
+    }
+    // Cut: the stake's end hangs limp; the tree's end goes over with it (drawn as a short tail).
+    g.lineBetween(stake.x, stake.y, stake.x, stake.y - TILE * 0.6);
+  }
+
+  // ----- Doing -----
+
+  // The job happens: a lever turns or a button sinks, and its gate opens; the ladder drops; or the
+  // rope parts and the tree falls. `quiet`: at once, with no sound or effect (a scene skipped, or
+  // the level replayed).
+  act(job, quiet = false) {
+    if (job.done) return;
+    job.done = true;
+    const { scene } = this;
+    const ms = quiet ? 0 : 1;
+    if (job.handle) scene.tweens.add({ targets: job.handle, angle: LEVER_TURN.toDeg, duration: LEVER_TURN.ms * ms });
+    if (job.button) scene.tweens.add({ targets: job.button, scaleY: 0.55, duration: LEVER_TURN.ms * ms });
+    if (job.opens) this.openGate(this.gates.get(job.opens), quiet);
+    if (job.kind === 'ladder') this.dropLadder(job, quiet);
+    if (job.kind === 'rope') this.fellTree(job, quiet);
+    if (!quiet) scene.audio.playSfx('checkpoint');
+  }
+
+  openGate(gate, quiet) {
+    if (!gate || gate.open) return;
+    gate.open = true;
+    const { scene } = this;
+    for (const block of gate.blocks) {
+      scene.solids.splice(scene.solids.indexOf(block), 1);
+      block.body.enable = false;
+      if (!quiet) scene.effects.dust(block.x, block.y + TILE / 2, 3);
+      scene.tweens.add({
+        targets: block, y: block.y - TILE * gate.blocks.length, alpha: 0,
+        duration: quiet ? 0 : GATE_OPEN_MS, ease: 'Sine.easeIn', onComplete: () => block.destroy(),
+      });
+    }
+  }
+
+  // The ladder unrolls from the island down its column, a cell at a time, and can be climbed.
+  dropLadder(job, quiet) {
+    const { scene } = this;
+    job.roll.setVisible(false);
+    for (let row = job.row; row <= job.bottom; row++) {
+      scene.ladderCells.add(`${job.col},${row}`);
+      const rung = scene.add.image(job.col * TILE + TILE / 2, row * TILE, scene.art('ladder')).setOrigin(0.5, 0).setDepth(3);
+      if (!quiet) {
+        rung.setAlpha(0);
+        scene.tweens.add({ targets: rung, alpha: 1, delay: (row - job.row) * LADDER_ROW_MS, duration: LADDER_ROW_MS });
+      }
+    }
+  }
+
+  // The rope parts, and the tree goes over, faster and faster, lands with a bounce, a shake and dust
+  // along it, and lies as a bridge.
+  fellTree(job, quiet) {
+    const { scene } = this;
+    const { falls, fallen } = job.shape;
+    this.drawRope(job, true);
+    const lie = () => this.layBridge(job);
+    if (quiet) {
+      job.tree.setAngle(falls * 90);
+      lie();
+      return;
+    }
+    scene.tweens.add({
+      targets: job.tree, angle: falls * 90, duration: TREE_FALL.ms, ease: 'Quad.easeIn',
+      onComplete: () => {
+        scene.audio.playSfx('smash');
+        scene.cameras.main.shake(TREE_FALL.shakeMs, TREE_FALL.shake);
+        for (let x = fallen.left; x <= fallen.right; x += TREE_FALL.dustEvery) scene.effects.dust(x, fallen.y, 2);
+        scene.tweens.add({ targets: job.tree, angle: falls * (90 - TREE_FALL.bounceDeg), duration: TREE_FALL.bounceMs, yoyo: true, ease: 'Sine.easeOut' });
+        lie();
+      },
+    });
+  }
+
+  // The fallen tree's top, as a body Pix stands on.
+  layBridge(job) {
+    const { fallen } = job.shape;
+    const top = fallen.y - TREE_THICK / 2;
+    const zone = this.scene.add.zone((fallen.left + fallen.right) / 2, top + TREE_THICK / 4, fallen.right - fallen.left, TREE_THICK / 2);
+    this.bridges.add(zone);
+  }
+}

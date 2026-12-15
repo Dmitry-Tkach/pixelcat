@@ -137,7 +137,7 @@ export class AdventureScene extends Phaser.Scene {
     // The start gate, the checkpoint flags and the portal's arch (data/adventure/gates.js).
     this.gates = new AdventureGates(this, GATES[level.world], this.layout);
     this.buildObjects();
-    // Sidi the fox, going ahead doing jobs for Pix (systems/adventure/AdventureSidi.js).
+    // Sidi the fox, flying beside Pix and doing jobs for him (systems/adventure/AdventureSidi.js).
     this.sidi = new AdventureSidi(this, level, this.registry.get('adventureProgress')?.resultFor(level.id));
     // The moving traps: maces, crushers, dart idols and bounce mushrooms (data/adventure/traps.js).
     this.traps = new AdventureTraps(this, TRAPS[level.world], level.traps ?? [], this.layout, (fromX) => this.hurt(fromX), (enemy) => this.knockOut(enemy));
@@ -152,6 +152,7 @@ export class AdventureScene extends Phaser.Scene {
     this.cat.startRunning();
     this.gates.open(this.cat);
     this.cat.body.setMaxVelocityY(MAX_FALL_SPEED);
+    this.sidi.meet(this.cat, () => !this.climbing && !this.pullingUp);
     this.physics.add.collider(this.cat, this.groundLayer, null, (cat, tile) => this.landsOn(tile), this);
     this.physics.add.collider(this.cat, this.solids, (cat, block) => this.bumpInto(block));
     this.physics.add.overlap(this.cat, this.pickups, (cat, item) => this.collect(item));
@@ -1286,7 +1287,7 @@ export class AdventureScene extends Phaser.Scene {
     }
     this.moves.update(ms, { canAct: !this.climbing && !this.pullingUp && !this.shots.playing });
     for (const enemy of this.enemies.getChildren()) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms);
-    this.sidi.update(this.cat);
+    this.sidi.update(ms, time);
     this.updateEnemyBullets();
     this.updateBossFights();
     if (this.boss) {

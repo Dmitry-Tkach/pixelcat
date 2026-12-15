@@ -1,7 +1,7 @@
 // Stand-in pictures for Sidi's jobs, drawn in code until the owner draws them: a wooden gate's bars,
-// a lever (its post and its handle), a floor button, a rolled-up ladder, and the sign over a call
-// spot. Each is made once as a texture, under the keys in SIDI_ART, so real art can replace one by
-// loading a picture under the same key.
+// a lever (its post and its handle), a floor button, a rolled-up ladder, a dead tree and the stake
+// its rope is tied to, and the sign over a call spot. Each is made once as a texture, under the keys
+// in SIDI_ART (and sidiTreeKey), so real art can replace one by loading a picture under the same key.
 
 export const SIDI_ART = {
   gate: 'sidi-gate',
@@ -10,7 +10,13 @@ export const SIDI_ART = {
   button: 'sidi-button',
   ladderRoll: 'sidi-ladder-roll',
   sign: 'sidi-sign',
+  stake: 'sidi-stake',
 };
+// A dead tree's trunk, by its length (px): drawn upright, its foot at the bottom.
+export const sidiTreeKey = (length) => `sidi-tree-${Math.round(length)}`;
+// The trunk's thickness (px), and the rope's colour and thickness.
+export const TREE_THICK = 40;
+export const ROPE = { color: 0xd9c08a, width: 4 };
 
 // Their colours: dark wood, iron, the help sign's cream and Sidi's orange.
 const WOOD = 0x6b4426;
@@ -21,6 +27,8 @@ const RED = 0xc8402c;
 const CREAM = 0xfff4dc;
 const ORANGE = 0xe0752d;
 const INK = 0x1e2a4a;
+const BARK = 0x5a3a22;
+const BARK_DARK = 0x3b2516;
 
 /** Makes the stand-in textures, if they aren't loaded already (tile: the map's cell size). */
 export function makeSidiStandIns(scene, tile) {
@@ -59,10 +67,35 @@ export function makeSidiStandIns(scene, tile) {
     g.fillStyle(WOOD).fillRoundedRect(0, 4, 46, 20, 10);
     g.lineStyle(3, WOOD_LIGHT).strokeCircle(12, 14, 7).strokeCircle(34, 14, 7);
   });
+  // The stake the tree's rope is tied to.
+  make(SIDI_ART.stake, 14, 34, (g) => {
+    g.fillStyle(WOOD).fillTriangle(0, 8, 14, 8, 7, 34).fillRect(0, 0, 14, 10);
+    g.fillStyle(WOOD_LIGHT).fillRect(2, 0, 3, 10);
+  });
   // The call spot's sign: a cream bubble with an orange fox ear, and room for the key's letter.
   make(SIDI_ART.sign, 48, 52, (g) => {
     g.fillStyle(ORANGE).fillTriangle(6, 14, 14, 0, 20, 12);
     g.fillStyle(CREAM).fillRoundedRect(2, 6, 44, 36, 10).fillTriangle(18, 40, 30, 40, 24, 50);
     g.lineStyle(3, INK).strokeRoundedRect(2, 6, 44, 36, 10);
   });
+}
+
+/** Makes a dead tree's trunk of this length (px), if it isn't made already: bark, rings, stubs. */
+export function makeSidiTree(scene, length) {
+  const key = sidiTreeKey(length);
+  if (scene.textures.exists(key)) return key;
+  const w = TREE_THICK + 24; // room for the branch stubs
+  const h = Math.round(length);
+  const mid = w / 2;
+  const g = scene.make.graphics({ add: false });
+  g.fillStyle(BARK).fillRect(mid - TREE_THICK / 2, 6, TREE_THICK, h - 6);
+  g.fillStyle(BARK_DARK);
+  for (let y = 18; y < h - 10; y += 46) g.fillRect(mid - TREE_THICK / 2 + 6, y, 4, 26).fillRect(mid + 6, y + 20, 4, 22);
+  // Two broken branch stubs, and the jagged broken top.
+  g.fillStyle(BARK).fillTriangle(mid + TREE_THICK / 2, h * 0.3, w, h * 0.26, mid + TREE_THICK / 2, h * 0.36);
+  g.fillTriangle(mid - TREE_THICK / 2, h * 0.5, 0, h * 0.45, mid - TREE_THICK / 2, h * 0.56);
+  g.fillTriangle(mid - TREE_THICK / 2, 6, mid - 8, 0, mid, 6).fillTriangle(mid, 6, mid + 10, 0, mid + TREE_THICK / 2, 6);
+  g.generateTexture(key, w, h);
+  g.destroy();
+  return key;
 }

@@ -49,14 +49,15 @@ export function sidiTiming(name) {
   return move.reverse ? { ...sidiTiming(move.reverse), loop: false } : { fps: move.fps, loop: Boolean(move.loop) };
 }
 
-// ----- Sidi in a level (systems/adventure/AdventureSidi.js) -----
+// ----- Sidi in a level (systems/adventure/AdventureSidi.js and AdventureSidiJobs.js) -----
 //
-// She goes ahead of Pix, out of sight, doing jobs that open his way. He meets her at:
-// - scene spots: he stops, the camera slides to her, she does the job, and flies on ahead. A scene
-//   plays only until the level is first finished; after that the job is done before he gets there.
-//   Jump or slide skips it, and the job is done at once;
-// - call spots: a sign shows over the job when he's near, and the help key calls her to do it;
-// - near gunners, the help key calls her as a decoy: they shoot at her for a while instead of him.
+// She flies beside Pix all through a level, a little behind him and above, and does jobs that open
+// his way:
+// - scene spots: as he comes up, he stops, and she flies ahead to the job with the camera following;
+//   she does it and flies back to him. A scene plays until the level is first finished; after that
+//   the job is done before he gets there. Jump or slide skips it, and the job is done at once;
+// - call spots: a sign shows over the job when he's near, and the help key sends her to do it;
+// - near gunners, the help key sends her as a decoy: they shoot at her for a while instead of him.
 
 // Her picture's place: her frame's feet row and middle column as a fraction of it (its origin), and
 // the size she's shown at (Pix's ADVENTURE_HERO.scale, so she stands a little taller than him).
@@ -65,35 +66,46 @@ export const SIDI_LOOK = { scale: 0.8, originX: SIDI_FRAME.middle / SIDI_FRAME.w
 // middle when she flies.
 export const SIDI_BODY = { w: 70, h: 90, offsetUp: 120 };
 
+// Following Pix: where she flies from him (px: `behind` him, the way he isn't facing, and `above`
+// his feet), how softly she catches up (`smoothMs`: the longer, the softer) and her top speed. She
+// bobs `bob` px up and down every `bobMs`. Further than `jumpTo` from her place (after a fall back
+// to a checkpoint), she's put there at once. Now and then, when he stands still for `idleMs`, she
+// cheers a moment, at most every `cheerEveryMs`.
+export const SIDI_FOLLOW = {
+  behind: 80, above: 120, smoothMs: 220, maxSpeed: 1100, bob: 7, bobMs: 1100, jumpTo: 1400,
+  idleMs: 2500, cheerEveryMs: 9000,
+};
+
 export const SIDI_HELP = {
   key: 'E', // the help key
-  flySpeed: 520, // px a second, flying from place to place
+  flySpeed: 560, // px a second, flying to a job or to the gunners
   flyMinMs: 350, // the shortest flight, so a short hop isn't a jump cut
-  enterFrom: { x: 140, up: 160 }, // she flies in from just past the screen's edge ahead (px), this far up
-  leaveTo: { x: 260, up: 220 }, // and away ahead again
   // Her flying frames are drawn higher in her frame than her landing's first: flying in to land,
   // she arrives this far (px, on screen) below her place, so the landing starts where the flight ends.
   flyLow: 16,
   jobBeatMs: 250, // a moment's hold on her job's last frame, so the player sees what it did
-  cheerMs: 600, // her cheer in the air after a job, before she flies on
+  cheerMs: 600, // her cheer in the air after a job, before she flies back to Pix
   scenePanMs: 600, // the camera's glide to her in a scene, and back
   // A call spot's sign shows while Pix is within these many cells of it.
   callReach: { across: 5, up: 4 },
-  // The decoy: Pix calls her when a gunner is within `reach` cells of him and in view (no call spot
-  // near). She hovers `above` cells over the nearest gunner, on Pix's side by `side` cells, swaying
-  // `sway` px, for `ms`, then flies on. Gunners within `pulls` cells of her shoot at her. A hit makes her
-  // dizzy for `dizzyMs` (she can't be hurt): the gunners turn back to Pix, and she flies off after.
+  // The decoy: Pix calls her when a gunner is within `reach` cells of him (no call spot near). She
+  // hovers `above` cells over the nearest gunner, on Pix's side by `side` cells, swaying `sway` px,
+  // for `ms`, then flies back. Gunners within `pulls` cells of her shoot at her. A hit makes her
+  // dizzy for `dizzyMs` (she can't be hurt): the gunners turn back to Pix, and she flies back after.
   // She needs `restMs` before she can be a decoy again.
   decoy: { reach: 9, above: 2.5, side: 1.5, sway: 40, swayMs: 700, ms: 3000, pulls: 10, dizzyMs: 1500, restMs: 6000 },
 };
 
-// Her jobs: the move she does, and her place beside the thing she works on (`stand`, px across from
-// its middle; negative is to its left, and she faces it). `actAt`: the frame of the move when the job
-// happens (the lever flips, the ladder falls).
+// Her jobs: the move she does, and where she is for it. On the ground (lever, button, ladder): she
+// lands beside the thing, `stand` px across from its middle (negative: to its left), facing it.
+// In the air (`air`: the rope): she hovers with her hands at the cut, `hands` px from her feet
+// point (across, the way she faces, and up). `actAt`: the frame of the move when the job happens
+// (the lever flips, the ladder falls, the rope parts).
 export const SIDI_JOBS = {
   lever: { move: 'TurnLever', stand: -38, actAt: 4 },
   button: { move: 'PressButton', stand: -34, actAt: 4 },
   ladder: { move: 'DropLadder', stand: -40, actAt: 4 },
+  rope: { move: 'CutRope', air: true, hands: { x: 40, up: 54 }, actAt: 4 },
 };
 
 // The key of one of her frames, and of one of her moves' animation.
