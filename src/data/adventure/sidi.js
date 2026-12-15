@@ -96,6 +96,20 @@ export const SIDI_HELP = {
   decoy: { reach: 9, above: 2.5, side: 1.5, sway: 40, swayMs: 700, ms: 3000, pulls: 10, dizzyMs: 1500, restMs: 6000 },
 };
 
+// Her bombs: coins fill her energy, `coins` of them for a bomb (a small bar beside the hearts shows
+// it, at `hud`). With a full bar, the help key near an enemy (within `reach` cells of Pix) sends her
+// up over it, `above` cells over its head, carrying a bomb, and she drops it: it falls with
+// `gravity` (px a second, each second), aimed ahead of an enemy on the move, and bursts on the
+// ground or on an enemy, or after `fuseMs`. Its blast stuns every enemy within `blast` cells for
+// `stunMs`: dizzy, still, and harmless to touch, for Pix to finish. It never hurts Pix.
+// `paws`: where the bomb sits as she carries it, from her feet point (px, on screen, the way she
+// faces, and up). `releaseAt`: the frame of her drop that lets go. Her cheer after it lasts `cheerMs`.
+export const SIDI_BOMB = {
+  coins: 10, reach: 9, above: 3, gravity: 1500, fuseMs: 1600, blast: 1.6, stunMs: 2200,
+  paws: { x: 18, up: 40 }, releaseAt: 3, cheerMs: 500, scale: 0.9,
+  hud: { x: 260, y: 36, segment: 9, gap: 2, height: 14 },
+};
+
 // Her jobs: the move she does, and where she is for it. On the ground (lever, button, ladder): she
 // lands beside the thing, `stand` px across from its middle (negative: to its left), facing it.
 // In the air (`air`: the rope): she hovers with her hands at the cut, `hands` px from her feet

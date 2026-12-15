@@ -1,16 +1,21 @@
-import { SIDI_BODY, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, sidiAnimKey, sidiFrameKey } from '../../data/adventure/sidi.js';
+import { SIDI_BODY, SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, sidiAnimKey, sidiFrameKey, sidiTiming } from '../../data/adventure/sidi.js';
 import { TILE } from '../adventureMap.js';
+import { AdventureBird } from '../../entities/AdventureBird.js';
+import { AdventureSidiBombs } from './AdventureSidiBombs.js';
 import { AdventureSidiJobs } from './AdventureSidiJobs.js';
-import { callSpotNear, decoyGunner, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
+import { isFrozen } from './iceBlocks.js';
+import { spinStars } from './sidiStars.js';
+import { bombLead, bombTarget, callSpotNear, decoyGunner, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
 
 // Sidi the fox in a level: she flies beside Pix, and does the jobs that open his way (the things she
 // works on are AdventureSidiJobs.js; her plans are sidiPlan.js; her settings data/adventure/sidi.js).
+// Her bombs, and the enemies they stun, are AdventureSidiBombs.js.
 // The scene makes her, calls meet(cat) once Pix is there, shots() for its camera (her scene spots),
-// targetFor(enemy) for whom each gunner aims at, update() each frame, and shot(bullet) when a
-// gunner's round reaches her.
+// targetFor(enemy) for whom each gunner aims at, holds(enemy, ms) and isStunned(enemy) for her
+// bombs' stuns, update() each frame, and shot(bullet) when a gunner's round reaches her.
 const SIGN_BOB = { px: 6, ms: 600 };
-const DIZZY = { stars: 3, rx: 26, ry: 7, turnsPerSecond: 1.2, scale: 0.34, wobbleDeg: 12, wobbleMs: 180 };
+const DIZZY = { wobbleDeg: 12, wobbleMs: 180 };
 const STILL_SPEED = 20; // px a second: slower than this, Pix counts as standing still
 
 export class AdventureSidi {
@@ -22,6 +27,7 @@ export class AdventureSidi {
     this.scene = scene;
     this.playScenes = scenesPlay(level, result);
     this.jobs = new AdventureSidiJobs(scene, level.sidi);
+    this.bombs = new AdventureSidiBombs(scene);
     this.sprite = scene.physics.add.sprite(0, 0, sidiFrameKey('Fly', 1))
       .setOrigin(SIDI_LOOK.originX, SIDI_LOOK.originY).setScale(SIDI_LOOK.scale).setDepth(SIDI_LOOK.depth);
     this.sprite.body.setAllowGravity(false).setSize(SIDI_BODY.w, SIDI_BODY.h);
@@ -75,6 +81,8 @@ export class AdventureSidi {
   // ----- Each frame -----
 
   update(ms, time) {
+    this.bombs.updateEnergy(this.scene.coins);
+    if (this.held) this.holdBomb();
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     this.sign.setVisible(Boolean(job) && !this.busy);
     if (job) this.sign.setPosition(job.at.x, (job.reachRow ?? job.row) * TILE - TILE * 1.5);
@@ -118,6 +126,16 @@ export class AdventureSidi {
 
   get y() { return this.sprite.y; }
 
+  /** Whether an enemy is stunned by her bomb, and so stays still this frame. */
+  holds(enemy, ms) {
+    return this.bombs.holds(enemy, ms);
+  }
+
+  /** Whether an enemy is stunned by her bomb (then it can't hurt Pix). */
+  isStunned(enemy) {
+    return this.bombs.isStunned(enemy);
+  }
+
   /** Whether a gunner's round can hit her: only while she's drawing their fire. */
   get canBeHit() {
     return this.decoy && !this.dizzy;
@@ -134,10 +152,17 @@ export class AdventureSidi {
       this.goDo(job);
       return;
     }
-    const gunners = scene.enemies.getChildren().filter((e) => typeof e.seesCat === 'function');
-    const gunner = decoyGunner(this.cat, gunners, TILE);
+    // Enemies on the ground or on a gun, awake (not the birds, nor frozen ones).
+    const enemies = scene.enemies.getChildren().filter((e) => !(e instanceof AdventureBird) && !isFrozen(e));
+    const target = bombTarget(this.cat, enemies, TILE);
+    if (target && this.bombs.full) {
+      this.startBomb(target);
+      return;
+    }
+    const gunner = decoyGunner(this.cat, enemies.filter((e) => typeof e.seesCat === 'function'), TILE);
     if (!gunner) {
-      scene.showHint('Sidi: "Nothing for me to do here!"', 1400);
+      const coins = this.bombs.needed;
+      scene.showHint(target ? `Sidi: "${coins} more coin${coins === 1 ? '' : 's'} and I'll have a bomb!"` : 'Sidi: "Nothing for me to do here!"', 1400);
       return;
     }
     if (scene.time.now < this.restUntil) {
@@ -157,12 +182,12 @@ export class AdventureSidi {
     this.sprite.setFlipX(dir < 0);
   }
 
-  /** Flies to a point; returns how long it takes (ms). */
-  flyTo(to, then) {
+  /** Flies to a point (playing `move`, her flight unless she's carrying); returns how long it takes (ms). */
+  flyTo(to, then, move = 'Fly') {
     const from = { x: this.sprite.x, y: this.sprite.y };
     const ms = flightMs(from, to);
     this.face(to.x - from.x);
-    this.play('Fly');
+    this.play(move);
     this.sprite.setAlpha(1);
     this.tween = this.scene.tweens.add({ targets: this.sprite, x: to.x, y: to.y, duration: ms, ease: 'Sine.easeInOut', onComplete: then });
     return ms;
@@ -185,6 +210,8 @@ export class AdventureSidi {
     this.swayTween?.stop();
     for (const timer of this.timers) timer.remove();
     this.timers = [];
+    this.held?.destroy(); // a bomb still in her paws goes, unspent
+    this.held = null;
   }
 
   // ----- Jobs -----
@@ -234,6 +261,36 @@ export class AdventureSidi {
     this.rejoin();
   }
 
+  // ----- Bombs -----
+
+  // Up over the enemy with a bomb in her paws, aiming a little ahead if it's walking; she drops it,
+  // cheers, and comes back. Her energy is spent as she lets go.
+  startBomb(target) {
+    this.busy = 'bomb';
+    this.held = this.bombs.carry();
+    const height = SIDI_BOMB.above * TILE;
+    const lead = bombLead(target.body.velocity.x, height);
+    const over = { x: target.x + lead, y: target.body.top - height };
+    this.holdBomb();
+    this.flyTo(over, () => {
+      this.play('Drop');
+      const releaseMs = ((SIDI_BOMB.releaseAt - 1) / sidiTiming('Drop').fps) * 1000;
+      this.after(releaseMs, () => {
+        this.bombs.drop(this.held);
+        this.held = null;
+        this.bombs.spend();
+      });
+      this.after(releaseMs + SIDI_BOMB.cheerMs, () => this.play('Cheer'));
+      this.after(releaseMs + SIDI_BOMB.cheerMs * 2, () => this.rejoin());
+    }, 'Carry');
+  }
+
+  // The bomb she carries sits in her paws.
+  holdBomb() {
+    const dir = this.sprite.flipX ? -1 : 1;
+    this.held.setPosition(this.sprite.x + dir * SIDI_BOMB.paws.x, this.sprite.y - SIDI_BOMB.paws.up);
+  }
+
   // ----- The decoy -----
 
   startDecoy(gunner) {
@@ -268,28 +325,12 @@ export class AdventureSidi {
     this.stopAll();
     this.play('Fly');
     this.tween = scene.tweens.add({ targets: this.sprite, angle: { from: -DIZZY.wobbleDeg, to: DIZZY.wobbleDeg }, duration: DIZZY.wobbleMs, yoyo: true, repeat: -1 });
-    this.spinStars(SIDI_HELP.decoy.dizzyMs);
+    spinStars(scene, () => this.headPoint(), SIDI_HELP.decoy.dizzyMs, SIDI_LOOK.depth + 1);
     this.after(SIDI_HELP.decoy.dizzyMs, () => this.endDecoy());
   }
 
-  // Stars round her head while she's dizzy, on a counting tween, so they go with the scene if it ends.
-  spinStars(ms) {
-    const { scene } = this;
-    const stars = Array.from({ length: DIZZY.stars }, () => scene.add.image(0, 0, 'star').setScale(DIZZY.scale).setDepth(SIDI_LOOK.depth + 1));
-    scene.tweens.addCounter({
-      from: 0, to: ms, duration: ms,
-      onUpdate: (tween) => this.turnStars(stars, tween.getValue()),
-      onComplete: () => stars.forEach((star) => star.destroy()),
-    });
-  }
-
-  // Over her head, round a ring that turns with the time.
-  turnStars(stars, elapsed) {
-    const head = { x: this.sprite.x, y: this.sprite.y - (SIDI_BODY.offsetUp + SIDI_BODY.h * 0.6) * SIDI_LOOK.scale };
-    const angle = (elapsed / 1000) * DIZZY.turnsPerSecond * Math.PI * 2;
-    stars.forEach((star, i) => {
-      const a = angle + (i / DIZZY.stars) * Math.PI * 2;
-      star.setPosition(head.x + Math.cos(a) * DIZZY.rx, head.y + Math.sin(a) * DIZZY.ry);
-    });
+  // Over her head.
+  headPoint() {
+    return { x: this.sprite.x, y: this.sprite.y - (SIDI_BODY.offsetUp + SIDI_BODY.h * 0.6) * SIDI_LOOK.scale };
   }
 }

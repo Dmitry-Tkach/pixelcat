@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { SIDI_FRAME, SIDI_MOVES, sidiFrames, sidiTiming } from '../src/data/adventure/sidi.js';
+import { SIDI_BOMB, SIDI_FRAME, SIDI_MOVES, sidiFrames, sidiTiming } from '../src/data/adventure/sidi.js';
+import { bombLead, bombTarget, energyAfter, inBlast } from '../src/systems/adventure/sidiPlan.js';
 
 const cut = (move, i) => `images/sprites/sidi/frames/${move} (${i}).png`;
 const prepared = (move, i) => `public/assets/sprites/sidi/${move.toLowerCase()}-${i}.png`;
@@ -173,5 +174,39 @@ describe('Sidi in a level', async () => {
       expect(adventureRoutes(WOOD_LEVEL).portal).toBe(true);
       expect(adventureRoutes({ ...WOOD_LEVEL, sidi: undefined }).portal).toBe(false);
     });
+  });
+});
+
+describe("Sidi's bombs", () => {
+  const T = 64;
+  it('fills her energy a coin a point, up to a full bar', () => {
+    expect(energyAfter(0, 3)).toBe(3);
+    expect(energyAfter(8, 5)).toBe(SIDI_BOMB.coins);
+    expect(energyAfter(4, -2)).toBe(4);
+  });
+
+  it('picks the nearest awake enemy within reach of Pix', () => {
+    const cat = { x: 0, y: 0 };
+    const near = { x: 3 * T, y: 0 };
+    const far = { x: 6 * T, y: 0 };
+    const stunned = { x: T, y: 0, stunned: true };
+    const dead = { x: T, y: 0, dead: true };
+    const outOfReach = { x: (SIDI_BOMB.reach + 1) * T, y: 0 };
+    expect(bombTarget(cat, [far, near, stunned, dead], T)).toBe(near);
+    expect(bombTarget(cat, [outOfReach], T)).toBe(null);
+  });
+
+  it('aims ahead of a walking enemy, by how long the bomb takes to fall', () => {
+    expect(bombLead(0, 3 * T)).toBe(0);
+    const fall = Math.sqrt((2 * 3 * T) / SIDI_BOMB.gravity);
+    expect(bombLead(100, 3 * T)).toBeCloseTo(100 * fall);
+    expect(bombLead(-100, 3 * T)).toBeLessThan(0);
+  });
+
+  it('stuns what its blast reaches, measured to the nearest edge of a body', () => {
+    const body = { left: 100, right: 140, top: 50, bottom: 110 };
+    expect(inBlast(body, 120, 80, 10)).toBe(true); // inside
+    expect(inBlast(body, 160, 80, 30)).toBe(true); // 20 px off its side
+    expect(inBlast(body, 200, 80, 30)).toBe(false);
   });
 });

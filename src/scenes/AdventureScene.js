@@ -1002,7 +1002,7 @@ export class AdventureScene extends Phaser.Scene {
     } else if (this.cat.isSliding && !fromAbove) {
       this.knockOut(enemy);
       this.audio.playSfx('smash');
-    } else {
+    } else if (!this.sidi.isStunned(enemy)) { // stunned by Sidi's bomb, it's harmless
       this.hurt(enemy.x, { soft: enemy.softHit });
     }
   }
@@ -1286,7 +1286,9 @@ export class AdventureScene extends Phaser.Scene {
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
     }
     this.moves.update(ms, { canAct: !this.climbing && !this.pullingUp && !this.shots.playing });
-    for (const enemy of this.enemies.getChildren()) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms);
+    for (const enemy of this.enemies.getChildren()) {
+      if (!this.sidi.holds(enemy, ms)) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms); // stunned by her bomb, it stays still
+    }
     this.sidi.update(ms, time);
     this.updateEnemyBullets();
     this.updateBossFights();

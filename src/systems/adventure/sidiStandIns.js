@@ -11,6 +11,7 @@ export const SIDI_ART = {
   ladderRoll: 'sidi-ladder-roll',
   sign: 'sidi-sign',
   stake: 'sidi-stake',
+  bomb: 'sidi-bomb',
 };
 // A dead tree's trunk, by its length (px): drawn upright, its foot at the bottom.
 export const sidiTreeKey = (length) => `sidi-tree-${Math.round(length)}`;
@@ -71,6 +72,14 @@ export function makeSidiStandIns(scene, tile) {
   make(SIDI_ART.stake, 14, 34, (g) => {
     g.fillStyle(WOOD).fillTriangle(0, 8, 14, 8, 7, 34).fillRect(0, 0, 14, 10);
     g.fillStyle(WOOD_LIGHT).fillRect(2, 0, 3, 10);
+  });
+  // Her bomb: round and black, with a shine, a brass cap, and a fuse with a spark.
+  make(SIDI_ART.bomb, 40, 46, (g) => {
+    g.fillStyle(0x23232b).fillCircle(20, 28, 17);
+    g.fillStyle(0x5a5a68).fillCircle(14, 22, 5);
+    g.fillStyle(0xb8892e).fillRect(15, 8, 10, 6);
+    g.lineStyle(3, 0x8a6a3a).lineBetween(20, 8, 26, 2);
+    g.fillStyle(0xffd23a).fillCircle(27, 3, 3);
   });
   // The call spot's sign: a cream bubble with an orange fox ear, and room for the key's letter.
   make(SIDI_ART.sign, 48, 52, (g) => {

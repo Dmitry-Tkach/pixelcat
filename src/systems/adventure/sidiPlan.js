@@ -2,7 +2,7 @@
 // scenes play, where she is for a job and how long it takes, where a cut tree falls, which call spot
 // is near Pix, and which gunner she draws. AdventureSidi.js and AdventureSidiJobs.js (the scene's
 // side) follow them. Her settings are in data/adventure/sidi.js.
-import { SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
+import { SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
 
 /**
  * Whether a level's scenes play: until the level is first finished (its result is saved), and
@@ -151,4 +151,38 @@ export function decoyPlace(gunner, cat, tile, decoy = SIDI_HELP.decoy) {
 export function drawsFire(sidi, gunner, tile, decoy = SIDI_HELP.decoy) {
   if (!sidi.decoy || sidi.dizzy) return false;
   return Math.hypot(gunner.x - sidi.x, gunner.y - sidi.y) <= decoy.pulls * tile;
+}
+
+// ----- Bombs -----
+
+/** Her energy after Pix picks up coins: a coin a point, up to a full bar (a bomb's worth). */
+export function energyAfter(energy, coins, bomb = SIDI_BOMB) {
+  return Math.min(bomb.coins, energy + Math.max(0, coins));
+}
+
+/** The enemy she'd bomb: the nearest awake one within reach of Pix (px), or null. */
+export function bombTarget(cat, enemies, tile, bomb = SIDI_BOMB) {
+  let best = null;
+  let bestDistance = Infinity;
+  for (const enemy of enemies) {
+    if (enemy.dead || enemy.stunned || enemy.frozen) continue;
+    const distance = Math.hypot(enemy.x - cat.x, enemy.y - cat.y);
+    if (distance <= bomb.reach * tile && distance < bestDistance) {
+      best = enemy;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** How far ahead (px) to drop on an enemy moving at `speed` (px a second), from `height` px over it. */
+export function bombLead(speed, height, bomb = SIDI_BOMB) {
+  return speed * Math.sqrt((2 * Math.max(0, height)) / bomb.gravity);
+}
+
+/** Whether a body (left, right, top, bottom, px) is within `radius` px of a blast at (x, y). */
+export function inBlast(body, x, y, radius) {
+  const nearX = Math.min(Math.max(x, body.left), body.right);
+  const nearY = Math.min(Math.max(y, body.top), body.bottom);
+  return Math.hypot(x - nearX, y - nearY) <= radius;
 }
