@@ -26,6 +26,7 @@ import { AdventureRootbreaker } from '../entities/AdventureRootbreaker.js';
 import { devPlace } from '../systems/adventure/devPlaces.js';
 import { atBoss, cellKey, restore, snapshot } from '../systems/adventure/bossRetry.js';
 import { AdventureCameraShots } from '../systems/adventure/AdventureCameraShots.js';
+import { AdventureSidi } from '../systems/adventure/AdventureSidi.js';
 import { FLASH, FLASH_KEY } from '../data/adventure/gunners.js';
 import { BOSS_FIGHTS } from '../data/adventure/bossFights.js';
 import { AdventureBoss } from '../entities/AdventureBoss.js';
@@ -136,6 +137,8 @@ export class AdventureScene extends Phaser.Scene {
     // The start gate, the checkpoint flags and the portal's arch (data/adventure/gates.js).
     this.gates = new AdventureGates(this, GATES[level.world], this.layout);
     this.buildObjects();
+    // Sidi the fox, flying beside Pix and doing jobs for him (systems/adventure/AdventureSidi.js).
+    this.sidi = new AdventureSidi(this, level, this.registry.get('adventureProgress')?.resultFor(level.id));
     // The moving traps: maces, crushers, dart idols and bounce mushrooms (data/adventure/traps.js).
     this.traps = new AdventureTraps(this, TRAPS[level.world], level.traps ?? [], this.layout, (fromX) => this.hurt(fromX), (enemy) => this.knockOut(enemy));
 
@@ -149,6 +152,7 @@ export class AdventureScene extends Phaser.Scene {
     this.cat.startRunning();
     this.gates.open(this.cat);
     this.cat.body.setMaxVelocityY(MAX_FALL_SPEED);
+    this.sidi.meet(this.cat, () => !this.climbing && !this.pullingUp);
     this.physics.add.collider(this.cat, this.groundLayer, null, (cat, tile) => this.landsOn(tile), this);
     this.physics.add.collider(this.cat, this.solids, (cat, block) => this.bumpInto(block));
     this.physics.add.overlap(this.cat, this.pickups, (cat, item) => this.collect(item));
@@ -175,6 +179,7 @@ export class AdventureScene extends Phaser.Scene {
     // Against a list of blocks, Phaser passes the block first, so the bullet is the one in the group.
     this.physics.add.collider(this.enemyBullets, this.solids, (a, b) => (this.enemyBullets.contains(a) ? a : b).destroy());
     this.physics.add.overlap(this.cat, this.enemyBullets, (cat, bullet) => this.shotByGunner(bullet));
+    this.physics.add.overlap(this.sidi.sprite, this.enemyBullets, (a, b) => this.sidi.shot(this.enemyBullets.contains(a) ? a : b), () => this.sidi.canBeHit);
     this.platforms = new AdventurePlatforms(this, this.cat, {
       art: this.art,
       movers: level.movers,
@@ -238,7 +243,7 @@ export class AdventureScene extends Phaser.Scene {
     cam.setDeadzone(CAMERA.deadzoneW, CAMERA.deadzoneH);
     cam.setBackgroundColor(level.sky ?? '#8fd18f');
     // The camera's own moments: shots that show what's ahead, zones that frame a set piece.
-    this.shots = new AdventureCameraShots(this, level.camera,
+    this.shots = new AdventureCameraShots(this, { ...level.camera, shots: [...(level.camera?.shots ?? []), ...this.sidi.shots()] },
       () => cam.startFollow(this.cat, true, CAMERA.lerp, CAMERA.lerp, this.look.x, this.look.y).setDeadzone(CAMERA.deadzoneW, CAMERA.deadzoneH),
       () => ({ x: this.cat.x - this.look.x, y: this.shots.frameY(this.cat) ?? this.cat.y - this.look.y }));
 
@@ -1281,7 +1286,8 @@ export class AdventureScene extends Phaser.Scene {
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
     }
     this.moves.update(ms, { canAct: !this.climbing && !this.pullingUp && !this.shots.playing });
-    for (const enemy of this.enemies.getChildren()) enemy.update(this.cat, ms);
+    for (const enemy of this.enemies.getChildren()) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms);
+    this.sidi.update(ms, time);
     this.updateEnemyBullets();
     this.updateBossFights();
     if (this.boss) {

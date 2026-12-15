@@ -18,6 +18,7 @@ import { TRAPS } from '../data/adventure/traps.js';
 import { TILE, moverCells, readAdventureMap } from './adventureMap.js';
 import { guardianSolid } from './adventure/trapLogic.js';
 import { wheelCells } from './adventure/wheels.js';
+import { sidiHelpCells } from './adventure/sidiPlan.js';
 
 // How many cells across he can jump, with a double jump, for each number of cells up (or down, as
 // negative). He really reaches about 6 up and 8 across at full speed; these leave a margin, so a
@@ -61,7 +62,9 @@ export function adventureRoutes(level, { closed = [] } = {}) {
   }
   const spikes = new Set(objects.filter((o) => o.type === 'spike').map((o) => key(o.col, o.row)));
   const isClosed = (c, r) => closed.some(({ cols: [c0, c1], rows: [r0, r1] }) => c >= c0 && c <= c1 && r >= r0 && r <= r1);
-  const ladderCells = new Set(ladders.filter((l) => !isClosed(l.col, l.row)).map((l) => key(l.col, l.row)));
+  // Sidi's help (systems/adventure/sidiPlan.js): the trees she fells, and the ladders she drops.
+  const help = sidiHelpCells(level, TILE);
+  const ladderCells = new Set([...ladders, ...help.ladders].filter((l) => !isClosed(l.col, l.row)).map((l) => key(l.col, l.row)));
   const inside = (c, r) => c >= 0 && c < cols && r >= 0 && r < rows;
   const isGround = (c, r) => inside(c, r) && level.map[r][c] === '#';
   // What he can't pass through: the ground and blocks. Islands and bridges he jumps up through.
@@ -69,6 +72,7 @@ export function adventureRoutes(level, { closed = [] } = {}) {
   const logs = new Set([
     ...(level.movers ?? []).flatMap((mover) => [...moverCells(mover)]),
     ...(level.wheels ?? []).flatMap((wheel) => [...wheelCells(wheel)]),
+    ...help.floors.map(({ col, row }) => key(col, row)),
   ]);
   const leaves = new Set(objects.filter((o) => o.type === 'leaves').map((o) => key(o.col, o.row)));
   const mushrooms = new Set((level.traps ?? []).filter((t) => t.kind === 'mushroom').map((t) => key(t.col, t.row)));

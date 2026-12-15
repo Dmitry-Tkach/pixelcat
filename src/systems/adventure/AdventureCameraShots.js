@@ -6,6 +6,8 @@ import { TILE } from '../adventureMap.js';
 //     ahead (`look`, a cell, fractions allowed), holds there, and glides back as slowly. Black bars close in at
 //     the top and bottom, and he waits, as in a film. Each plays once (not again after a fall).
 //     { when: { cols: [from, to], rows: [from, to] }, look: { col, row }, panMs, holdMs }
+//     A shot can carry onStart (which may return how long it needs, ms) and onSkip, for what
+//     happens in it (Sidi's scenes, AdventureSidi.js).
 //   zones: while the cat is in a zone's cells, the camera holds its middle at `middleRow` (a row,
 //     fractions allowed), instead of looking below him, to show a whole set piece.
 //     { cols: [from, to], rows: [from, to], middleRow }
@@ -55,7 +57,9 @@ export class AdventureCameraShots {
     cam.stopFollow();
     cam.pan(shot.look.col * TILE, shot.look.row * TILE, shot.panMs, 'Sine.easeInOut');
     this.showBars(true);
-    this.timers = [this.scene.time.delayedCall(shot.panMs + shot.holdMs, () => this.goBack(shot.panMs))];
+    // A shot with something happening in it (Sidi's scenes, AdventureSidi.js) holds until it's done.
+    const busyMs = shot.onStart?.() ?? 0;
+    this.timers = [this.scene.time.delayedCall(Math.max(shot.panMs + shot.holdMs, busyMs), () => this.goBack(shot.panMs))];
   }
 
   // Back to him, on the same slow curve, the bars opening as it arrives. He moves again, and the
@@ -78,6 +82,7 @@ export class AdventureCameraShots {
   skip() {
     if (!this.playing || this.returning || this.scene.time.now - this.startedAt < SKIP_AFTER_MS) return;
     for (const timer of this.timers) timer.remove();
+    this.playing.onSkip?.();
     this.goBack(SKIP_BACK_MS);
   }
 

@@ -1,0 +1,119 @@
+// Sidi the fox, Pix's friend and helper in the adventure: her moves, from the owner's ChatGPT strips
+// (images/sprites/sidi, prompts in prompts/sidi-helper), cut by tools/cut-sidi.mjs into her frames
+// (images/sprites/sidi/frames, `<Move> (n).png`) and prepared into public/assets/sprites/sidi
+// (`<move>-n.png`) by npm run assets. sidi-preview.html plays them.
+//
+// She flies beside Pix with the old wizard's propeller pack, and lands to work on the ground.
+
+// Her frame: every frame is this size, her boots on row `feet` when she stands, her middle on column
+// `middle`. She stands SIDI_HEIGHT tall in it (from the top of her ears to her boots), a little
+// taller than Pix (120), as in the story's pictures.
+export const SIDI_FRAME = { w: 200, h: 200, feet: 188, middle: 100 };
+export const SIDI_HEIGHT = 128;
+
+// Her moves: the strip each is cut from (`file`, in images/sprites/sidi), its frames, how fast it
+// plays (frames a second) and whether it loops. `air`: she does it flying (the propeller spins);
+// the others are on the ground (the propeller still). TakeOff is her landing played backwards, so
+// it has no strip of its own (`reverse`).
+export const SIDI_MOVES = {
+  // Flying.
+  Fly: { file: 'fly', frames: 6, fps: 10, loop: true, air: true },
+  Carry: { file: 'carry', frames: 6, fps: 10, loop: true, air: true },
+  Drop: { file: 'drop', frames: 6, fps: 10, air: true },
+  Throw: { file: 'throw', frames: 6, fps: 12, air: true },
+  CutRope: { file: 'cut-the-rope', frames: 6, fps: 9, air: true },
+  PullChain: { file: 'pull-chain', frames: 6, fps: 9, air: true },
+  Cheer: { file: 'cheer', frames: 6, fps: 10, loop: true, air: true },
+  // Coming down, and back up.
+  Land: { file: 'land', frames: 6, fps: 10 },
+  TakeOff: { reverse: 'Land' },
+  // On the ground.
+  Stand: { file: 'stand', frames: 6, fps: 6, loop: true },
+  ReadRune: { file: 'read-rune', frames: 6, fps: 8 },
+  TurnLever: { file: 'turn-lever', frames: 6, fps: 8 },
+  PushStone: { file: 'push-stone', frames: 8, fps: 8, loop: true },
+  PressButton: { file: 'press-button', frames: 6, fps: 10 },
+  DropLadder: { file: 'drop-ladder', frames: 6, fps: 8 },
+};
+
+/** The frames a move plays, in order: [{ move, frame }] (a reversed move plays another's backwards). */
+export function sidiFrames(name) {
+  const move = SIDI_MOVES[name];
+  if (move.reverse) return sidiFrames(move.reverse).reverse();
+  return Array.from({ length: move.frames }, (_, i) => ({ move: name, frame: i + 1 }));
+}
+
+/** How a move plays: its frame rate and whether it loops (a reversed move plays as the one it reverses). */
+export function sidiTiming(name) {
+  const move = SIDI_MOVES[name];
+  return move.reverse ? { ...sidiTiming(move.reverse), loop: false } : { fps: move.fps, loop: Boolean(move.loop) };
+}
+
+// ----- Sidi in a level (systems/adventure/AdventureSidi.js and AdventureSidiJobs.js) -----
+//
+// She flies beside Pix all through a level, a little behind him and above, and does jobs that open
+// his way:
+// - scene spots: as he comes up, he stops, and she flies ahead to the job with the camera following;
+//   she does it and flies back to him. A scene plays until the level is first finished; after that
+//   the job is done before he gets there. Jump or slide skips it, and the job is done at once;
+// - call spots: a sign shows over the job when he's near, and the help key sends her to do it;
+// - near gunners, the help key sends her as a decoy: they shoot at her for a while instead of him.
+
+// Her picture's place: her frame's feet row and middle column as a fraction of it (its origin), and
+// the size she's shown at (Pix's ADVENTURE_HERO.scale, so she stands a little taller than him).
+export const SIDI_LOOK = { scale: 0.8, originX: SIDI_FRAME.middle / SIDI_FRAME.w, originY: SIDI_FRAME.feet / SIDI_FRAME.h, depth: 5.5 };
+// Her body, for the gunners to aim at and their shots to hit (px, before her scale): around her
+// middle when she flies.
+export const SIDI_BODY = { w: 70, h: 90, offsetUp: 120 };
+
+// Following Pix: where she flies from him (px: `behind` him, the way he isn't facing, and `above`
+// his feet), how softly she catches up (`smoothMs`: the longer, the softer) and her top speed. She
+// bobs `bob` px up and down every `bobMs`. Further than `jumpTo` from her place (after a fall back
+// to a checkpoint), she's put there at once. Now and then, when he stands still for `idleMs`, she
+// cheers a moment, at most every `cheerEveryMs`.
+export const SIDI_FOLLOW = {
+  behind: 80, above: 120, smoothMs: 220, maxSpeed: 1100, bob: 7, bobMs: 1100, jumpTo: 1400,
+  idleMs: 2500, cheerEveryMs: 9000,
+};
+
+export const SIDI_HELP = {
+  key: 'E', // the help key
+  flySpeed: 560, // px a second, flying to a job or to the gunners
+  flyMinMs: 350, // the shortest flight, so a short hop isn't a jump cut
+  // Her flying frames are drawn higher in her frame than her landing's first: flying in to land,
+  // she arrives this far (px, on screen) below her place, so the landing starts where the flight ends.
+  flyLow: 16,
+  jobBeatMs: 250, // a moment's hold on her job's last frame, so the player sees what it did
+  cheerMs: 600, // her cheer in the air after a job, before she flies back to Pix
+  scenePanMs: 600, // the camera's glide to her in a scene, and back
+  // A call spot's sign shows while Pix is within these many cells of it.
+  callReach: { across: 5, up: 4 },
+  // The decoy: Pix calls her when a gunner is within `reach` cells of him (no call spot near). She
+  // hovers `above` cells over the nearest gunner, on Pix's side by `side` cells, swaying `sway` px,
+  // for `ms`, then flies back. Gunners within `pulls` cells of her shoot at her. A hit makes her
+  // dizzy for `dizzyMs` (she can't be hurt): the gunners turn back to Pix, and she flies back after.
+  // She needs `restMs` before she can be a decoy again.
+  decoy: { reach: 9, above: 2.5, side: 1.5, sway: 40, swayMs: 700, ms: 3000, pulls: 10, dizzyMs: 1500, restMs: 6000 },
+};
+
+// Her jobs: the move she does, and where she is for it. On the ground (lever, button, ladder): she
+// lands beside the thing, `stand` px across from its middle (negative: to its left), facing it.
+// In the air (`air`: the rope): she hovers with her hands at the cut, `hands` px from her feet
+// point (across, the way she faces, and up). `actAt`: the frame of the move when the job happens
+// (the lever flips, the ladder falls, the rope parts).
+export const SIDI_JOBS = {
+  lever: { move: 'TurnLever', stand: -38, actAt: 4 },
+  button: { move: 'PressButton', stand: -34, actAt: 4 },
+  ladder: { move: 'DropLadder', stand: -40, actAt: 4 },
+  rope: { move: 'CutRope', air: true, hands: { x: 40, up: 54 }, actAt: 4 },
+};
+
+// The key of one of her frames, and of one of her moves' animation.
+export const sidiFrameKey = (move, frame) => `sidi-${move.toLowerCase()}-${frame}`;
+export const sidiFramePath = (move, frame) => `assets/sprites/sidi/${move.toLowerCase()}-${frame}.png`;
+export const sidiAnimKey = (name) => `sidi-${name}`;
+
+/** How long a move takes to play once (ms). */
+export function sidiMoveMs(name) {
+  return (sidiFrames(name).length / sidiTiming(name).fps) * 1000;
+}

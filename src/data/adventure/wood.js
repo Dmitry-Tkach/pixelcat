@@ -69,21 +69,30 @@ level.put(53, 29, 'B').ground(54, 69, 26)
   .put(61, 25, 'X') // a stone where the two hanging maces' swings meet: a slide stops at it, so jump it in time
   .arc(60, 61, 23, 1).arc(64, 65, 23, 1); // coins among the swings, for the brave
 
-// ----- 4. Thorn Hollow: no floor at all, crossed on islands and a bridge. A crate of freeze rounds
-// on the first island, for the spiky enemy who holds the narrow middle island (he can't be stomped),
-// a cone head the last, and a blaster fires down from above. A crusher, met safely in the Root Path,
-// hangs under the gunner's island and slams onto the bridge. Above the spiky one, a step leads up
-// to the gunner's island, with a rage mushroom and a crystal.
+// ----- 4. Thorn Hollow: no floor at all, crossed on islands and a bridge. It opens with Sidi's first
+// scene (FALLING_TREE): off the Mace Ledge, the water is too wide to jump, and a dead tree stands
+// on the bridge's end, held up by a rope. Pix stops at the edge, and Sidi flies ahead and cuts the
+// rope: the tree falls across the water, and he walks over it. A crate of freeze rounds on the
+// bridge, for the spiky enemy who holds the narrow middle island (he can't be stomped), a cone head
+// the last, and a blaster fires down from above. A crusher, met safely in the Root Path, hangs
+// under the gunner's island and slams onto the bridge. Above the spiky one, a step leads up to the
+// gunner's island, with a rage mushroom and a crystal.
+const FALLING_TREE = {
+  kind: 'rope', col: 78, row: 26, length: 8.8, falls: -1, rope: { up: 3.5, across: 1.1 },
+  // Pix stops at the Mace Ledge's end, and the camera frames the water, the tree and him.
+  scene: { when: { cols: [66, 69], rows: [25, 25] }, look: { col: 74, row: 22.5 } },
+};
 level.gap(70, 97)
-  .island(72, 75, 27).arc(70, 71, 26, 1).put(74, 26, 'f')
-  .bridge(78, 81, 27).coins(78, 81, 25)
+  .coins(72, 76, 26) // over the water, along where the tree will lie
+  .bridge(78, 81, 27).coins(78, 81, 25).put(81, 26, 'f')
   .trap('crusher', 80, 19) // hanging high under the gunner's island, it slams down onto the bridge
   .island(84, 87, 24).put(86, 23, 'v')
   .island(91, 94, 27).put(93, 26, 'c').coins(95, 96, 26)
   .island(88, 89, 21) // the step up
-  .island(78, 84, 18).put(82, 17, '1').put(80, 17, 'm').put(78, 17, '*').coins(79, 79, 17)
+  // The gunner's island starts past the tree's top, so the tree stands clear of it.
+  .island(80, 86, 18).put(84, 17, '1').put(82, 17, 'm').put(80, 17, '*').coins(81, 81, 17)
   // The way back down from up there, marked in coins: onto the step, then the last island.
-  .put(86, 18, 'o').put(87, 19, 'o').put(90, 22, 'o').put(90, 24, 'o');
+  .put(87, 18, 'o').put(87, 19, 'o').put(90, 22, 'o').put(90, 24, 'o');
 
 // ----- 5. The Great Root: a checkpoint, a heart, crates of fire and freeze rounds, and the first dart idol,
 // alone on the floor, its darts reaching the foot of the ladder: time the climb. Then a tower of
@@ -156,10 +165,12 @@ export const WOOD_LEVEL = {
   // the level to the next, so it's the same all through.
   map: level.rows(),
   traps: level.traps(),
+  // Sidi's jobs (systems/adventure/AdventureSidiJobs.js): her first scene, the falling tree.
+  sidi: { jobs: [FALLING_TREE] },
   // The camera's moments (systems/adventure/AdventureCameraShots.js): one shot only, at the end. It
   // shows the guardian, who wakes on camera, from the checkpoint before him; and it frames him whole,
   // from his head to the path, while the cat is near him. (The owner asked for no other shots: the
-  // Mace Ledge had one, taken out.)
+  // Mace Ledge had one, taken out.) Sidi's scene (FALLING_TREE) is her own, added to these.
   camera: {
     shots: [
       { when: { cols: [148, 150], rows: [17, 17] }, look: { col: 162, row: 16.35 }, panMs: 1900, holdMs: 3200 },

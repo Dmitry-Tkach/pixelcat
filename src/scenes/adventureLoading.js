@@ -5,11 +5,13 @@ import { ENEMIES, enemyAnimKey, enemyFrameCount, enemyKey, enemyPath } from '../
 import { FLASH, FLASH_KEY, FLASH_PATH, GUNNERS, flashFrameCount, gunnerAnimKey, gunnerFrameCount, gunnerKey, gunnerPath } from '../data/adventure/gunners.js';
 import { ADVENTURE_ART, adventureKey, adventurePath } from '../data/adventure/index.js';
 import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
+import { SIDI_TEST } from '../data/adventure/sidiTest.js';
 import { SHOT_ART, SHOT_PATH, shotKey } from '../systems/adventure/shotLook.js';
 import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/backdrop.js';
 import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
 import { adventureHomePictures } from '../ui/adventureHome.js';
 import { adventureRoadmapPictures } from '../ui/adventureRoadmap.js';
+import { SIDI_MOVES, sidiAnimKey, sidiFrameKey, sidiFramePath, sidiFrames, sidiTiming } from '../data/adventure/sidi.js';
 
 // Loads the adventure's own art and makes its animations: its tiles and pickups, enemies, gunners,
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
@@ -43,6 +45,10 @@ export function loadAdventureArt(scene) {
   scene.load.atlas(EXPLOSION_KEY, `${EXPLOSION_PATH}.png`, `${EXPLOSION_PATH}.json`);
   // The Rootbreaker's parts (data/adventure/rootbreaker.js).
   for (const name of RB_ART) scene.load.image(rbKey(name), rbPath(name));
+  // Sidi the fox, Pix's helper: her moves' frames (data/adventure/sidi.js).
+  for (const [move, { frames = 0 }] of Object.entries(SIDI_MOVES)) {
+    for (let n = 1; n <= frames; n++) scene.load.image(sidiFrameKey(move, n), sidiFramePath(move, n));
+  }
   // The bosses: atlases of several pages, listed in one JSON.
   for (const kind of Object.keys(BOSSES)) {
     scene.load.multiatlas(bossKey(kind), `${bossPath(kind)}.json`, 'assets/adventure/bosses');
@@ -50,6 +56,16 @@ export function loadAdventureArt(scene) {
 }
 
 export function makeAdventureAnims(scene) {
+  // Sidi's moves, each once or looping (data/adventure/sidi.js).
+  for (const name of Object.keys(SIDI_MOVES)) {
+    const { fps, loop } = sidiTiming(name);
+    scene.anims.create({
+      key: sidiAnimKey(name),
+      frames: sidiFrames(name).map(({ move, frame }) => ({ key: sidiFrameKey(move, frame) })),
+      frameRate: fps,
+      repeat: loop ? -1 : 0,
+    });
+  }
   // The adventure's spinning coins.
   for (const world of Object.keys(ADVENTURE_ART)) {
     scene.anims.create({
@@ -109,5 +125,7 @@ export function makeAdventureAnims(scene) {
 // his test arena. Null otherwise, and in the build players get.
 export function bossTryOutArena() {
   if (!import.meta.env.DEV) return null;
-  return BOSS_ARENAS[new URLSearchParams(location.search).get('boss')] ?? null;
+  const params = new URLSearchParams(location.search);
+  if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
+  return BOSS_ARENAS[params.get('boss')] ?? null;
 }
