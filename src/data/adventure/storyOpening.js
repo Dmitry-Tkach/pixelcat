@@ -479,3 +479,13 @@ export const STORY_SHOTS = {
     words: [...DECIDE.lines, ...THANKS.lines],
   },
 };
+
+// The opening, shot after shot, as the game plays it (systems/adventure/AdventureStoryRun.js): the
+// first time the adventure's first level is opened, and from the home screen's Story button. The
+// village, the rune stone shining, the way to the wizard, his room and his book, the news, Rocco
+// with the first piece, and the friends deciding. (village-evening, from the first story, where
+// Pix was left alone, isn't part of it.)
+export const STORY_OPENING = [
+  'village-day', 'talking-at-the-rune', 'way-to-the-wizard',
+  'the-legend', 'the-legend-book', 'the-news', 'piece-found', 'the-decision',
+];

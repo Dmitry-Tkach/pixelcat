@@ -20,8 +20,8 @@ describe('the adventure home screen', () => {
     expect(keep.right).toBeLessThanOrEqual(w);
   });
 
-  it('has the six buttons of the example, Play first and Exit last, each doing something', () => {
-    expect(HOME_BUTTONS.map((b) => b.action)).toEqual(['play', 'levels', 'settings', 'achievements', 'credits', 'exit']);
+  it('has the six buttons of the example and Story, Play first and Exit last, each doing something', () => {
+    expect(HOME_BUTTONS.map((b) => b.action)).toEqual(['play', 'levels', 'story', 'settings', 'achievements', 'credits', 'exit']);
     expect(HOME_BUTTONS.filter((b) => b.big).map((b) => b.name)).toEqual(['play']);
     for (const { label } of HOME_BUTTONS) expect(label.length).toBeGreaterThan(0);
   });
