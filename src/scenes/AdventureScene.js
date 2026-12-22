@@ -59,6 +59,8 @@ import { SPIKE_SEED, spikePicture, spikesOf } from '../data/adventure/spikes.js'
 import { AdventurePools } from '../systems/adventure/AdventurePools.js';
 import { AdventureSwimming } from '../systems/adventure/AdventureSwimming.js';
 import { AdventureRopes } from '../systems/adventure/AdventureRopes.js';
+import { AdventureSwings } from '../systems/adventure/AdventureSwings.js';
+import { AdventureGrips } from '../systems/adventure/AdventureGrips.js';
 import { AdventureOwlFight } from '../systems/adventure/AdventureOwlFight.js';
 import { AdventureLevers } from '../systems/adventure/AdventureLevers.js';
 import { AdventureDam } from '../systems/adventure/AdventureDam.js';
@@ -274,6 +276,10 @@ export class AdventureScene extends Phaser.Scene {
       world: level.world, art: this.art, groundAt: (x, y) => Boolean(this.groundLayer.getTileAtWorldXY(x, y)),
       hurt: (fromX, options) => this.hurt(fromX, options), // its zip lines' obstacles
     });
+    // Ropes swinging by themselves, to swing from (systems/adventure/AdventureSwings.js). Everything he
+    // hangs from is one list for the rest of the scene (systems/adventure/AdventureGrips.js).
+    this.swings = new AdventureSwings(this, this.cat, level.swings ?? []);
+    this.grips = new AdventureGrips([this.ropes, this.swings]);
     this.footsteps = new Footsteps(); // his light, soft footsteps
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises
@@ -963,7 +969,7 @@ export class AdventureScene extends Phaser.Scene {
 
   // On a ladder, pulling himself up off one, or hanging from a rope: not on his feet, his paws busy.
   get holdingOn() {
-    return this.climbing || this.pullingUp || Boolean(this.ropes?.hanging);
+    return this.climbing || this.pullingUp || Boolean(this.grips?.hanging);
   }
 
   get upHeld() {
@@ -985,8 +991,8 @@ export class AdventureScene extends Phaser.Scene {
       return;
     }
     // On a rope, Jump hops off it (Up does nothing: it's often still held from the jump that caught it).
-    if (this.ropes.hanging) {
-      if (key !== 'up') this.ropes.hop();
+    if (this.grips.hanging) {
+      if (key !== 'up') this.grips.hop();
       return;
     }
     // Up in front of a ladder climbs it.
@@ -1002,8 +1008,8 @@ export class AdventureScene extends Phaser.Scene {
   slide(key) {
     if (this.shots.playing) return this.shots.skip(); // a camera shot: slide skips it
     if (!this.playing || this.pullingUp || this.moves.isFiringSpecial) return;
-    if (this.ropes.hanging) { // on a rope, Down lets go
-      if (key === 'down') this.ropes.drop();
+    if (this.grips.hanging) { // on a rope, Down lets go
+      if (key === 'down') this.grips.drop();
       return;
     }
     if (this.climbing) return;
@@ -1348,7 +1354,7 @@ export class AdventureScene extends Phaser.Scene {
     if (!this.playing) return;
     const away = this.cat.x < fromX ? -1 : 1;
     if (this.climbing) this.stopClimbing();
-    if (!holdOn) this.ropes.release();
+    if (!holdOn) this.grips.release();
     this.cat.applyPenalty(PENALTY);
     if (soft) return;
     this.cat.moveVelocity = away * HURT.knockX;
@@ -1380,7 +1386,7 @@ export class AdventureScene extends Phaser.Scene {
     this.moves.endDash();
     this.endPullUp();
     if (this.climbing) this.stopClimbing();
-    this.ropes.release();
+    this.grips.release();
     this.cat.body.reset(this.respawnAt.x, this.respawnAt.y - 80);
     this.cat.moveVelocity = 0;
     for (const bird of this.birds) bird.sleepAgain(this.respawnAt.x); // none waiting, awake, over him
@@ -1440,7 +1446,7 @@ export class AdventureScene extends Phaser.Scene {
     this.moves.stop();
     this.endPullUp();
     this.climbing = false;
-    this.ropes.release();
+    this.grips.release();
     this.cat.body.setAllowGravity(true);
     this.cat.setVelocityX(0);
     this.cat.moveVelocity = 0;
@@ -1536,7 +1542,7 @@ export class AdventureScene extends Phaser.Scene {
     this.cat.setAlpha((this.hurtMs > 0 && Math.floor(this.hurtMs / HURT.blinkMs) % 2 ? 0.35 : 1) * this.gates.catAlpha);
     if (this.climbing) {
       this.updateClimbing();
-    } else if (this.ropes.hanging) {
+    } else if (this.grips.hanging) {
       // On a rope: it slides him (below), not his running.
     } else if (!this.pullingUp) {
       this.stairs.update(this.cat); // before he moves, so on the stairs he counts as standing
@@ -1545,8 +1551,9 @@ export class AdventureScene extends Phaser.Scene {
       // Holding Up as the cat reaches a ladder grabs it.
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
     }
-    // He catches a rope his paws pass as he jumps or falls, and slides along it by himself.
-    this.ropes.update(ms, { canGrab: !this.cat.onGround && !this.holdingOn && !this.moves.isFiringSpecial, still: this.shots.playing || this.celebrateMs > 0 });
+    // He catches a rope his paws pass as he jumps or falls: a zip line slides him along by itself, a
+    // swinging rope swings him.
+    this.grips.update(ms, { canGrab: !this.cat.onGround && !this.holdingOn && !this.moves.isFiringSpecial, still: this.shots.playing || this.celebrateMs > 0 });
     this.moves.update(ms, { canAct: !this.holdingOn && !this.shots.playing && !(this.celebrateMs > 0) });
     const step = this.footsteps.update(ms / 1000, { onGround: this.cat.onGround, speed: this.cat.body.velocity.x, busy: this.holdingOn || this.cat.isSliding || this.moves.isDashing || this.swimming.active });
     if (step) this.audio.playSfx(step.sfx, step.volume);

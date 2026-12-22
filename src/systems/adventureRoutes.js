@@ -24,6 +24,8 @@
 //   along it to the next column (down a sloping rope only; either way along a level one, as he can
 //   catch it going either way); from it he drops, or hops off (less than a jump, then his double jump).
 //   These places are kept as `col,row,h`: his feet's cell, hanging.
+//   swing on a swinging rope (data/adventure/swings.js): caught as a rope is, he passes through every
+//   cell its swing takes his feet to, and jumps off from any of them.
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
 import { TRAPS } from '../data/adventure/traps.js';
@@ -36,6 +38,7 @@ import { poolAt, poolSurface } from './adventure/pools.js';
 import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
 import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
+import { swingFeetCells, swingOf } from './adventure/swings.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
 import { ADVENTURE_HERO } from '../data/adventure/index.js';
 
@@ -150,6 +153,17 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
       const links = [cells[i - 1], cells[i + 1]].filter((n) => n && Math.abs(n.col - col) === 1 && (way === 0 || n.col - col === way)).map((n) => key(n.col, n.row));
       ropeNext.set(key(col, row), [...(ropeNext.get(key(col, row)) ?? []), ...links]);
     });
+  }
+  // Swinging ropes (systems/adventure/swings.js): the cells his feet pass through as he swings, each
+  // linked to all the others: he swings through them all. A hop off one is reckoned as a zip line's
+  // (less than his real jump off, which the rope's speed carries further).
+  for (const def of level.swings ?? []) {
+    const cells = swingFeetCells(swingOf(def, TILE), TILE).filter(({ col, row }) => inside(col, row) && !solid(col, row) && !solid(col, row - 1));
+    const keys = cells.map(({ col, row }) => key(col, row));
+    for (const k of keys) {
+      hangAt.add(k);
+      ropeNext.set(k, [...(ropeNext.get(k) ?? []), ...keys.filter((other) => other !== k)]);
+    }
   }
   const hanging = (c, r) => hangAt.has(key(c, r));
   // Hopping off a rope: up to hopUp cells up, and across as far as a jump that much higher would go.

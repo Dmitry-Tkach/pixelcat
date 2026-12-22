@@ -7,6 +7,7 @@ import { ADVENTURE_ART, adventureKey, adventurePath } from '../data/adventure/in
 import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
 import { SIDI_TEST } from '../data/adventure/sidiTest.js';
 import { BITERS_TEST } from '../data/adventure/bitersTest.js';
+import { SWINGS_TEST } from '../data/adventure/swingsTest.js';
 import { SHOT_ART, SHOT_PATH, shotKey } from '../systems/adventure/shotLook.js';
 import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/backdrop.js';
 import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
@@ -158,5 +159,6 @@ export function bossTryOutArena() {
   const params = new URLSearchParams(location.search);
   if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
   if (params.has('biters')) return BITERS_TEST; // the biting traps' test level (data/adventure/bitersTest.js)
+  if (params.has('swings')) return SWINGS_TEST; // the swinging ropes' test level (data/adventure/swingsTest.js)
   return BOSS_ARENAS[params.get('boss')] ?? null;
 }

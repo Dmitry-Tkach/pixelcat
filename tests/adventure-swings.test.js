@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { SWING } from '../src/data/adventure/swings.js';
+import { catchAt, holdAlong, jumpOff, nearestOn, pointOn, ropeVelocity, swingAt, swingFeetCells, swingOf, swingProblems } from '../src/systems/adventure/swings.js';
+import { AdventureGrips } from '../src/systems/adventure/AdventureGrips.js';
+import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
+import { PAWS_FRAME, ROPE_GRIP } from '../src/data/adventure/heroes.js';
+import { ADVENTURE_HERO } from '../src/data/adventure/index.js';
+import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
+import { checkAdventureLevel } from '../src/systems/adventureMap.js';
+import { adventureRoutes } from '../src/systems/adventureRoutes.js';
+
+const TILE = 64;
+const rope = swingOf({ col: 10, row: 2, length: 4, swingDeg: 40, periodMs: 2000, phaseMs: 0 }, TILE);
+
+describe('a swinging rope', () => {
+  it('hangs from the bottom middle of its beam cell, its defaults filled in', () => {
+    expect(rope).toMatchObject({ x: 10 * TILE + TILE / 2, y: 3 * TILE, length: 4 * TILE });
+    expect(swingOf({ col: 1, row: 1 }, TILE)).toMatchObject({ ...SWING.defaults, length: SWING.defaults.length * TILE });
+  });
+
+  it('swings left and right and back, as far as its swingDeg, once each period', () => {
+    const quarter = swingAt(rope, 500);
+    expect(quarter.angle).toBeCloseTo(rope.amplitude); // a quarter in: right out at its edge
+    expect(quarter.turn).toBeCloseTo(0); // still there, as it turns back
+    expect(swingAt(rope, 1500).angle).toBeCloseTo(-rope.amplitude);
+    expect(swingAt(rope, 0).angle).toBeCloseTo(0);
+    expect(swingAt(rope, 0).turn).toBeGreaterThan(0); // through the middle, fastest, going right
+    expect(swingAt(rope, 2000).angle).toBeCloseTo(0);
+    // Out of step: half a period on, the other way.
+    const other = { ...rope, phaseMs: 1000 };
+    expect(swingAt(other, 500).angle).toBeCloseTo(-rope.amplitude);
+  });
+
+  it('finds points on it, and how far a point is from it', () => {
+    const end = pointOn(rope, 0, rope.length);
+    expect(end).toEqual({ x: rope.x, y: rope.y + rope.length });
+    const tilted = pointOn(rope, Math.PI / 2, 100);
+    expect(tilted.x).toBeCloseTo(rope.x + 100);
+    expect(tilted.y).toBeCloseTo(rope.y);
+    expect(nearestOn(rope, 0, { x: rope.x + 10, y: rope.y + 150 })).toEqual({ along: 150, off: 10 });
+    expect(nearestOn(rope, 0, { x: rope.x, y: rope.y + rope.length + 30 }).along).toBe(rope.length); // past its end
+  });
+
+  it('is caught by paws touching it low enough down it', () => {
+    const low = { x: rope.x + 5, y: rope.y + rope.length * 0.8 };
+    expect(catchAt(rope, 0, low)).toBeCloseTo(rope.length * 0.8);
+    expect(catchAt(rope, 0, { x: rope.x + SWING.catchMargin + 5, y: low.y })).toBe(null); // too far to the side
+    expect(catchAt(rope, 0, { x: rope.x, y: rope.y + rope.length * (SWING.minGrip / 2) })).toBe(null); // too near the beam
+    expect(catchAt(rope, 0, { x: rope.x, y: rope.y + rope.length })).toBe(holdAlong(rope)); // at its very end: his place on it
+  });
+
+  it('throws him off with its speed where his paws are, and his jump up', () => {
+    const along = holdAlong(rope);
+    const { turn } = swingAt(rope, 0); // through the middle, going right, fastest
+    const v = ropeVelocity(0, turn, along);
+    expect(v.x).toBeCloseTo(along * turn);
+    expect(v.y).toBeCloseTo(0);
+    const off = jumpOff(0, turn, along, -1000);
+    expect(off.x).toBeCloseTo(v.x * SWING.fling);
+    expect(off.y).toBeCloseTo(-1000 * SWING.jumpShare);
+    // Swinging up at its edge, it adds to his jump up; swinging down, it doesn't pull him down.
+    const rising = jumpOff(0.5, 1, along, -1000);
+    expect(rising.y).toBeLessThan(-1000 * SWING.jumpShare);
+    const falling = jumpOff(-0.5, 1, along, -1000);
+    expect(falling.y).toBeCloseTo(-1000 * SWING.jumpShare);
+  });
+
+  it("knows how far his feet hang under his paws, from his frame and size", () => {
+    expect(SWING.hangDepth).toBeCloseTo((PAWS_FRAME.feet - ROPE_GRIP) * ADVENTURE_HERO.scale, 0);
+  });
+
+  it('lists the cells his feet swing through, left to right', () => {
+    const cells = swingFeetCells(rope, TILE);
+    expect(cells.length).toBeGreaterThan(5);
+    expect(cells[0].col).toBeLessThan(10);
+    expect(cells.at(-1).col).toBeGreaterThan(10);
+    const lowest = Math.max(...cells.map((c) => c.row));
+    expect(lowest).toBe(Math.floor((rope.y + holdAlong(rope) + SWING.hangDepth - 1) / TILE)); // hanging straight down
+  });
+
+  it('is checked: its beam out of the ground, and nothing in its way as it swings', () => {
+    const open = (c, r) => r >= 20;
+    expect(swingProblems({ swings: [{ col: 10, row: 2 }] }, TILE, open)).toEqual([]);
+    expect(swingProblems({ swings: [{ col: 10, row: 2 }] }, TILE, (c, r) => r === 2 && c === 10)[0]).toMatch(/beam is inside the ground/);
+    const wall = (c, r) => c === 13 && r === 7; // a block where it swings
+    expect(swingProblems({ swings: [{ col: 10, row: 2 }] }, TILE, wall)[0]).toMatch(/swings into the ground/);
+  });
+
+  it('is placed by the map builder, in an empty cell', () => {
+    const level = mapBuilder(20, 10).ground(0, 19, 9).swing(5, 1, { length: 3, phaseMs: 400 });
+    expect(level.swings()).toEqual([{ col: 5, row: 1, length: 3, phaseMs: 400 }]);
+    expect(() => mapBuilder(20, 10).ground(0, 19, 9).swing(5, 9)).toThrow(/can't go there/);
+  });
+});
+
+describe("the swinging ropes' test level", () => {
+  it('has no mistakes, and is crossed only on its ropes', () => {
+    expect(checkAdventureLevel(SWINGS_TEST)).toEqual([]);
+    const routes = adventureRoutes(SWINGS_TEST);
+    expect(routes.portal).toBe(true);
+    expect(routes.unreachable).toEqual([]);
+    expect(routes.blindEdges).toEqual([]);
+    expect(adventureRoutes({ ...SWINGS_TEST, swings: [] }).portal).toBe(false);
+    expect(adventureRoutes({ ...SWINGS_TEST, swings: SWINGS_TEST.swings.filter((s, i) => i !== 1) }).portal).toBe(false);
+  });
+});
+
+describe('everything he hangs from, as one', () => {
+  const grip = (hanging = false) => ({
+    hanging, calls: [],
+    update(ms, opts) { this.calls.push(['update', opts.canGrab]); },
+    hop() { this.calls.push('hop'); },
+    drop() { this.calls.push('drop'); },
+    release() { this.calls.push('release'); this.hanging = false; },
+  });
+
+  it('hangs if any of them holds him, and passes Jump and Down to that one only', () => {
+    const zip = grip(), swing = grip(true);
+    const grips = new AdventureGrips([zip, swing]);
+    expect(grips.hanging).toBe(true);
+    grips.hop();
+    grips.drop();
+    expect(swing.calls).toEqual(['hop', 'drop']);
+    expect(zip.calls).toEqual([]);
+  });
+
+  it("lets none catch him while he's holding on to one, and lets go of all", () => {
+    const zip = grip(), swing = grip(true);
+    const grips = new AdventureGrips([zip, swing]);
+    grips.update(16, { canGrab: true });
+    expect(zip.calls).toEqual([['update', false]]);
+    grips.release();
+    expect(grips.hanging).toBe(false);
+    grips.update(16, { canGrab: true });
+    expect(zip.calls.at(-1)).toEqual(['update', true]);
+  });
+});

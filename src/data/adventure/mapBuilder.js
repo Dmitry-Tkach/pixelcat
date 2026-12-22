@@ -14,6 +14,8 @@
 //                          long. drawbridges() lists them.
 //   ropeBridge(from, to, row, look)  a bridge that's simply there, of rope planks: a drawbridge with
 //                          no switch, down from the start.
+//   swing(col, row, { length, swingDeg, periodMs, phaseMs })  a rope swinging by itself from a beam
+//                          (data/adventure/swings.js); swings() lists them.
 //   rope(from, to, { sag, knots, branches, gaps })  a rope he slides along, hanging, a zip line
 //                          (data/adventure/ropes.js), tied to a post at each end: from and to are
 //                          [col, row], the cells the posts stand in, or [col, row, 'tall'] for a tall
@@ -46,6 +48,7 @@ export function mapBuilder(cols, rows) {
   const vines = [];
   const drawbridges = [];
   const ropes = [];
+  const swings = [];
   const walkways = [];
   const masonry = [];
   const rocks = [];
@@ -133,6 +136,15 @@ export function mapBuilder(cols, rows) {
       drawbridges.push({ from, to, row, look });
       return builder;
     },
+    // A swinging rope (data/adventure/swings.js): its beam in the empty cell (col, row), the rope
+    // hanging from that cell's bottom. Options: length (cells), swingDeg, periodMs, phaseMs.
+    swing(col, row, { length, swingDeg, periodMs, phaseMs } = {}) {
+      inside(col, row);
+      if (grid[row][col] !== '.') throw new Error(`(${col}, ${row}) already has ${grid[row][col]}, so a swinging rope's beam can't go there`);
+      const given = { length, swingDeg, periodMs, phaseMs };
+      swings.push({ col, row, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)) });
+      return builder;
+    },
     // Its posts stand on the floor of their cells, so the cells must be empty.
     rope(from, to, { sag, knots, branches, gaps } = {}) {
       for (const [c, r, kind] of [from, to]) {
@@ -217,6 +229,7 @@ export function mapBuilder(cols, rows) {
     hiddenTiles: () => hiddenTiles.map((h) => ({ cols: [...h.cols], row: h.row })),
     walkways: () => walkways.map((w) => ({ ...w, ...(w.posts ? { posts: [...w.posts] } : {}) })),
     masonry: () => masonry.map((m) => ({ ...m, cols: [...m.cols], rows: [...m.rows] })),
+    swings: () => swings.map((s) => ({ ...s })),
     ropes: () => ropes.map((r) => ({ ...r, from: [...r.from], to: [...r.to], ...(r.knots ? { knots: [...r.knots] } : {}), ...(r.branches ? { branches: [...r.branches] } : {}), ...(r.gaps ? { gaps: r.gaps.map((g) => [...g]) } : {}) })),
     drawbridges: () => drawbridges.map((d) => ({ ...d, ...(d.switch ? { switch: { ...d.switch } } : {}) })),
   };

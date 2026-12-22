@@ -271,8 +271,8 @@ export class AdventureRopes {
   }
 }
 
-// A plain knot where a rope is tied, in a world with no post pictures.
-function drawKnot(g, x, y) {
+// A plain knot where a rope is tied, in a world with no post pictures (the swinging ropes' ends too).
+export function drawKnot(g, x, y) {
   g.fillStyle(ROPE.colours.outline).fillCircle(x, y, KNOT.r + 2);
   g.fillStyle(ROPE.colours.base).fillCircle(x, y, KNOT.r);
   g.fillStyle(ROPE.colours.light).fillCircle(x - 3, y - 3, KNOT.r / 3);
@@ -303,7 +303,7 @@ const heightNow = (rope, x) => ropeY(rope.span, x, rope.loadX, rope.dip);
 // The rope's picture: a braid, `length` px long and the rope's thickness tall, made once. Strands
 // twist across it at a slant, each lit on top and shaded under, with a dark outline along both edges,
 // in the autumn pack's rope colours.
-function makeBraid(scene, key, length) {
+export function makeBraid(scene, key, length) {
   if (scene.textures.exists(key)) scene.textures.remove(key);
   const h = ROPE.thickness + 4;
   const texture = scene.textures.createCanvas(key, length, h);

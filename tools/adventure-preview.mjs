@@ -40,13 +40,19 @@ import { poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
+import { SWING } from '../src/data/adventure/swings.js';
+import { pointOn, swingOf } from '../src/systems/adventure/swings.js';
+import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
+import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-const level = BOSS_ARENAS[index] ?? ADVENTURE_LEVELS[Number(index)];
+// A level by its number, a boss arena by its name, or a test level: biters, swings.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST };
+const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
 const layout = readAdventureMap(level.map);
@@ -286,6 +292,18 @@ for (const rope of level.ropes ?? []) {
     return `<path d="M${x * SCALE} ${tip} L${(x - 6) * SCALE} ${tip - B.tall * SCALE}" stroke="#5a3418" stroke-width="${Math.max(3, 28 * SCALE)}" stroke-linecap="round"/><circle cx="${x * SCALE}" cy="${tip}" r="${Math.max(2, 8 * SCALE)}" fill="#c4462a"/>`;
   }).join('');
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${branches}<path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/>${knots}</svg>`), left: 0, top: 0 });
+}
+// Swinging ropes (data/adventure/swings.js): each beam, its rope hanging straight down, faint copies
+// at both ends of its swing, and the arc its end swings through.
+for (const def of level.swings ?? []) {
+  const sw = swingOf(def, TILE);
+  const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+  const p = (pt) => `${(pt.x * SCALE).toFixed(1)} ${(pt.y * SCALE).toFixed(1)}`;
+  const line = (a, alpha) => `<path d="M${p(sw)} L${p(pointOn(sw, a, sw.length))}" stroke="${hex(ROPE.colours.base)}" stroke-opacity="${alpha}" stroke-width="${Math.max(2, ROPE.thickness * SCALE)}" stroke-linecap="round"/>`;
+  const arc = Array.from({ length: 31 }, (_, i) => pointOn(sw, -sw.amplitude + (2 * sw.amplitude * i) / 30, sw.length)).map((pt, i) => `${i ? 'L' : 'M'}${p(pt)}`).join(' ');
+  const { beam } = SWING;
+  const beamSvg = `<rect x="${(sw.x - beam.w / 2) * SCALE}" y="${(sw.y - beam.h) * SCALE}" width="${beam.w * SCALE}" height="${beam.h * SCALE}" rx="${4 * SCALE}" fill="${hex(beam.wood)}" stroke="${hex(beam.bark)}"/>`;
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="${arc}" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="${Math.max(1.5, 4 * SCALE)}" stroke-dasharray="${6 * SCALE} ${5 * SCALE}"/>${line(-sw.amplitude, 0.35)}${line(sw.amplitude, 0.35)}${line(0, 1)}${beamSvg}</svg>`), left: 0, top: 0 });
 }
 // The owl's fight places (data/adventure/owl.js, OWL_FIGHT): the screen the camera holds while it
 // fights, outlined (dashed), as nothing in the level marks it.
