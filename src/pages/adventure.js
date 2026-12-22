@@ -11,6 +11,11 @@ import { Progress } from '../systems/Progress.js';
 // The adventure's page, adventure.html: "Adventure Paws", with only the adventure's scenes, art and
 // progress. Its menus have a scene of their own (AdventureMenuScene), which draws nothing, so
 // nothing is drawn behind them.
+
+// The canvas's colour while the game loads, before anything's drawn: black, not the runner's sky blue
+// (the owner's wish, 2026-11-30).
+const LOADING_BACKGROUND = '#000000';
+
 // The opening story's two scenes play it (systems/adventure/AdventureStoryRun.js).
 startGame([AdventureBootScene, AdventureMenuScene, AdventureScene, AdventureStoryScene, AdventureStoryBookScene], (game) => {
   game.registry.set('adventureProgress', new Progress({
@@ -20,4 +25,4 @@ startGame([AdventureBootScene, AdventureMenuScene, AdventureScene, AdventureStor
   }));
   // While developing, P shows what makes a level heavy (ui/adventurePerfPanel.js).
   if (import.meta.env.DEV) setUpAdventurePerfPanel(game, { shown: new URLSearchParams(location.search).has('perf') });
-});
+}, { background: LOADING_BACKGROUND });

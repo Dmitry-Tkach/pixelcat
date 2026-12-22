@@ -13,6 +13,9 @@ import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
 import { adventureHomePictures } from '../ui/adventureHome.js';
 import { adventureRoadmapPictures } from '../ui/adventureRoadmap.js';
 import { SIDI_MOVES, sidiAnimKey, sidiFrameKey, sidiFramePath, sidiFrames, sidiTiming } from '../data/adventure/sidi.js';
+import { GIANT_ART, GIANT_PATH, OAK_FRAMES, giantKey, oakFrameKey } from '../data/adventure/giant.js';
+import { OWL_PATH, owlFxKey, owlPartKey, owletPartKey } from '../data/adventure/owl.js';
+import { RUNE_STONE, runeStoneKey } from '../data/adventure/rocks.js';
 
 // Loads the adventure's own art and makes its animations: its tiles and pickups, enemies, gunners,
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
@@ -50,6 +53,32 @@ export function loadAdventureArt(scene) {
   for (const [move, { frames = 0 }] of Object.entries(SIDI_MOVES)) {
     for (let n = 1; n <= frames; n++) scene.load.image(sidiFrameKey(move, n), sidiFramePath(move, n));
   }
+  // The giant behind the trees (data/adventure/giant.js): its effects, and the Walking Oak's frames,
+  // whatever moves tools/cut-walking-oak.mjs has cut (its list, then each frame).
+  for (const name of GIANT_ART) scene.load.image(giantKey(name), `${GIANT_PATH}/${name}.png`);
+  scene.load.once('filecomplete-json-oak-frames', (key, type, manifest) => {
+    for (const [move, { frames }] of Object.entries(manifest.anims)) for (let i = 0; i < frames; i++) scene.load.image(oakFrameKey(move, i), `${OAK_FRAMES}/${move}-${i}.png`);
+  });
+  scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
+  // The rune stone (data/adventure/rocks.js, RUNE_STONE): its looks and its chunks, as its list says.
+  scene.load.once('filecomplete-json-rune-stone', (key, type, { parts, chunks = [] }) => {
+    for (const name of [...Object.keys(parts), ...chunks.map((c) => c.key)]) scene.load.image(runeStoneKey(name), `${RUNE_STONE.path}/${name}.png`);
+  });
+  scene.load.json('rune-stone', `${RUNE_STONE.path}/rune-stone.json`);
+  // The Storm Owl (data/adventure/owl.js): its parts and its effects, whatever its lists say.
+  scene.load.once('filecomplete-json-owl-parts', (key, type, { parts }) => {
+    for (const name of Object.keys(parts)) scene.load.image(owlPartKey(name), `${OWL_PATH}/${name}.png`);
+  });
+  scene.load.once('filecomplete-json-owl-fx', (key, type, { parts }) => {
+    for (const name of Object.keys(parts)) scene.load.image(owlFxKey(name), `${OWL_PATH}/fx/${name}.png`);
+  });
+  // Its little owls' recoloured parts (data/adventure/owl.js, OWLETS).
+  scene.load.once('filecomplete-json-owlet-parts', (key, type, { parts, colours }) => {
+    for (const colour of colours) for (const name of Object.keys(parts)) scene.load.image(owletPartKey(colour, name), `${OWL_PATH}/owlet/${colour}/${name}.png`);
+  });
+  scene.load.json('owl-parts', `${OWL_PATH}/owl.json`);
+  scene.load.json('owlet-parts', `${OWL_PATH}/owlet/owlet.json`);
+  scene.load.json('owl-fx', `${OWL_PATH}/fx/fx.json`);
   // The bosses: atlases of several pages, listed in one JSON.
   for (const kind of Object.keys(BOSSES)) {
     scene.load.multiatlas(bossKey(kind), `${bossPath(kind)}.json`, 'assets/adventure/bosses');
