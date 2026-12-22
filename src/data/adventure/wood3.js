@@ -41,11 +41,12 @@ level.island(25, 29, 26).ladder(28, 26, 33)
   .island(33, 36, 31).island(41, 45, 30) // low branches over the river: somewhere to land, in view from the edges
   .coins(33, 34, 23).coins(39, 40, 22).coins(45, 46, 24);
 
-// ----- J1. Vine Gate: a bounce mushroom to play with, a column of coins over it and no ledge; then
+// ----- J1. Vine Gate: an angry mushroom to play with (it bounces while calm, then bites now and
+// then), a column of coins over it and no ledge; then
 // a cone head, and a trunk too high to climb with the first spore bud, closed, by it: shoot it, and
 // bounce to its branch, the only way over. The play mushroom is 11 cells from the bud's branch, past
 // a bounce and a double jump (about 9), so the bud can't be skipped.
-level.trap('mushroom', 49, 33).coins(49, 49, 29).coins(49, 49, 26).coins(49, 49, 23)
+level.trap('angryMushroom', 49, 33).coins(49, 49, 29).coins(49, 49, 26).coins(49, 49, 23)
   .put(56, 33, 'c') // a cone head: a reason to stand and shoot by the bud
   .trap('mushroom', 62, 33, { bud: true }).island(61, 63, 25).coins(62, 62, 24)
   .fill(64, 65, 22, SURFACE - 1).coins(64, 65, 20) // the trunk

@@ -28,13 +28,13 @@ const FLOOR = 30; // the forest floor's surface row: the cat stands on row 29
 
 const level = mapBuilder(COLS, ROWS).ground(0, COLS - 1, FLOOR);
 
-// ----- 1. The Root Path: a safe start, each thing met alone. A bounce mushroom to play with, and a
-// secret: a high island only the mushroom reaches, with a crystal, coins hinting at it. A stone to
+// ----- 1. The Root Path: a safe start, each thing met alone. An angry mushroom to play with (it
+// bounces him while calm, then bites now and then), and a secret: a high island only its bounce reaches, with a crystal, coins hinting at it. A stone to
 // jump, a small spike pit, the first goon to land on, the first crusher, slamming onto the safe
 // floor over a line of coins, and crates to climb.
 level.put(2, 29, '@').put(4, 29, '>').put(8, 29, 'b')
   .coins(6, 9, 28)
-  .trap('mushroom', 10, 29).coins(10, 10, 25).coins(10, 10, 23).island(9, 11, 21).put(10, 20, '*')
+  .trap('angryMushroom', 10, 29).coins(10, 10, 25).coins(10, 10, 23).island(9, 11, 21).put(10, 20, '*')
   .put(12, 29, 'X').arc(11, 13, 27, 1)
   .ground(16, 17, 33).put(16, 32, '^').put(17, 32, '^').arc(15, 18, 27, 2) // a pit, two spikes deep
   .put(22, 29, 'g').put(20, 29, 'p')
@@ -128,9 +128,9 @@ level.island(117, 122, 10).put(118, 9, 'C').put(120, 9, 'z')
   .trap('mace', 139, 10, { facing: -1 }) // beside the gunner, over the chest: freeze it to open the chest in peace
   .coins(141, 142, 8)
   .put(138, 29, 'c').put(136, 29, '+').coins(136, 140, 28)
-  // A secret: a bounce mushroom on the chest's island throws the cat high above the canopy, out of
+  // A secret: an angry mushroom on the chest's island throws the cat high above the canopy, out of
   // the camera's view, to a hidden island with a crystal.
-  .trap('mushroom', 135, 10).island(135, 137, 3).put(136, 2, '*')
+  .trap('angryMushroom', 135, 10).island(135, 137, 3).put(136, 2, '*')
   .coins(134, 134, 5).coins(134, 134, 7); // the way down from it: to the left, clear of the mace
 // Water under the canopy's jumps: a missed jump costs a heart, and he's back at the checkpoint just
 // above. Past a trunk, a floor down the ladder, with a heart and coins.

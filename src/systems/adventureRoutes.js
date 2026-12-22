@@ -11,7 +11,8 @@
 //   ride a moving log: anywhere along its path counts as somewhere to stand, as he can wait for it;
 //   the same for a water wheel's seats, all the way round (systems/adventure/wheels.js);
 //   stand on crumbling leaves, which hold him long enough to jump on;
-//   bounce off a mushroom (data/adventure/traps.js), much higher than a jump (see mushroomReach).
+//   bounce off a mushroom or an angry mushroom (data/adventure/traps.js), much higher than a jump
+//   (see mushroomReach).
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
 import { TRAPS } from '../data/adventure/traps.js';
@@ -32,16 +33,20 @@ const reachAcross = (up) => JUMP_REACH[up] ?? (up < 0 ? 8 : 0);
 export const VIEW = { ahead: 11, below: 9, up: 4 };
 
 // How far a bounce off a mushroom takes him: { up, across } in cells, from the mushroom's cell.
-// Worked out from its cap's height, its bounce and his second jump, then cut to SAFE_SHARE, as the
-// jump limits are,
+// `kind`: the bounce mushroom, or the angry mushroom (it bounces only while calm or warning, so a
+// player times it, but the reach is the same). Worked out from its cap's height, its bounce and
+// his second jump, then cut to SAFE_SHARE, as the jump limits are,
 // so a player who isn't perfect still makes it. Across, he drifts a few cells as he rises.
 const SAFE_SHARE = 0.8;
 export const MUSHROOM_ACROSS = 3;
-export function mushroomReach(world) {
-  const mushroom = TRAPS[world]?.mushroom;
+export const BOUNCE_KINDS = ['mushroom', 'angryMushroom'];
+// Its cap's height over its feet (px): the angry mushroom's lowest while it bounces.
+const capHeight = (r, kind) => (kind === 'mushroom' ? r.height * r.capTop : Math.min(...r.order.calm.map((f) => r.tops[f])) - r.cap.dip);
+export function mushroomReach(world, kind = 'mushroom') {
+  const mushroom = TRAPS[world]?.[kind];
   if (!mushroom) return null;
   const { GRAVITY, AIR_JUMP_VELOCITY } = MOVEMENT;
-  const px = mushroom.height * mushroom.capTop + (mushroom.bounce ** 2 + AIR_JUMP_VELOCITY ** 2) / (2 * GRAVITY);
+  const px = capHeight(mushroom, kind) + (mushroom.bounce ** 2 + AIR_JUMP_VELOCITY ** 2) / (2 * GRAVITY);
   return { up: Math.floor((px * SAFE_SHARE) / TILE), across: MUSHROOM_ACROSS };
 }
 
@@ -75,8 +80,9 @@ export function adventureRoutes(level, { closed = [] } = {}) {
     ...help.floors.map(({ col, row }) => key(col, row)),
   ]);
   const leaves = new Set(objects.filter((o) => o.type === 'leaves').map((o) => key(o.col, o.row)));
-  const mushrooms = new Set((level.traps ?? []).filter((t) => t.kind === 'mushroom').map((t) => key(t.col, t.row)));
-  const bounce = mushroomReach(level.world);
+  // Each mushroom's cell, and how far its bounce takes him.
+  const bounces = new Map((level.traps ?? []).filter((t) => BOUNCE_KINDS.includes(t.kind))
+    .map((t) => [key(t.col, t.row), mushroomReach(level.world, t.kind)]));
   const floor = (c, r) => inside(c, r) && (tiles[r][c] >= 0 || blocks.has(key(c, r)) || logs.has(key(c, r)) || leaves.has(key(c, r)));
   const standable = (c, r) => inside(c, r) && r > 0 && !solid(c, r) && !solid(c, r - 1) && !spikes.has(key(c, r)) && floor(c, r + 1);
 
@@ -122,7 +128,8 @@ export function adventureRoutes(level, { closed = [] } = {}) {
         }
       }
       // On a mushroom, he's thrown up high, and can land anywhere within its reach.
-      if (bounce && mushrooms.has(key(c, r))) {
+      const bounce = bounces.get(key(c, r));
+      if (bounce) {
         for (let up = 1; up <= bounce.up; up++) {
           for (let dc = -bounce.across; dc <= bounce.across; dc++) {
             const c2 = c + dc, r2 = r - up;

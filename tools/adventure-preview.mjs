@@ -201,6 +201,9 @@ for (const trap of level.traps ?? []) {
     await dots(x + facing * r.height * 0.4, mouthY, x + facing * (r.height * 0.4 + r.dartRange), mouthY, '#ffe040');
   } else if (trap.kind === 'mushroom') {
     await placeAt(await image(art(r.calm)), x, trap.row);
+  } else if (r.frames) {
+    // A biting trap (the angry flower, the angry mushroom): its first calm frame.
+    await placeAt(await image(art(r.frames[r.order.calm[0]])), x, trap.row);
   } else if (trap.kind === 'guardian') {
     // His body awake, and each arm turned to hang its chain straight down, with its chain and ball.
     const geo = guardianGeometry(trap, r);
