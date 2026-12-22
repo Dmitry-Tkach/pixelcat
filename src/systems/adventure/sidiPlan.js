@@ -6,10 +6,11 @@ import { SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, sidiMoveMs, sidiTiming } 
 
 /**
  * Whether a level's scenes play: until the level is first finished (its result is saved), and
- * always in a test level, which is never saved.
+ * always in a test level, which is never saved. `always`: they play every time, finished or not
+ * (while developing, so the owner can try them again and again).
  */
-export function scenesPlay(level, result) {
-  return Boolean(level.test) || !result;
+export function scenesPlay(level, result, { always = false } = {}) {
+  return always || Boolean(level.test) || !result;
 }
 
 // ----- Following Pix -----

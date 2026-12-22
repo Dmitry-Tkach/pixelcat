@@ -65,6 +65,11 @@ describe('Sidi in a level', async () => {
     expect(scenesPlay({ test: true }, { stars: 1, coins: 3 })).toBe(true);
   });
 
+  it('plays her scenes every time while developing, finished or not', () => {
+    expect(scenesPlay({}, { stars: 3, coins: 40 }, { always: true })).toBe(true);
+    expect(scenesPlay({}, null, { always: true })).toBe(true);
+  });
+
   it('flies behind Pix and above him, catching up softly, and straight there from far away', () => {
     const place = followPlace({ x: 1000, y: 800 }, 1, 0);
     expect(place).toEqual({ x: 1000 - SIDI_FOLLOW.behind, y: 800 - SIDI_FOLLOW.above });

@@ -25,11 +25,12 @@ const PERCH_PROBE = 4; // px under his feet' height, where the ground she'd stan
 export class AdventureSidi {
   /**
    * scene: the level. result: the level's saved result, if it was ever finished (then its scenes
-   * don't play, and their jobs are already done).
+   * don't play, and their jobs are already done; except while developing, when they always play).
    */
   constructor(scene, level, result) {
     this.scene = scene;
-    this.playScenes = scenesPlay(level, result);
+    // While developing, her scenes play every time, even in a finished level, for testing them.
+    this.playScenes = scenesPlay(level, result, { always: import.meta.env.DEV });
     this.jobs = new AdventureSidiJobs(scene, level.sidi);
     this.bombs = new AdventureSidiBombs(scene);
     this.sprite = scene.physics.add.sprite(0, 0, sidiFrameKey('Fly', 1))
