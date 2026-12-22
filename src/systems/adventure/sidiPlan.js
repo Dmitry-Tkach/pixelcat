@@ -2,7 +2,7 @@
 // scenes play, where she is for a job and how long it takes, where a cut tree falls, which call spot
 // is near Pix, and which gunner she draws. AdventureSidi.js and AdventureSidiJobs.js (the scene's
 // side) follow them. Her settings are in data/adventure/sidi.js.
-import { SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
+import { SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_STRIKE, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
 
 /**
  * Whether a level's scenes play: until the level is first finished (its result is saved), and
@@ -193,14 +193,45 @@ export function inBlast(body, x, y, radius) {
   return Math.hypot(x - nearX, y - nearY) <= radius;
 }
 
+// ----- Her air strike -----
+
 /**
- * What the help key would send her to do now: 'job' (a call spot is near), 'bomb' (an enemy is in
- * reach and her bomb is ready), 'decoy' (a gunner is near and she has caught her breath), or null
- * (nothing). The key and the help button both go by it, so they never disagree.
+ * Whether she'd strike `target` rather than bomb it: a stomp knocks it out (`info.stompable`), and no
+ * other enemy awake is within `alone` cells of it (a group gets her bomb).
  */
-export function helpChoice({ job, target, bombReady, gunner, resting }) {
+export function strikeFits(target, enemies, tile, strike = SIDI_STRIKE) {
+  if (!target?.info?.stompable) return false;
+  return !enemies.some((e) => e !== target && !e.dead && Math.hypot(e.x - target.x, e.y - target.y) <= strike.alone * tile);
+}
+
+/**
+ * Where her strike starts: `rise` cells over the enemy's head and `back` cells behind it, on the
+ * side she's on (or behind it from Pix, right over it). `dir`: the way she dives (1 right, -1 left).
+ */
+export function strikeStart(sidiX, enemy, tile, strike = SIDI_STRIKE) {
+  const side = Math.sign(sidiX - enemy.x) || 1;
+  return { x: enemy.x + side * strike.back * tile, y: enemy.top - strike.rise * tile, dir: -side };
+}
+
+/** Where she is as her fist reaches the enemy's middle, diving the way `dir` says. */
+export function strikeAim(enemy, dir, strike = SIDI_STRIKE) {
+  return { x: enemy.x - dir * strike.fist.x, y: enemy.middle + strike.fist.up };
+}
+
+/** How long her dive takes (ms): from her Lunge's start to its `hitFrame`, when her fist lands. */
+export function strikeDiveMs(strike = SIDI_STRIKE) {
+  return ((strike.hitFrame - 1) / sidiTiming('Lunge').fps) * 1000;
+}
+
+/**
+ * What the help key would send her to do now: 'job' (a call spot is near), 'strike' or 'bomb' (an
+ * enemy is in reach and her energy is full: `strike`, it's one she'd strike, see strikeFits),
+ * 'decoy' (a gunner is near and she has caught her breath), or null (nothing). The key and the help
+ * button both go by it, so they never disagree.
+ */
+export function helpChoice({ job, target, bombReady, strike = false, gunner, resting }) {
   if (job) return 'job';
-  if (target && bombReady) return 'bomb';
+  if (target && bombReady) return strike ? 'strike' : 'bomb';
   if (gunner && !resting) return 'decoy';
   return null;
 }

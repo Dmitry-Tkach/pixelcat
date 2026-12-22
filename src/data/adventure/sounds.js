@@ -4,6 +4,14 @@
 // sounds (the wizard's book) are played at their times by systems/adventure/storySounds.js.
 
 export const ADVENTURE_SOUNDS = {
+  // Sidi's air strike landing (data/adventure/sidi.js SIDI_STRIKE): a quick, light punch, smaller and
+  // brighter than the owl's, a little "whap" and a puff of air.
+  sidiPunch: [
+    { kind: 'noise', filter: 'highpass', cutoff: 3200, duration: 0.025, gain: 0.45, attack: 0.001 },
+    { wave: 'sine', from: 240, to: 80, duration: 0.14, gain: 0.45, attack: 0.002 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 1500, sweepTo: 600, q: 1.2, duration: 0.08, gain: 0.6, attack: 0.002 },
+    { kind: 'noise', filter: 'highpass', at: 0.04, cutoff: 4200, sweepTo: 2600, duration: 0.15, gain: 0.06, attack: 0.02 },
+  ],
   // Standard rounds: a metal click-clack, like loading the gun, and a little chime.
   ammoStandard: [
     { kind: 'noise', filter: 'bandpass', cutoff: 3200, q: 4, duration: 0.03, gain: 0.4 },

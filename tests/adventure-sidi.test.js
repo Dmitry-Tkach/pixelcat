@@ -234,7 +234,7 @@ describe("Sidi's help button", () => {
   });
 
   it('has a word for everything she can do', () => {
-    for (const choice of ['job', 'bomb', 'decoy']) expect(SIDI_BUTTON.labels[choice]).toBeTruthy();
+    for (const choice of ['job', 'bomb', 'strike', 'decoy']) expect(SIDI_BUTTON.labels[choice]).toBeTruthy();
   });
 
   it('lays out her face, the key and the word left to right, in the middle', () => {
@@ -264,5 +264,58 @@ describe("the tree Sidi fells", () => {
     const thick = xs.at(-1) - xs[0] + 1;
     expect(Math.abs(thick - TREE_THICK)).toBeLessThan(10);
     expect(Math.abs((xs[0] + xs.at(-1)) / 2 - info.width / 2)).toBeLessThan(4);
+  });
+});
+
+describe("Sidi's air strike", () => {
+  const TILE = 64;
+  const walker = (x, y = 500, more = {}) => ({ x, y, info: { stompable: true }, ...more });
+
+  it('is chosen, with a full bar, for an enemy alone that a stomp knocks out; a group gets the bomb', async () => {
+    const { helpChoice, strikeFits } = await import('../src/systems/adventure/sidiPlan.js');
+    const { SIDI_STRIKE } = await import('../src/data/adventure/sidi.js');
+    const one = walker(1000);
+    expect(strikeFits(one, [one], TILE)).toBe(true);
+    // Another enemy near it: a group, for the bomb. One far off doesn't count, nor a knocked-out one.
+    expect(strikeFits(one, [one, walker(1000 + TILE * (SIDI_STRIKE.alone - 0.5))], TILE)).toBe(false);
+    expect(strikeFits(one, [one, walker(1000 + TILE * (SIDI_STRIKE.alone + 1))], TILE)).toBe(true);
+    expect(strikeFits(one, [one, walker(1010, 500, { dead: true })], TILE)).toBe(true);
+    // A spiky one: no punch.
+    const spiky = walker(1000, 500, { info: { stompable: false } });
+    expect(strikeFits(spiky, [spiky], TILE)).toBe(false);
+    expect(strikeFits(null, [], TILE)).toBe(false);
+    expect(helpChoice({ target: one, bombReady: true, strike: true })).toBe('strike');
+    expect(helpChoice({ target: one, bombReady: true, strike: false })).toBe('bomb');
+    expect(helpChoice({ target: one, bombReady: false, strike: true })).toBe(null);
+    expect(helpChoice({ job: {}, target: one, bombReady: true, strike: true })).toBe('job');
+  });
+
+  it('starts over the enemy and behind it, on her side, and dives at it', async () => {
+    const { strikeStart } = await import('../src/systems/adventure/sidiPlan.js');
+    const { SIDI_STRIKE } = await import('../src/data/adventure/sidi.js');
+    const enemy = { x: 1000, top: 400, middle: 440 };
+    const fromLeft = strikeStart(800, enemy, TILE);
+    expect(fromLeft).toEqual({ x: 1000 - SIDI_STRIKE.back * TILE, y: 400 - SIDI_STRIKE.rise * TILE, dir: 1 });
+    expect(strikeStart(1300, enemy, TILE).dir).toBe(-1);
+    expect(strikeStart(1000, enemy, TILE).dir).toBe(-1); // right over it: from one side
+  });
+
+  it("aims so her fist lands on the enemy's middle, on her Lunge's hit frame", async () => {
+    const { strikeAim, strikeDiveMs } = await import('../src/systems/adventure/sidiPlan.js');
+    const { SIDI_STRIKE, SIDI_MOVES, sidiMoveMs } = await import('../src/data/adventure/sidi.js');
+    const enemy = { x: 1000, top: 400, middle: 440 };
+    const aim = strikeAim(enemy, 1);
+    expect(aim.x + SIDI_STRIKE.fist.x).toBe(enemy.x);
+    expect(aim.y - SIDI_STRIKE.fist.up).toBe(enemy.middle);
+    expect(strikeAim(enemy, -1).x - SIDI_STRIKE.fist.x).toBe(enemy.x);
+    expect(SIDI_STRIKE.hitFrame).toBeLessThanOrEqual(SIDI_MOVES.Lunge.frames);
+    expect(strikeDiveMs()).toBeGreaterThan(150); // a dive the player can see
+    expect(strikeDiveMs()).toBeLessThan(sidiMoveMs('Lunge'));
+  });
+
+  it('has its punch sound', async () => {
+    const { ADVENTURE_SOUNDS } = await import('../src/data/adventure/sounds.js');
+    const { SIDI_STRIKE } = await import('../src/data/adventure/sidi.js');
+    expect(ADVENTURE_SOUNDS[SIDI_STRIKE.sound]?.length).toBeGreaterThan(0);
   });
 });

@@ -11,8 +11,9 @@
 export const SIDI_FRAME = { w: 200, h: 200, feet: 188, middle: 100 };
 export const SIDI_HEIGHT = 128;
 
-// Her moves: the strip each is cut from (`file`, in images/sprites/sidi), its frames, how fast it
-// plays (frames a second) and whether it loops. `air`: she does it flying (the propeller spins);
+// Her moves: the strip each is cut from (`file`, in images/sprites/sidi), its frames (in `rows`, read
+// left to right, row after row, if the sheet has more than one), how fast it plays (frames a second)
+// and whether it loops. `air`: she does it flying (the propeller spins);
 // the others are on the ground (the propeller still). TakeOff is her landing played backwards, so
 // it has no strip of its own (`reverse`).
 export const SIDI_MOVES = {
@@ -24,6 +25,8 @@ export const SIDI_MOVES = {
   CutRope: { file: 'cut-the-rope', frames: 6, fps: 9, air: true },
   PullChain: { file: 'pull-chain', frames: 6, fps: 9, air: true },
   Cheer: { file: 'cheer', frames: 6, fps: 10, loop: true, air: true },
+  // Her air strike: flying in fast, her fist drawn back, a punch, and her fist held out after it.
+  Lunge: { file: 'lunge', frames: 8, rows: 2, fps: 14, air: true },
   // Coming down, and back up.
   Land: { file: 'land', frames: 6, fps: 10 },
   TakeOff: { reverse: 'Land' },
@@ -128,9 +131,22 @@ export const SIDI_BOMB = {
   hud: { x: 260, y: 36, segment: 9, gap: 2, height: 14 },
 };
 
+// Her air strike, the owner's idea (lunge.png): with a full bar, near an enemy alone (no other within
+// `alone` cells of it), the help key sends her at it with a punch instead of her bomb, which is for a
+// group. She flies up `rise` cells over it and `back` cells behind it, and dives at it, her Lunge
+// playing: she follows it as it moves, and her fist reaches it on her Lunge's `hitFrame`. The punch
+// knocks it out, as Pix's stomp would, so she strikes only an enemy a stomp knocks out (a spiky one
+// gets her bomb). `fist`: where her fist is in her Lunge, from her feet point (px, on screen, the
+// way she faces, and up). After it she's thrown back `recoil` px (across, up) over `recoil.ms`,
+// cheers `cheerMs`, and flies back to Pix. Her energy is spent as she dives.
+export const SIDI_STRIKE = {
+  alone: 3, rise: 2.5, back: 2.5, hitFrame: 5, fist: { x: 40, up: 75 },
+  recoil: { x: 70, y: 50, ms: 260 }, cheerMs: 500, shake: { ms: 140, strength: 0.005 }, sound: 'sidiPunch',
+};
+
 // The help button: a small box at the bottom of the screen, in the story's look, that pops up
 // whenever the help key would send her to do something, with her face, the key and what she'd do
-// (`labels`, by what it is: a call spot's job, a bomb or the decoy). It can be tapped too. Its
+// (`labels`, by what it is: a call spot's job, a bomb, her air strike or the decoy). It can be tapped too. Its
 // middle is `fromBottom` px above the screen's bottom. `face`: the part of her standing frame
 // shown as her face (px, in the frame), at `faceScale`. It pops in over `popMs` and, while it
 // shows, breathes in and out by `pulse` every `pulseMs`. Whether to show it is checked every
@@ -138,7 +154,7 @@ export const SIDI_BOMB = {
 export const SIDI_BUTTON = {
   fromBottom: 64, depth: 100, checkMs: 100, popMs: 220, pulse: 1.06, pulseMs: 520,
   face: { x: 68, y: 48, w: 80, h: 74 }, faceScale: 0.7,
-  labels: { job: 'Help!', bomb: 'Bomb!', decoy: 'Decoy!' },
+  labels: { job: 'Help!', bomb: 'Bomb!', strike: 'Strike!', decoy: 'Decoy!' },
 };
 
 // The dead tree she fells (a rope job): the owner's drawing (`sheet`), standing upright, its flat

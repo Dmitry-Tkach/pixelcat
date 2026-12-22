@@ -31,6 +31,7 @@ const REVIEW = process.argv[2];
 const STANDS = {
   stand: 487, 'read-rune': 432, land: 460, 'turn-lever': 477, 'press-button': 490, 'push-stone': 385,
   'drop-ladder': 504, fly: 480, carry: 520, drop: 525, throw: 537, 'cut-the-rope': 505, 'pull-chain': 465, cheer: 477,
+  lunge: 500,
 };
 // How each move's frames are lined up with each other and with her other moves:
 // - on the ground, the strip's ground (its lowest boots) goes on the feet row, and frames off the
@@ -39,7 +40,7 @@ const STANDS = {
 // - left to right, by the middle of her boots (planted on the spot) or of her head (steady while
 //   her legs and tail swing, as she flies or pushes), the head kept as far ahead of her boots as
 //   when she stands.
-const BY_HEAD = ['Fly', 'Carry', 'Drop', 'Throw', 'CutRope', 'PullChain', 'Cheer', 'PushStone'];
+const BY_HEAD = ['Fly', 'Carry', 'Drop', 'Throw', 'CutRope', 'PullChain', 'Cheer', 'PushStone', 'Lunge'];
 const AIR_HEAD = 40;
 // Pixels fainter than this (out of 255) are cleared: ChatGPT's faint haze. A drawing is a piece of at
 // least PIECE pixels; smaller pieces apart from it are dropped.
@@ -56,8 +57,11 @@ const SKY = '#9fd3f0';
 const { w: FW, h: FH, feet: FEET, middle: MIDDLE } = SIDI_FRAME;
 const isFur = (r, g, b, a) => a > 200 && r > 180 && b < 90 && g < r * FUR_GREEN;
 
-/** A strip's drawings, left to right: each a list of its pixels and its box, from a raw RGBA strip. */
-function drawings(data, W, H, frames) {
+/**
+ * A strip's drawings, in order: each a list of its pixels and its box, from a raw RGBA strip. A sheet
+ * of `rows` rows is read left to right, row after row; each drawing's `row` says which.
+ */
+function drawings(data, W, H, frames, rows = 1) {
   const seen = new Uint8Array(W * H);
   const pieces = [];
   for (let start = 0; start < W * H; start++) {
@@ -92,7 +96,8 @@ function drawings(data, W, H, frames) {
       top: Math.min(host.top, extra.top), bottom: Math.max(host.bottom, extra.bottom),
     });
   }
-  return found.sort((a, b) => a.left - b.left);
+  for (const piece of found) piece.row = Math.min(rows - 1, Math.floor(((piece.top + piece.bottom) / 2) / (H / rows)));
+  return found.sort((a, b) => a.row - b.row || a.left - b.left);
 }
 
 /** A drawing alone, scaled: { image (PNG), width, height, offsetTop (its top in the strip, scaled) }. */
@@ -149,16 +154,17 @@ async function placeInFrame(input, w, h, x, y) {
 }
 
 /** Cuts one move's strip into its frames. `stand`: her standing frame's head and boots, to line up with. */
-async function cutMove(name, { file, frames }, stand) {
+async function cutMove(name, { file, frames, rows = 1 }, stand) {
   const { data, info } = await sharp(join(FOLDER, `${file}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: W, height: H } = info;
   for (let i = 3; i < data.length; i += 4) if (data[i] < FAINT) data[i - 3] = data[i - 2] = data[i - 1] = data[i] = 0;
   const scale = SIDI_HEIGHT / STANDS[file];
-  const found = drawings(data, W, H, frames);
+  const found = drawings(data, W, H, frames, rows);
   const pieces = [];
   for (const piece of found) {
     const drawn = await scaledDrawing(data, W, piece, scale);
-    pieces.push({ ...drawn, ...(await headAndFeet(drawn.image)), top: piece.top * scale });
+    // Its height in its own row, so every row lines up as one strip would.
+    pieces.push({ ...drawn, ...(await headAndFeet(drawn.image)), top: (piece.top - piece.row * (H / rows)) * scale });
   }
   // Up and down: the strip's ground (its lowest boots) on the feet row, or (flying) its usual head
   // on AIR_HEAD. Each frame keeps its place in the strip.

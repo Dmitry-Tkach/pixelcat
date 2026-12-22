@@ -1,4 +1,4 @@
-import { SIDI_BODY, SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, sidiAnimKey, sidiFrameKey, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
+import { SIDI_BODY, SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, SIDI_STRIKE, sidiAnimKey, sidiFrameKey, sidiMoveMs, sidiTiming } from '../../data/adventure/sidi.js';
 import { TILE } from '../adventureMap.js';
 import { AdventureBird } from '../../entities/AdventureBird.js';
 import { AdventureSidiBombs } from './AdventureSidiBombs.js';
@@ -7,7 +7,7 @@ import { AdventureSidiJobs } from './AdventureSidiJobs.js';
 import { isFrozen } from './iceBlocks.js';
 import { spinStars } from './sidiStars.js';
 import { newWander, wanderPlan } from './sidiWander.js';
-import { bombLead, bombTarget, callSpotNear, helpChoice, decoyGunner, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
+import { bombLead, bombTarget, callSpotNear, helpChoice, decoyGunner, strikeAim, strikeDiveMs, strikeFits, strikeStart, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
 
 // Sidi the fox in a level: she flies beside Pix, and does the jobs that open his way (the things she
@@ -220,13 +220,15 @@ export class AdventureSidi {
       this.goDo(now.job);
     } else if (now.choice === 'bomb') {
       this.startBomb(now.target);
+    } else if (now.choice === 'strike') {
+      this.startStrike(now.target);
     } else if (now.choice === 'decoy') {
       this.startDecoy(now.gunner);
     } else if (now.gunner) {
       this.scene.showHint('Sidi: "Give me a moment to catch my breath!"', 1400);
     } else {
       const seconds = this.bombs.secondsLeft;
-      this.scene.showHint(now.target ? `Sidi: "My bomb is ready in ${seconds} second${seconds === 1 ? '' : 's'}!"` : 'Sidi: "Nothing for me to do here!"', 1400);
+      this.scene.showHint(now.target ? `Sidi: "I'm ready to fight in ${seconds} second${seconds === 1 ? '' : 's'}!"` : 'Sidi: "Nothing for me to do here!"', 1400);
     }
   }
 
@@ -242,7 +244,8 @@ export class AdventureSidi {
     const enemies = scene.enemies.getChildren().filter((e) => !(e instanceof AdventureBird) && !isFrozen(e));
     const target = bombTarget(this.cat, enemies, TILE);
     const gunner = decoyGunner(this.cat, enemies.filter((e) => typeof e.seesCat === 'function'), TILE);
-    const choice = helpChoice({ job, target, bombReady: this.bombs.full, gunner, resting: scene.time.now < this.restUntil });
+    const strike = strikeFits(target, enemies, TILE);
+    const choice = helpChoice({ job, target, bombReady: this.bombs.full, strike, gunner, resting: scene.time.now < this.restUntil });
     return { choice, job, target, gunner };
   }
 
@@ -367,6 +370,47 @@ export class AdventureSidi {
   holdBomb() {
     const dir = this.sprite.flipX ? -1 : 1;
     this.held.setPosition(this.sprite.x + dir * SIDI_BOMB.paws.x, this.sprite.y - SIDI_BOMB.paws.up);
+  }
+
+  // ----- Her air strike -----
+
+  // Up over the enemy and behind it, then a dive at it, fist first (her Lunge), following it as it
+  // moves; her fist lands on her Lunge's hit frame and knocks it out. She's thrown back by the
+  // punch, cheers, and flies back to Pix. Her energy is spent as she dives.
+  startStrike(target) {
+    this.busy = 'strike';
+    const spot = (e) => ({ x: e.x, top: e.body.top, middle: e.body.center.y });
+    const start = strikeStart(this.sprite.x, spot(target), TILE);
+    this.flyTo(start, () => {
+      this.bombs.spend();
+      this.face(start.dir);
+      this.play('Lunge');
+      let aim = strikeAim(spot(target), start.dir);
+      const dive = { t: 0 };
+      this.tween = this.scene.tweens.add({
+        targets: dive, t: 1, duration: strikeDiveMs(), ease: 'Quad.easeIn',
+        onUpdate: () => {
+          if (!target.dead && target.active && target.body) aim = strikeAim(spot(target), start.dir); // it moved
+          this.sprite.setPosition(start.x + (aim.x - start.x) * dive.t, start.y + (aim.y - start.y) * dive.t);
+        },
+        onComplete: () => this.punch(target, start.dir),
+      });
+    });
+  }
+
+  // Her fist lands: the enemy is knocked out (unless Pix got it first), and she's thrown back.
+  punch(target, dir) {
+    const { scene } = this;
+    const { recoil, shake, sound, cheerMs } = SIDI_STRIKE;
+    if (!target.dead && target.active && target.body) {
+      scene.knockOut(target);
+      scene.audio.playSfx(sound);
+      scene.cameras.main.shake(shake.ms, shake.strength);
+    }
+    this.tween = scene.tweens.add({ targets: this.sprite, x: this.sprite.x - dir * recoil.x, y: this.sprite.y - recoil.y, duration: recoil.ms, ease: 'Sine.easeOut' });
+    const rest = sidiMoveMs('Lunge') - strikeDiveMs();
+    this.after(rest, () => this.play('Cheer'));
+    this.after(rest + cheerMs, () => this.rejoin());
   }
 
   // ----- The decoy -----
