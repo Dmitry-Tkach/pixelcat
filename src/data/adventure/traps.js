@@ -140,10 +140,13 @@ export const TRAPS = {
       order: { calm: [0], warn: [1, 2, 3], open: [4, 5, 6, 5], closing: [7] },
       calmFrameMs: 600, chompMs: 150,
       shakePx: 0,
-      // Landing on its cap while it's calm or warning throws him up: this share of the canvas's
-      // width, round the middle, at the frame's top less `dip` px. `bounce`: his speed up off it
-      // (the bounce mushroom's). It squashes a moment as he lands (`squash`: its height's share).
-      cap: { share: 0.7, dip: 6 },
+      // Landing on its cap while it's calm or warning throws him up. The cap is a dome, as drawn:
+      // its top `dip` px under the frame's top in the middle, falling `drop` px to its rim, `half`
+      // px each side (measured from the pictures by tools/adventure-biters-art.mjs). He bounces
+      // wherever his body comes down on it, by at least `overlap` px (a toe on the rim doesn't).
+      // `bounce`: his speed up off it (the bounce mushroom's). It squashes a moment as he lands
+      // (`squash`: its height's share).
+      cap: { half: 58, drop: 48, dip: 6, overlap: 12 },
       bounce: -1700, squash: { scaleY: 0.82, ms: 160 },
       biteBottom: 20, biteBack: 0.08, biteFront: 0.95,
       // Smoothing: each new frame fades in over the last for `blendMs`; calm, it breathes (taller by

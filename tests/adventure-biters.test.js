@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { BITER_KINDS, TRAPS, TRAP_KINDS } from '../src/data/adventure/traps.js';
 import { ADVENTURE_ART, adventurePath } from '../src/data/adventure/index.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
-import { biterAt, biterBite, biterFacing, biterPeriod, biterTop, landsOnTop } from '../src/systems/adventure/biterLogic.js';
+import { biterAt, biterBite, biterFacing, biterPeriod, biterTop, capTopAt, landsOnCap } from '../src/systems/adventure/biterLogic.js';
 import { trapProblems } from '../src/systems/adventure/trapLogic.js';
 import { checkAdventureLevel, readAdventureMap } from '../src/systems/adventureMap.js';
 
@@ -106,13 +106,43 @@ describe('the angry mushroom', () => {
     expect(mushroom.art.recolor).toBeUndefined();
   });
 
-  it('sees him land on its cap from above, and only over it', () => {
-    const top = biterTop(500, 1000, 0, mushroom.cap, mushroom);
-    const falling = { prevBottom: top.top - 5, bottom: top.top + 6, vy: 400, x: 500 };
-    expect(landsOnTop(falling, top)).toBe(true);
-    expect(landsOnTop({ ...falling, vy: -400 }, top)).toBe(false); // jumping up past it
-    expect(landsOnTop({ ...falling, x: top.right + 10 }, top)).toBe(false); // beside it
-    expect(landsOnTop({ ...falling, prevBottom: top.top + 30 }, top)).toBe(false); // already below its top
+  it('sees him land on its cap from above, anywhere on its dome, and only on it', () => {
+    const r = mushroom;
+    const base = 1000, x = 500, frame = r.order.calm[0];
+    const peak = capTopAt(0, base, frame, r);
+    const rim = capTopAt(r.cap.half, base, frame, r);
+    expect(rim - peak).toBe(r.cap.drop); // a dome: lower at its rim
+    expect(capTopAt(r.cap.half + 1, base, frame, r)).toBe(null);
+    const body = (left, top) => ({ prevBottom: top - 5, bottom: top + 6, vy: 400, left, right: left + 60 });
+    // Over its middle: on its peak.
+    expect(landsOnCap(body(x - 30, peak), x, base, frame, r)).toBe(true);
+    expect(landsOnCap({ ...body(x - 30, peak), vy: -400 }, x, base, frame, r)).toBe(false); // jumping up past it
+    expect(landsOnCap({ ...body(x - 30, peak), prevBottom: peak + 30 }, x, base, frame, r)).toBe(false); // already below its top
+    // His body over its edge (his middle past it): he lands there, lower down the dome, not in the air over it.
+    const edge = x + r.cap.half - 20; // his body's left side, 20 px in from the rim
+    const there = capTopAt(r.cap.half - 20, base, frame, r);
+    expect(there).toBeGreaterThan(peak);
+    expect(landsOnCap(body(edge, there), x, base, frame, r)).toBe(true);
+    expect(landsOnCap(body(edge, peak), x, base, frame, r)).toBe(false); // at the peak's height there, he's still in the air
+    // A toe on its rim doesn't count; beside it, nothing.
+    expect(landsOnCap(body(x + r.cap.half - r.cap.overlap + 2, rim), x, base, frame, r)).toBe(false);
+    expect(landsOnCap(body(x + r.cap.half + 10, rim), x, base, frame, r)).toBe(false);
+  });
+
+  it('has the dome its picture shows, column by column', async () => {
+    const r = mushroom;
+    const { data, info } = await sharp(`public/${adventurePath('wood', r.frames[r.order.calm[0]])}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { width: W, height: H } = info;
+    const drawnTop = (x) => {
+      for (let y = 0; y < H; y++) if (data[(y * W + x) * 4 + 3] >= 128) return y;
+      return null;
+    };
+    for (const dx of [-45, -30, -15, 0, 15, 30, 45]) {
+      const col = Math.round(W / 2 + dx);
+      const shown = drawnTop(col);
+      const dome = capTopAt(dx, H, r.order.calm[0], r) - r.cap.dip;
+      expect(Math.abs(shown - dome), `dx ${dx}: picture ${shown}, data ${dome}`).toBeLessThan(6);
+    }
   });
 });
 

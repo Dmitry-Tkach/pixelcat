@@ -5,7 +5,8 @@
 // middle, so the frames swap without the trap moving. All at one scale: the first frame's height is the kind's `budHeight` (as shown).
 // A kind can be recoloured (`art.recolor`): its red cap, and the pale spots on it, take new hues.
 // The owner's sheet stays as it is.
-// It prints each frame's top (px above its feet, as shown), to copy into traps.js `tops`.
+// It prints each frame's top (px above its feet, as shown), to copy into traps.js `tops`, and, for a
+// kind with a cap to bounce off, its dome's shape (`cap.half`, `cap.drop`), measured on its calm frame.
 // Run: node tools/adventure-biters-art.mjs [folder for review pictures] (part of npm run assets).
 import sharp from 'sharp';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -21,6 +22,9 @@ const ROWS = 2, COLS = 4;
 // made fully solid. Below HAZE, a faint haze round the drawing, cleared.
 const SOLID = 240, HAZE = 16;
 const INK = 128; // alpha that counts as drawn, when measuring
+// Measuring a cap's dome: its columns whose top is within this share of the frame's height of its
+// peak (lower is the stalk or the grass).
+const DOME_SHARE = 0.55;
 const GROUND_ROWS = 12; // the bottom rows that find the ground's middle (the grass and stones)
 const PAD = 4; // clear px round the canvas, in the sheet's pixels
 // The cap, when recolouring: red (hue within CAP_HUE degrees of pure red), strong (saturation at
@@ -213,7 +217,41 @@ async function cutKind(kind, rules) {
   }
   console.log(`${kind}: ${rules.frames.length} frames, ${shownW} x ${shownH} px`);
   console.log(`  traps.js ${kind}: size: { w: ${shownW}, h: ${shownH} }, tops: [${tops.join(', ')}]`);
+  if (rules.cap) {
+    const { half: capHalf, drop } = await measureDome(join(OUT, `${rules.frames[rules.order.calm[0]]}.png`));
+    console.log(`  traps.js ${kind}: cap: { half: ${capHalf}, drop: ${drop} }`);
+  }
   return { kind, w: shownW, h: shownH };
+}
+
+/**
+ * A cap's dome, as shown, from a frame: { half (px from its middle to its rim), drop (px its top
+ * falls from its peak to its rim) }. Its top in each column (the first drawn pixel that isn't the
+ * grass's green), and the curve drop * (dx / half)^2 that fits them best.
+ */
+async function measureDome(file) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = info;
+  const tops = [];
+  for (let x = 0; x < W; x++) {
+    let top = -1;
+    for (let y = 0; y < H; y++) {
+      const i = (y * W + x) * 4;
+      if (data[i + 3] < INK) continue;
+      if (!(data[i + 1] > data[i] && data[i + 1] > data[i + 2])) top = y; // not green
+      break;
+    }
+    tops.push(top);
+  }
+  const peak = Math.min(...tops.filter((t) => t >= 0));
+  const drawn = H - peak;
+  const dome = tops.map((top, x) => ({ x, top })).filter(({ top }) => top >= 0 && top - peak <= drawn * DOME_SHARE);
+  const middle = (dome[0].x + dome.at(-1).x) / 2;
+  const half = Math.round((dome.at(-1).x - dome[0].x + 1) / 2);
+  // Least squares for k in drop = k * dx^2.
+  let up = 0, down = 0;
+  for (const { x, top } of dome) { const dx2 = (x - middle) ** 2; up += dx2 * (top - peak); down += dx2 * dx2; }
+  return { half, drop: Math.round((up / down) * half * half) };
 }
 
 mkdirSync(OUT, { recursive: true });

@@ -35,8 +35,8 @@ export function biterAt(ms, r) {
 export const biterFacing = (catX, x) => (catX < x ? -1 : 1);
 
 /**
- * Its top where he stands or bounces ({ left, right, top }, px) in `frame`: `place` is the kind's
- * stand or cap ({ share, dip }), for a trap whose middle is at `x` and whose feet are at `base`.
+ * Its top where he stands ({ left, right, top }, px) in `frame`: `place` is the kind's stand
+ * ({ share, dip }: a flower's bud), for a trap whose middle is at `x` and whose feet are at `base`.
  */
 export function biterTop(x, base, frame, place, r) {
   const half = (r.size.w * place.share) / 2;
@@ -52,7 +52,28 @@ export function biterBite(x, base, frame, facing, r) {
   return { left: from, right: to, top: base - r.tops[frame], bottom: base - r.biteBottom };
 }
 
-/** Has he just landed on its top ({ left, right, top })? Falling, his feet crossing it this step, over it. */
-export function landsOnTop({ prevBottom, bottom, vy, x }, top) {
-  return vy > 0 && prevBottom <= top.top + 8 && bottom >= top.top && x >= top.left && x <= top.right;
+// How far into a top his feet may have been a step ago and still land on it (px): a fast fall.
+const LAND_SLACK = 8;
+
+/**
+ * A cap's top (px) `dx` px from its middle, in `frame`, for a trap whose feet are at `base`: a dome
+ * (`r.cap`: { half, drop, dip }), highest in the middle; null past its rim.
+ */
+export function capTopAt(dx, base, frame, r) {
+  const { half, drop, dip } = r.cap;
+  if (Math.abs(dx) > half) return null;
+  return base - r.tops[frame] + dip + drop * (dx / half) ** 2;
+}
+
+/**
+ * Has he just landed on its cap? `feet`: { prevBottom, bottom, vy, left, right } (his body's sides).
+ * Falling, his body over the cap by at least `r.cap.overlap` px, and his feet crossing the dome this
+ * step where it's highest under him (its middle, or the nearest he comes to it).
+ */
+export function landsOnCap({ prevBottom, bottom, vy, left, right }, x, base, frame, r) {
+  const { half, overlap } = r.cap;
+  if (vy <= 0 || Math.min(right, x + half) - Math.max(left, x - half) < overlap) return false;
+  const dx = left > x ? left - x : right < x ? right - x : 0;
+  const top = capTopAt(Math.max(-half, Math.min(half, dx)), base, frame, r);
+  return prevBottom <= top + LAND_SLACK && bottom >= top;
 }

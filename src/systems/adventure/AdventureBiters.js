@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { BITER_KINDS } from '../../data/adventure/traps.js';
 import { landsFromAbove, staysOn } from '../adventurePlatformLanding.js';
 import { TILE } from '../adventureMap.js';
-import { biterAt, biterBite, biterFacing, biterTop, landsOnTop } from './biterLogic.js';
+import { biterAt, biterBite, biterFacing, biterTop, landsOnCap } from './biterLogic.js';
 import { rectsTouch } from './trapLogic.js';
 
 const SOUNDS = { snap: 'bump', bounce: 'bounce' };
@@ -141,8 +141,9 @@ export class AdventureBiters {
   updateCap(biter, cat) {
     const { state, rules: r } = biter;
     if (!state.safe || this.prevBottom === null) return;
-    const top = biterTop(biter.x, biter.base, state.frame, r.cap, r);
-    if (!landsOnTop({ prevBottom: this.prevBottom, bottom: cat.body.bottom, vy: cat.body.velocity.y, x: cat.x }, top)) return;
+    const { body } = cat;
+    const feet = { prevBottom: this.prevBottom, bottom: body.bottom, vy: body.velocity.y, left: body.left, right: body.right };
+    if (!landsOnCap(feet, biter.x, biter.base, state.frame, r)) return;
     cat.bounce(r.bounce);
     biter.squashLeft = r.squash.ms; // it squashes, and springs back (updateLook)
     this.sound('bounce', biter);
