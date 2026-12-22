@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fallStep } from './dartFlight.js';
 import { ONE_WAY, TILE } from '../adventureMap.js';
 import { landsFromAbove, staysOn } from '../adventurePlatformLanding.js';
 import {
@@ -574,6 +575,7 @@ export class AdventureTraps {
     const { tiles } = this.layout;
     this.darts = this.darts.filter((dart) => {
       const { image, rules: r } = dart;
+      if (dart.spent) return this.fallDart(dart, ms);
       image.x += (dart.vx * ms) / 1000;
       const tip = image.x + Math.sign(dart.vx) * (image.width / 2);
       const tile = tiles[Math.floor(image.y / TILE)]?.[Math.floor(tip / TILE)] ?? -1;
@@ -587,12 +589,29 @@ export class AdventureTraps {
         return false;
       }
       if (Math.abs(image.x - dart.from) > r.dartRange) {
-        // Out of steam: it fades as it drops away.
-        this.scene.tweens.add({ targets: image, y: image.y + 60, alpha: 0, angle: Math.sign(dart.vx) * 40, duration: 300, onComplete: () => image.destroy() });
-        return false;
+        // Out of steam: it falls away in a curve, harmless now.
+        dart.spent = { vy: 0, ms: 0 };
       }
       return true;
     });
+  }
+
+  // A spent dart, falling away (systems/adventure/dartFlight.js) and fading, until it's gone or
+  // strikes the ground.
+  fallDart(dart, ms) {
+    const { image, rules: r, spent } = dart;
+    const at = fallStep({ x: image.x, y: image.y, vx: dart.vx, vy: spent.vy }, ms, r.dartFall);
+    dart.vx = at.vx;
+    spent.vy = at.vy;
+    spent.ms += ms;
+    image.setPosition(at.x, at.y).setRotation(at.angle).setAlpha(Math.max(0, 1 - spent.ms / r.dartFall.fadeMs));
+    const tile = this.layout.tiles[Math.floor(at.y / TILE)]?.[Math.floor(at.x / TILE)] ?? -1;
+    if (tile >= 0) this.scene.effects.impact(at.x, at.y, 0.3);
+    if (tile >= 0 || spent.ms >= r.dartFall.fadeMs) {
+      image.destroy();
+      return false;
+    }
+    return true;
   }
 
   updateMushroom(mushroom, ms, cat) {

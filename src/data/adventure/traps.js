@@ -87,6 +87,11 @@ export const TRAPS = {
       warnMs: 500, // its eye glows before it shoots
       dartSpeed: 560, // px a second
       dartRange: 640, // px it flies before it falls away, if it hits nothing
+      // Falling away, spent (systems/adventure/dartFlight.js), as a real arrow does: on forward, ever
+      // slower (`keep`: the share of its speed it keeps each second), dropping under `gravity`
+      // (px a second, each second), its nose turning down with its path; it fades out over `fadeMs`.
+      // Spent, it no longer hurts: where an idol's darts stop was part of each level's design.
+      dartFall: { gravity: 2200, keep: 0.35, fadeMs: 550 },
       dartHit: { w: 40, h: 12 },
       wakeWithin: 1200, // px from the camera's middle: further off, it doesn't shoot
     },
