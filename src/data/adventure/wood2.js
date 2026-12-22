@@ -118,6 +118,13 @@ level.ground(150, 153, CLIFF).put(151, 27, 'C').put(152, 27, '+').put(153, 27, '
   .island(165, 167, 22).put(166, 21, '1').coins(165, 166, 29)
   .wheel(181, 27, { ...LITTLE, dir: 1, broken: [0, 2] });
 
+// ----- Thorns in the river under the wheels (the owner: fall off a mill and something must be at
+// the bottom). They stand in the water, their tips just over it; falling on them is falling in the
+// river (AdventureScene fellOnRiverThorns): a heart, and back to the checkpoint. The little wheel's
+// dry dip has none: a fall there costs nothing, as it teaches the wheel.
+const RIVER_THORNS = [[57, 67], [96, 106], [155, 185]]; // columns, under each wheel and its seats' reach
+for (const [from, to] of RIVER_THORNS) for (let col = from; col <= to; col++) level.put(col, FLOOR, '^');
+
 // ----- 7. Portal Cliff: a checkpoint on the cliff, a goon, a crusher over the path, and a last small
 // wheel lifting him to the portal, under a ray gun's fire. Under the cliff, at the river, a cave with the silver chest
 // and a crystal, four cells high with a ledge in front, reached by dropping off the small wheel's

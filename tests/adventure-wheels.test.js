@@ -110,3 +110,16 @@ describe('arrow stones', () => {
     expect(hitsStone(rect, 250, 520)).toBe(false);
   });
 });
+
+describe("Mill Falls' thorns in the river", () => {
+  it('stand in the water under each wheel over the river, but not in the little wheel\'s dry dip', async () => {
+    const { WOOD_MILL_LEVEL: L } = await import('../src/data/adventure/wood2.js');
+    const row = L.water.row - 1; // their tips just over the water
+    const thorn = (col) => L.map[row][col] === '^';
+    for (const wheel of L.wheels.filter((w) => w.row >= 27 && w.col > 50)) {
+      expect(thorn(wheel.col), `under the wheel at ${wheel.col}`).toBe(true);
+    }
+    const little = L.wheels.find((w) => w.col < 50);
+    expect(L.map.some((r) => r[little.col] === '^')).toBe(false);
+  });
+});
