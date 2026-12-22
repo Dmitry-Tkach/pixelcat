@@ -219,3 +219,28 @@ describe("level 1's Rope Run, over the maces", () => {
     for (let col = 57; col <= 64; col++) expect(WOOD_LEVEL.map[roofRow - 1][col], `column ${col}`).toBe('^');
   });
 });
+
+describe("level 3's High Ropes, over the Bell Ruins", () => {
+  const branch = '149,16'; // the branch by the Spore Lift's trunk top, where the ropes end
+  const withoutLift = (L) => L.traps.filter((t) => !(t.kind === 'angryMushroom' && t.col >= 148 && t.col <= 151));
+
+  it('has four ropes, all different, with a pterodactyl flying its beat in each gap', async () => {
+    const { WOOD_HEART_LEVEL: L } = await import('../src/data/adventure/wood3.js');
+    expect(L.swings).toHaveLength(4);
+    expect(new Set(L.swings.map((d) => d.periodMs)).size).toBe(4); // no two timed alike
+    const cols = L.swings.map((d) => d.col).sort((a, b) => a - b);
+    const beats = L.birds.filter((b) => b.patrol && b.col > cols[0] && b.col < cols[3]);
+    expect(beats).toHaveLength(3);
+    beats.forEach((bird) => expect(cols.some((c, i) => bird.col > c && bird.col < cols[i + 1])).toBe(true));
+  });
+
+  it('leads to the trunk-top branch, and only all four ropes in turn get him there', async () => {
+    const { WOOD_HEART_LEVEL: L } = await import('../src/data/adventure/wood3.js');
+    const traps = withoutLift(L);
+    expect(adventureRoutes({ ...L, traps }).reached.has(branch)).toBe(true);
+    for (const skip of L.swings) {
+      const swings = L.swings.filter((d) => d !== skip);
+      expect(adventureRoutes({ ...L, traps, swings }).reached.has(branch), `without the rope at ${skip.col}`).toBe(false);
+    }
+  });
+});

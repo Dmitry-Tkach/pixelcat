@@ -69,7 +69,39 @@ level.put(110, 33, 'C')
   .island(118, 122, 27).trap('mace', 120, 28, { hanging: true, chain: 237, swingDeg: 30 })
   .island(130, 134, 27).trap('mace', 132, 28, { hanging: true, chain: 237, swingDeg: 30, phaseMs: 1600 })
   .put(126, 33, '+').coins(119, 121, 31).coins(131, 133, 31)
+  // Thorns on the arches' tops (the High Ropes, below): no jumping from them up to a rope halfway.
+  .put(118, 26, '^').put(119, 26, '^').put(120, 26, '^').put(121, 26, '^').put(122, 26, '^')
+  .put(130, 26, '^').put(131, 26, '^').put(132, 26, '^').put(133, 26, '^').put(134, 26, '^')
   .island(137, 140, 30).put(138, 29, '3');
+
+// The High Ropes (the owner, 2026-12-22): a harder rope path than level 1's Rope Run, high over the
+// Bell Ruins, the other way on. Two steps up from the checkpoint, then four swinging ropes from
+// scraps of canopy: wider gaps, each its own length and speed, so no two jumps are timed alike. In
+// each gap a pterodactyl flies to and fro across it (a diver on its beat: it dives only at him on
+// solid ground, so on the ropes it's a moving wall), and the rifle gunner on the ruined tower below
+// shoots up at him. The canopies are thorny on top, so it's rope to rope all the way. A fall lands him back in the ruins, among the maces. The last rope throws him
+// up onto the branch by the Spore Lift's trunk top: past its mushrooms, but past its checkpoint too.
+const HIGH_ROPES = {
+  steps: [{ from: 111, to: 113, row: 29 }, { from: 114, to: 116, row: 24 }],
+  beamRow: 15,
+  ropes: [
+    { col: 120, length: 4, periodMs: 2600, step: 0 },
+    { col: 129, length: 3.5, periodMs: 2200, step: 0.55 },
+    { col: 138, length: 4.5, periodMs: 3000, step: 0.2 },
+    { col: 145, length: 3, periodMs: 2000, step: 0.7, beamRow: 13 }, // higher: it throws him up onto the branch
+  ],
+  birds: [{ col: 124, row: 19, patrol: 1.5 }, { col: 133, row: 18, patrol: 1.5 }, { col: 142, row: 18, patrol: 1 }],
+};
+for (const { from, to, row } of HIGH_ROPES.steps) level.island(from, to, row);
+for (const { col, length, periodMs, step, beamRow = HIGH_ROPES.beamRow } of HIGH_ROPES.ropes) {
+  level.island(col - 2, col + 2, beamRow - 1) // the scrap of canopy the beam hangs from
+    .swing(col, beamRow, { length, periodMs, phaseMs: step * periodMs });
+  // Thorns on the canopy, so he can't hop up onto it and run along the tops, skipping ropes.
+  for (let c = col - 2; c <= col + 2; c++) level.put(c, beamRow - 2, '^');
+}
+// Divers that never wake (their wake column is past the level): they only fly their beat.
+for (const { col, row, patrol } of HIGH_ROPES.birds) level.bird('diver', col, row, { patrol, wake: COLS + 1 });
+level.arc(123, 126, 18, 1).arc(132, 135, 18, 1).arc(141, 143, 18, 1); // coins over the gaps, for jumps at the top of a swing
 
 // ----- J4. Spore Lift: a checkpoint, then a tall trunk, crossed by two mushrooms in a chain: one on the
 // ground to a branch, one on the branch to a branch above, by the trunk's top. Beyond it, water, as
@@ -115,6 +147,7 @@ export const WOOD_HEART_LEVEL = {
   map: level.rows(),
   movers: level.movers(),
   traps: level.traps(),
+  swings: level.swings(), // the High Ropes (J3)
   birds: level.birds(),
   // The boss (AdventureScene buildBoss): he waits in his arena until the cat walks in; beating him
   // crumbles his door.
