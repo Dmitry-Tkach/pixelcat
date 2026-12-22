@@ -36,7 +36,9 @@ export class AdventureBiters {
     const ms = trap.phaseMs ?? (trap.col * 397) % 10000; // so biters side by side don't move in step
     const state = biterAt(ms, r);
     const image = this.scene.add.image(x, base, this.art(r.frames[state.frame])).setOrigin(0.5, 1).setDepth(r.depth);
-    const biter = { image, x, base, ms, facing: 1, state, rules: r };
+    // The last frame, over the new one, fading out as it comes in (`blendMs`), so frames don't pop.
+    const fade = r.blendMs ? this.scene.add.image(x, base, this.art(r.frames[state.frame])).setOrigin(0.5, 1).setDepth(r.depth + 0.01).setAlpha(0) : null;
+    const biter = { image, fade, x, base, ms, facing: 1, state, rules: r, fadeLeft: 0, squashLeft: 0, lungeLeft: 0 };
     // A flower's bud: a thin ledge at its top, moved as it breathes (addColliders).
     if (r.stand) {
       const top = biterTop(x, base, state.frame, r.stand, r);
@@ -78,12 +80,47 @@ export class AdventureBiters {
       biter.facing = biterFacing(cat.x, biter.x);
       image.setFlipX(biter.facing < 0);
     }
-    if (state.phase === 'open' && was.phase !== 'open') this.sound('snap', biter);
-    if (state.frame !== was.frame) image.setTexture(this.art(r.frames[state.frame]));
-    image.setX(biter.x + (state.shakes ? Phaser.Math.FloatBetween(-r.shakePx, r.shakePx) : 0));
+    if (state.phase === 'open' && was.phase !== 'open') {
+      this.sound('snap', biter);
+      if (r.lunge) biter.lungeLeft = r.lunge.ms;
+    }
+    if (state.frame !== was.frame) this.showFrame(biter, was.frame, state.frame);
+    this.updateLook(biter, ms);
     if (biter.ledge) this.updateLedge(biter, cat);
     if (r.cap) this.updateCap(biter, cat);
     if (state.bites) this.bite(biter, catRect);
+  }
+
+  // Shows `frame`, with the last one (`from`) fading out over it.
+  showFrame(biter, from, frame) {
+    const { image, fade, rules: r } = biter;
+    image.setTexture(this.art(r.frames[frame]));
+    if (!fade) return;
+    fade.setTexture(this.art(r.frames[from])).setAlpha(1);
+    biter.fadeLeft = r.blendMs;
+  }
+
+  // Its look each frame: where it is (shaking in the warning), which way it faces, how the last
+  // frame fades, and its height: breathing while calm, squashed as he lands, stretched as it lunges.
+  // All worked out here, each frame, so they add up without fighting each other's tweens.
+  updateLook(biter, ms) {
+    const { image, fade, state, rules: r } = biter;
+    const x = biter.x + (state.shakes ? Phaser.Math.FloatBetween(-r.shakePx, r.shakePx) : 0);
+    let scaleY = 1;
+    if (r.breathe && state.phase === 'calm') scaleY += r.breathe.share * (0.5 - 0.5 * Math.cos((2 * Math.PI * biter.ms) / r.breathe.ms));
+    if (biter.squashLeft > 0) {
+      biter.squashLeft = Math.max(0, biter.squashLeft - ms);
+      scaleY *= 1 - (1 - r.squash.scaleY) * (biter.squashLeft / r.squash.ms);
+    }
+    if (biter.lungeLeft > 0) {
+      biter.lungeLeft = Math.max(0, biter.lungeLeft - ms);
+      const t = biter.lungeLeft / r.lunge.ms; // 1 as it opens, down to 0
+      scaleY *= 1 + r.lunge.share * Math.sin(Math.PI * (1 - t)) * t * 2;
+    }
+    image.setPosition(x, biter.base).setScale(1, scaleY);
+    if (!fade) return;
+    biter.fadeLeft = Math.max(0, biter.fadeLeft - ms);
+    fade.setPosition(x, biter.base).setScale(1, scaleY).setFlipX(image.flipX).setAlpha(r.blendMs ? biter.fadeLeft / r.blendMs : 0);
   }
 
   // A flower's ledge follows its bud's top as it breathes, and carries him with it.
@@ -102,14 +139,12 @@ export class AdventureBiters {
 
   // A mushroom's cap, while it's safe: landing on it throws him up high, and it squashes a moment.
   updateCap(biter, cat) {
-    const { state, rules: r, image } = biter;
+    const { state, rules: r } = biter;
     if (!state.safe || this.prevBottom === null) return;
     const top = biterTop(biter.x, biter.base, state.frame, r.cap, r);
     if (!landsOnTop({ prevBottom: this.prevBottom, bottom: cat.body.bottom, vy: cat.body.velocity.y, x: cat.x }, top)) return;
     cat.bounce(r.bounce);
-    this.scene.tweens.killTweensOf(image);
-    image.setScale(1, r.squash.scaleY);
-    this.scene.tweens.add({ targets: image, scaleY: 1, duration: r.squash.ms, ease: 'Back.easeOut' });
+    biter.squashLeft = r.squash.ms; // it squashes, and springs back (updateLook)
     this.sound('bounce', biter);
   }
 

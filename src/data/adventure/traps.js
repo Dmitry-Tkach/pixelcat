@@ -115,29 +115,34 @@ export const TRAPS = {
       // canvas's width, round the middle, at the frame's top less `standDip` px (the bud is round).
       stand: { share: 0.5, dip: 8 },
       biteBottom: 60, biteBack: 0.1, biteFront: 0.98,
+      blendMs: 90, lunge: { share: 0.06, ms: 200 }, // smoothing, as the angry mushroom's
     },
-    // The angry mushroom: calm, it peeks up and down from the grass, and landing on its cap bounces
-    // the cat up high, like the bounce mushroom (`bounce`). In the warning it shakes, then grins (it
-    // still bounces). Open, it chomps, and bites anything touching it, landing on it too.
+    // The angry mushroom: calm, it hides in the grass, breathing, and landing on its cap bounces
+    // the cat up high, like the bounce mushroom (`bounce`). The warning: it rises, shakes and grins
+    // (it still bounces). Open, it chews, and bites anything touching it, landing on it too; then it
+    // goes back down. Its frames are lined up by its body (`alignBy`), as its grass is drawn
+    // differently in each.
     angryMushroom: {
-      art: { sheet: 'images/sprites/mushroom/angry-mushroom-v2.png' }, // red, as the owner drew it
+      art: { sheet: 'images/sprites/mushroom/angry-mushroom-v2.png', alignBy: 'body' }, // red, as the owner drew it
       frames: ['trap-angry-mushroom-1', 'trap-angry-mushroom-2', 'trap-angry-mushroom-3', 'trap-angry-mushroom-4',
         'trap-angry-mushroom-5', 'trap-angry-mushroom-6', 'trap-angry-mushroom-7', 'trap-angry-mushroom-8'],
       budHeight: 96, // its first frame (hiding in the grass), as tall as this: the bounce mushroom's height
-      size: { w: 162, h: 123 }, tops: [96, 103, 112, 114, 120, 122, 120, 104],
+      size: { w: 139, h: 123 }, tops: [96, 103, 112, 114, 120, 122, 120, 104],
       sink: 6, depth: 3.5,
-      // Calm (peeking), the warning (shaking, then grinning), open (chomping: open, shut, open) and
-      // closing (back down).
-      closedMs: 2400, warnMs: 700, openMs: 1200, closingMs: 250,
-      order: { calm: [0, 1], warn: [2, 3], open: [4, 7, 5, 7, 6, 7], closing: [7] },
-      calmFrameMs: 600, chompMs: 120,
+      closedMs: 2400, warnMs: 900, openMs: 1200, closingMs: 300,
+      order: { calm: [0], warn: [1, 2, 3], open: [4, 5, 6, 5], closing: [7] },
+      calmFrameMs: 600, chompMs: 150,
       shakePx: 0,
       // Landing on its cap while it's calm or warning throws him up: this share of the canvas's
       // width, round the middle, at the frame's top less `dip` px. `bounce`: his speed up off it
       // (the bounce mushroom's). It squashes a moment as he lands (`squash`: its height's share).
       cap: { share: 0.7, dip: 6 },
-      bounce: -1700, squash: { scaleY: 0.82, ms: 140 },
+      bounce: -1700, squash: { scaleY: 0.82, ms: 160 },
       biteBottom: 20, biteBack: 0.08, biteFront: 0.95,
+      // Smoothing: each new frame fades in over the last for `blendMs`; calm, it breathes (taller by
+      // up to `breathe.share` of its height, and back, every `breathe.ms`); opening, it lunges (taller
+      // by `lunge.share`, settling over `lunge.ms`).
+      blendMs: 90, breathe: { share: 0.03, ms: 1600 }, lunge: { share: 0.1, ms: 220 },
     },
     guardian: {
       body: 'guardian-body', awake: 'guardian-awake', arms: ['guardian-arm-left', 'guardian-arm-right'],

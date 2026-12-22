@@ -1,8 +1,8 @@
 // Cuts the owner's biting traps' sheets (data/adventure/traps.js: the flower, the angry mushroom;
 // each kind's `art.sheet`) into their 8 frames for the game. Each sheet is 2 rows of 4 frames.
 // Every frame is saved on one canvas size for its kind, its ground (its lowest drawn row) on the
-// canvas's bottom and its ground's middle in the canvas's middle, so the frames swap without the
-// trap moving. All at one scale: the first frame's height is the kind's `budHeight` (as shown).
+// canvas's bottom and its middle (its ground's, or its body's: `art.alignBy`) in the canvas's
+// middle, so the frames swap without the trap moving. All at one scale: the first frame's height is the kind's `budHeight` (as shown).
 // A kind can be recoloured (`art.recolor`): its red cap, and the pale spots on it, take new hues.
 // The owner's sheet stays as it is.
 // It prints each frame's top (px above its feet, as shown), to copy into traps.js `tops`.
@@ -127,6 +127,15 @@ function recolor(pixels, w, h, { capHue, spotHue, spotSat }) {
   }
 }
 
+// A body pixel (at byte `i` of RGBA `pixels`): the cap's red, or the stem's cream. Not the grass's
+// green, the stones' grey or the dark outline.
+function isBody(pixels, i) {
+  const { h, s, v } = toHsv(pixels[i], pixels[i + 1], pixels[i + 2]);
+  const red = (h <= CAP_HUE || h >= 360 - CAP_HUE) && s >= CAP_SAT && v >= CAP_VALUE;
+  const cream = h >= 15 && h <= 50 && s >= 0.12 && s < SPOT_SAT && v > SPOT_VALUE;
+  return red || cream;
+}
+
 // ----- Cutting -----
 
 // The drawn runs along one direction: the frames' columns, or rows, split by the clear gaps.
@@ -168,8 +177,15 @@ async function cutKind(kind, rules) {
         if (alpha(x, y) < INK) continue;
         top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x);
       }
+      // Its middle: by its ground (the grass and stones in its bottom rows), or, with `alignBy:
+      // 'body'`, by its body (the middle of its red and its cream: cap and stem), for a sheet whose
+      // grass is drawn differently in each frame.
       let sum = 0, n = 0;
-      for (let y = bottom - GROUND_ROWS; y <= bottom; y++) for (let x = left; x <= right; x++) if (alpha(x, y) >= INK) { sum += x; n++; }
+      if (rules.art.alignBy === 'body') {
+        for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) if (alpha(x, y) >= INK && isBody(data, (y * W + x) * 4)) { sum += x; n++; }
+      } else {
+        for (let y = bottom - GROUND_ROWS; y <= bottom; y++) for (let x = left; x <= right; x++) if (alpha(x, y) >= INK) { sum += x; n++; }
+      }
       cells.push({ top, bottom, left, right, middle: Math.round(sum / n) });
     }
   }
