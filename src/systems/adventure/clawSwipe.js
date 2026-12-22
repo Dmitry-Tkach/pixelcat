@@ -4,10 +4,11 @@
 
 // ms: how long the swipe animation shows (his 4 frames at 14 a second). hitMs: when it strikes, as
 // his paw sweeps through. cooldownMs: the least time from one swipe to the next. reach: how far in
-// front of his body it strikes, in px (about a tile). above: how far over his head it reaches, for
+// front of his body it strikes, in px (about a tile and a half: the owner asked for a bit more range,
+// 2026-11-29; it was a tile). above: how far over his head it reaches, for
 // tall enemies. boss: the name a boss's damage table lists it by (data/adventure/bossFights.js).
 // rageReachShare: how much further it reaches in a rage, the slash drawn as much bigger.
-export const CLAW = { ms: 285, hitMs: 130, cooldownMs: 380, reach: 64, above: 16, boss: 'claw', rageReachShare: 1.6 };
+export const CLAW = { ms: 285, hitMs: 130, cooldownMs: 380, reach: 88, above: 24, boss: 'claw', rageReachShare: 1.6 };
 
 // The slash the game draws for the swipe: a glowing crescent, drawn once into a texture, swung down
 // through the area in front of him, then fading, with sparks flying off.
@@ -18,11 +19,13 @@ export const CLAW = { ms: 285, hitMs: 130, cooldownMs: 380, reach: 64, above: 16
 //   is where the swing began (the top), fading in to solid where it ends.
 //   swing: how far it turns as it shows, in radians. fadeMs: how long it shows. grow: its size at
 //   the start and the end. sparks: how many fly off, how fast (px a second) and how long they last.
+// A bit bigger than it was (the owner's wish, 2026-11-29): it reaches his longer reach, thicker, with
+// a wider glow and more sparks flying further.
 export const CLAW_SLASH = {
-  radius: 64, thickness: 16, from: -1.2, to: 1.0, core: 0.45,
-  glow: 'rgba(255, 201, 74, 0.75)', coreColour: '#ffffff', blur: 10, tail: 0,
-  swing: [-0.3, 0.12], fadeMs: 210, grow: [0.8, 1.12],
-  sparks: { count: 7, speed: [140, 300], lifespan: 280, tint: [0xffffff, 0xfff1b8, 0xffc94a] },
+  radius: CLAW.reach, thickness: 22, from: -1.3, to: 1.05, core: 0.45,
+  glow: 'rgba(255, 201, 74, 0.8)', coreColour: '#ffffff', blur: 14, tail: 0,
+  swing: [-0.35, 0.14], fadeMs: 240, grow: [0.82, 1.18],
+  sparks: { count: 11, speed: [180, 380], lifespan: 320, tint: [0xffffff, 0xfff1b8, 0xffc94a] },
   key: 'adventure-claw-slash',
 };
 

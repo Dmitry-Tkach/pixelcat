@@ -125,7 +125,7 @@ describe('the Rootbreaker, in a pretend fight', () => {
     expect(longestAttack).toBeLessThan(4500); // none waits on a stuck fist, or on a ball that never leaves
     expect(unstuck).toBe(0);
     expect([...opened].sort()).toEqual([0, 1, 2]);
-  });
+  }, 20000); // a whole fight, played out: about a second alone, longer with every test file running at once
 
   it('keeps his core open while both his arms are broken, in phase 2, until one grows back', async () => {
     const { AdventureRootbreaker } = await import('../src/entities/AdventureRootbreaker.js');

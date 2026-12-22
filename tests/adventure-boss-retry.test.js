@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atBoss, cellKey, restore, snapshot } from '../src/systems/adventure/bossRetry.js';
+import { atBoss, atCheckpoint, cellKey, fromCheckpoint, restore, retryAmmo, snapshot } from '../src/systems/adventure/bossRetry.js';
 
 // A stand-in level scene: just the parts bossRetry reads and changes.
 function level({ done = [], lit = [] } = {}) {
@@ -60,6 +60,34 @@ describe('trying again at the boss', () => {
     expect(snapshot(again).done.sort()).toEqual(state.done.sort());
   });
 
+  it('gives him back the rounds he had at his checkpoint, if he fired them before he lost (the owner\'s bug)', () => {
+    const lost = level({ lit: ['67,33'] });
+    // At the checkpoint: armed, 60 standard and 6 explosive rounds.
+    Object.assign(lost.moves, { armed: true, rounds: { standard: 60, explosive: 6 }, ammo: 'standard' });
+    lost.checkpointAmmo = atCheckpoint(lost.moves);
+    // He fired nearly all of them, picked up 5 freeze rounds, and lost.
+    Object.assign(lost.moves, { rounds: { standard: 2, explosive: 0, freeze: 5 }, ammo: 'explosive' });
+    const again = level();
+    restore(again, snapshot(lost), { armed: 'pawsCatArmed', openChest: () => {} });
+    expect(again.moves.rounds).toEqual({ standard: 60, explosive: 6, freeze: 5 });
+    expect(again.moves.ammo).toBe('explosive'); // the kind he had loaded, its rounds back
+    expect(again.cat.character).toBe('pawsCatArmed');
+    // Losing again with none left: the same again.
+    Object.assign(again.moves, { armed: true, rounds: { standard: 0, explosive: 0, freeze: 0 } });
+    const third = level();
+    restore(third, snapshot(again), { armed: 'pawsCatArmed', openChest: () => {} });
+    expect(third.moves.rounds).toEqual({ standard: 60, explosive: 6, freeze: 0 });
+  });
+
+  it('loads the checkpoint\'s kind if the one he had is still empty', () => {
+    const was = { armed: true, rounds: { standard: 40, freeze: 0 }, ammo: 'standard' };
+    expect(retryAmmo({ armed: true, rounds: { standard: 0, freeze: 0 }, ammo: 'freeze' }, was).ammo).toBe('standard');
+  });
+
+  it('keeps his rounds as they are if he had no checkpoint (a boss before any)', () => {
+    expect(retryAmmo({ armed: true, rounds: { standard: 3 }, ammo: 'standard' }, null)).toEqual({ armed: true, rounds: { standard: 3 }, ammo: 'standard' });
+  });
+
   it('is offered only while a level boss is fighting and not beaten, not in a test arena', () => {
     const scene = level();
     expect(atBoss(scene)).toBe(false);
@@ -70,5 +98,20 @@ describe('trying again at the boss', () => {
     scene.bossFights = [{ started: true, beaten: false }];
     scene.level.test = true;
     expect(atBoss(scene)).toBe(false);
+  });
+
+  it('is offered in any level once he has lit a checkpoint, or at a boss; never in a test arena', () => {
+    const scene = level();
+    scene.lit = new Set();
+    scene.bossFights = [];
+    expect(fromCheckpoint(scene)).toBe(false); // no checkpoint yet: from the start
+    scene.lit.add('98,23');
+    expect(fromCheckpoint(scene)).toBe(true);
+    scene.lit = new Set();
+    scene.bossFights = [{ started: true, beaten: false }];
+    expect(fromCheckpoint(scene)).toBe(true);
+    scene.lit.add('98,23');
+    scene.level.test = true;
+    expect(fromCheckpoint(scene)).toBe(false);
   });
 });

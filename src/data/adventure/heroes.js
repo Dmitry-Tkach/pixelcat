@@ -94,6 +94,14 @@ const BATTLE_CAT_LOOKS = {
 // battle cat's frames to it for the moves the new cat hasn't got yet.
 export const PAWS_FRAME = { w: 236, h: 235, pad: 64, feet: 224, middle: 117 };
 
+// Hanging from a rope (data/adventure/ropes.js): the row of his frame where his paws close round the
+// rope, the same in both looks. tools/cut-paws-cat.mjs puts the paws of every rope frame on it.
+export const ROPE_GRIP = 34;
+// His body as he hangs (the rope frames: his head just under his paws, his feet about 125 px lower, at
+// his own size since 2026-11-29), for what touches him there (coins, enemies, the owl's attacks):
+// systems/adventure/AdventureRopes.js switches to it while he hangs.
+const HANG_HITBOX = { x: 89, y: 42, w: 58, h: 124 }; // as wide as when he runs, so his middle stays put
+
 // A battle cat look moved down into the taller frame: the same moves, from `folder`.
 function padded(look, folder) {
   const down = ({ x, y, w, h }) => ({ x, y: y + PAWS_FRAME.pad, w, h });
@@ -114,6 +122,7 @@ const CLAW_SWIPE = { file: 'swipe', frames: 4, fps: 14, repeat: 0 };
 // Every move is his own; the bare-pawed battle cat's settings fill in the rest (hitboxes, climbing).
 const PAWS_CAT = {
   ...PAWS_CAT_PAWS,
+  hitboxes: { ...PAWS_CAT_PAWS.hitboxes, hang: HANG_HITBOX },
   face: { x: 72, y: 30 + PAWS_FRAME.pad, size: 98 },
   anims: {
     ...PAWS_CAT_PAWS.anims,
@@ -134,6 +143,25 @@ const PAWS_CAT = {
     special: { file: 'special', frames: 4, frameList: [1, 2, 3, 4, 4, 4, 4, 4], fps: 8, repeat: 0, beamFrame: 4 },
     // His claw swipe, X with bare paws (systems/adventure/clawSwipe.js): played once, quickly.
     swipe: CLAW_SWIPE,
+    // On a rope he slides along as a zip line (systems/adventure/AdventureRopes.js), from the owner's
+    // strips of 2026-11-27: catching it (played once, as long as HANG.grabMs), then hanging as he
+    // slides. None of the frames with his legs stretched forward (the owner: too big a jump to look
+    // calm): the catch's first and last, and the hang's two with his legs down (rope-hanging-2.png),
+    // slowly. The game swings him instead (HANG.swing in data/adventure/ropes.js).
+    ropeGrab: { file: 'ropegrab', frames: 3, frameList: [1, 3], fps: 7, repeat: 0 },
+    ropeHang: { file: 'ropehang', frames: 4, frameList: [1, 3], fps: 1.2, repeat: -1 },
+    // In deep water (systems/adventure/swimming.js): a doggy-paddle stroke while he moves, and
+    // treading water, cheeks puffed, while he holds still. With the minigun too (on his back).
+    swim: { file: 'swim', frames: 6, fps: 11, repeat: -1 },
+    swimFloat: { file: 'swimfloat', frames: 4, fps: 7, repeat: -1 },
+    // His happy dance, and his showing off (proud, pointing, then the sunglasses and a "ta-da!"): the
+    // owner's strips of 2026-11-27.
+    dance: { file: 'dance', frames: 6, fps: 9, repeat: -1 },
+    showOff: { file: 'showoff', frames: 12, fps: 6, repeat: 0 },
+    // His win (the owner's choice: after his victory, at a level's end and when he beats a boss): the
+    // showing off's second part, pointing, a wink, the sunglasses on, a "ta-da!"; played once, its
+    // last frame held.
+    shades: { file: 'showoff', frames: 12, frameList: [6, 7, 8, 9, 10, 11, 12], fps: 6, repeat: 0 },
   },
 };
 
@@ -153,6 +181,7 @@ export const BATTLE_CATS = {
     const look = padded(BATTLE_CAT_LOOKS.battleCat, 'paws-cat-armed');
     return {
       ...look,
+      hitboxes: { ...look.hitboxes, hang: HANG_HITBOX },
       muzzle: { x: 76, y: 26 },
       runMuzzle: { x: 63, y: 42 },
       anims: {

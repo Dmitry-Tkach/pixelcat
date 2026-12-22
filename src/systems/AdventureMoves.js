@@ -32,7 +32,11 @@ const BULLET = { w: 30, h: 12, depth: 5 };
 // second) on the ground, he fires on the run (his `runShoot` move, if his look has one).
 const SHOOT = { tapMs: 375, holdMs: 300, cooldownMs: 260, rageShare: 0.6, emptyHintMs: 2500, runningSpeed: 60 };
 const BLAST_SHAKE = { ms: 180, strength: 0.006 };
-const DASH = { speed: 950, ms: 220, cooldownMs: 650 };
+// The dash: its speed (px a second), how long it lasts, the least time between dashes. Its end keeps
+// its speed (the owner's wish, 2026-11-28: it lost its rush, cut back to running speed at once): he
+// slows from it as he always slows, so it eases out, and a jump out of it flies on further, as in the
+// best platformers. carry: the share of its speed he keeps as it ends (1 all of it).
+const DASH = { speed: 950, ms: 220, cooldownMs: 650, carry: 1 };
 // The rage, from the mushroom: how long it lasts, his pose as it flares up, the red he glows.
 // speedShare: how much faster he runs in it. endingMs: in its last moments his glow flickers, every
 // flickerMs, so the player knows it's ending.
@@ -456,7 +460,9 @@ export class AdventureMoves {
       struck = true;
     }
     if (boss?.strikeParts?.(CLAW.boss, area)) struck = true; // a boss's own parts (the Rootbreaker's arms)
-    this.scene.audio.playSfx(struck ? 'punch' : 'lungeMiss');
+    // The swish of his paw through the air, and a scratch if it struck (data/adventure/sounds.js).
+    this.scene.audio.playSfx('clawSwish');
+    if (struck) this.scene.audio.playSfx('clawHit');
   }
 
   // The slash: the glowing crescent swung down through the area in front of him, growing and
@@ -545,7 +551,7 @@ export class AdventureMoves {
     this.dashMs -= ms;
     const blocked = this.dashDir > 0 ? this.cat.body.blocked.right : this.cat.body.blocked.left;
     if (this.dashMs <= 0 || blocked) {
-      this.endDash();
+      this.endDash({ carry: true });
       return;
     }
     this.cat.moveVelocity = this.dashDir * DASH.speed;
@@ -581,12 +587,23 @@ export class AdventureMoves {
     }
   }
 
-  endDash() {
+  // The dash ends. carry: it ran its course, or he jumped out of it: he keeps its speed and slows from
+  // it the way he always slows, on his feet or in the air, and runs on at his full speed, not from a
+  // standing start, as the dash got him going. Cut short (a hit, a fall, the rage), he's back to his
+  // running speed at once, as whatever stopped him moves him next.
+  endDash({ carry = false } = {}) {
     if (!this.dashing) return;
     this.dashing = false;
     this.dashMs = 0;
     this.cat.body.setAllowGravity(true);
-    this.cat.moveVelocity = this.dashDir * this.cat.topSpeed;
+    if (!carry) {
+      this.cat.moveVelocity = this.dashDir * this.cat.topSpeed;
+      return;
+    }
+    const blocked = this.dashDir > 0 ? this.cat.body.blocked.right : this.cat.body.blocked.left;
+    this.cat.moveVelocity = blocked ? 0 : this.dashDir * DASH.speed * DASH.carry;
+    this.cat.setVelocityX(this.cat.moveVelocity);
+    if (this.dashDir > 0) this.cat.momentum = 1; // forwards: running speed at once
   }
 
   // ----- Rage -----

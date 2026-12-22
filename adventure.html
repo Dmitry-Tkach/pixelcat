@@ -8,6 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+  <!-- Black behind the game from the first moment, while it loads (the owner's wish, 2026-11-30: no
+       blue). A little more particular than ui.css's navy page, which loads later, so it stays black. -->
+  <style>
+    html:root, html body, html #game { background: #000; }
+  </style>
 </head>
 <body>
   <div id="game"></div>
