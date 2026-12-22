@@ -9,6 +9,7 @@ import { spinStars } from './sidiStars.js';
 import { newWander, wanderPlan } from './sidiWander.js';
 import { bombLead, callSpotNear, strikeAim, strikeDiveMs, strikeStart, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
+import { AdventureSidiPropeller } from './AdventureSidiPropeller.js';
 import { SIDI_ACTIONS, SIDI_SENSES } from '../../data/adventure/sidiBrain.js';
 import { chooseAction } from './brain/utilityBrain.js';
 import { SIDI_CONSIDERATIONS, senseTargets } from './brain/sidiSenses.js';
@@ -40,6 +41,7 @@ export class AdventureSidi {
       .setOrigin(SIDI_LOOK.originX, SIDI_LOOK.originY).setScale(SIDI_LOOK.scale).setDepth(SIDI_LOOK.depth);
     this.sprite.body.setAllowGravity(false).setSize(SIDI_BODY.w, SIDI_BODY.h);
     this.sprite.body.moves = false; // moved by her own steps and tweens; the body follows the picture
+    this.propeller = new AdventureSidiPropeller(scene, this.sprite); // her propeller, spinning
     const { frame } = this.sprite;
     this.sprite.body.setOffset(frame.width * SIDI_LOOK.originX - SIDI_BODY.w / 2, frame.height * SIDI_LOOK.originY - SIDI_BODY.offsetUp - SIDI_BODY.h / 2);
     this.busy = null; // what she's doing away from Pix: 'scene', 'call' or 'decoy'
@@ -100,6 +102,7 @@ export class AdventureSidi {
     this.sign.setVisible(Boolean(job) && !this.busy);
     if (job) this.sign.setPosition(job.at.x, (job.reachRow ?? job.row) * TILE - TILE * 1.5);
     if (!this.busy) this.follow(ms, time);
+    this.propeller.update(ms);
   }
 
   cellOf(cat) {

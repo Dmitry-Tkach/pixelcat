@@ -65,6 +65,21 @@ export function sidiTiming(name) {
 // Her picture's place: her frame's feet row and middle column as a fraction of it (its origin), and
 // the size she's shown at (Pix's ADVENTURE_HERO.scale, so she stands a little taller than him).
 export const SIDI_LOOK = { scale: 0.8, originX: SIDI_FRAME.middle / SIDI_FRAME.w, originY: SIDI_FRAME.feet / SIDI_FRAME.h, depth: 5.5 };
+// Her propeller's spin (systems/adventure/AdventureSidiPropeller.js), over the blur drawn in her
+// frames (the owner: it looked still). Seen from the side, its two blades sweep to and fro across
+// the disc the blur shows: `revsPerSecond` turns a second (slow enough to see, as a real one's spin
+// can't be), each blade a streak `width` px wide (before her scale) in `colour`, with `ghosts`
+// fainter copies trailing it, `trailRad` apart. The blade on the blur's side is drawn over her; the
+// other passes behind her head. A soft `glint` flashes along the disc as the blades lie flat across it.
+export const SIDI_PROPELLER = {
+  revsPerSecond: 6,
+  width: 3.5,
+  colour: 0xfff3cf,
+  alpha: 0.9,
+  ghosts: 3,
+  trailRad: 0.35,
+  glint: { colour: 0xffffff, alpha: 0.35 },
+};
 // Her body, for the gunners to aim at and their shots to hit (px, before her scale): around her
 // middle when she flies.
 export const SIDI_BODY = { w: 70, h: 90, offsetUp: 120 };
