@@ -123,7 +123,8 @@ export class AdventureSidiBombs {
     enemy.stunned = true;
     enemy.setVelocityX?.(0);
     enemy.anims?.pause();
-    if (!again) spinStars(this.scene, () => ({ x: enemy.x, y: enemy.body.top - 8 }), SIDI_BOMB.stunMs, STUN_DEPTH);
+    // Its stars go when it's knocked out or gone (a knocked-out gunner is gone, body and all, soon after).
+    if (!again) spinStars(this.scene, () => (enemy.dead || !enemy.active || !enemy.body ? null : { x: enemy.x, y: enemy.body.top - 8 }), SIDI_BOMB.stunMs, STUN_DEPTH);
   }
 
   /** Whether an enemy is stunned, and so stays still this frame (counting its stun down). */
@@ -131,7 +132,10 @@ export class AdventureSidiBombs {
     const left = this.stunned.get(enemy);
     if (left === undefined) return false;
     if (enemy.dead || !enemy.active) {
+      // Knocked out while stunned: no longer held, its animation free again, so its fall plays.
       this.stunned.delete(enemy);
+      enemy.stunned = false;
+      enemy.anims?.resume();
       return true;
     }
     if (left - ms <= 0) {
