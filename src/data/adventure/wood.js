@@ -173,7 +173,7 @@ export const WOOD_LEVEL = {
   // Mace Ledge had one, taken out.) Sidi's scene (FALLING_TREE) is her own, added to these.
   camera: {
     shots: [
-      { when: { cols: [148, 150], rows: [17, 17] }, look: { col: 162, row: 16.35 }, panMs: 1900, holdMs: 3200 },
+      { when: { cols: [148, 150], rows: [17, 17] }, look: { col: 162, row: 16.35 }, panMs: 1100, holdMs: 1500 },
     ],
     zones: [{ cols: [151, COLS - 1], rows: [12, 23], middleRow: 16.35 }],
   },
