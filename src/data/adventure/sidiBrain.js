@@ -30,12 +30,6 @@ export const SIDI_ACTIONS = [
     id: 'bomb', label: 'Bomb!', cost: 1, weight: 1, needs: ['enemy', 'ground'], refuses: ['air', 'stunned'],
     considers: [{ name: 'near', reach: SIDI_SENSES.reach }, { name: 'group', single: 0.6 }],
   },
-  // Stunning a biter: a punch on its head, and it stays shut, safe to stand or bounce on, for
-  // `stunMs`. Cheaper than an attack: it only makes a moment safe, and Pix still has the jump to do.
-  {
-    id: 'stun', label: 'Stun!', cost: 0.5, weight: 1.2, needs: ['biter'], refuses: ['stunned'], stunMs: 5000,
-    considers: [{ name: 'near', reach: 5 }, { name: 'biting', calm: 0.7 }],
-  },
   // The decoy: she draws a gunner's fire. Free, but she must catch her breath after it; it's what
   // she does when there's no energy for more.
   {

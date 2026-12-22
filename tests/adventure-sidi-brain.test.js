@@ -3,7 +3,6 @@ import { chooseAction, fits, rankOptions, scoreOption } from '../src/systems/adv
 import { tagsOf } from '../src/systems/adventure/brain/targetTags.js';
 import { SIDI_CONSIDERATIONS, senseTargets } from '../src/systems/adventure/brain/sidiSenses.js';
 import { SIDI_ACTIONS, SIDI_SENSES, sidiAction } from '../src/data/adventure/sidiBrain.js';
-import { biterStep, biterThreat } from '../src/systems/adventure/biterLogic.js';
 
 const TILE = 64;
 
@@ -40,12 +39,11 @@ describe('the utility brain', () => {
 });
 
 describe('the tags of what is in a level', () => {
-  it('tells walkers, spiky ones, gunners, birds, biters and jobs apart', () => {
+  it('tells walkers, spiky ones, gunners, birds and jobs apart', () => {
     expect(tagsOf({ type: 'walker', info: { stompable: true } })).toEqual(['enemy', 'ground', 'soft']);
     expect(tagsOf({ type: 'walker', info: { stompable: false } })).toEqual(['enemy', 'ground', 'spiky']);
     expect(tagsOf({ type: 'gunner', info: { stompable: true } })).toEqual(['enemy', 'ground', 'soft', 'shooter']);
     expect(tagsOf({ type: 'bird' })).toEqual(['enemy', 'air', 'soft']);
-    expect(tagsOf({ type: 'biter' })).toEqual(['trap', 'biter']);
     expect(tagsOf({ type: 'job' })).toEqual(['job']);
     expect(tagsOf({ type: 'walker', info: { stompable: true }, stunned: true })).toContain('stunned');
     expect(tagsOf({ type: 'walker', info: { stompable: true, tags: ['heavy'] } })).toContain('heavy');
@@ -59,7 +57,6 @@ describe("Sidi's brain", () => {
   const spiky = (cells) => at(cells, { type: 'walker', info: { stompable: false } });
   const gunner = (cells) => at(cells, { type: 'gunner', info: { stompable: true } });
   const bird = (cells) => at(cells, { type: 'bird', info: {} });
-  const biter = (cells, biting = true) => at(cells, { type: 'biter', biting });
   const decide = (things, context = {}) => {
     const targets = senseTargets(pix, things, { tile: TILE, ...SIDI_SENSES });
     return chooseAction(SIDI_ACTIONS, targets, { energy: 1, resting: false, ...context }, SIDI_CONSIDERATIONS);
@@ -83,12 +80,6 @@ describe("Sidi's brain", () => {
 
   it('a call spot comes first, whatever else is near', () => {
     expect(choice([walker(2), at(0, { type: 'job' })])).toBe('job');
-  });
-
-  it('stuns a biter near Pix for half a bar, and not one already stunned', () => {
-    expect(choice([biter(2)], { energy: 0.5 })).toBe('stun');
-    expect(choice([at(2, { type: 'biter', biting: true, stunned: true })], { energy: 1 })).toBe(null);
-    expect(choice([biter(8)])).toBe(null); // too far from Pix to matter
   });
 
   it('with too little energy, draws a gunner as a decoy, or says when she is ready', () => {
@@ -116,19 +107,8 @@ describe("Sidi's brain", () => {
     for (const action of SIDI_ACTIONS) {
       for (const { name } of action.considers ?? []) expect(SIDI_CONSIDERATIONS[name], `${action.id}: ${name}`).toBeTypeOf('function');
     }
-    expect(SIDI_ACTIONS.map((a) => a.id).sort()).toEqual(['bomb', 'decoy', 'job', 'strike', 'stun']);
-    expect(sidiAction('stun').stunMs).toBeGreaterThan(0);
-  });
-});
-
-describe('a biter stunned by Sidi', () => {
-  it('is held shut at the start of its calm until the stun runs out, then goes on', () => {
-    expect(biterStep(1000, 0, 16)).toEqual({ ms: 1016, stunLeft: 0 });
-    expect(biterStep(3000, 500, 16)).toEqual({ ms: 0, stunLeft: 484 });
-    expect(biterStep(0, 10, 16)).toEqual({ ms: 0, stunLeft: 0 });
-    expect(biterThreat({ phase: 'open' })).toBe(true);
-    expect(biterThreat({ phase: 'warn' })).toBe(true);
-    expect(biterThreat({ phase: 'calm' })).toBe(false);
+    expect(SIDI_ACTIONS.map((a) => a.id).sort()).toEqual(['bomb', 'decoy', 'job', 'strike']);
+    expect(sidiAction('strike').label).toBe('Strike!');
   });
 });
 

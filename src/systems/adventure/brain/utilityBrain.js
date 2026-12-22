@@ -3,7 +3,7 @@
 // ways of scoring. No Phaser, so it can be tested.
 //
 // What it's given:
-// - targets: what's around, each a plain object with `tags` (what it is: 'enemy', 'air', 'biter'...)
+// - targets: what's around, each a plain object with `tags` (what it is: 'enemy', 'air', 'spiky'...)
 //   and whatever its character's considerations read (its distance, its neighbours...). The
 //   character's senses make them from the game's things (for Sidi: brain/sidiSenses.js).
 // - actions: what the character can do, as data:

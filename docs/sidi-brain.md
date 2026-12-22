@@ -2,14 +2,14 @@
 
 Sidi chooses what to do with a **utility brain**: she scores every action she could do against
 everything near Pix, and does the best. The help key (E) and the help button both ask it, so the
-button always shows what the key will do ("Strike!", "Bomb!", "Stun!").
+button always shows what the key will do ("Strike!", "Bomb!", "Decoy!").
 
 It's in four layers, each in its own file, so new behaviour is mostly new data.
 
 | Layer | File | What it does |
 | --- | --- | --- |
-| Tags | `src/systems/adventure/brain/targetTags.js` | What a thing is: `enemy`, `air`, `ground`, `soft`, `spiky`, `shooter`, `biter`, `job`, `stunned`. Shared by every character. |
-| Senses | `src/systems/adventure/brain/sidiSenses.js` | Turns the level's things into plain targets (distance from Pix, neighbours, biting), and Sidi's ways of scoring (`SIDI_CONSIDERATIONS`). |
+| Tags | `src/systems/adventure/brain/targetTags.js` | What a thing is: `enemy`, `air`, `ground`, `soft`, `spiky`, `shooter`, `job`, `stunned`. Shared by every character. |
+| Senses | `src/systems/adventure/brain/sidiSenses.js` | Turns the level's things into plain targets (distance from Pix, neighbours), and Sidi's ways of scoring (`SIDI_CONSIDERATIONS`). |
 | Brain | `src/systems/adventure/brain/utilityBrain.js` | Scores actions × targets and picks the best she can afford; knows nothing about Sidi. |
 | Actions (data) | `src/data/adventure/sidiBrain.js` | Each action: its button word, energy cost, the tags it needs or refuses, its weight and how it scores. |
 | Performers | `src/systems/adventure/AdventureSidi.js` (`perform`) | What each action does in the game: her flight, dive, bomb, decoy, jobs. |

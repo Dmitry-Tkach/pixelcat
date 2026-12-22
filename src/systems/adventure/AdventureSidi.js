@@ -9,10 +9,9 @@ import { spinStars } from './sidiStars.js';
 import { newWander, wanderPlan } from './sidiWander.js';
 import { bombLead, callSpotNear, strikeAim, strikeDiveMs, strikeStart, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
-import { SIDI_ACTIONS, SIDI_SENSES, sidiAction } from '../../data/adventure/sidiBrain.js';
+import { SIDI_ACTIONS, SIDI_SENSES } from '../../data/adventure/sidiBrain.js';
 import { chooseAction } from './brain/utilityBrain.js';
 import { SIDI_CONSIDERATIONS, senseTargets } from './brain/sidiSenses.js';
-import { biterThreat } from './biterLogic.js';
 
 // Sidi the fox in a level: she flies beside Pix, and does the jobs that open his way (the things she
 // works on are AdventureSidiJobs.js; her plans are sidiPlan.js; her settings data/adventure/sidi.js).
@@ -247,8 +246,8 @@ export class AdventureSidi {
     return { best, wanted, choice: best?.action.id ?? null, label: best?.action.label ?? null };
   }
 
-  // What she sees, described plainly for her senses: enemies awake (walkers, gunners, birds), the
-  // biters, and the call spot near Pix, if any.
+  // What she sees, described plainly for her senses: enemies awake (walkers, gunners, birds), and
+  // the call spot near Pix, if any.
   sense() {
     const { scene } = this;
     const things = [];
@@ -256,10 +255,6 @@ export class AdventureSidi {
       if (enemy.dead || !enemy.active || !enemy.body || isFrozen(enemy)) continue;
       const type = enemy instanceof AdventureBird ? 'bird' : typeof enemy.seesCat === 'function' ? 'gunner' : 'walker';
       things.push({ ref: enemy, type, info: enemy.info, x: enemy.x, y: enemy.y, stunned: this.bombs.isStunned(enemy) });
-    }
-    const biters = scene.traps?.biters;
-    for (const biter of biters?.list ?? []) {
-      things.push({ ref: biter, type: 'biter', x: biter.x, y: biter.base - TILE / 2, stunned: biter.stunLeft > 0, biting: biterThreat(biter.state) });
     }
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     if (job) things.push({ ref: job, type: 'job', x: this.cat.x, y: this.cat.y });
@@ -272,7 +267,6 @@ export class AdventureSidi {
       job: (job) => { this.busy = 'call'; this.goDo(job); },
       strike: (enemy) => this.startStrike(enemy),
       bomb: (enemy) => this.startBomb(enemy),
-      stun: (biter) => this.startStun(biter),
       decoy: (gunner) => this.startDecoy(gunner),
     };
   }
@@ -399,7 +393,7 @@ export class AdventureSidi {
     this.held.setPosition(this.sprite.x + dir * SIDI_BOMB.paws.x, this.sprite.y - SIDI_BOMB.paws.up);
   }
 
-  // ----- Her dive: the air strike, and stunning a biter -----
+  // ----- Her air strike -----
 
   // Up over a target and behind it, then a dive at it, fist first (her Lunge), following it as it
   // moves (`spot()` says where it is now: { x, top, middle }, or null once it's gone); her fist
@@ -447,19 +441,6 @@ export class AdventureSidi {
     this.dive(() => (gone() ? null : { x: enemy.x, top: enemy.body.top, middle: enemy.body.center.y }), () => {
       if (gone()) return false;
       this.scene.knockOut(enemy);
-      return true;
-    });
-  }
-
-  // Stunning a biter: a punch on its head, and it stays shut, safe, for a while (sidiBrain.js stun).
-  startStun(biter) {
-    this.busy = 'stun';
-    const biters = this.scene.traps.biters;
-    this.dive(() => {
-      const top = biters.headTop(biter);
-      return { x: biter.x, top, middle: top + SIDI_STRIKE.headDip };
-    }, () => {
-      biters.stun(biter, sidiAction('stun').stunMs);
       return true;
     });
   }

@@ -163,7 +163,7 @@ export function inBlast(body, x, y, radius) {
   return Math.hypot(x - nearX, y - nearY) <= radius;
 }
 
-// ----- Her dive (her air strike, and stunning a biter) -----
+// ----- Her air strike -----
 
 /**
  * Where her strike starts: `rise` cells over the enemy's head and `back` cells behind it, on the
