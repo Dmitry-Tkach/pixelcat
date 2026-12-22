@@ -14,7 +14,7 @@
 //   bird(kind, col, row, options)  a pterodactyl, 'diver' or 'hover' (data/adventure/birds.js). birds() lists them.
 //   hollow(from, to, top, bottom)  clears the ground in just those rows: a cave in the rock
 //   fill(from, to, top, bottom)  solid ground in just those rows, over a hollow (a cave's roof)
-//   trap(kind, col, row, options)  a moving trap: a mace, crusher, idol, mushroom or flower (see
+//   trap(kind, col, row, options)  a moving trap: a mace, crusher, idol, mushroom, flower or angryMushroom (see
 //                          data/adventure/traps.js for each kind's options). traps() lists them.
 // Everything but ground and gaps must go in an empty cell, so pieces can't silently overwrite each other.
 export function mapBuilder(cols, rows) {

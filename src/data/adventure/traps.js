@@ -17,6 +17,10 @@
 //             into a huge mouth and bites anything touching its head, the cat or an enemy, then
 //             closes again. It turns to face the cat as it opens. phaseMs: where in its time it
 //             starts (flowers side by side with a small lag between them open one after another)
+//   angryMushroom  an angry mushroom standing at (col, row), its cap purple. Calm, it peeks from
+//             the grass, and landing on its cap bounces the cat up high. Now and then it shakes and
+//             grins (the warning, still bouncy), opens into a huge mouth and chomps, biting anything
+//             touching it, then goes back down. phaseMs, as for the flower
 //   guardian  a giant stone statue standing on a stone platform, solid (his body fills it, so there's
 //             no way over him), his feet at row + 1,
 //             his middle on column col's left edge. He wakes as he comes into view, and swings a
@@ -28,7 +32,9 @@
 // The pictures are cut from the owner's sheet (images/levels/forest/obstacles.png) by
 // tools/adventure-traps-art.mjs, at the heights below (px, as shown). Places inside a picture are
 // fractions of its width and height, from its top left.
-export const TRAP_KINDS = ['mace', 'crusher', 'idol', 'mushroom', 'guardian', 'flower'];
+export const TRAP_KINDS = ['mace', 'crusher', 'idol', 'mushroom', 'guardian', 'flower', 'angryMushroom'];
+// The biting traps: they share their rules (systems/adventure/biterLogic.js).
+export const BITER_KINDS = ['flower', 'angryMushroom'];
 
 export const TRAPS = {
   wood: {
@@ -84,27 +90,58 @@ export const TRAPS = {
       capShare: 0.8, // the share of its width he can land on
       squashMs: 140, // how long it stays squashed
     },
-    // The angry flower: the owner's sheet (images/sprites/angry-flower), cut by
-    // tools/adventure-flower-art.mjs into `frames`: 1-4 the closed bud breathing, 5 the bud about to
-    // open, 6-8 the mouth biting. All on one canvas (`size`, px as shown), its feet at the bottom
-    // middle; `tops`: each frame's top, px above its feet (both printed by the tool).
+    // The biting traps, the angry flower and the angry mushroom (systems/adventure/biterLogic.js,
+    // AdventureBiters.js): each is the owner's sheet (`art.sheet`), cut by
+    // tools/adventure-biters-art.mjs into `frames`, all on one canvas (`size`, px as shown), its feet
+    // at the bottom middle; `tops`: each frame's top, px above its feet (both printed by the tool).
+    // Its time goes round: calm, the warning, open (biting) and closing. `order`: the frames shown in
+    // each (0-based): calm's go round every `calmFrameMs`, open's every `chompMs`, the warning's and
+    // closing's spread over their time. It turns to face the cat as the warning starts. `shakePx`:
+    // how far it shakes in the warning, each way (0: its drawing shakes already).
+    // Where it bites (facing right): a box from the frame's top down to `biteBottom` px above its
+    // feet, across from `biteBack` to `biteFront` of the canvas's width from its left.
     flower: {
+      art: { sheet: 'images/sprites/angry-flower/angry-flower-sprite.png' },
       frames: ['trap-flower-1', 'trap-flower-2', 'trap-flower-3', 'trap-flower-4', 'trap-flower-5', 'trap-flower-6', 'trap-flower-7', 'trap-flower-8'],
       budHeight: 128, // the closed bud's first frame, as tall as this (Pix is about 120)
       size: { w: 128, h: 153 }, tops: [128, 135, 142, 136, 132, 143, 152, 134],
       sink: 6, depth: 3.5, // px its stones sit into the ground
-      // Its time, round and round: closed (breathing), the warning (it shakes), open (biting), and
-      // closing. Closed and warning, it's safe to stand on; open, it bites.
+      // Closed (the bud breathing), the warning (about to open), open (biting) and closing.
       closedMs: 2600, warnMs: 650, openMs: 1300, closingMs: 200,
-      breathMs: 260, // each breathing frame (1-4)
-      chompMs: 110, // each biting frame (6-8, and back)
-      shakePx: 3, // how far it shakes in the warning, each way
-      // Where he stands on the bud: this share of the canvas's width, round the middle, at the
-      // frame's top less `standDip` px (the bud's top is round, so feet sit a little into it).
-      standShare: 0.5, standDip: 8,
-      // Where it bites (facing right): a box from the mouth frame's top down to `biteBottom` px
-      // above its feet, across from `biteBack` to `biteFront` of the canvas's width from its left.
+      order: { calm: [0, 1, 2, 3], warn: [4], open: [5, 6, 7, 6], closing: [4] },
+      calmFrameMs: 260, chompMs: 110,
+      shakePx: 3,
+      // Closed and in the warning, he can land on the bud and ride it (`stand`): this share of the
+      // canvas's width, round the middle, at the frame's top less `standDip` px (the bud is round).
+      stand: { share: 0.5, dip: 8 },
       biteBottom: 60, biteBack: 0.1, biteFront: 0.98,
+    },
+    // The angry mushroom: calm, it peeks up and down from the grass, and landing on its cap bounces
+    // the cat up high, like the bounce mushroom (`bounce`). In the warning it shakes, then grins (it
+    // still bounces). Open, it chomps, and bites anything touching it, landing on it too. Its cap is
+    // recoloured purple, with pale green spots (`art.recolor`, hues in degrees).
+    angryMushroom: {
+      art: {
+        sheet: 'images/sprites/mushroom/angry-mushroom-v2.png',
+        recolor: { capHue: 282, spotHue: 100, spotSat: 0.32 },
+      },
+      frames: ['trap-angry-mushroom-1', 'trap-angry-mushroom-2', 'trap-angry-mushroom-3', 'trap-angry-mushroom-4',
+        'trap-angry-mushroom-5', 'trap-angry-mushroom-6', 'trap-angry-mushroom-7', 'trap-angry-mushroom-8'],
+      budHeight: 96, // its first frame (hiding in the grass), as tall as this: the bounce mushroom's height
+      size: { w: 162, h: 123 }, tops: [96, 103, 112, 114, 120, 122, 120, 104],
+      sink: 6, depth: 3.5,
+      // Calm (peeking), the warning (shaking, then grinning), open (chomping: open, shut, open) and
+      // closing (back down).
+      closedMs: 2400, warnMs: 700, openMs: 1200, closingMs: 250,
+      order: { calm: [0, 1], warn: [2, 3], open: [4, 7, 5, 7, 6, 7], closing: [7] },
+      calmFrameMs: 600, chompMs: 120,
+      shakePx: 0,
+      // Landing on its cap while it's calm or warning throws him up: this share of the canvas's
+      // width, round the middle, at the frame's top less `dip` px. `bounce`: his speed up off it
+      // (the bounce mushroom's). It squashes a moment as he lands (`squash`: its height's share).
+      cap: { share: 0.7, dip: 6 },
+      bounce: -1700, squash: { scaleY: 0.82, ms: 140 },
+      biteBottom: 20, biteBack: 0.08, biteFront: 0.95,
     },
     guardian: {
       body: 'guardian-body', awake: 'guardian-awake', arms: ['guardian-arm-left', 'guardian-arm-right'],

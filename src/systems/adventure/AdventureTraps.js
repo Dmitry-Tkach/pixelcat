@@ -8,11 +8,11 @@ import {
 import { TRAP_FREEZE, canFreezeTrap, frostAfterHit, frozenBallBlock } from '../../data/adventure/freeze.js';
 import { freezeTrap, updateTrapIce } from './trapIce.js';
 import { SPORE_BUD, budAfter, budTexture } from './sporeBuds.js';
-import { AdventureFlowers } from './AdventureFlowers.js';
+import { AdventureBiters } from './AdventureBiters.js';
 
 // Builds a level's moving traps (data/adventure/traps.js) and moves them each frame, while play is
-// on: the swinging mace, the stone crusher, the dart idol, the bounce mushroom and the angry flower
-// (AdventureFlowers.js). The rules are in
+// on: the swinging mace, the stone crusher, the dart idol, the bounce mushroom, and the biting
+// angry flower and angry mushroom (AdventureBiters.js). The rules are in
 // systems/adventure/trapLogic.js. Each trap's timing is offset by its column, so two of a kind
 // don't move in step.
 // The crusher and the idol are solid: he can stand on them (addColliders). The crusher carries him
@@ -49,9 +49,8 @@ export class AdventureTraps {
     this.iceBodies = scene.physics.add.staticGroup(); // frozen maces' balls, to stand on
     this.shotList = null; // the cat's rounds in flight (watchShots)
     if (!rules) return;
-    // The angry flowers (AdventureFlowers.js).
-    const flowers = traps.filter((trap) => trap.kind === 'flower');
-    if (rules.flower) this.flowers = new AdventureFlowers(scene, rules.flower, flowers, (name) => this.art(name), hurt, knockOut);
+    // The biting traps, the angry flowers and mushrooms (AdventureBiters.js).
+    this.biters = new AdventureBiters(scene, rules, traps, (name) => this.art(name), hurt, knockOut);
     for (const trap of traps) {
       const x = trap.col * TILE + TILE / 2, feet = (trap.row + 1) * TILE;
       const offset = (trap.col * 397) % 10000; // ms: so traps of a kind don't move in step
@@ -402,7 +401,7 @@ export class AdventureTraps {
   // still bodies, so on a crusher he's told he's standing, to jump.
   addColliders(cat, enemies, canLand) {
     this.enemies = enemies;
-    this.flowers?.addColliders(cat, enemies, canLand);
+    this.biters?.addColliders(cat, enemies, canLand);
     this.scene.physics.add.collider(cat, this.idolBodies);
     this.scene.physics.add.collider(enemies, this.idolBodies);
     this.scene.physics.add.collider(cat, this.crusherBodies, (cat_, image) => {
@@ -548,7 +547,7 @@ export class AdventureTraps {
     this.updateDarts(ms, catRect);
     for (const mushroom of this.mushrooms) this.updateMushroom(mushroom, ms, cat);
     for (const guardian of this.guardians) this.updateGuardian(guardian, ms, cat, catRect);
-    this.flowers?.update(ms, cat, catRect);
+    this.biters?.update(ms, cat, catRect);
     this.prevBottom = body.bottom;
   }
 

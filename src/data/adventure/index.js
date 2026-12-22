@@ -32,6 +32,9 @@ export const ADVENTURE_ART = {
     'trap-mushroom', 'trap-mushroom-squashed',
     // The angry flower's frames (data/adventure/traps.js, flower).
     'trap-flower-1', 'trap-flower-2', 'trap-flower-3', 'trap-flower-4', 'trap-flower-5', 'trap-flower-6', 'trap-flower-7', 'trap-flower-8',
+    // The angry mushroom's frames (data/adventure/traps.js, angryMushroom).
+    'trap-angry-mushroom-1', 'trap-angry-mushroom-2', 'trap-angry-mushroom-3', 'trap-angry-mushroom-4',
+    'trap-angry-mushroom-5', 'trap-angry-mushroom-6', 'trap-angry-mushroom-7', 'trap-angry-mushroom-8',
     // The stone guardian, the level 1 finale's giant (data/adventure/traps.js, guardian).
     'guardian-body', 'guardian-awake', 'guardian-arm-left', 'guardian-arm-right', 'guardian-ball', 'guardian-chain',
     // Mill Falls (level 2): the water wheel, waterfalls and props (data/adventure/millArt.js).
