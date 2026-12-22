@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { SIDI_BOMB, SIDI_FRAME, SIDI_MOVES, sidiFrames, sidiTiming } from '../src/data/adventure/sidi.js';
-import { bombLead, bombTarget, energyAfter, inBlast, secondsToFull } from '../src/systems/adventure/sidiPlan.js';
+import { SIDI_BOMB, SIDI_BUTTON, SIDI_FRAME, SIDI_MOVES, sidiFrames, sidiTiming } from '../src/data/adventure/sidi.js';
+import { bombLead, bombTarget, energyAfter, helpChoice, inBlast, secondsToFull } from '../src/systems/adventure/sidiPlan.js';
+import { sidiButtonLayout } from '../src/ui/AdventureSidiButton.js';
 
 const cut = (move, i) => `images/sprites/sidi/frames/${move} (${i}).png`;
 const prepared = (move, i) => `public/assets/sprites/sidi/${move.toLowerCase()}-${i}.png`;
@@ -212,5 +213,31 @@ describe("Sidi's bombs", () => {
     expect(inBlast(body, 120, 80, 10)).toBe(true); // inside
     expect(inBlast(body, 160, 80, 30)).toBe(true); // 20 px off its side
     expect(inBlast(body, 200, 80, 30)).toBe(false);
+  });
+});
+
+describe("Sidi's help button", () => {
+  const job = { kind: 'lever' };
+  const enemy = { x: 0, y: 0 };
+  it('says what the help key would do, a call spot first', () => {
+    expect(helpChoice({ job, target: enemy, bombReady: true, gunner: enemy })).toBe('job');
+    expect(helpChoice({ target: enemy, bombReady: true, gunner: enemy })).toBe('bomb');
+    expect(helpChoice({ target: enemy, bombReady: false, gunner: enemy })).toBe('decoy');
+    expect(helpChoice({ target: enemy, bombReady: false, gunner: enemy, resting: true })).toBe(null);
+    expect(helpChoice({ target: enemy, bombReady: false })).toBe(null);
+    expect(helpChoice({})).toBe(null);
+  });
+
+  it('has a word for everything she can do', () => {
+    for (const choice of ['job', 'bomb', 'decoy']) expect(SIDI_BUTTON.labels[choice]).toBeTruthy();
+  });
+
+  it('lays out her face, the key and the word left to right, in the middle', () => {
+    const at = sidiButtonLayout(100);
+    expect(at.face).toBeCloseTo(-at.width / 2 + 14);
+    expect(at.key).toBeGreaterThan(at.face);
+    expect(at.label).toBeGreaterThan(at.key);
+    expect(at.label + 100).toBeLessThan(at.width / 2);
+    expect(sidiButtonLayout(160).width - at.width).toBe(60);
   });
 });

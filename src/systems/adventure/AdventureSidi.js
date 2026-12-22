@@ -2,16 +2,17 @@ import { SIDI_BODY, SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, sid
 import { TILE } from '../adventureMap.js';
 import { AdventureBird } from '../../entities/AdventureBird.js';
 import { AdventureSidiBombs } from './AdventureSidiBombs.js';
+import { AdventureSidiButton } from '../../ui/AdventureSidiButton.js';
 import { AdventureSidiJobs } from './AdventureSidiJobs.js';
 import { isFrozen } from './iceBlocks.js';
 import { spinStars } from './sidiStars.js';
 import { newWander, wanderPlan } from './sidiWander.js';
-import { bombLead, bombTarget, callSpotNear, decoyGunner, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
+import { bombLead, bombTarget, callSpotNear, helpChoice, decoyGunner, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
 
 // Sidi the fox in a level: she flies beside Pix, and does the jobs that open his way (the things she
 // works on are AdventureSidiJobs.js; her plans are sidiPlan.js; her settings data/adventure/sidi.js).
-// Her bombs, and the enemies they stun, are AdventureSidiBombs.js.
+// Her bombs, and the enemies they stun, are AdventureSidiBombs.js; the help button is ui/AdventureSidiButton.js.
 // The scene makes her, calls meet(cat) once Pix is there, shots() for its camera (her scene spots),
 // targetFor(enemy) for whom each gunner aims at, holds(enemy, ms) and isStunned(enemy) for her
 // bombs' stuns, update() each frame, and shot(bullet) when a gunner's round reaches her.
@@ -56,6 +57,8 @@ export class AdventureSidi {
     const onHelp = () => this.help();
     key.on('down', onHelp);
     scene.events.once('shutdown', () => key.off('down', onHelp));
+    // The help button: it shows when the help key would send her to do something, and works as the key.
+    this.button = new AdventureSidiButton(scene, () => this.helpNow()?.choice ?? null, onHelp);
     // Already finished once: her scene jobs were done before he got there.
     if (!this.playScenes) for (const job of this.jobs.list) if (job.scene) this.jobs.act(job, true);
   }
@@ -87,6 +90,7 @@ export class AdventureSidi {
 
   update(ms, time) {
     this.bombs.updateEnergy(ms);
+    this.button.update(ms);
     if (this.held) this.holdBomb();
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     this.sign.setVisible(Boolean(job) && !this.busy);
@@ -208,32 +212,37 @@ export class AdventureSidi {
   // ----- The help key -----
 
   help() {
-    const { scene } = this;
-    if (!scene.playing || scene.shots?.playing || this.busy) return;
-    const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
-    if (job) {
+    const now = this.helpNow();
+    if (!now) return; // busy, or the level isn't playing
+    if (now.choice === 'job') {
       this.busy = 'call';
-      this.goDo(job);
-      return;
+      this.goDo(now.job);
+    } else if (now.choice === 'bomb') {
+      this.startBomb(now.target);
+    } else if (now.choice === 'decoy') {
+      this.startDecoy(now.gunner);
+    } else if (now.gunner) {
+      this.scene.showHint('Sidi: "Give me a moment to catch my breath!"', 1400);
+    } else {
+      const seconds = this.bombs.secondsLeft;
+      this.scene.showHint(now.target ? `Sidi: "My bomb is ready in ${seconds} second${seconds === 1 ? '' : 's'}!"` : 'Sidi: "Nothing for me to do here!"', 1400);
     }
+  }
+
+  /**
+   * What the help key would do now (sidiPlan.js helpChoice), with what it would do it to: { choice,
+   * job, target, gunner }; null while she's busy or the level isn't playing.
+   */
+  helpNow() {
+    const { scene } = this;
+    if (!scene.playing || scene.shots?.playing || this.busy) return null;
+    const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     // Enemies on the ground or on a gun, awake (not the birds, nor frozen ones).
     const enemies = scene.enemies.getChildren().filter((e) => !(e instanceof AdventureBird) && !isFrozen(e));
     const target = bombTarget(this.cat, enemies, TILE);
-    if (target && this.bombs.full) {
-      this.startBomb(target);
-      return;
-    }
     const gunner = decoyGunner(this.cat, enemies.filter((e) => typeof e.seesCat === 'function'), TILE);
-    if (!gunner) {
-      const seconds = this.bombs.secondsLeft;
-      scene.showHint(target ? `Sidi: "My bomb is ready in ${seconds} second${seconds === 1 ? '' : 's'}!"` : 'Sidi: "Nothing for me to do here!"', 1400);
-      return;
-    }
-    if (scene.time.now < this.restUntil) {
-      scene.showHint('Sidi: "Give me a moment to catch my breath!"', 1400);
-      return;
-    }
-    this.startDecoy(gunner);
+    const choice = helpChoice({ job, target, bombReady: this.bombs.full, gunner, resting: scene.time.now < this.restUntil });
+    return { choice, job, target, gunner };
   }
 
   // ----- Moving -----

@@ -191,3 +191,15 @@ export function inBlast(body, x, y, radius) {
   const nearY = Math.min(Math.max(y, body.top), body.bottom);
   return Math.hypot(x - nearX, y - nearY) <= radius;
 }
+
+/**
+ * What the help key would send her to do now: 'job' (a call spot is near), 'bomb' (an enemy is in
+ * reach and her bomb is ready), 'decoy' (a gunner is near and she has caught her breath), or null
+ * (nothing). The key and the help button both go by it, so they never disagree.
+ */
+export function helpChoice({ job, target, bombReady, gunner, resting }) {
+  if (job) return 'job';
+  if (target && bombReady) return 'bomb';
+  if (gunner && !resting) return 'decoy';
+  return null;
+}

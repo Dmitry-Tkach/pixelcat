@@ -128,6 +128,19 @@ export const SIDI_BOMB = {
   hud: { x: 260, y: 36, segment: 9, gap: 2, height: 14 },
 };
 
+// The help button: a small box at the bottom of the screen, in the story's look, that pops up
+// whenever the help key would send her to do something, with her face, the key and what she'd do
+// (`labels`, by what it is: a call spot's job, a bomb or the decoy). It can be tapped too. Its
+// middle is `fromBottom` px above the screen's bottom. `face`: the part of her standing frame
+// shown as her face (px, in the frame), at `faceScale`. It pops in over `popMs` and, while it
+// shows, breathes in and out by `pulse` every `pulseMs`. Whether to show it is checked every
+// `checkMs`, not every frame (a slow computer has enough to do).
+export const SIDI_BUTTON = {
+  fromBottom: 64, depth: 100, checkMs: 100, popMs: 220, pulse: 1.06, pulseMs: 520,
+  face: { x: 68, y: 48, w: 80, h: 74 }, faceScale: 0.7,
+  labels: { job: 'Help!', bomb: 'Bomb!', decoy: 'Decoy!' },
+};
+
 // Her jobs: the move she does, and where she is for it. On the ground (lever, button, ladder): she
 // lands beside the thing, `stand` px across from its middle (negative: to its left), facing it.
 // In the air (`air`: the rope): she hovers with her hands at the cut, `hands` px from her feet
