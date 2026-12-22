@@ -40,6 +40,7 @@ import { AdventurePlatforms } from '../systems/AdventurePlatforms.js';
 import { MAX_FALL_SPEED, ONE_WAY, TILE, TILE_BIAS, pillarFoot, readAdventureMap } from '../systems/adventureMap.js';
 import { bossTouch } from '../systems/adventure/bosses/bossTouch.js';
 import { AdventureBossBar } from '../ui/AdventureBossBar.js';
+import { AdventureHintBox } from '../ui/AdventureHintBox.js';
 import { addMenuButton, showGameMenu } from '../ui/adventureGameMenu.js';
 import { Effects } from '../ui/Effects.js';
 import { showDizzyStars } from '../systems/adventure/dizzyStars.js';
@@ -678,16 +679,14 @@ export class AdventureScene extends Phaser.Scene {
     this.drawBeamPips();
     // The minigun's ammo belt, once he has it: every kind he carries, the one he's firing lit up.
     this.ammoBelt = new AdventureAmmoBelt(this);
-    this.hint = fixed(this.add.text(GAME.WIDTH / 2, 150, '', { ...HUD_STYLE, fontSize: '30px', align: 'center' }).setOrigin(0.5));
+    this.hint = new AdventureHintBox(this, 100, GAME.WIDTH);
     // The game menu's button, in the top right corner (ui/adventureGameMenu.js). Esc and P open it too.
     this.menuButton = addMenuButton(this, () => this.togglePause());
     this.showHint(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal\nX claw · Shift dash · C beam · find the minigun to shoot`, 4200);
   }
 
   showHint(text, ms = 2200) {
-    this.hint.setText(text).setAlpha(1);
-    this.tweens.killTweensOf(this.hint);
-    this.tweens.add({ targets: this.hint, alpha: 0, delay: ms, duration: 400 });
+    this.hint.show(text, ms);
   }
 
   updateHud() {
@@ -714,7 +713,7 @@ export class AdventureScene extends Phaser.Scene {
   fitToScreen() {
     this.backdrop.fit();
     this.moodWash.setSize(GAME.WIDTH, GAME.HEIGHT);
-    this.hint.setX(GAME.WIDTH / 2);
+    this.hint.layout(GAME.WIDTH);
     this.menuButton.layout();
     this.bossBar?.layout();
   }

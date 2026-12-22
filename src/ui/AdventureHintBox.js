@@ -1,0 +1,69 @@
+// The level's hint box: the level's name and controls at the start, and short messages after
+// ("Checkpoint", "Beam ready! Press C"). It has the legend story's look (storyWords.js): an
+// ink-blue box with a gold border and a thin line inside it, and the pale gold italic words of
+// the narration. The box grows to fit its words.
+import {
+  BOX_ALPHA, BOX_BORDER, BOX_BORDER_WIDTH, BOX_FILL, BOX_INNER_ALPHA, BOX_INNER_INSET, BOX_RADIUS, FONT, NARRATION,
+} from '../systems/adventure/storyWords.js';
+
+// Where the box's middle sits from the top of the screen (px), and how far its words may run
+// before they wrap onto a new line.
+const HINT_Y = 150;
+const HINT_WRAP = 820;
+// The room between the words and the box's edge (px), across and up and down.
+const PAD_X = 34;
+const PAD_Y = 16;
+// How long it takes to fade away (ms), once its time is up.
+const FADE_MS = 400;
+
+/** The box's size (px) for words `width` by `height` px: the words plus the room round them. */
+export function hintBoxSize(width, height) {
+  return { width: Math.ceil(width + PAD_X * 2), height: Math.ceil(height + PAD_Y * 2) };
+}
+
+export class AdventureHintBox {
+  /** Makes the box in `scene`, fixed to the screen at `depth`, hidden until it shows words. */
+  constructor(scene, depth, screenWidth) {
+    this.scene = scene;
+    this.box = scene.add.graphics();
+    this.words = scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: `${NARRATION.size}px`, fontStyle: NARRATION.style, color: NARRATION.color,
+      align: 'center', wordWrap: { width: HINT_WRAP },
+    }).setOrigin(0.5);
+    this.group = scene.add.container(0, HINT_Y, [this.box, this.words]).setScrollFactor(0).setDepth(depth).setAlpha(0);
+    this.layout(screenWidth);
+    // The game's font loads from the web: draw the box again once it is in, as its size may change.
+    document.fonts?.ready.then(() => {
+      if (!this.words.scene) return; // the level has closed
+      this.words.updateText();
+      this.draw();
+    });
+  }
+
+  /** Shows `text` for `ms`, then fades it away. */
+  show(text, ms) {
+    this.words.setText(text);
+    this.draw();
+    this.scene.tweens.killTweensOf(this.group);
+    this.group.setAlpha(1);
+    this.scene.tweens.add({ targets: this.group, alpha: 0, delay: ms, duration: FADE_MS });
+  }
+
+  /** Keeps it in the middle of a screen `screenWidth` px wide, as the window changes size. */
+  layout(screenWidth) {
+    this.group.setX(screenWidth / 2);
+  }
+
+  // Draws the box round its words, in the story box's look.
+  draw() {
+    const { width, height } = hintBoxSize(this.words.width, this.words.height);
+    const x = -width / 2;
+    const y = -height / 2;
+    const i = BOX_INNER_INSET;
+    this.box.clear()
+      .fillStyle(BOX_FILL, BOX_ALPHA).fillRoundedRect(x, y, width, height, BOX_RADIUS)
+      .lineStyle(BOX_BORDER_WIDTH, BOX_BORDER, 1).strokeRoundedRect(x, y, width, height, BOX_RADIUS)
+      .lineStyle(1, BOX_BORDER, BOX_INNER_ALPHA)
+      .strokeRoundedRect(x + i, y + i, width - i * 2, height - i * 2, BOX_RADIUS - i / 2);
+  }
+}
