@@ -220,7 +220,7 @@ export function checkAdventureLevel(level) {
   errors.push(...wheelProblems(level));
   errors.push(...drawbridgeProblems(level));
   errors.push(...ropeProblems(level, tiles));
-  errors.push(...swingProblems(level, TILE, (c, r) => map[r]?.[c] === '#'));
+  errors.push(...swingProblems(level, TILE, (c, r) => map[r]?.[c] === '#', undefined, (c, r) => ['#', '='].includes(map[r]?.[c])));
   errors.push(...owlFightProblems(level));
   errors.push(...rockProblems(level));
   errors.push(...poolProblems(level));

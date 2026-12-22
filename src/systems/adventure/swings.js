@@ -6,7 +6,9 @@ import { SWING } from '../../data/adventure/swings.js';
 /** A level's swinging rope with its defaults filled in, and its beam's point (px): { ...def, x, y, length (px) }. */
 export function swingOf(def, tile, swing = SWING) {
   const d = { ...swing.defaults, ...def };
-  return { ...d, x: d.col * tile + tile / 2, y: (d.row + 1) * tile, length: d.length * tile, amplitude: (d.swingDeg * Math.PI) / 180 };
+  // The beam sits at the top of its cell, right under what it hangs from; the rope hangs from its
+  // bottom.
+  return { ...d, x: d.col * tile + tile / 2, y: d.row * tile + swing.beam.h, length: d.length * tile, amplitude: (d.swingDeg * Math.PI) / 180 };
 }
 
 /** Its angle `ms` into the level, and how fast it's turning (radians a second): { angle, turn }. */
@@ -123,13 +125,15 @@ export function swingFeetCells(s, tile, { hangDepth = SWING.hangDepth, stepDeg =
  * row): whether a cell is ground. Its beam must be in an empty cell; and the rope, and Pix hanging
  * from it (swing.hangDepth px of him under his paws), clear of the ground all through its swing.
  */
-export function swingProblems(level, tile, solidAt, swing = SWING) {
+export function swingProblems(level, tile, solidAt, swing = SWING, holdsAt = solidAt) {
   const { hangDepth } = swing;
   const errors = [];
   (level.swings ?? []).forEach((def, i) => {
     const s = swingOf(def, tile, swing);
     const name = `swinging rope ${i + 1} at (${def.col}, ${def.row})`;
     if (solidAt(def.col, def.row)) errors.push(`${name}: its beam is inside the ground`);
+    // The owner: a rope must hang from something, not in the air under it.
+    if (!holdsAt(def.col, def.row - 1)) errors.push(`${name}: nothing over its beam to hang from (ground or an island)`);
     const reach = holdAlong(s, swing) + hangDepth;
     const step = Math.PI / 90;
     for (let a = -s.amplitude; a <= s.amplitude + 1e-9 && errors.length < 50; a += step) {

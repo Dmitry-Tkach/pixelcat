@@ -6,8 +6,8 @@
 // Phaser) systems/adventure/swings.js.
 //
 // A level lists its swinging ropes (mapBuilder's swing()): { col, row, length, swingDeg, periodMs,
-// phaseMs }. (col, row) is the cell its beam is in: the rope hangs from the middle of that cell's
-// bottom. length: in cells. swingDeg: how far it swings each way from hanging straight down.
+// phaseMs }. (col, row) is the cell its beam is in, right under ground or an island it hangs from
+// (the level check insists): the beam sits at the top of the cell, the rope hangs from its middle. length: in cells. swingDeg: how far it swings each way from hanging straight down.
 // periodMs: one swing there and back. phaseMs: where it is in its swing as the level starts, so
 // ropes side by side can swing out of step. Left out, they're SWING.defaults.
 

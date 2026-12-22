@@ -13,8 +13,8 @@ const TILE = 64;
 const rope = swingOf({ col: 10, row: 2, length: 4, swingDeg: 40, periodMs: 2000, phaseMs: 0 }, TILE);
 
 describe('a swinging rope', () => {
-  it('hangs from the bottom middle of its beam cell, its defaults filled in', () => {
-    expect(rope).toMatchObject({ x: 10 * TILE + TILE / 2, y: 3 * TILE, length: 4 * TILE });
+  it('hangs from its beam, at the top middle of its cell (right under what holds it), its defaults filled in', () => {
+    expect(rope).toMatchObject({ x: 10 * TILE + TILE / 2, y: 2 * TILE + SWING.beam.h, length: 4 * TILE });
     expect(swingOf({ col: 1, row: 1 }, TILE)).toMatchObject({ ...SWING.defaults, length: SWING.defaults.length * TILE });
   });
 
@@ -122,11 +122,14 @@ describe('a swinging rope', () => {
   });
 
   it('is checked: its beam out of the ground, and nothing in its way as it swings', () => {
-    const open = (c, r) => r >= 20;
-    expect(swingProblems({ swings: [{ col: 10, row: 2 }] }, TILE, open)).toEqual([]);
-    expect(swingProblems({ swings: [{ col: 10, row: 2 }] }, TILE, (c, r) => r === 2 && c === 10)[0]).toMatch(/beam is inside the ground/);
-    const wall = (c, r) => c === 13 && r === 7; // a block where it swings
-    expect(swingProblems({ swings: [{ col: 10, row: 2 }] }, TILE, wall)[0]).toMatch(/swings into the ground/);
+    const roof = (c, r) => r === 1; // what it hangs from
+    const one = { swings: [{ col: 10, row: 2 }] };
+    expect(swingProblems(one, TILE, (c, r) => r >= 20, SWING, roof)).toEqual([]);
+    expect(swingProblems(one, TILE, (c, r) => r === 2 && c === 10, SWING, roof)[0]).toMatch(/beam is inside the ground/);
+    const wall = (c, r) => c === 13 && r === 6; // a block where it swings
+    expect(swingProblems(one, TILE, wall, SWING, roof)[0]).toMatch(/swings into the ground/);
+    // Nothing over its beam: it would hang in the air (the owner saw a gap over them).
+    expect(swingProblems(one, TILE, () => false)[0]).toMatch(/nothing over its beam/);
   });
 
   it('is placed by the map builder, in an empty cell', () => {
