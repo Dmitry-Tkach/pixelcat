@@ -14,6 +14,7 @@
 //                          long. drawbridges() lists them.
 //   ropeBridge(from, to, row, look)  a bridge that's simply there, of rope planks: a drawbridge with
 //                          no switch, down from the start.
+//   thorns(from, to, row)  thorns at the bottom of a pit: a fall on them is a fall out (pitThorns())
 //   swing(col, row, { length, swingDeg, periodMs, phaseMs })  a rope swinging by itself from a beam
 //                          (data/adventure/swings.js); swings() lists them.
 //   rope(from, to, { sag, knots, branches, gaps })  a rope he slides along, hanging, a zip line
@@ -49,6 +50,7 @@ export function mapBuilder(cols, rows) {
   const drawbridges = [];
   const ropes = [];
   const swings = [];
+  const pitThorns = [];
   const walkways = [];
   const masonry = [];
   const rocks = [];
@@ -145,6 +147,14 @@ export function mapBuilder(cols, rows) {
       swings.push({ col, row, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)) });
       return builder;
     },
+    // Thorns at the bottom of a pit he can't climb out of (a dry dip under a wheel): spikes in row
+    // `row` from `from` to `to`, and a fall on them is a fall out of the level, a heart and back to
+    // the checkpoint, not a hit that leaves him standing on more of them. pitThorns() lists them.
+    thorns(from, to, row) {
+      for (let col = from; col <= to; col++) builder.put(col, row, '^');
+      pitThorns.push({ from, to, row });
+      return builder;
+    },
     // Its posts stand on the floor of their cells, so the cells must be empty.
     rope(from, to, { sag, knots, branches, gaps } = {}) {
       for (const [c, r, kind] of [from, to]) {
@@ -230,6 +240,7 @@ export function mapBuilder(cols, rows) {
     walkways: () => walkways.map((w) => ({ ...w, ...(w.posts ? { posts: [...w.posts] } : {}) })),
     masonry: () => masonry.map((m) => ({ ...m, cols: [...m.cols], rows: [...m.rows] })),
     swings: () => swings.map((s) => ({ ...s })),
+    pitThorns: () => pitThorns.map((t) => ({ ...t })),
     ropes: () => ropes.map((r) => ({ ...r, from: [...r.from], to: [...r.to], ...(r.knots ? { knots: [...r.knots] } : {}), ...(r.branches ? { branches: [...r.branches] } : {}), ...(r.gaps ? { gaps: r.gaps.map((g) => [...g]) } : {}) })),
     drawbridges: () => drawbridges.map((d) => ({ ...d, ...(d.switch ? { switch: { ...d.switch } } : {}) })),
   };

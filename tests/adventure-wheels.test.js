@@ -111,15 +111,21 @@ describe('arrow stones', () => {
   });
 });
 
-describe("Mill Falls' thorns in the river", () => {
-  it('stand in the water under each wheel over the river, but not in the little wheel\'s dry dip', async () => {
+describe("Mill Falls' thorns under the little wheel", () => {
+  it("line the floor of its dry dip, as pit thorns (a fall out), and the river's wheels have none", async () => {
     const { WOOD_MILL_LEVEL: L } = await import('../src/data/adventure/wood2.js');
-    const row = L.water.row - 1; // their tips just over the water
-    const thorn = (col) => L.map[row][col] === '^';
-    for (const wheel of L.wheels.filter((w) => w.row >= 27 && w.col > 50)) {
-      expect(thorn(wheel.col), `under the wheel at ${wheel.col}`).toBe(true);
-    }
     const little = L.wheels.find((w) => w.col < 50);
-    expect(L.map.some((r) => r[little.col] === '^')).toBe(false);
+    expect(L.pitThorns).toHaveLength(1);
+    const [pit] = L.pitThorns;
+    expect(little.col).toBeGreaterThanOrEqual(pit.from);
+    expect(little.col).toBeLessThanOrEqual(pit.to);
+    for (let col = pit.from; col <= pit.to; col++) expect(L.map[pit.row][col]).toBe('^');
+    expect(L.map[L.water.row - 1].includes('^')).toBe(false); // nothing in the river
+  });
+
+  it('are made by the map builder, and listed', () => {
+    const level = mapBuilder(10, 6).ground(0, 9, 5).thorns(2, 4, 4);
+    expect(level.rows()[4].slice(2, 5)).toBe('^^^');
+    expect(level.pitThorns()).toEqual([{ from: 2, to: 4, row: 4 }]);
   });
 });

@@ -205,7 +205,7 @@ export class AdventureScene extends Phaser.Scene {
     this.physics.add.collider(this.cat, this.solids, (cat, block) => this.bumpInto(block));
     this.physics.add.overlap(this.cat, this.pickups, (cat, item) => this.collect(item),
       (cat, item) => !item.pickupRadius || AdventureMoves.near(cat.body, item.body.center.x, item.body.center.y, item.pickupRadius));
-    this.physics.add.overlap(this.cat, this.spikes, (cat, spike) => (spike.inRiver && this.water.over(spike.x) ? this.fellOnRiverThorns(spike) : this.hurt(spike.x)));
+    this.physics.add.overlap(this.cat, this.spikes, (cat, spike) => (spike.pit ? this.fellOnPitThorns(spike) : this.hurt(spike.x)));
     this.physics.add.overlap(this.cat, this.lanterns, (cat, lantern) => this.reachCheckpoint(lantern));
     this.physics.add.overlap(this.cat, this.portalZone, () => {
       if (this.portalLocked && !this.tryPortalLock()) return;
@@ -626,7 +626,8 @@ export class AdventureScene extends Phaser.Scene {
           const { hit } = spikesOf(this.level.world);
           const zone = this.add.zone(x, y - hit.h / 2, hit.w, hit.h);
           this.physics.add.existing(zone, true);
-          zone.inRiver = object.row === (this.level.water?.row ?? -2) - 1; // standing in the river (thornsInRiver)
+          // At the bottom of a pit (mapBuilder thorns): a fall on them is a fall out of the level.
+          zone.pit = (this.level.pitThorns ?? []).some((t) => object.row === t.row && object.col >= t.from && object.col <= t.to);
           this.spikes.push(zone);
           break;
         }
@@ -1380,9 +1381,9 @@ export class AdventureScene extends Phaser.Scene {
     if (body.top > this.water.surfaceY + WATER.sinkPx) this.fellOut();
   }
 
-  // Thorns standing in the river (under Mill Falls' wheels): falling on them is falling in the
-  // river, one heart and back to the checkpoint, not a hurt and then the water's heart too.
-  fellOnRiverThorns(spike) {
+  // Thorns at the bottom of a pit (Mill Falls' little wheel's dip): falling on them is falling out of
+  // the level, one heart and back to the checkpoint, not a hit that leaves him on more thorns.
+  fellOnPitThorns(spike) {
     this.effects.impact(this.cat.x, spike.y, 0.6);
     this.fellOut();
   }
