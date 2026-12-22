@@ -123,7 +123,7 @@ export const SIDI_HELP = {
 // `paws`: where the bomb sits as she carries it, from her feet point (px, on screen, the way she
 // faces, and up). `releaseAt`: the frame of her drop that lets go. Her cheer after it lasts `cheerMs`.
 export const SIDI_BOMB = {
-  chargeMs: 30000, segments: 10, reach: 9, above: 3, gravity: 1500, fuseMs: 1600, blast: 1.6, stunMs: 2200,
+  chargeMs: 15000, segments: 10, reach: 9, above: 3, gravity: 1500, fuseMs: 1600, blast: 1.6, stunMs: 2200,
   paws: { x: 18, up: 40 }, releaseAt: 3, cheerMs: 500, scale: 0.9,
   hud: { x: 260, y: 36, segment: 9, gap: 2, height: 14 },
 };
