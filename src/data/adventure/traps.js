@@ -17,7 +17,7 @@
 //             into a huge mouth and bites anything touching its head, the cat or an enemy, then
 //             closes again. It turns to face the cat as it opens. phaseMs: where in its time it
 //             starts (flowers side by side with a small lag between them open one after another)
-//   angryMushroom  an angry mushroom standing at (col, row), its cap purple. Calm, it peeks from
+//   angryMushroom  an angry mushroom standing at (col, row). Calm, it peeks from
 //             the grass, and landing on its cap bounces the cat up high. Now and then it shakes and
 //             grins (the warning, still bouncy), opens into a huge mouth and chomps, biting anything
 //             touching it, then goes back down. phaseMs, as for the flower
@@ -118,13 +118,9 @@ export const TRAPS = {
     },
     // The angry mushroom: calm, it peeks up and down from the grass, and landing on its cap bounces
     // the cat up high, like the bounce mushroom (`bounce`). In the warning it shakes, then grins (it
-    // still bounces). Open, it chomps, and bites anything touching it, landing on it too. Its cap is
-    // recoloured purple, with pale green spots (`art.recolor`, hues in degrees).
+    // still bounces). Open, it chomps, and bites anything touching it, landing on it too.
     angryMushroom: {
-      art: {
-        sheet: 'images/sprites/mushroom/angry-mushroom-v2.png',
-        recolor: { capHue: 282, spotHue: 100, spotSat: 0.32 },
-      },
+      art: { sheet: 'images/sprites/mushroom/angry-mushroom-v2.png' }, // red, as the owner drew it
       frames: ['trap-angry-mushroom-1', 'trap-angry-mushroom-2', 'trap-angry-mushroom-3', 'trap-angry-mushroom-4',
         'trap-angry-mushroom-5', 'trap-angry-mushroom-6', 'trap-angry-mushroom-7', 'trap-angry-mushroom-8'],
       budHeight: 96, // its first frame (hiding in the grass), as tall as this: the bounce mushroom's height

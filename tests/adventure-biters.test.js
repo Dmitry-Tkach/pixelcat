@@ -102,9 +102,8 @@ describe('the angry mushroom', () => {
     expect(mushroom.bounce).toBeLessThan(-1104); // a normal jump's speed up
   });
 
-  it('is purple: its cap is recoloured, the owner\'s sheet left as it is', () => {
-    expect(mushroom.art.recolor.capHue).toBeGreaterThan(260);
-    expect(mushroom.art.recolor.capHue).toBeLessThan(300);
+  it("keeps the owner's colours: only a kind with `art.recolor` is recoloured", () => {
+    expect(mushroom.art.recolor).toBeUndefined();
   });
 
   it('sees him land on its cap from above, and only over it', () => {
