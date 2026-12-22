@@ -220,27 +220,31 @@ describe("level 1's Rope Run, over the maces", () => {
   });
 });
 
-describe("level 3's High Ropes, over the Bell Ruins", () => {
-  const branch = '149,16'; // the branch by the Spore Lift's trunk top, where the ropes end
-  const withoutLift = (L) => L.traps.filter((t) => !(t.kind === 'angryMushroom' && t.col >= 148 && t.col <= 151));
-
-  it('has four ropes, all different, with a pterodactyl flying its beat in each gap', async () => {
+describe("level 3's River Ropes, over the water before the boss", () => {
+  it('has three ropes, all timed differently, with a pterodactyl flying its beat in each gap', async () => {
     const { WOOD_HEART_LEVEL: L } = await import('../src/data/adventure/wood3.js');
-    expect(L.swings).toHaveLength(4);
-    expect(new Set(L.swings.map((d) => d.periodMs)).size).toBe(4); // no two timed alike
+    expect(L.swings).toHaveLength(3);
+    expect(new Set(L.swings.map((d) => d.periodMs)).size).toBe(3); // no two jumps timed alike
     const cols = L.swings.map((d) => d.col).sort((a, b) => a - b);
-    const beats = L.birds.filter((b) => b.patrol && b.col > cols[0] && b.col < cols[3]);
-    expect(beats).toHaveLength(3);
-    beats.forEach((bird) => expect(cols.some((c, i) => bird.col > c && bird.col < cols[i + 1])).toBe(true));
+    const beats = L.birds.filter((b) => b.patrol && b.col > cols[0] && b.col < cols[2]);
+    expect(beats).toHaveLength(2);
+    beats.forEach((bird, i) => {
+      expect(bird.col).toBeGreaterThan(cols[i]);
+      expect(bird.col).toBeLessThan(cols[i + 1]);
+    });
   });
 
-  it('leads to the trunk-top branch, and only all four ropes in turn get him there', async () => {
+  it('crosses the river on its own: with the islands over the water taken away, the ropes get him over', async () => {
     const { WOOD_HEART_LEVEL: L } = await import('../src/data/adventure/wood3.js');
-    const traps = withoutLift(L);
-    expect(adventureRoutes({ ...L, traps }).reached.has(branch)).toBe(true);
+    const river = (x) => x >= 155 && x <= 185;
+    const map = L.map.map((row) => [...row].map((ch, x) => (ch === '=' && river(x) ? '.' : ch)).join(''));
+    const traps = L.traps.filter((t) => !river(t.col));
+    const bank = '187,33'; // the far bank, before the boss
+    expect(adventureRoutes({ ...L, map, traps }).reached.has(bank)).toBe(true);
+    // And only by all three: without any one, he can't.
     for (const skip of L.swings) {
       const swings = L.swings.filter((d) => d !== skip);
-      expect(adventureRoutes({ ...L, traps, swings }).reached.has(branch), `without the rope at ${skip.col}`).toBe(false);
+      expect(adventureRoutes({ ...L, map, traps, swings }).reached.has(bank), `without the rope at ${skip.col}`).toBe(false);
     }
   });
 });
