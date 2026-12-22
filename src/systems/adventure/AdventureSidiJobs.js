@@ -145,7 +145,12 @@ export class AdventureSidiJobs {
     const { scene } = this;
     const { falls, fallen } = job.shape;
     this.drawRope(job, true);
-    const lie = () => this.layBridge(job);
+    // Lying, it settles half its thickness down, so its top is level with the ground at its foot:
+    // a flat way across, no step onto it or off it. Its ends go behind the banks it rests on.
+    const lie = () => {
+      job.tree.setY(fallen.y + TREE_THICK / 2);
+      this.layBridge(job);
+    };
     if (quiet) {
       job.tree.setAngle(falls * 90);
       lie();
@@ -178,7 +183,7 @@ export class AdventureSidiJobs {
   // The fallen tree's top, as a body Pix stands on.
   layBridge(job) {
     const { fallen } = job.shape;
-    const top = fallen.y - TREE_THICK / 2;
+    const top = fallen.y; // level with the ground at its foot (fellTree)
     const zone = this.scene.add.zone((fallen.left + fallen.right) / 2, top + TREE_THICK / 4, fallen.right - fallen.left, TREE_THICK / 2);
     this.bridges.add(zone);
   }

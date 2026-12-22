@@ -78,19 +78,19 @@ level.put(53, 29, 'B').ground(54, 69, 26)
 // under the gunner's island and slams onto the first island. Above the spiky one, a step leads up to the
 // gunner's island, with a rage mushroom and a crystal.
 const FALLING_TREE = {
-  kind: 'rope', col: 78, row: 26, length: 8.8, falls: -1, rope: { up: 3.5, across: 1.1 },
+  kind: 'rope', col: 78, row: 25, length: 8.8, falls: -1, rope: { up: 3.5, across: 1.1 },
   // Pix stops at the Mace Ledge's end, and the camera frames the water, the tree and him.
   scene: { when: { cols: [66, 69], rows: [25, 25] }, look: { col: 74, row: 22.5 } },
 };
 level.gap(70, 97)
-  .coins(72, 76, 26) // over the water, along where the tree will lie
-  .island(78, 81, 27).coins(78, 81, 25).put(81, 26, 'f')
-  .trap('crusher', 80, 19) // hanging high under the gunner's island, it slams down onto the island
+  .coins(72, 76, 25) // over the water, along where the tree will lie
+  .island(78, 81, 26).coins(78, 81, 24).put(81, 25, 'f') // level with the Mace Ledge: the fallen tree joins them flat
+  .trap('crusher', 80, 18) // hanging high under the gunner's island, it slams down onto the island
   .island(84, 87, 24).put(86, 23, 'v')
   .island(91, 94, 27).put(93, 26, 'c').coins(95, 96, 26)
   .island(88, 89, 21) // the step up
   // The gunner's island starts past the tree's top, so the tree stands clear of it.
-  .island(80, 86, 18).put(84, 17, '1').put(82, 17, 'm').put(80, 17, '*').coins(81, 81, 17)
+  .island(80, 86, 17).put(84, 16, '1').put(82, 16, 'm').put(80, 16, '*').coins(81, 81, 16)
   // The way back down from up there, marked in coins: onto the step, then the last island.
   .put(87, 18, 'o').put(87, 19, 'o').put(90, 22, 'o').put(90, 24, 'o');
 
