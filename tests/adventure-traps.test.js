@@ -12,7 +12,7 @@ import {
 import { TILE, checkAdventureLevel, readAdventureMap } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 
-const PICTURE_KEYS = ['gallows', 'link', 'ball', 'calm', 'angry', 'dart', 'squashed', 'body', 'awake', 'arms'];
+const PICTURE_KEYS = ['gallows', 'link', 'ball', 'calm', 'angry', 'dart', 'squashed', 'body', 'awake', 'arms', 'frames'];
 const pictures = (rules) => Object.values(rules).flatMap((kind) => Object.entries(kind)
   .filter(([key]) => PICTURE_KEYS.includes(key))
   .flatMap(([, value]) => value)

@@ -6,6 +6,7 @@ import { FLASH, FLASH_KEY, FLASH_PATH, GUNNERS, flashFrameCount, gunnerAnimKey, 
 import { ADVENTURE_ART, adventureKey, adventurePath } from '../data/adventure/index.js';
 import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
 import { SIDI_TEST } from '../data/adventure/sidiTest.js';
+import { FLOWER_TEST } from '../data/adventure/flowerTest.js';
 import { SHOT_ART, SHOT_PATH, shotKey } from '../systems/adventure/shotLook.js';
 import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/backdrop.js';
 import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
@@ -127,5 +128,6 @@ export function bossTryOutArena() {
   if (!import.meta.env.DEV) return null;
   const params = new URLSearchParams(location.search);
   if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
+  if (params.has('flowers')) return FLOWER_TEST; // the angry flower's test level (data/adventure/flowerTest.js)
   return BOSS_ARENAS[params.get('boss')] ?? null;
 }

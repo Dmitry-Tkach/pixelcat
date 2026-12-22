@@ -12,6 +12,11 @@
 //   idol      a stone head standing at (col, row) that shoots darts across the path; { facing: -1 }
 //             to shoot left. Its stone is solid: he can stand on its head, above its darts
 //   mushroom  a bouncy mushroom standing at (col, row): landing on it throws the cat up high
+//   flower    an angry flower standing at (col, row). Closed, it's a red-orange bud, breathing, safe
+//             to land on (from above, like an island). Now and then it shakes (the warning), opens
+//             into a huge mouth and bites anything touching its head, the cat or an enemy, then
+//             closes again. It turns to face the cat as it opens. phaseMs: where in its time it
+//             starts (flowers side by side with a small lag between them open one after another)
 //   guardian  a giant stone statue standing on a stone platform, solid (his body fills it, so there's
 //             no way over him), his feet at row + 1,
 //             his middle on column col's left edge. He wakes as he comes into view, and swings a
@@ -23,7 +28,7 @@
 // The pictures are cut from the owner's sheet (images/levels/forest/obstacles.png) by
 // tools/adventure-traps-art.mjs, at the heights below (px, as shown). Places inside a picture are
 // fractions of its width and height, from its top left.
-export const TRAP_KINDS = ['mace', 'crusher', 'idol', 'mushroom', 'guardian'];
+export const TRAP_KINDS = ['mace', 'crusher', 'idol', 'mushroom', 'guardian', 'flower'];
 
 export const TRAPS = {
   wood: {
@@ -78,6 +83,28 @@ export const TRAPS = {
       capTop: 0.9, // where he lands on it: this share of its height above its foot
       capShare: 0.8, // the share of its width he can land on
       squashMs: 140, // how long it stays squashed
+    },
+    // The angry flower: the owner's sheet (images/sprites/angry-flower), cut by
+    // tools/adventure-flower-art.mjs into `frames`: 1-4 the closed bud breathing, 5 the bud about to
+    // open, 6-8 the mouth biting. All on one canvas (`size`, px as shown), its feet at the bottom
+    // middle; `tops`: each frame's top, px above its feet (both printed by the tool).
+    flower: {
+      frames: ['trap-flower-1', 'trap-flower-2', 'trap-flower-3', 'trap-flower-4', 'trap-flower-5', 'trap-flower-6', 'trap-flower-7', 'trap-flower-8'],
+      budHeight: 128, // the closed bud's first frame, as tall as this (Pix is about 120)
+      size: { w: 128, h: 153 }, tops: [128, 135, 142, 136, 132, 143, 152, 134],
+      sink: 6, depth: 3.5, // px its stones sit into the ground
+      // Its time, round and round: closed (breathing), the warning (it shakes), open (biting), and
+      // closing. Closed and warning, it's safe to stand on; open, it bites.
+      closedMs: 2600, warnMs: 650, openMs: 1300, closingMs: 200,
+      breathMs: 260, // each breathing frame (1-4)
+      chompMs: 110, // each biting frame (6-8, and back)
+      shakePx: 3, // how far it shakes in the warning, each way
+      // Where he stands on the bud: this share of the canvas's width, round the middle, at the
+      // frame's top less `standDip` px (the bud's top is round, so feet sit a little into it).
+      standShare: 0.5, standDip: 8,
+      // Where it bites (facing right): a box from the mouth frame's top down to `biteBottom` px
+      // above its feet, across from `biteBack` to `biteFront` of the canvas's width from its left.
+      biteBottom: 60, biteBack: 0.1, biteFront: 0.98,
     },
     guardian: {
       body: 'guardian-body', awake: 'guardian-awake', arms: ['guardian-arm-left', 'guardian-arm-right'],

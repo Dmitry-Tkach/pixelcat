@@ -12,6 +12,7 @@ export const ADVENTURE_CHARACTERS = [ADVENTURE_HERO.character, ADVENTURE_HERO.ar
 // battle cats, then opens its home screen. While developing:
 //   ?boss=troll1   goes straight to a boss's test arena
 //   ?sidi          goes straight to Sidi's test level (data/adventure/sidiTest.js)
+//   ?flowers       goes straight to the angry flower's test level (data/adventure/flowerTest.js)
 //   ?adventure     goes straight to the first level
 export class AdventureBootScene extends Phaser.Scene {
   constructor() {
