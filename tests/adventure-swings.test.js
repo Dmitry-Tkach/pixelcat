@@ -190,3 +190,29 @@ describe('everything he hangs from, as one', () => {
     expect(zip.calls.at(-1)).toEqual(['update', true]);
   });
 });
+
+describe("level 1's Rope Run, over the maces", () => {
+  it('has three swinging ropes, each one reached, and a pterodactyl hovering in each gap', async () => {
+    const { WOOD_LEVEL } = await import('../src/data/adventure/wood.js');
+    expect(WOOD_LEVEL.swings).toHaveLength(3);
+    const routes = adventureRoutes(WOOD_LEVEL);
+    for (const def of WOOD_LEVEL.swings) {
+      const cells = swingFeetCells(swingOf(def, TILE), TILE).map(({ col, row }) => `${col},${row},h`);
+      expect(cells.some((k) => routes.reached.has(k)), `rope at column ${def.col}`).toBe(true);
+    }
+    const hovers = WOOD_LEVEL.birds.filter((b) => b.kind === 'hover');
+    expect(hovers).toHaveLength(2);
+    // Each between two ropes' swings, at his height on them.
+    const ropes = WOOD_LEVEL.swings.map((d) => d.col).sort((a, b) => a - b);
+    hovers.forEach((bird, i) => {
+      expect(bird.col).toBeGreaterThan(ropes[i]);
+      expect(bird.col).toBeLessThan(ropes[i + 1]);
+    });
+  });
+
+  it("has thorns on the root roof, so a fall from the ropes isn't a safe way past the maces", async () => {
+    const { WOOD_LEVEL } = await import('../src/data/adventure/wood.js');
+    const roofRow = 19;
+    for (let col = 57; col <= 64; col++) expect(WOOD_LEVEL.map[roofRow - 1][col], `column ${col}`).toBe('^');
+  });
+});

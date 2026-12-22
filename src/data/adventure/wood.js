@@ -63,11 +63,38 @@ level.island(30, 36, 25).ladder(31, 25, 29).put(34, 26, 'R')
 const MACE_WAVE = { periodMs: 3200, lagMs: 360 };
 level.put(53, 29, 'B').ground(54, 69, 26)
   .put(54, 25, 'a').put(55, 25, 'C').put(68, 25, 'b')
-  .island(57, 64, 19) // the roof: seven cells above the ledge, out of reach
+  .island(57, 64, 19) // the roof: seven cells above the ledge, out of reach; thorny on top (the Rope Run)
   .trap('mace', 59, 20, { hanging: true, chain: 237, swingDeg: 30, periodMs: MACE_WAVE.periodMs, phaseMs: 0 })
   .trap('mace', 62, 20, { hanging: true, chain: 237, swingDeg: 30, periodMs: MACE_WAVE.periodMs, phaseMs: -MACE_WAVE.lagMs, crate: true })
   .put(61, 25, 'X') // a stone where the two hanging maces' swings meet: a slide stops at it, so jump it in time
   .arc(60, 61, 23, 1).arc(64, 65, 23, 1); // coins among the swings, for the brave
+
+// The Rope Run (the owner's idea, 2026-12-22): the other way past the maces, high over them. From the
+// minigun's island, a jump up to a high island, then three swinging ropes (data/adventure/swings.js),
+// each from a beam under a scrap of canopy, out of step, so each is waited for. A pterodactyl hovers
+// up and down in each gap between them, at his height: time the jump past it, or shoot it first.
+// The root roof under them is thorny, so a fall from the ropes costs a heart and sends him back to
+// the checkpoint (without the thorns he'd land safe on the roof and walk off its end past the
+// maces). From the last rope he drops onto the ledge's end, past the maces, where Sidi's scene starts.
+// The last rope stops 11 cells short of the islands past the water, so the rope path doesn't skip
+// Sidi's falling tree (her scene starts at the ledge's end, and the tree is the only way on). Let go
+// of it over the roof and he lands on the thorns: he waits for it to swing out past the roof.
+const ROPE_RUN = {
+  launch: { from: 42, to: 44, row: 17 }, // over the minigun's island, beside the ? block
+  beamRow: 10,
+  swingDeg: 30,
+  ropes: [{ col: 48, step: 0 }, { col: 56, step: 0.5 }, { col: 64, step: 0.15 }],
+  periodMs: 2800,
+  birds: [{ col: 52, row: 16 }, { col: 60, row: 15 }],
+};
+level.island(ROPE_RUN.launch.from, ROPE_RUN.launch.to, ROPE_RUN.launch.row).arc(42, 44, 15, 1);
+for (const { col, step } of ROPE_RUN.ropes) {
+  level.island(col - 2, col + 2, ROPE_RUN.beamRow - 1) // the scrap of canopy the beam hangs from
+    .swing(col, ROPE_RUN.beamRow, { swingDeg: ROPE_RUN.swingDeg, periodMs: ROPE_RUN.periodMs, phaseMs: step * ROPE_RUN.periodMs });
+}
+for (const { col, row } of ROPE_RUN.birds) level.bird('hover', col, row);
+for (let col = 57; col <= 64; col++) level.put(col, 18, '^'); // thorns on the root roof
+level.arc(51, 53, 13, 1).arc(59, 61, 13, 1); // coins over the gaps, for a jump at the top of the swing
 
 // ----- 4. Thorn Hollow: no floor at all, crossed on islands. It opens with Sidi's first
 // scene (FALLING_TREE): off the Mace Ledge, the water is too wide to jump, and a dead tree stands
@@ -165,6 +192,9 @@ export const WOOD_LEVEL = {
   // the level to the next, so it's the same all through.
   map: level.rows(),
   traps: level.traps(),
+  // The Rope Run's swinging ropes and pterodactyls (section 3).
+  swings: level.swings(),
+  birds: level.birds(),
   // Sidi's jobs (systems/adventure/AdventureSidiJobs.js): her first scene, the falling tree.
   sidi: { jobs: [FALLING_TREE] },
   // The camera's moments (systems/adventure/AdventureCameraShots.js): one shot only, at the end. It
