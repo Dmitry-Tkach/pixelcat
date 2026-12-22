@@ -91,6 +91,8 @@ level.island(ROPE_RUN.launch.from, ROPE_RUN.launch.to, ROPE_RUN.launch.row).arc(
 for (const { col, step } of ROPE_RUN.ropes) {
   level.island(col - 2, col + 2, ROPE_RUN.beamRow - 1) // the scrap of canopy the beam hangs from
     .swing(col, ROPE_RUN.beamRow, { swingDeg: ROPE_RUN.swingDeg, periodMs: ROPE_RUN.periodMs, phaseMs: step * ROPE_RUN.periodMs });
+  // Thorns on the canopy (the owner), so he can't hop up onto it and run along the tops, skipping ropes.
+  for (let c = col - 2; c <= col + 2; c++) level.put(c, ROPE_RUN.beamRow - 2, '^');
 }
 for (const { col, row } of ROPE_RUN.birds) level.bird('hover', col, row);
 for (let col = 57; col <= 64; col++) level.put(col, 18, '^'); // thorns on the root roof
