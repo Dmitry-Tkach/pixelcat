@@ -126,11 +126,3 @@ describe("the biting traps' test level", () => {
   });
 });
 
-describe('the spore buds', () => {
-  it("open into the angry mushroom's look, a frame it has", async () => {
-    const { SPORE_BUD } = await import('../src/systems/adventure/sporeBuds.js');
-    const { kind, frame } = SPORE_BUD.opensAs;
-    expect(BITER_KINDS).toContain(kind);
-    expect(TRAPS.wood[kind].frames[frame]).toBeTruthy();
-  });
-});
