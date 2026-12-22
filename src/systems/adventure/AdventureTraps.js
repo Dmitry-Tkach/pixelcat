@@ -9,6 +9,7 @@ import { TRAP_FREEZE, canFreezeTrap, frostAfterHit, frozenBallBlock } from '../.
 import { freezeTrap, updateTrapIce } from './trapIce.js';
 import { SPORE_BUD, budAfter, budTexture } from './sporeBuds.js';
 import { AdventureBiters } from './AdventureBiters.js';
+import { biterTop } from './biterLogic.js';
 
 // Builds a level's moving traps (data/adventure/traps.js) and moves them each frame, while play is
 // on: the swinging mace, the stone crusher, the dart idol, the bounce mushroom, and the biting
@@ -348,15 +349,28 @@ export class AdventureTraps {
   // bud: a spore bud (adventure/sporeBuds.js), closed until a round opens it for a while.
   buildMushroom(x, feet, bud = false) {
     const r = this.rules.mushroom;
-    const image = this.scene.add.image(x, feet + r.sink, this.art(r.calm)).setOrigin(0.5, 1).setDepth(r.depth);
+    const look = bud ? this.budLook(x, feet) : null;
+    const image = this.scene.add.image(x, look ? look.base : feet + r.sink, look ? look.picture : this.art(r.calm)).setOrigin(0.5, 1).setDepth(r.depth);
     // He lands on the cap's top, a little under the picture's top edge (its round dome).
-    const mushroom = { image, cap: { x, top: image.y - image.height * r.capTop, half: (image.width * r.capShare) / 2 }, squashMs: 0, rules: r };
+    const cap = look ? look.cap : { x, top: image.y - image.height * r.capTop, half: (image.width * r.capShare) / 2 };
+    const mushroom = { image, cap, look, squashMs: 0, rules: r };
     if (bud) {
       Object.assign(mushroom, { bud: true, openLeft: 0, feet, x });
       image.setVisible(false);
       mushroom.budImage = this.scene.add.image(x, feet + r.sink, budTexture(this.scene)).setOrigin(0.5, 1).setDepth(r.depth);
     }
     this.mushrooms.push(mushroom);
+  }
+
+  // What a spore bud looks like open (SPORE_BUD.opensAs): a frame of the angry mushroom, with its
+  // cap where he lands and its squash. Null if this world has no angry mushroom.
+  budLook(x, feet) {
+    const { kind, frame } = SPORE_BUD.opensAs ?? {};
+    const a = this.rules[kind];
+    if (!a) return null;
+    const base = feet + a.sink;
+    const top = biterTop(x, base, frame, a.cap, a);
+    return { picture: this.art(a.frames[frame]), base, cap: { x, top: top.top, half: (top.right - top.left) / 2 }, squash: a.squash };
   }
 
   // Where a closed bud is hit.
@@ -369,7 +383,7 @@ export class AdventureTraps {
   openBud(mushroom) {
     const wasOpen = mushroom.openLeft > 0;
     mushroom.openLeft = SPORE_BUD.openMs;
-    mushroom.image.setVisible(true).setX(mushroom.x).setTexture(this.art(mushroom.rules.calm));
+    mushroom.image.setVisible(true).setX(mushroom.x).setTexture(mushroom.look?.picture ?? this.art(mushroom.rules.calm));
     mushroom.budImage.setVisible(false);
     if (!wasOpen) {
       mushroom.image.setScale(0.3);
@@ -630,14 +644,22 @@ export class AdventureTraps {
   updateMushroom(mushroom, ms, cat) {
     if (mushroom.bud && !this.updateBud(mushroom, ms)) return; // a closed bud: nothing to bounce on
     const { image, cap, rules: r } = mushroom;
+    const { look } = mushroom;
     if (mushroom.squashMs > 0) {
       mushroom.squashMs -= ms;
-      if (mushroom.squashMs <= 0) image.setTexture(this.art(r.calm));
+      if (mushroom.squashMs <= 0 && !look) image.setTexture(this.art(r.calm));
     }
     const { body } = cat;
     if (this.prevBottom === null || !landsOnCap({ prevBottom: this.prevBottom, bottom: body.bottom, vy: body.velocity.y, x: cat.x }, cap)) return;
     cat.bounce(r.bounce);
-    image.setTexture(this.art(r.squashed));
+    if (look) {
+      // The angry mushroom's look has no squashed picture: it squashes, and springs back.
+      this.scene.tweens.killTweensOf(image);
+      image.setScale(1, look.squash.scaleY);
+      this.scene.tweens.add({ targets: image, scaleY: 1, duration: look.squash.ms, ease: 'Back.easeOut' });
+    } else {
+      image.setTexture(this.art(r.squashed));
+    }
     mushroom.squashMs = r.squashMs;
     this.sound('bounce', image.x, image.y);
   }

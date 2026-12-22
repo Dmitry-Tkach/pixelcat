@@ -1,6 +1,6 @@
 // Spore buds, the jungle path's star in level 3 (Heart of the Tree): a bounce mushroom that waits
 // closed, a green bud. Green means shoot it, as with a wheel's hub and an arrow stone: a round into
-// it opens it into a bounce mushroom for openMs, then it shudders (warnMs) and closes again. A
+// it opens it into a bounce mushroom (the angry mushroom's look, `opensAs`) for openMs, then it shudders (warnMs) and closes again. A
 // level marks a mushroom as a bud with { bud: true } (mapBuilder's trap).
 // Until the owner draws it, the closed bud is drawn in code.
 
@@ -10,6 +10,9 @@ export const SPORE_BUD = {
   pulseMs: 900, // closed, it glows gently, this often
   shudderPx: 3,
   body: { w: 64, h: 72 }, // closed, what a round hits (px), standing on its cell's floor
+  // Open, it looks like the angry mushroom (data/adventure/traps.js), risen from the grass (this
+  // frame of its, 0-based), but friendly: it bounces him and never bites.
+  opensAs: { kind: 'angryMushroom', frame: 1 },
   look: { w: 64, h: 80, stem: 0x4f8a2e, bud: 0x6fcf3a, tip: 0xc8ff6a, edge: 0x2c5a18, glow: 0xb8ff8a },
 };
 
