@@ -1,4 +1,5 @@
 import { TILE } from '../adventureMap.js';
+import { SIDI_TREE_ART } from '../../data/adventure/sidi.js';
 import { treeShape } from './sidiPlan.js';
 import { ROPE, SIDI_ART, TREE_THICK, makeSidiStandIns, makeSidiTree } from './sidiStandIns.js';
 
@@ -71,7 +72,7 @@ export class AdventureSidiJobs {
       job.shape = treeShape(def, TILE);
       job.side = def.side ?? job.shape.falls; // she hovers on the side the tree falls to, facing the rope
       job.at = job.shape.cut;
-      job.tree = scene.add.image(x, y, makeSidiTree(scene, job.shape.length)).setOrigin(0.5, 1).setDepth(TREE_FALL.depth);
+      job.tree = this.makeTree(x, y, job.shape.length);
       const { stake } = job.shape.rope;
       scene.add.image(stake.x, stake.y + 6, SIDI_ART.stake).setOrigin(0.5, 1).setDepth(3);
       job.rope = scene.add.graphics().setDepth(TREE_FALL.depth + 0.05);
@@ -160,6 +161,18 @@ export class AdventureSidiJobs {
         lie();
       },
     });
+  }
+
+  // The tree, standing on its foot at (x, y), `length` px tall: the owner's drawing (SIDI_TREE_ART),
+  // scaled to its length, or, without it, the stand-in drawn in code.
+  makeTree(x, y, length) {
+    const { scene } = this;
+    const drawing = scene.art?.(SIDI_TREE_ART.name);
+    if (drawing && scene.textures.exists(drawing)) {
+      const tree = scene.add.image(x, y, drawing).setOrigin(0.5, 1).setDepth(TREE_FALL.depth);
+      return tree.setScale(length / tree.height);
+    }
+    return scene.add.image(x, y, makeSidiTree(scene, length)).setOrigin(0.5, 1).setDepth(TREE_FALL.depth);
   }
 
   // The fallen tree's top, as a body Pix stands on.

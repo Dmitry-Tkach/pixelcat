@@ -241,3 +241,23 @@ describe("Sidi's help button", () => {
     expect(sidiButtonLayout(160).width - at.width).toBe(60);
   });
 });
+
+describe("the tree Sidi fells", () => {
+  it("is the owner's drawing, prepared at its height, its trunk as thick as the stand-in's", async () => {
+    const { SIDI_TREE_ART } = await import('../src/data/adventure/sidi.js');
+    const { ADVENTURE_ART, adventurePath } = await import('../src/data/adventure/index.js');
+    const { TREE_THICK } = await import('../src/systems/adventure/sidiStandIns.js');
+    expect(ADVENTURE_ART.wood).toContain(SIDI_TREE_ART.name);
+    const file = `public/${adventurePath('wood', SIDI_TREE_ART.name)}`;
+    expect(existsSync(file)).toBe(true);
+    const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect(info.height).toBe(SIDI_TREE_ART.height);
+    // Half way up, the trunk: its drawn run, in the picture's middle, about the stand-in's thickness.
+    const y = Math.round(info.height * 0.62);
+    const xs = [];
+    for (let x = 0; x < info.width; x++) if (data[(y * info.width + x) * 4 + 3] >= 128) xs.push(x);
+    const thick = xs.at(-1) - xs[0] + 1;
+    expect(Math.abs(thick - TREE_THICK)).toBeLessThan(10);
+    expect(Math.abs((xs[0] + xs.at(-1)) / 2 - info.width / 2)).toBeLessThan(4);
+  });
+});

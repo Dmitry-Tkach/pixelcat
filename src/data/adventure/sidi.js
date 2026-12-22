@@ -141,6 +141,13 @@ export const SIDI_BUTTON = {
   labels: { job: 'Help!', bomb: 'Bomb!', decoy: 'Decoy!' },
 };
 
+// The dead tree she fells (a rope job): the owner's drawing (`sheet`), standing upright, its flat
+// cut base at the bottom. tools/adventure-sidi-tree-art.mjs prepares it into the Wood world's art
+// as `name`, `height` px tall (the longest tree a level has), its trunk's middle in the picture's
+// middle, so it turns about its trunk. A tree of another length is shown scaled to it. Without the
+// drawing, the game draws a stand-in (systems/adventure/sidiStandIns.js).
+export const SIDI_TREE_ART = { sheet: 'images/levels/forest/falling-tree.png', name: 'sidi-tree', height: 564 };
+
 // Her jobs: the move she does, and where she is for it. On the ground (lever, button, ladder): she
 // lands beside the thing, `stand` px across from its middle (negative: to its left), facing it.
 // In the air (`air`: the rope): she hovers with her hands at the cut, `hands` px from her feet

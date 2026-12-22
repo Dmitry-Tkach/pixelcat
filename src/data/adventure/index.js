@@ -41,6 +41,8 @@ export const ADVENTURE_ART = {
     ...MILL_ART,
     // The pterodactyl's frames (data/adventure/birds.js).
     ...PTERO_KEYS,
+    // The dead tree Sidi fells (data/adventure/sidi.js, SIDI_TREE_ART).
+    'sidi-tree',
   ],
 };
 
