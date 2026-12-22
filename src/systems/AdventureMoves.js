@@ -587,6 +587,16 @@ export class AdventureMoves {
     }
   }
 
+  // He caught something to hang from (a rope) mid-dash or in the air: the dash stops where it is, as
+  // what caught him holds him now (his body is left to it), and his air dash is his again, as if
+  // he'd landed.
+  caught() {
+    this.dashing = false;
+    this.dashMs = 0;
+    this.airDashUsed = false;
+    this.cat.poseMs = 0;
+  }
+
   // The dash ends. carry: it ran its course, or he jumped out of it: he keeps its speed and slows from
   // it the way he always slows, on his feet or in the air, and runs on at his full speed, not from a
   // standing start, as the dash got him going. Cut short (a hit, a fall, the rage), he's back to his

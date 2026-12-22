@@ -5,7 +5,7 @@ import { animKey } from '../../data/characters.js';
 import { TILE } from '../adventureMap.js';
 import { drawKnot, makeBraid } from './AdventureRopes.js';
 import { swungCentre } from './ropes.js';
-import { catchAt, holdAlong, jumpOff, nearestOn, pointOn, ropeVelocity, swingAt, swingOf } from './swings.js';
+import { catchAt, crossAt, holdAlong, jumpOff, nearestOn, pointOn, ropeVelocity, swingAt, swingOf } from './swings.js';
 
 // The level's swinging ropes (data/adventure/swings.js; their rules in swings.js): each hangs from a
 // beam and swings by itself, left to right and back. Pix catches one as his paws touch it in a jump or
@@ -74,23 +74,23 @@ export class AdventureSwings {
     this.lastGrip = this.on ? null : grip;
   }
 
-  // Where the rope is in its swing now: its picture turned to it, its end's knot moved with it.
+  // Where the rope is in its swing now: its picture turned to it, its end's knot moved with it. Where
+  // it was a frame ago is kept, to see his paws cross it.
   swingRope(s) {
+    s.before = s.angle;
     Object.assign(s, swingAt(s, this.time));
     s.rope.setRotation(Math.PI / 2 - s.angle);
     const end = pointOn(s, s.angle, s.length);
     s.knot.setPosition(end.x, end.y);
   }
 
-  // His paws touched a rope since the last frame (checked midway too, for a fast jump): he catches it.
+  // His paws crossed a rope since the last frame (both moving: however fast he dashes, or the frames
+  // come), or are touching it now: he catches it.
   tryCatch(from, to) {
-    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     for (const s of this.swings) {
       if (s === this.left) continue;
-      for (const point of [mid, to]) {
-        const along = catchAt(s, s.angle, point);
-        if (along !== null) { this.grab(s, along); return; }
-      }
+      const along = crossAt(s, s.before, from, s.angle, to) ?? catchAt(s, s.angle, to);
+      if (along !== null) { this.grab(s, along); return; }
     }
   }
 

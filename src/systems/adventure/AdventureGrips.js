@@ -4,8 +4,10 @@
 // or the level ends). The scene asks this one list, so a new thing to hang from is added here, not
 // all through the scene.
 export class AdventureGrips {
-  constructor(list) {
+  // onCatch(): he has just caught something (the scene ends his dash, and gives his air dash back).
+  constructor(list, { onCatch = () => {} } = {}) {
     this.list = list;
+    this.onCatch = onCatch;
   }
 
   /** Whether he hangs from any of them. */
@@ -21,7 +23,9 @@ export class AdventureGrips {
   // Each, every frame. He can catch only one thing at a time: once he hangs from one, the others
   // can't catch him.
   update(ms, { canGrab, still }) {
+    const was = this.hanging;
     for (const grip of this.list) grip.update(ms, { canGrab: canGrab && !this.hanging, still });
+    if (!was && this.hanging) this.onCatch();
   }
 
   hop() {

@@ -279,7 +279,7 @@ export class AdventureScene extends Phaser.Scene {
     // Ropes swinging by themselves, to swing from (systems/adventure/AdventureSwings.js). Everything he
     // hangs from is one list for the rest of the scene (systems/adventure/AdventureGrips.js).
     this.swings = new AdventureSwings(this, this.cat, level.swings ?? []);
-    this.grips = new AdventureGrips([this.ropes, this.swings]);
+    this.grips = new AdventureGrips([this.ropes, this.swings], { onCatch: () => this.moves.caught() });
     this.footsteps = new Footsteps(); // his light, soft footsteps
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises

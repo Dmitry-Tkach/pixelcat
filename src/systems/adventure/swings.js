@@ -42,6 +42,29 @@ export function catchAt(s, angle, grip, swing = SWING) {
   return Math.min(along, holdAlong(s, swing));
 }
 
+/** Which side of the rope at `angle` a point is: px across from its line (+ right of it, looking down it). */
+export function sideOf(s, angle, p) {
+  return (p.x - s.x) * Math.cos(angle) - (p.y - s.y) * Math.sin(angle);
+}
+
+/**
+ * Whether his paws crossed the rope between two frames, both moving: from `from` with the rope at
+ * `angleBefore`, to `to` with it at `angleNow`. However fast he goes (a dash), or the frames come
+ * (a slow computer), a crossing isn't missed. Returns how far down it he catches it (px), or null:
+ * it must be low enough down the rope, and not past its end.
+ */
+export function crossAt(s, angleBefore, from, angleNow, to, swing = SWING) {
+  const before = sideOf(s, angleBefore, from);
+  const now = sideOf(s, angleNow, to);
+  if (before === 0 || Math.sign(before) === Math.sign(now)) return null;
+  const t = before / (before - now); // where between the frames he crossed it
+  const angle = angleBefore + (angleNow - angleBefore) * t;
+  const p = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+  const along = (p.x - s.x) * Math.sin(angle) + (p.y - s.y) * Math.cos(angle);
+  if (along < s.length * swing.minGrip || along > s.length + swing.catchMargin) return null;
+  return Math.min(along, holdAlong(s, swing));
+}
+
 /** How far down the rope he hangs once he has slid down it (px). */
 export const holdAlong = (s, swing = SWING) => s.length - swing.holdInset;
 

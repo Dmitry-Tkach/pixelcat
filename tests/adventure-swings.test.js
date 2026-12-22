@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SWING } from '../src/data/adventure/swings.js';
-import { catchAt, holdAlong, jumpOff, nearestOn, pointOn, ropeVelocity, swingAt, swingFeetCells, swingOf, swingProblems } from '../src/systems/adventure/swings.js';
+import { catchAt, crossAt, holdAlong, jumpOff, nearestOn, pointOn, ropeVelocity, swingAt, swingFeetCells, swingOf, swingProblems } from '../src/systems/adventure/swings.js';
 import { AdventureGrips } from '../src/systems/adventure/AdventureGrips.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../src/data/adventure/heroes.js';
@@ -65,6 +65,32 @@ describe('a swinging rope', () => {
     expect(falling.y).toBeCloseTo(-1000 * SWING.jumpShare);
   });
 
+  it('is caught by a fast dash that crosses it between two frames, the rope swinging toward him', () => {
+    // A dash: 950 px a second, at 20 frames a second (a slow computer): 47 px a frame. The rope's
+    // lower part moves about as fast the other way.
+    const y = rope.y + rope.length * 0.75;
+    const before = 0.08, now = -0.08; // the rope swings left, toward him, as he dashes right
+    const from = { x: pointOn(rope, before, rope.length * 0.75).x - 30, y };
+    const to = { x: from.x + 47, y };
+    // Near it in neither frame: the old check missed it.
+    expect(catchAt(rope, before, from)).toBe(null);
+    expect(catchAt(rope, now, to)).toBe(null);
+    // He crossed it between them: caught.
+    const along = crossAt(rope, before, from, now, to);
+    expect(along).not.toBe(null);
+    expect(along).toBeGreaterThan(rope.length * 0.6);
+    expect(along).toBeLessThanOrEqual(holdAlong(rope));
+  });
+
+  it("isn't caught crossing too near its beam, past its end, or not crossing at all", () => {
+    const at = (along) => rope.y + along;
+    const pass = (y) => crossAt(rope, 0, { x: rope.x - 20, y }, 0, { x: rope.x + 20, y });
+    expect(pass(at(rope.length * 0.1))).toBe(null); // too near the beam
+    expect(pass(at(rope.length + SWING.catchMargin + 10))).toBe(null); // under its end
+    expect(pass(at(rope.length * 0.8))).not.toBe(null);
+    expect(crossAt(rope, 0, { x: rope.x - 40, y: at(200) }, 0, { x: rope.x - 10, y: at(200) })).toBe(null); // stops short of it
+  });
+
   it("knows how far his feet hang under his paws, from his frame and size", () => {
     expect(SWING.hangDepth).toBeCloseTo((PAWS_FRAME.feet - ROPE_GRIP) * ADVENTURE_HERO.scale, 0);
   });
@@ -122,6 +148,18 @@ describe('everything he hangs from, as one', () => {
     grips.drop();
     expect(swing.calls).toEqual(['hop', 'drop']);
     expect(zip.calls).toEqual([]);
+  });
+
+  it('says when he has just caught one (his dash ends, his air dash comes back), once', () => {
+    const swing = grip();
+    let caught = 0;
+    const grips = new AdventureGrips([swing], { onCatch: () => { caught += 1; } });
+    grips.update(16, { canGrab: true });
+    expect(caught).toBe(0);
+    swing.update = function update() { this.hanging = true; }; // he catches it this frame
+    grips.update(16, { canGrab: true });
+    grips.update(16, { canGrab: true }); // still hanging: not caught again
+    expect(caught).toBe(1);
   });
 
   it("lets none catch him while he's holding on to one, and lets go of all", () => {
