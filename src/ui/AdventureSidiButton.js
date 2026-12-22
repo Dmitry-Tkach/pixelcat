@@ -1,9 +1,9 @@
 // Sidi's help button: a small box at the bottom of the screen that pops up whenever the help key
-// would send her to do something (a call spot's job, a bomb, the decoy), so the player knows she
+// would send her to do something (whatever her brain chose: data/adventure/sidiBrain.js), so the player knows she
 // can help now. It has the story's look (storyWords.js), like the hint box: an ink-blue box with a
 // gold border, her face, the key to press as a cream key cap, and what she'd do ("Bomb!"). It
 // breathes gently while it shows, and tapping it works like the key. Its settings are
-// data/adventure/sidi.js SIDI_BUTTON; what she'd do comes from AdventureSidi.helpNow().
+// data/adventure/sidi.js SIDI_BUTTON; what she'd do (its label) comes from AdventureSidi.helpNow().
 import { GAME } from '../config/gameConfig.js';
 import { SIDI_BUTTON, SIDI_HELP, sidiFrameKey } from '../data/adventure/sidi.js';
 import {
@@ -31,8 +31,8 @@ export function sidiButtonLayout(labelWidth, button = SIDI_BUTTON) {
 
 export class AdventureSidiButton {
   /**
-   * Makes the button in `scene`, hidden. `choice()` says what the help key would do now ('job',
-   * 'bomb', 'decoy' or null); `onPress()` is what a tap does (the same as the key).
+   * Makes the button in `scene`, hidden. `choice()` says what the help key would do now, as its
+   * label ("Strike!"), or null; `onPress()` is what a tap does (the same as the key).
    */
   constructor(scene, choice, onPress) {
     this.scene = scene;
@@ -88,7 +88,7 @@ export class AdventureSidiButton {
     const { scene, group } = this;
     const fresh = !this.shown;
     this.shown = choice;
-    this.label.setText(SIDI_BUTTON.labels[choice]);
+    this.label.setText(choice);
     this.draw();
     this.zone.input.enabled = true;
     scene.tweens.killTweensOf(group);

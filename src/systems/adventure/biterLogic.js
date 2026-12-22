@@ -31,6 +31,17 @@ export function biterAt(ms, r) {
   return { phase: 'closing', frame: frameIn(order.closing, t, r.closingMs), safe: true, bites: false, shakes: false };
 }
 
+/**
+ * Its time after a step of `step` ms: { ms, stunLeft }. Stunned (by Sidi), it's held at the start of
+ * its calm, shut and safe, until the stun runs out, and goes on from there.
+ */
+export function biterStep(ms, stunLeft, step) {
+  return stunLeft > 0 ? { ms: 0, stunLeft: Math.max(0, stunLeft - step) } : { ms: ms + step, stunLeft: 0 };
+}
+
+/** Whether it bites now or is about to (its warning): what Sidi looks at. */
+export const biterThreat = (state) => state.phase === 'open' || state.phase === 'warn';
+
 /** Which way it faces as it wakes: toward the cat (-1 left, 1 right). */
 export const biterFacing = (catX, x) => (catX < x ? -1 : 1);
 

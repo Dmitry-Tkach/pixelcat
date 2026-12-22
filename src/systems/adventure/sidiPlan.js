@@ -127,21 +127,6 @@ export function callSpotNear(cat, jobs, reach = SIDI_HELP.callReach) {
   return best;
 }
 
-/** The gunner she'd draw: the nearest still standing within reach of Pix (all in px), or null. */
-export function decoyGunner(cat, gunners, tile, decoy = SIDI_HELP.decoy) {
-  let best = null;
-  let bestDistance = Infinity;
-  for (const gunner of gunners) {
-    if (gunner.dead) continue;
-    const distance = Math.hypot(gunner.x - cat.x, gunner.y - cat.y);
-    if (distance <= decoy.reach * tile && distance < bestDistance) {
-      best = gunner;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
-
 /** Where she hovers as a decoy: over the gunner, a little to Pix's side of him (px). */
 export function decoyPlace(gunner, cat, tile, decoy = SIDI_HELP.decoy) {
   const side = cat.x < gunner.x ? -1 : 1;
@@ -161,24 +146,9 @@ export function energyAfter(energy, ms, bomb = SIDI_BOMB) {
   return Math.min(1, energy + Math.max(0, ms) / bomb.chargeMs);
 }
 
-/** The seconds left until her bar is full. */
-export function secondsToFull(energy, bomb = SIDI_BOMB) {
-  return Math.ceil(((1 - energy) * bomb.chargeMs) / 1000);
-}
-
-/** The enemy she'd bomb: the nearest awake one within reach of Pix (px), or null. */
-export function bombTarget(cat, enemies, tile, bomb = SIDI_BOMB) {
-  let best = null;
-  let bestDistance = Infinity;
-  for (const enemy of enemies) {
-    if (enemy.dead || enemy.stunned || enemy.frozen) continue;
-    const distance = Math.hypot(enemy.x - cat.x, enemy.y - cat.y);
-    if (distance <= bomb.reach * tile && distance < bestDistance) {
-      best = enemy;
-      bestDistance = distance;
-    }
-  }
-  return best;
+/** The seconds left until her bar holds `cost` (1: full). */
+export function secondsToFull(energy, bomb = SIDI_BOMB, cost = 1) {
+  return Math.ceil((Math.max(0, cost - energy) * bomb.chargeMs) / 1000);
 }
 
 /** How far ahead (px) to drop on an enemy moving at `speed` (px a second), from `height` px over it. */
@@ -193,16 +163,7 @@ export function inBlast(body, x, y, radius) {
   return Math.hypot(x - nearX, y - nearY) <= radius;
 }
 
-// ----- Her air strike -----
-
-/**
- * Whether she'd strike `target` rather than bomb it: a stomp knocks it out (`info.stompable`), and no
- * other enemy awake is within `alone` cells of it (a group gets her bomb).
- */
-export function strikeFits(target, enemies, tile, strike = SIDI_STRIKE) {
-  if (!target?.info?.stompable) return false;
-  return !enemies.some((e) => e !== target && !e.dead && Math.hypot(e.x - target.x, e.y - target.y) <= strike.alone * tile);
-}
+// ----- Her dive (her air strike, and stunning a biter) -----
 
 /**
  * Where her strike starts: `rise` cells over the enemy's head and `back` cells behind it, on the
@@ -223,15 +184,3 @@ export function strikeDiveMs(strike = SIDI_STRIKE) {
   return ((strike.hitFrame - 1) / sidiTiming('Lunge').fps) * 1000;
 }
 
-/**
- * What the help key would send her to do now: 'job' (a call spot is near), 'strike' or 'bomb' (an
- * enemy is in reach and her energy is full: `strike`, it's one she'd strike, see strikeFits),
- * 'decoy' (a gunner is near and she has caught her breath), or null (nothing). The key and the help
- * button both go by it, so they never disagree.
- */
-export function helpChoice({ job, target, bombReady, strike = false, gunner, resting }) {
-  if (job) return 'job';
-  if (target && bombReady) return strike ? 'strike' : 'bomb';
-  if (gunner && !resting) return 'decoy';
-  return null;
-}

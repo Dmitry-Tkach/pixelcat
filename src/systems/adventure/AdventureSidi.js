@@ -7,8 +7,12 @@ import { AdventureSidiJobs } from './AdventureSidiJobs.js';
 import { isFrozen } from './iceBlocks.js';
 import { spinStars } from './sidiStars.js';
 import { newWander, wanderPlan } from './sidiWander.js';
-import { bombLead, bombTarget, callSpotNear, helpChoice, decoyGunner, strikeAim, strikeDiveMs, strikeFits, strikeStart, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
+import { bombLead, callSpotNear, strikeAim, strikeDiveMs, strikeStart, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
+import { SIDI_ACTIONS, SIDI_SENSES, sidiAction } from '../../data/adventure/sidiBrain.js';
+import { chooseAction } from './brain/utilityBrain.js';
+import { SIDI_CONSIDERATIONS, senseTargets } from './brain/sidiSenses.js';
+import { biterThreat } from './biterLogic.js';
 
 // Sidi the fox in a level: she flies beside Pix, and does the jobs that open his way (the things she
 // works on are AdventureSidiJobs.js; her plans are sidiPlan.js; her settings data/adventure/sidi.js).
@@ -59,7 +63,7 @@ export class AdventureSidi {
     key.on('down', onHelp);
     scene.events.once('shutdown', () => key.off('down', onHelp));
     // The help button: it shows when the help key would send her to do something, and works as the key.
-    this.button = new AdventureSidiButton(scene, () => this.helpNow()?.choice ?? null, onHelp);
+    this.button = new AdventureSidiButton(scene, () => this.helpNow()?.label ?? null, onHelp);
     // Already finished once: her scene jobs were done before he got there.
     if (!this.playScenes) for (const job of this.jobs.list) if (job.scene) this.jobs.act(job, true);
   }
@@ -212,41 +216,65 @@ export class AdventureSidi {
 
   // ----- The help key -----
 
+  // Her brain chose (helpNow); she does it, and its cost comes off her bar as she sets off. With
+  // nothing to do, or not the energy for what's wanted, she says so.
   help() {
     const now = this.helpNow();
     if (!now) return; // busy, or the level isn't playing
-    if (now.choice === 'job') {
-      this.busy = 'call';
-      this.goDo(now.job);
-    } else if (now.choice === 'bomb') {
-      this.startBomb(now.target);
-    } else if (now.choice === 'strike') {
-      this.startStrike(now.target);
-    } else if (now.choice === 'decoy') {
-      this.startDecoy(now.gunner);
-    } else if (now.gunner) {
-      this.scene.showHint('Sidi: "Give me a moment to catch my breath!"', 1400);
+    const { best, wanted } = now;
+    if (best) {
+      this.bombs.spend(best.action.cost ?? 0);
+      this.perform[best.action.id](best.target.ref);
+    } else if (wanted) {
+      const seconds = this.bombs.secondsLeft(wanted.action.cost);
+      this.scene.showHint(`Sidi: "I'm ready in ${seconds} second${seconds === 1 ? '' : 's'}!"`, 1400);
     } else {
-      const seconds = this.bombs.secondsLeft;
-      this.scene.showHint(now.target ? `Sidi: "I'm ready to fight in ${seconds} second${seconds === 1 ? '' : 's'}!"` : 'Sidi: "Nothing for me to do here!"', 1400);
+      this.scene.showHint(this.restUntil > this.scene.time.now ? 'Sidi: "Give me a moment to catch my breath!"' : 'Sidi: "Nothing for me to do here!"', 1400);
     }
   }
 
   /**
-   * What the help key would do now (sidiPlan.js helpChoice), with what it would do it to: { choice,
-   * job, target, gunner }; null while she's busy or the level isn't playing.
+   * What her brain would do now (brain/utilityBrain.js, her actions data/adventure/sidiBrain.js):
+   * { best, wanted, choice } (choice: best's action id, for the help button); null while she's busy
+   * or the level isn't playing.
    */
   helpNow() {
     const { scene } = this;
     if (!scene.playing || scene.shots?.playing || this.busy) return null;
+    const targets = senseTargets({ x: this.cat.x, y: this.cat.y }, this.sense(), { tile: TILE, ...SIDI_SENSES });
+    const context = { energy: this.bombs.energy, resting: scene.time.now < this.restUntil };
+    const { best, wanted } = chooseAction(SIDI_ACTIONS, targets, context, SIDI_CONSIDERATIONS);
+    return { best, wanted, choice: best?.action.id ?? null, label: best?.action.label ?? null };
+  }
+
+  // What she sees, described plainly for her senses: enemies awake (walkers, gunners, birds), the
+  // biters, and the call spot near Pix, if any.
+  sense() {
+    const { scene } = this;
+    const things = [];
+    for (const enemy of scene.enemies.getChildren()) {
+      if (enemy.dead || !enemy.active || !enemy.body || isFrozen(enemy)) continue;
+      const type = enemy instanceof AdventureBird ? 'bird' : typeof enemy.seesCat === 'function' ? 'gunner' : 'walker';
+      things.push({ ref: enemy, type, info: enemy.info, x: enemy.x, y: enemy.y, stunned: this.bombs.isStunned(enemy) });
+    }
+    const biters = scene.traps?.biters;
+    for (const biter of biters?.list ?? []) {
+      things.push({ ref: biter, type: 'biter', x: biter.x, y: biter.base - TILE / 2, stunned: biter.stunLeft > 0, biting: biterThreat(biter.state) });
+    }
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
-    // Enemies on the ground or on a gun, awake (not the birds, nor frozen ones).
-    const enemies = scene.enemies.getChildren().filter((e) => !(e instanceof AdventureBird) && !isFrozen(e));
-    const target = bombTarget(this.cat, enemies, TILE);
-    const gunner = decoyGunner(this.cat, enemies.filter((e) => typeof e.seesCat === 'function'), TILE);
-    const strike = strikeFits(target, enemies, TILE);
-    const choice = helpChoice({ job, target, bombReady: this.bombs.full, strike, gunner, resting: scene.time.now < this.restUntil });
-    return { choice, job, target, gunner };
+    if (job) things.push({ ref: job, type: 'job', x: this.cat.x, y: this.cat.y });
+    return things;
+  }
+
+  // What each of her actions does (data/adventure/sidiBrain.js ids), given its target.
+  get perform() {
+    return {
+      job: (job) => { this.busy = 'call'; this.goDo(job); },
+      strike: (enemy) => this.startStrike(enemy),
+      bomb: (enemy) => this.startBomb(enemy),
+      stun: (biter) => this.startStun(biter),
+      decoy: (gunner) => this.startDecoy(gunner),
+    };
   }
 
   // ----- Moving -----
@@ -345,7 +373,7 @@ export class AdventureSidi {
   // ----- Bombs -----
 
   // Up over the enemy with a bomb in her paws, aiming a little ahead if it's walking; she drops it,
-  // cheers, and comes back. Her energy is spent as she lets go.
+  // cheers, and comes back.
   startBomb(target) {
     this.busy = 'bomb';
     this.held = this.bombs.carry();
@@ -359,7 +387,6 @@ export class AdventureSidi {
       this.after(releaseMs, () => {
         this.bombs.drop(this.held);
         this.held = null;
-        this.bombs.spend();
       });
       this.after(releaseMs + SIDI_BOMB.cheerMs, () => this.play('Cheer'));
       this.after(releaseMs + SIDI_BOMB.cheerMs * 2, () => this.rejoin());
@@ -372,38 +399,37 @@ export class AdventureSidi {
     this.held.setPosition(this.sprite.x + dir * SIDI_BOMB.paws.x, this.sprite.y - SIDI_BOMB.paws.up);
   }
 
-  // ----- Her air strike -----
+  // ----- Her dive: the air strike, and stunning a biter -----
 
-  // Up over the enemy and behind it, then a dive at it, fist first (her Lunge), following it as it
-  // moves; her fist lands on her Lunge's hit frame and knocks it out. She's thrown back by the
-  // punch, cheers, and flies back to Pix. Her energy is spent as she dives.
-  startStrike(target) {
-    this.busy = 'strike';
-    const spot = (e) => ({ x: e.x, top: e.body.top, middle: e.body.center.y });
-    const start = strikeStart(this.sprite.x, spot(target), TILE);
+  // Up over a target and behind it, then a dive at it, fist first (her Lunge), following it as it
+  // moves (`spot()` says where it is now: { x, top, middle }, or null once it's gone); her fist
+  // lands on her Lunge's hit frame, and `onHit()` says what it does. She's thrown back by the punch,
+  // cheers, and flies back to Pix.
+  dive(spot, onHit) {
+    const first = spot();
+    const start = strikeStart(this.sprite.x, first, TILE);
     this.flyTo(start, () => {
-      this.bombs.spend();
       this.face(start.dir);
       this.play('Lunge');
-      let aim = strikeAim(spot(target), start.dir);
+      let aim = strikeAim(spot() ?? first, start.dir);
       const dive = { t: 0 };
       this.tween = this.scene.tweens.add({
         targets: dive, t: 1, duration: strikeDiveMs(), ease: 'Quad.easeIn',
         onUpdate: () => {
-          if (!target.dead && target.active && target.body) aim = strikeAim(spot(target), start.dir); // it moved
+          const now = spot();
+          if (now) aim = strikeAim(now, start.dir); // it moved
           this.sprite.setPosition(start.x + (aim.x - start.x) * dive.t, start.y + (aim.y - start.y) * dive.t);
         },
-        onComplete: () => this.punch(target, start.dir),
+        onComplete: () => this.punch(onHit, start.dir),
       });
     });
   }
 
-  // Her fist lands: the enemy is knocked out (unless Pix got it first), and she's thrown back.
-  punch(target, dir) {
+  // Her fist lands: what it does (onHit: true if it hit something), and she's thrown back.
+  punch(onHit, dir) {
     const { scene } = this;
     const { recoil, shake, sound, cheerMs } = SIDI_STRIKE;
-    if (!target.dead && target.active && target.body) {
-      scene.knockOut(target);
+    if (onHit()) {
       scene.audio.playSfx(sound);
       scene.cameras.main.shake(shake.ms, shake.strength);
     }
@@ -411,6 +437,31 @@ export class AdventureSidi {
     const rest = sidiMoveMs('Lunge') - strikeDiveMs();
     this.after(rest, () => this.play('Cheer'));
     this.after(rest + cheerMs, () => this.rejoin());
+  }
+
+  // The air strike: the punch knocks the enemy out, as Pix's stomp would (a bird tumbles out of the
+  // sky), unless Pix got it first.
+  startStrike(enemy) {
+    this.busy = 'strike';
+    const gone = () => enemy.dead || !enemy.active || !enemy.body;
+    this.dive(() => (gone() ? null : { x: enemy.x, top: enemy.body.top, middle: enemy.body.center.y }), () => {
+      if (gone()) return false;
+      this.scene.knockOut(enemy);
+      return true;
+    });
+  }
+
+  // Stunning a biter: a punch on its head, and it stays shut, safe, for a while (sidiBrain.js stun).
+  startStun(biter) {
+    this.busy = 'stun';
+    const biters = this.scene.traps.biters;
+    this.dive(() => {
+      const top = biters.headTop(biter);
+      return { x: biter.x, top, middle: top + SIDI_STRIKE.headDip };
+    }, () => {
+      biters.stun(biter, sidiAction('stun').stunMs);
+      return true;
+    });
   }
 
   // ----- The decoy -----

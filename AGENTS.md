@@ -157,6 +157,8 @@ They keep separate progress and share nothing but the home screen and the menus'
   - **The gunners:** cats with guns that stand and fire at where the cat is
     (`data/adventure/gunners.js`, `entities/AdventureGunner.js`).
   - **One group:** both are in one physics group in the scene.
+- **Sidi's choices** come from a utility brain: actions as data in `data/adventure/sidiBrain.js`,
+  scored against tagged targets. See `docs/sidi-brain.md` before adding a behaviour or an enemy.
 - **The camera** (`LOOK` in `AdventureScene.js`): it looks below and ahead of the cat, and peeks
   over an edge when he stands at one.
 - **Progress:** the adventure's progress is its own `Progress` (key `cat-escape-adventure`). A

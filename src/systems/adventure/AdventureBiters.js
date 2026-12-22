@@ -3,12 +3,13 @@
 // while: a flower's closed bud is a ledge the cat can land on and ride as it breathes; a mushroom's
 // cap throws him up high when he lands on it. Then it warns (shaking), turns toward him, opens and
 // bites anything touching it (the cat, or an enemy), and closes again. AdventureTraps makes them,
-// with the level's other traps, and passes on its calls.
+// with the level's other traps, and passes on its calls. Sidi can stun one (stun()): it stays shut.
 import Phaser from 'phaser';
 import { BITER_KINDS } from '../../data/adventure/traps.js';
 import { landsFromAbove, staysOn } from '../adventurePlatformLanding.js';
 import { TILE } from '../adventureMap.js';
-import { biterAt, biterBite, biterFacing, biterTop, landsOnTop } from './biterLogic.js';
+import { biterAt, biterBite, biterFacing, biterStep, biterTop, landsOnTop } from './biterLogic.js';
+import { spinStars } from './sidiStars.js';
 import { rectsTouch } from './trapLogic.js';
 
 const SOUNDS = { snap: 'bump', bounce: 'bounce' };
@@ -38,7 +39,7 @@ export class AdventureBiters {
     const image = this.scene.add.image(x, base, this.art(r.frames[state.frame])).setOrigin(0.5, 1).setDepth(r.depth);
     // The last frame, over the new one, fading out as it comes in (`blendMs`), so frames don't pop.
     const fade = r.blendMs ? this.scene.add.image(x, base, this.art(r.frames[state.frame])).setOrigin(0.5, 1).setDepth(r.depth + 0.01).setAlpha(0) : null;
-    const biter = { image, fade, x, base, ms, facing: 1, state, rules: r, fadeLeft: 0, squashLeft: 0, lungeLeft: 0 };
+    const biter = { image, fade, x, base, ms, facing: 1, state, rules: r, fadeLeft: 0, squashLeft: 0, lungeLeft: 0, stunLeft: 0 };
     // A flower's bud: a thin ledge at its top, moved as it breathes (addColliders).
     if (r.stand) {
       const top = biterTop(x, base, state.frame, r.stand, r);
@@ -72,7 +73,7 @@ export class AdventureBiters {
   updateBiter(biter, ms, cat, catRect) {
     const { image, rules: r } = biter;
     const was = biter.state;
-    biter.ms += ms;
+    Object.assign(biter, biterStep(biter.ms, biter.stunLeft, ms));
     const state = biterAt(biter.ms, r);
     biter.state = state;
     // As the warning starts, it turns toward him; as it opens, it snaps.
@@ -89,6 +90,19 @@ export class AdventureBiters {
     if (biter.ledge) this.updateLedge(biter, cat);
     if (r.cap) this.updateCap(biter, cat);
     if (state.bites) this.bite(biter, catRect);
+  }
+
+  /** Its head's top (px), as it is now: where Sidi's punch lands, and where its stars spin. */
+  headTop(biter) {
+    return biter.base - biter.rules.tops[biter.state.frame];
+  }
+
+  /** Sidi's punch: it shuts at once and stays shut, safe, for `ms`, dizzy stars over it. */
+  stun(biter, ms) {
+    const again = biter.stunLeft > 0;
+    biter.stunLeft = ms;
+    biter.lungeLeft = 0;
+    if (!again) spinStars(this.scene, () => (biter.stunLeft > 0 ? { x: biter.x, y: this.headTop(biter) - 10 } : null), ms, biter.rules.depth + 1);
   }
 
   // Shows `frame`, with the last one (`from`) fading out over it.

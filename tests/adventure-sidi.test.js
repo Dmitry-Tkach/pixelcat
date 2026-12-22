@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { SIDI_BOMB, SIDI_BUTTON, SIDI_FRAME, SIDI_MOVES, sidiFrames, sidiTiming } from '../src/data/adventure/sidi.js';
-import { bombLead, bombTarget, energyAfter, helpChoice, inBlast, secondsToFull } from '../src/systems/adventure/sidiPlan.js';
+import { bombLead, energyAfter, inBlast, secondsToFull } from '../src/systems/adventure/sidiPlan.js';
 import { sidiButtonLayout } from '../src/ui/AdventureSidiButton.js';
 
 const cut = (move, i) => `images/sprites/sidi/frames/${move} (${i}).png`;
@@ -51,7 +51,7 @@ describe('Sidi, the helper', () => {
 
 describe('Sidi in a level', async () => {
   const plan = await import('../src/systems/adventure/sidiPlan.js');
-  const { scenesPlay, jobTimeline, callSpotNear, decoyGunner, decoyPlace, drawsFire, jobPlace, followPlace, followStep, treeShape, sidiHelpCells } = plan;
+  const { scenesPlay, jobTimeline, callSpotNear, decoyPlace, drawsFire, jobPlace, followPlace, followStep, treeShape, sidiHelpCells } = plan;
   const { SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS } = await import('../src/data/adventure/sidi.js');
   const { SIDI_TEST } = await import('../src/data/adventure/sidiTest.js');
   const { WOOD_LEVEL } = await import('../src/data/adventure/wood.js');
@@ -124,13 +124,9 @@ describe('Sidi in a level', async () => {
     expect(callSpotNear({ col: 22, row: 11 }, [{ ...ladder, done: true }])).toBe(null);
   });
 
-  it('draws the nearest gunner in reach, hovers on Pix\'s side of it, and only draws fire as a decoy', () => {
+  it('hovers on Pix\'s side of the gunner she draws', () => {
     const near = { x: 600, y: 500 };
-    const far = { x: 600 + SIDI_HELP.decoy.reach * TILE * 2, y: 500 };
     const cat = { x: 300, y: 700 };
-    expect(decoyGunner(cat, [far, near], TILE)).toBe(near);
-    expect(decoyGunner(cat, [far], TILE)).toBe(null);
-    expect(decoyGunner(cat, [{ ...near, dead: true }], TILE)).toBe(null);
     const spot = decoyPlace(near, cat, TILE);
     expect(spot.x).toBeLessThan(near.x);
     expect(spot.y).toBeLessThan(near.y);
@@ -193,17 +189,8 @@ describe("Sidi's bombs", () => {
     expect(secondsToFull(0)).toBe(15);
     expect(secondsToFull(0.5)).toBe(8);
     expect(secondsToFull(1)).toBe(0);
-  });
-
-  it('picks the nearest awake enemy within reach of Pix', () => {
-    const cat = { x: 0, y: 0 };
-    const near = { x: 3 * T, y: 0 };
-    const far = { x: 6 * T, y: 0 };
-    const stunned = { x: T, y: 0, stunned: true };
-    const dead = { x: T, y: 0, dead: true };
-    const outOfReach = { x: (SIDI_BOMB.reach + 1) * T, y: 0 };
-    expect(bombTarget(cat, [far, near, stunned, dead], T)).toBe(near);
-    expect(bombTarget(cat, [outOfReach], T)).toBe(null);
+    expect(secondsToFull(0.5, undefined, 0.5)).toBe(0); // half a bar, for half a bar's cost
+    expect(secondsToFull(0.25, undefined, 0.5)).toBe(4);
   });
 
   it('aims ahead of a walking enemy, by how long the bomb takes to fall', () => {
@@ -222,19 +209,9 @@ describe("Sidi's bombs", () => {
 });
 
 describe("Sidi's help button", () => {
-  const job = { kind: 'lever' };
-  const enemy = { x: 0, y: 0 };
-  it('says what the help key would do, a call spot first', () => {
-    expect(helpChoice({ job, target: enemy, bombReady: true, gunner: enemy })).toBe('job');
-    expect(helpChoice({ target: enemy, bombReady: true, gunner: enemy })).toBe('bomb');
-    expect(helpChoice({ target: enemy, bombReady: false, gunner: enemy })).toBe('decoy');
-    expect(helpChoice({ target: enemy, bombReady: false, gunner: enemy, resting: true })).toBe(null);
-    expect(helpChoice({ target: enemy, bombReady: false })).toBe(null);
-    expect(helpChoice({})).toBe(null);
-  });
-
-  it('has a word for everything she can do', () => {
-    for (const choice of ['job', 'bomb', 'strike', 'decoy']) expect(SIDI_BUTTON.labels[choice]).toBeTruthy();
+  it('has a word for everything she can do', async () => {
+    const { SIDI_ACTIONS } = await import('../src/data/adventure/sidiBrain.js');
+    for (const action of SIDI_ACTIONS) expect(action.label).toBeTruthy();
   });
 
   it('lays out her face, the key and the word left to right, in the middle', () => {
@@ -270,25 +247,6 @@ describe("the tree Sidi fells", () => {
 describe("Sidi's air strike", () => {
   const TILE = 64;
   const walker = (x, y = 500, more = {}) => ({ x, y, info: { stompable: true }, ...more });
-
-  it('is chosen, with a full bar, for an enemy alone that a stomp knocks out; a group gets the bomb', async () => {
-    const { helpChoice, strikeFits } = await import('../src/systems/adventure/sidiPlan.js');
-    const { SIDI_STRIKE } = await import('../src/data/adventure/sidi.js');
-    const one = walker(1000);
-    expect(strikeFits(one, [one], TILE)).toBe(true);
-    // Another enemy near it: a group, for the bomb. One far off doesn't count, nor a knocked-out one.
-    expect(strikeFits(one, [one, walker(1000 + TILE * (SIDI_STRIKE.alone - 0.5))], TILE)).toBe(false);
-    expect(strikeFits(one, [one, walker(1000 + TILE * (SIDI_STRIKE.alone + 1))], TILE)).toBe(true);
-    expect(strikeFits(one, [one, walker(1010, 500, { dead: true })], TILE)).toBe(true);
-    // A spiky one: no punch.
-    const spiky = walker(1000, 500, { info: { stompable: false } });
-    expect(strikeFits(spiky, [spiky], TILE)).toBe(false);
-    expect(strikeFits(null, [], TILE)).toBe(false);
-    expect(helpChoice({ target: one, bombReady: true, strike: true })).toBe('strike');
-    expect(helpChoice({ target: one, bombReady: true, strike: false })).toBe('bomb');
-    expect(helpChoice({ target: one, bombReady: false, strike: true })).toBe(null);
-    expect(helpChoice({ job: {}, target: one, bombReady: true, strike: true })).toBe('job');
-  });
 
   it('starts over the enemy and behind it, on her side, and dives at it', async () => {
     const { strikeStart } = await import('../src/systems/adventure/sidiPlan.js');

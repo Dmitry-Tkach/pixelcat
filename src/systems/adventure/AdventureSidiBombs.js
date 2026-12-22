@@ -36,9 +36,9 @@ export class AdventureSidiBombs {
     return this.energy >= 1;
   }
 
-  /** The seconds left until she has a bomb. */
-  get secondsLeft() {
-    return secondsToFull(this.energy);
+  /** The seconds left until her bar holds `cost` (1: full). */
+  secondsLeft(cost = 1) {
+    return secondsToFull(this.energy, undefined, cost);
   }
 
   // Her bar fills a little each moment; it's drawn again only when a segment fills.
@@ -52,8 +52,9 @@ export class AdventureSidiBombs {
     return this.full ? SIDI_BOMB.segments : Math.floor(this.energy * SIDI_BOMB.segments);
   }
 
-  spend() {
-    this.energy = 0;
+  /** Uses `cost` of her bar (1: all of it), for what her brain chose (data/adventure/sidiBrain.js). */
+  spend(cost = 1) {
+    this.energy = Math.max(0, this.energy - cost);
     this.drawHud();
   }
 
