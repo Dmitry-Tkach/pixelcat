@@ -13,11 +13,14 @@
 
 export const SWING = {
   defaults: { length: 4, swingDeg: 38, periodMs: 2800, phaseMs: 0 },
-  // Catching it: his paws within `catchMargin` px of the rope, at least `minGrip` of its length below
-  // the beam (not right at the top). He then slides down it at `slideSpeed` px a second to hang
-  // `holdInset` px above its end.
+  // Catching it: with his upper body, from his paws down to `catchReach` of the way to his feet (the
+  // owner: hitting a rope's middle with his body went through it, when only his paws, over his head,
+  // could catch it). Touching it (within `catchMargin` px) or crossing it between two frames, at
+  // least `minGrip` of its length below the beam. He takes hold where he touches it, then slides
+  // down it at `slideSpeed` px a second to hang `holdInset` px above its end.
   catchMargin: 18,
-  minGrip: 0.3,
+  catchReach: 0.6,
+  minGrip: 0.1,
   slideSpeed: 700,
   holdInset: 18,
   // After letting go he can't catch the same rope again until his paws are this far from it (px).

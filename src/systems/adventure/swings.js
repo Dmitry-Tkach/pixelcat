@@ -65,6 +65,25 @@ export function crossAt(s, angleBefore, from, angleNow, to, swing = SWING) {
   return Math.min(along, holdAlong(s, swing));
 }
 
+/**
+ * Whether he catches the rope with his upper body, between two frames: his paws moved from `from` to
+ * `to`, his body hanging under them (straight down, as he's upright in the air) `reach` px of it
+ * able to catch (paws first). Each point of it is checked for a crossing, then for a touch now.
+ * Returns how far down the rope his paws take hold (px: where it touched him, less how far below
+ * his paws that was), or null.
+ */
+export function catchBody(s, angleBefore, from, angleNow, to, reach, swing = SWING) {
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const down = (reach * i) / steps;
+    const a = { x: from.x, y: from.y + down };
+    const b = { x: to.x, y: to.y + down };
+    const along = crossAt(s, angleBefore, a, angleNow, b, swing) ?? catchAt(s, angleNow, b, swing);
+    if (along !== null) return Math.max(s.length * swing.minGrip, along - down);
+  }
+  return null;
+}
+
 /** How far down the rope he hangs once he has slid down it (px). */
 export const holdAlong = (s, swing = SWING) => s.length - swing.holdInset;
 

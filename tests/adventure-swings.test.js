@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SWING } from '../src/data/adventure/swings.js';
-import { catchAt, crossAt, holdAlong, jumpOff, nearestOn, pointOn, ropeVelocity, swingAt, swingFeetCells, swingOf, swingProblems } from '../src/systems/adventure/swings.js';
+import { catchAt, catchBody, crossAt, holdAlong, jumpOff, nearestOn, pointOn, ropeVelocity, swingAt, swingFeetCells, swingOf, swingProblems } from '../src/systems/adventure/swings.js';
 import { AdventureGrips } from '../src/systems/adventure/AdventureGrips.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../src/data/adventure/heroes.js';
@@ -85,13 +85,30 @@ describe('a swinging rope', () => {
   it("isn't caught crossing too near its beam, past its end, or not crossing at all", () => {
     const at = (along) => rope.y + along;
     const pass = (y) => crossAt(rope, 0, { x: rope.x - 20, y }, 0, { x: rope.x + 20, y });
-    expect(pass(at(rope.length * 0.1))).toBe(null); // too near the beam
+    expect(pass(at(rope.length * SWING.minGrip * 0.5))).toBe(null); // too near the beam
     expect(pass(at(rope.length + SWING.catchMargin + 10))).toBe(null); // under its end
     expect(pass(at(rope.length * 0.8))).not.toBe(null);
     expect(crossAt(rope, 0, { x: rope.x - 40, y: at(200) }, 0, { x: rope.x - 10, y: at(200) })).toBe(null); // stops short of it
   });
 
-  it("knows how far his feet hang under his paws, from his frame and size", () => {
+  it('is caught by his body going through its middle, his paws over his head near its beam', () => {
+    const reach = SWING.hangDepth * SWING.catchReach;
+    // His paws pass just under the beam (too near it to catch); his chest passes the rope's middle.
+    const y = rope.y + 15;
+    const from = { x: rope.x - 30, y }, to = { x: rope.x + 30, y };
+    expect(crossAt(rope, 0, from, 0, to)).toBe(null); // his paws alone: through it, as the owner saw
+    const along = catchBody(rope, 0, from, 0, to, reach);
+    expect(along).not.toBe(null);
+    expect(along).toBeGreaterThanOrEqual(rope.length * SWING.minGrip); // his paws take hold on it, not over the beam
+    // Lower down: where his paws are on it, not where his chest touched it.
+    const low = rope.y + 100;
+    expect(catchBody(rope, 0, { x: rope.x - 30, y: low }, 0, { x: rope.x + 30, y: low }, reach)).toBeCloseTo(100);
+    // Under its end, his body clear of it: no catch.
+    const under = rope.y + rope.length + SWING.catchMargin + 5;
+    expect(catchBody(rope, 0, { x: rope.x - 30, y: under }, 0, { x: rope.x + 30, y: under }, reach)).toBe(null);
+  });
+
+    it("knows how far his feet hang under his paws, from his frame and size", () => {
     expect(SWING.hangDepth).toBeCloseTo((PAWS_FRAME.feet - ROPE_GRIP) * ADVENTURE_HERO.scale, 0);
   });
 
