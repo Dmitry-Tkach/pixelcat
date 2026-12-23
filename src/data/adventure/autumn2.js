@@ -168,9 +168,9 @@ const SHAFT_COLS = [240, 254]; // inside the tower
 const SHAFT_FOOT = 30; // the shaft's lowest row, over its floor (row 31): the water's first
 const SHAFT_TOP = 10; // where it stops: the raft's deck level with the wall's top and the clifftop
 const CLIFF_TOP = SHAFT_TOP; // he stands on row 9
-const TOWER_TOP = 1; // the tower's pillars and back wall go up to here
-const TOP_DOOR = [7, 9]; // the doorway at the top of the right pillar, out to the clifftop (rows)
-const RATS_DOOR = [3, 4]; // the doorway over it, on Rocco's beam: his and his helpers' way in and out (rows)
+const TOWER_TOP = 0; // the tower's pillars and back wall go up to here: off the top of the view, as in the owner's picture
+const TOP_DOOR = [6, 9]; // the doorway at the top of the right pillar, out to the clifftop (rows): 4 tall (the owner's wish)
+const RATS_DOOR = [2, 3]; // the doorway over it, on Rocco's beam: his and his helpers' way in and out (rows)
 // Its walls are the owner's stone pillars (systems/adventure/shaftDressing.js), so plain ground
 // (fill), with no brick kit's masonry under them.
 level.ground(237, 256, SHAFT_FOOT + 1)
@@ -180,7 +180,7 @@ level.ground(237, 256, SHAFT_FOOT + 1)
   .fill(255, 256, CLIFF_TOP, ROWS - 1) // and under it, into the clifftop
   .put(241, SHAFT_FOOT, 'C') // just inside (the door locks behind him): back here after a fall in
   // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
-  // the raft for, before the water covers them; and under one, a moment's cover from the stones.
+  // the raft for, before the water covers them; and under one, cover from one stone (it breaks it).
   .island(240, 242, 26).coins(240, 242, 25)
   .island(252, 254, 22).coins(252, 254, 21)
   .island(240, 242, 18).coins(240, 242, 17)
@@ -337,27 +337,27 @@ export const AUTUMN_DAM_LEVEL = {
   // The Rising Shaft (data/adventure/risingShaft.js): pool 5; Rocco's beam over it; its door at the
   // foot, locking behind him; the pipe the water gushes from, out of the right pillar under the beam.
   shaft: {
-    pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 5, towerTop: TOWER_TOP,
+    pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 4, towerTop: TOWER_TOP,
     door: { cols: [238, 239], rows: [SHAFT_FOOT - 2, SHAFT_FOOT] },
-    pipe: { col: 253, row: 6.5 }, // its mouth's cell (half a row down: under the beam, out of the pillar's foot)
+    pipe: { col: 253, row: 5.3 }, // its mouth's cell (under the beam, out of the pillar over Pix's doorway)
     pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT - 3 }, right: { cols: [255, 256], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR], keep: [256] } },
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on
     // the beam, a wooden stair outside, down from its sill (`top`: the beam's row) to the clifftop
     // (`bottom`: its row), its foot at the right of `cols`; the stones they bring, in a pile at the
     // stair's foot (`pile`: its middle's cell, on its ground row); and, at the top, where they run
     // off to along the clifftop (`away`: a column), out of sight.
-    stair: { cols: [257, 260], top: 5, bottom: CLIFF_TOP },
+    stair: { cols: [257, 260], top: 4, bottom: CLIFF_TOP },
     pile: { col: 263, row: CLIFF_TOP },
     away: 287,
     // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
     // walls between the shelves, ivy over the pillars' tops (col, row: each picture's top middle).
     decor: [
-      { art: 'shaft-window', col: 247.5, row: 1.25 },
-      { art: 'shaft-flag', col: 243.2, row: 1.15 }, { art: 'shaft-flag', col: 251.8, row: 1.15 },
+      { art: 'shaft-window', col: 247.5, row: 0.6 }, // its sill on the beam
+      { art: 'shaft-flag', col: 243.2, row: 0.3 }, { art: 'shaft-flag', col: 251.8, row: 0.3 },
       { art: 'shaft-lantern', col: 240.6, row: 11.2 }, { art: 'shaft-lantern', col: 254.4, row: 16.2 },
       { art: 'shaft-lantern', col: 240.6, row: 20.6 }, { art: 'shaft-lantern', col: 254.4, row: 25.2 },
-      { art: 'shaft-ivy', col: 239.4, row: 1, front: true }, { art: 'shaft-ivy', col: 255.6, row: 1, front: true, flip: true },
-      { art: 'shaft-ivy', col: 240.5, row: 1.2 },
+      { art: 'shaft-ivy', col: 239.4, row: 0, front: true }, { art: 'shaft-ivy', col: 255.6, row: 0, front: true, flip: true },
+      { art: 'shaft-ivy', col: 240.5, row: 0.2 },
     ],
   },
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
@@ -372,7 +372,7 @@ export const AUTUMN_DAM_LEVEL = {
   sidi: { jobs: [...leverJobs, {
     kind: 'lever', col: 266, row: CLIFF_TOP - 1, starts: 'shaft', side: 1,
     via: [{ col: 252, row: 12 }, { col: 254, row: 8 }, { col: 258, row: 8 }],
-    scene: { when: { cols: [SHAFT_COLS[0] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 259, row: 6 } },
+    scene: { when: { cols: [SHAFT_COLS[0] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 259, row: 5 } },
   }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on

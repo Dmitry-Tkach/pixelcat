@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
-import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
-import { shaftWay } from '../src/systems/adventure/shaftDressing.js';
+import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
+import { shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { readAdventureMap } from '../src/systems/adventureMap.js';
@@ -122,6 +122,23 @@ describe("The Hidden Dam's Rising Shaft", () => {
       const [a, b] = [points[i - 1], points[i]];
       for (let k = 0; k <= 1; k += 0.01) expect(solid(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k), `leg ${i}`).toBe(false);
     }
+  });
+
+  it("gives Pix a way out 4 tiles tall, its sill on the clifftop", () => {
+    const out = dam.shaft.pillars.right.doors.at(-1);
+    expect(out[1] - out[0] + 1).toBe(4);
+    expect(out[1]).toBe(dam.shaft.top - 1); // he stands on the clifftop's row
+    for (let r = out[0]; r <= out[1]; r++) for (const c of dam.shaft.pillars.right.cols) expect(dam.map[r][c]).toBe('.');
+  });
+
+  it('knows each shelf on the walls, and which one a stone hit: cover only once (it breaks)', () => {
+    const shelves = shaftShelves(dam, 64);
+    expect(shelves).toHaveLength(4);
+    for (const shelf of shelves) expect(shelf.cells.every(([c, r]) => dam.map[r][c] === '=')).toBe(true);
+    const [c, r] = shelves[1].cells[1];
+    expect(shelfAt(shelves, c, r)).toBe(shelves[1]);
+    expect(shelfAt(shelves, c, r - 1)).toBe(null);
+    expect(SHAFT.shelfHits).toBe(1);
   });
 
   it("gives Rocco and his helpers their way: a doorway on the beam, the stair down to the ground, the pile on it", () => {

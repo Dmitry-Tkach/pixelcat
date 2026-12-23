@@ -36,6 +36,11 @@ export function roccoStep(x, target, ms, rules = SHAFT) {
 }
 
 /** A stone hits the raft: how many hits it has left; 0 is broken. */
+/** The shelf (shaftDressing.js shaftShelves) with the cell [col, row] in it, if one has; else null. */
+export function shelfAt(shelves, col, row) {
+  return shelves.find((shelf) => shelf.cells.some(([c, r]) => c === col && r === row)) ?? null;
+}
+
 export function crackRaft(hitsLeft) {
   return Math.max(0, hitsLeft - 1);
 }

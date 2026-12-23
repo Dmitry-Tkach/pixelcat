@@ -39,6 +39,29 @@ export function shaftPipe(shaft, sizes, tile, fit) {
 }
 
 /**
+ * The shelves on the shaft's walls: each run of island cells in a row inside the shaft, in px
+ * (x, y: its picture's top left; w: its width) and its cells ([col, row]), from the top down.
+ * The game breaks them (a stone on one, AdventureRisingShaft), so they're cover only once.
+ */
+export function shaftShelves(level, tile) {
+  const { shaft } = level;
+  const [c0, c1] = shaft.cols;
+  const shelves = [];
+  for (let r = shaft.towerTop; r < level.map.length; r++) {
+    let run = null;
+    for (let c = c0; c <= c1 + 1; c++) {
+      const island = c <= c1 && level.map[r]?.[c] === '=';
+      if (island) { run ??= { from: c, cells: [] }; run.cells.push([c, r]); continue; }
+      if (run) {
+        shelves.push({ x: run.from * tile, y: r * tile - SHAFT_LOOK.shelfUp, w: (c - run.from) * tile, cells: run.cells });
+        run = null;
+      }
+    }
+  }
+  return shelves;
+}
+
+/**
  * Rocco's and his helpers' way (level.shaft.stair, pile, away), in px: the stair (its top, at the
  * pillar's outer face on the beam's level, and its foot on the clifftop), the pile (its middle, on
  * the ground), where they run off to (`away`), and their route between the pile and the beam
@@ -91,19 +114,7 @@ export function shaftDressing(level, sizes, tile) {
   const lw = sizes['shaft-beam-left'].w, rw = sizes['shaft-beam-right'].w;
   const beam = { y: beamY, left: x0, middle: { x: x0 + lw, w: x1 - rw - (x0 + lw) }, right: x1 - rw };
 
-  // The shelves: each row of island cells inside the shaft.
-  const shelves = [];
-  for (let r = shaft.towerTop; r <= foot; r++) {
-    let run = null;
-    for (let c = c0; c <= c1 + 1; c++) {
-      const island = c <= c1 && level.map[r]?.[c] === '=';
-      if (island) { run ??= { from: c, cells: [] }; run.cells.push([c, r]); continue; }
-      if (run) {
-        shelves.push({ x: run.from * tile, y: r * tile - SHAFT_LOOK.shelfUp, w: (c - run.from) * tile, cells: run.cells });
-        run = null;
-      }
-    }
-  }
+  const shelves = shaftShelves(level, tile);
 
   const decor = (shaft.decor ?? []).map(({ art, col, row, front = false, flip = false }) => ({ name: art, x: col * tile, y: row * tile, front, flip }));
   return { wall, pillars, beam, shelves, decor };

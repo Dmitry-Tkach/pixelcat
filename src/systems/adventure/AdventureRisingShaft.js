@@ -2,18 +2,18 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
-import { shaftDressing, shaftPipe, shaftWay } from './shaftDressing.js';
+import { shaftDressing, shaftPipe, shaftShelves, shaftWay } from './shaftDressing.js';
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
-import { crackRaft, dropAllowed, helperAim, helpersAt, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
+import { crackRaft, dropAllowed, helperAim, helpersAt, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stoneFallMs, stonePace } from './risingShaft.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
 // Rocco walking his beam over it after Pix and dropping stones, joined halfway up by his two helper
 // rats bringing more (each stone first held up, still, its shadow on the raft or the water under it:
-// where it'll land), the stones smashing on the raft (cracking it), on Pix, on the shelves (cover, for
-// a moment) or in the water; and Rocco and his helpers running off at the top. The raft
+// where it'll land), the stones smashing on the raft (cracking it), on Pix, on the shelves (breaking
+// them: cover only once) or in the water; and Rocco and his helpers running off at the top. The raft
 // is a platform (systems/AdventurePlatforms.js, a float with steer: true). The scene makes it, calls
 // update every frame, leverPulled when Sidi's job turns the lever, and respawned when Pix is sent
 // back to a checkpoint. The tower, the raft and the stones are the owner's art (data/adventure/
@@ -25,6 +25,9 @@ import { crackRaft, dropAllowed, helperAim, helpersAt, pathLength, pileWait, poi
 // pillars' tops, the shadows and the stones.
 const DEPTH = { wall: 1.5, decor: 1.55, beam: 2.3, helper: 2.34, rocco: 2.35, pillar: 2.4, raft: 2.5, front: 2.42, shadow: 2.45, stone: 5.2 };
 const LOOK = { wall: 0x3b332c, brick: 0x2c2520, beam: 0x6b4a2b, beamDark: 0x3e2a17, rope: 0x8a6a44, stone: 0x8d8478, stoneDark: 0x5f574d, shadow: 0x1b1b1b, crack: [0xffffff, 0xd9c2a0, 0xa88b66] };
+// A shelf breaking (SHAFT.shelfHits): it shakes for `shakeMs`, then falls `fall` px, turning `spin`
+// degrees, fading, over `fallMs`; a cracked one (more hits to go) is tinted `cracked`.
+const SHELF = { shakeMs: 160, shake: 3, fall: 420, spin: 25, fallMs: 900, cracked: 0xc9a982 };
 // Rocco and his helpers: slower than this (px a second), Rocco stands instead of walking; how long
 // (ms) Rocco shouts his lines (the taunt, calling his helpers); how far apart (px) the helpers wait
 // at the stone pile.
@@ -76,6 +79,14 @@ export class AdventureRisingShaft {
     this.sinceDrop = Infinity; // ms since the last stone was let go (SHAFT.stone.gapMs)
     this.hitsLeft = SHAFT.raftHits;
     makeStoneStandIn(scene);
+    // The shelves on its walls, each with its tiles (to mend it) and, once dressed, its picture.
+    const layer = scene.groundLayer;
+    this.shelves = shaftShelves(level, TILE).map((shelf) => ({
+      ...shelf,
+      tiles: shelf.cells.map(([c, r]) => ({ index: layer.getTileAt(c, r)?.index ?? -1, map: scene.layout.tiles[r][c] })),
+      hits: 0,
+      picture: null,
+    }));
     const [c0, c1] = def.cols;
     this.drawn = scene.textures.exists(scene.art('shaft-wall')); // the owner's art is there
     if (this.drawn) this.dress(level);
@@ -494,11 +505,58 @@ export class AdventureRisingShaft {
         this.crack(raft, x);
         this.shatter(stone);
       } else if (this.scene.groundLayer.getTileAtWorldXY(x, y + r)) {
-        this.shatter(stone); // on a shelf: cover, for a moment, as the water lifts him past it
+        this.shatter(stone); // on a shelf: it breaks (cover only once)
+        this.hitShelf(x, y + r);
       } else if (y >= this.pool.surfaceY) {
         this.scene.pools.splash(this.pool, x);
         this.shatter(stone, false);
       }
+    }
+  }
+
+  // A stone on the shelf at (x, y): cracked, or (its last) broken and falling.
+  hitShelf(x, y) {
+    const shelf = shelfAt(this.shelves, Math.floor(x / TILE), Math.floor(y / TILE));
+    if (!shelf || shelf.hits >= SHAFT.shelfHits) return;
+    shelf.hits++;
+    const { scene } = this;
+    scene.audio.playSfx('islandCrack');
+    const look = shelf.picture;
+    if (shelf.hits < SHAFT.shelfHits) {
+      look?.setTint(SHELF.cracked);
+      return;
+    }
+    // Gone: nothing to stand on, or to hide under.
+    shelf.cells.forEach(([c, r]) => {
+      scene.groundLayer.removeTileAt(c, r);
+      scene.layout.tiles[r][c] = -1;
+    });
+    scene.audio.playSfx('islandBreak');
+    this.burst(shelf.x + shelf.w / 2, shelf.y + 10, BITS.count);
+    if (!look) return;
+    scene.tweens.add({ targets: look, x: look.x + SHELF.shake, duration: SHELF.shakeMs / 4, yoyo: true, repeat: 1,
+      onComplete: () => scene.tweens.add({ targets: look, y: look.y + SHELF.fall, angle: (shelf.x < this.minX + TILE ? 1 : -1) * SHELF.spin, alpha: 0, duration: SHELF.fallMs, ease: 'Quad.easeIn' }) });
+  }
+
+  // Every shelf whole again, where it was (Pix is back at the checkpoint).
+  mendShelves() {
+    const { scene } = this;
+    for (const shelf of this.shelves) {
+      if (!shelf.hits) continue;
+      shelf.hits = 0;
+      shelf.tiles.forEach(({ index, map }, n) => {
+        const [c, r] = shelf.cells[n];
+        if (index >= 0 && !scene.groundLayer.getTileAt(c, r)) {
+          const tile = scene.groundLayer.putTileAt(index, c, r);
+          tile.setCollision(false, false, true, false, false); // an island: solid only on top
+          tile.setVisible(!shelf.picture); // the picture is the shelf
+        }
+        scene.layout.tiles[r][c] = map;
+      });
+      const look = shelf.picture;
+      if (!look) continue;
+      scene.tweens.killTweensOf(look);
+      look.setPosition(look.startX, look.startY).setAngle(0).setAlpha(1).clearTint();
     }
   }
 
@@ -583,6 +641,7 @@ export class AdventureRisingShaft {
     this.hitsLeft = SHAFT.raftHits;
     this.showRaft(0);
     this.resetThrowers();
+    this.mendShelves();
     for (const stone of [...this.stones]) this.shatter(stone, false);
   }
 
@@ -639,11 +698,13 @@ export class AdventureRisingShaft {
     scene.add.image(beam.left, beam.y, art('shaft-beam-left')).setOrigin(0, 0).setDepth(DEPTH.beam);
     scene.add.tileSprite(beam.middle.x, beam.y, beam.middle.w, sizes['shaft-beam-middle'].h, art('shaft-beam-middle')).setOrigin(0, 0).setDepth(DEPTH.beam);
     scene.add.image(beam.right, beam.y, art('shaft-beam-right')).setOrigin(0, 0).setDepth(DEPTH.beam);
-    for (const shelf of shelves) {
+    shelves.forEach((shelf, i) => {
       const picture = scene.add.image(shelf.x + shelf.w / 2, shelf.y, art('shaft-shelf')).setOrigin(0.5, 0).setDepth(DEPTH.beam);
       if (picture.width > shelf.w) picture.setScale(shelf.w / picture.width); // never bigger than drawn
+      Object.assign(picture, { startX: picture.x, startY: picture.y }); // where it's mended to
+      this.shelves[i].picture = picture;
       for (const [c, r] of shelf.cells) scene.groundLayer.getTileAt(c, r)?.setVisible(false);
-    }
+    });
     for (const d of decor) {
       if (!scene.textures.exists(art(d.name))) continue;
       scene.add.image(d.x, d.y, art(d.name)).setOrigin(0.5, 0).setFlipX(d.flip).setDepth(d.front ? DEPTH.front : DEPTH.decor);

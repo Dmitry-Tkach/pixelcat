@@ -21,7 +21,9 @@
 // leadMs: from the lever to the water gushing (the pipe gurgles first); restartMs: likewise, after
 // he's back at the checkpoint (the lever's already turned), so he has time to get on the raft.
 // rowsPerSecond: how fast the water rises. steer: the raft's speed (px a second) as he steers it.
-// raftHits: stones the raft takes; the last breaks it.
+// raftHits: stones the raft takes; the last breaks it. shelfHits: stones a shelf on the walls takes;
+//   the last breaks it and it falls (the owner's wish: cover once, never a safe place to wait in).
+//   It's whole again when Pix is back at the checkpoint.
 // stone: how often Rocco drops one (ms between, from the foot to the top: quicker as he rises), how
 //   long he holds it up first, its shadow showing where it'll land (warnMs, likewise), how hard it
 //   falls (px a second, a second), and its size (px across: the biggest; the owner's stones are
@@ -46,6 +48,7 @@ export const SHAFT = {
   rowsPerSecond: 0.6,
   steer: 260,
   raftHits: 3,
+  shelfHits: 1,
   stone: { everyMs: [2400, 1300], warnMs: [1000, 550], gravity: 1500, size: 56, gapMs: 450 },
   rocco: { speed: 200, run: 330 },
   helpers: { count: 2, from: 0.35, speed: 300, everyMs: [2600, 1600], lead: 110, pileMinMs: 400 },
