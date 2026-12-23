@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { MOVEMENT } from '../src/config/gameConfig.js';
-import { TILE, readAdventureMap } from '../src/systems/adventureMap.js';
+import { TILE } from '../src/systems/adventureMap.js';
 import { HERO_JUMP } from '../src/data/adventure/heroJump.js';
 import { DAM_PUZZLE } from '../src/data/adventure/autumn2.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { poolSurface, raftLimit, raftReach } from '../src/systems/adventure/pools.js';
 import { sidiWatchMiddle } from '../src/systems/adventure/sidiPlan.js';
-import { floorOf } from '../src/systems/adventure/towerRace.js';
 
 // The Hidden Dam's puzzle (the owner's raft): the raft drifts while he rides it, to a rock sticking
 // out of the water; there Sidi pulls a lever on the dam's top, the water rises a stage, and the raft
@@ -65,7 +64,7 @@ describe("The Hidden Dam's raft and Sidi's levers", () => {
 
   it("doesn't stop the game for Sidi, and keeps her in view with him as she pulls each lever", () => {
     const VIEW_H = 720, SIDI_OVER_FEET = 120; // the view's height; her top over her feet (AdventureSidi)
-    dam.sidi.jobs.forEach((job, i) => {
+    dam.sidi.jobs.filter((job) => job.pulls !== undefined).forEach((job, i) => {
       expect(job.scene).toBeUndefined(); // no camera scene: the game goes on
       const top = (job.row + 1) * TILE - SIDI_OVER_FEET, feet = surfaceAt(i) * TILE;
       const middle = sidiWatchMiddle(top, feet, VIEW_H);
@@ -98,7 +97,6 @@ const v1 = -MOVEMENT.JUMP_VELOCITY * k * lift, v2 = -MOVEMENT.AIR_JUMP_VELOCITY 
 // How far across he goes, at his top speed, jumping, jumping again at the top, and landing `up` px
 // over where he left; plus an air dash's (950 px/s for 220 ms, systems/AdventureMoves.js, rounded up).
 const AIR_DASH = 250;
-const realRows = (v1 * v1 + v2 * v2) / (2 * g) / TILE; // how many rows his feet rise, with the double jump
 const realAcross = (up) => {
   const peak = (v1 * v1 + v2 * v2) / (2 * g);
   return dam.cat.speed * (v1 / g + v2 / g + Math.sqrt((2 * (peak - up)) / g)) + AIR_DASH;
@@ -111,26 +109,3 @@ describe('The Hidden Dam, by the real jump', () => {
     expect(gap).toBeGreaterThan(realAcross((last.top - 1 - CLIFF.row) * TILE));
   });
 });
-
-// The Pressure Tower (data/adventure/pressureTower.js), in place of the flood: the exit is only
-// reached by riding Pix's lift up, floor by floor.
-describe("The Hidden Dam's Pressure Tower", () => {
-  const { tower } = dam;
-  it('has no flood any more', () => {
-    expect(dam.pools.some((pool) => pool.flood)).toBe(false);
-  });
-
-  it('reaches the exit only by the lift, and every valve on the way', () => {
-    const exit = readAdventureMap(dam.map).objects.find((o) => o.type === 'portal');
-    const routes = adventureRoutes(dam);
-    expect(routes.nearReached(exit.col, exit.row, 1)).toBe(true);
-    tower.levers.forEach((valve, k) => expect(routes.nearReached(valve.col, valve.row, 1), `valve ${k + 1}`).toBe(true));
-    expect(adventureRoutes({ ...dam, tower: undefined }).nearReached(exit.col, exit.row, 1)).toBe(false);
-  });
-
-  it('puts each valve on its own floor, and the floors out of a jump from each other', () => {
-    tower.levers.forEach((valve, k) => expect(floorOf(tower.floors, valve.row), `valve ${k + 1}`).toBe(k));
-    for (let k = 1; k < tower.floors.length; k++) expect(tower.floors[k - 1] - tower.floors[k]).toBeGreaterThan(realRows);
-  });
-});
-

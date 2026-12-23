@@ -23,9 +23,9 @@
 //   5. Flooded Depths: a pool with three brick pillars and fish; over it, islands on earth pillars,
 //      and over those more, with ? blocks, a ladder, a squirrel throwing acorns, the gold chest's
 //      key, and a waterfall down the rock behind them.
-//   6. The Pressure Tower (data/adventure/pressureTower.js): a race against Rocco up a tower of
-//      three floors, two lifts on pistons sharing one tank of water: Pix pulls a valve on each floor
-//      and rides his lift up, taking the water from Rocco's. At the top, the exit on the clifftop.
+//   6. The Rising Shaft (data/adventure/risingShaft.js): a tall tower, empty inside: Sidi turns a
+//      lever at its top, water pours in and fills it, and Pix rides a raft up, steering it, dodging
+//      the stones Rocco drops from his beam. At the top, the exit on the clifftop.
 //      Secret 3: a room under the clifftop, by a trapdoor on it: the gold chest and a crystal.
 import { mapBuilder } from './mapBuilder.js';
 
@@ -156,35 +156,23 @@ level.ground(207, 236, 34) // the pool's bed
   .put(226, 10, '?').put(228, 13, 'k') // on the rock's top: the gold chest's key
   .island(230, 231, 21).coins(230, 231, 20); // a step down off the rock's right edge (too far from the exit's cliff to cross to it)
 
-// ----- 6. The Pressure Tower (columns 237-289): the owner's puzzle, in place of the flood
-// (2026-12-23): a race against Rocco up a tower (data/adventure/pressureTower.js). In at its foot:
-// Pix's lift shaft on the left, his three floors in the middle, the shared tank on the back wall of
-// the bottom one, Rocco's lift shaft on the right behind a grille (open at its foot, so a fall into
-// it isn't a trap). On each floor a valve: pulled, his lift has the water to rise a floor (and
-// Rocco's sinks back); he rides it up. Floor 0's valve is across the floor; floor 1's on a ledge
-// past thorns; floor 2's on a ledge past more. From the top, over the roof (and Rocco's shaft), to
-// the clifftop and the exit.
-const TOWER_FLOORS = [30, 23, 16, 9]; // the rows he stands on, floor by floor: 7 rows apart, too high to jump
-const CLIFF_TOP = TOWER_FLOORS.at(-1) + 1; // the clifftop, level with the tower's top: he stands on row 9
-const PIX_SHAFT = { col: 240, width: 3 };
-const ROCCO_SHAFT = { col: 252, width: 3 };
-const TOWER_VALVES = [{ col: 249, row: 30 }, { col: 249, row: 20 }, { col: 250, row: 13 }];
-level.ground(237, 256, TOWER_FLOORS[0] + 1)
-  .gap(PIX_SHAFT.col, PIX_SHAFT.col + 2).ground(PIX_SHAFT.col, PIX_SHAFT.col + 2, TOWER_FLOORS[0] + 2) // the lift's pit: its deck flush with the floor
-  .gap(ROCCO_SHAFT.col, ROCCO_SHAFT.col + 2).ground(ROCCO_SHAFT.col, ROCCO_SHAFT.col + 2, TOWER_FLOORS[0] + 2)
-  .wall(238, 239, CLIFF_TOP, TOWER_FLOORS[0] - 3) // the tower's left wall: its door at the foot
-  .wall(243, 250, TOWER_FLOORS[1] + 1, TOWER_FLOORS[1] + 1) // floor 1
-  .wall(243, 250, TOWER_FLOORS[2] + 1, TOWER_FLOORS[2] + 1) // floor 2
-  .wall(243, 251, CLIFF_TOP, CLIFF_TOP) // the roof, walked along to the clifftop
-  .wall(251, 251, CLIFF_TOP + 1, TOWER_FLOORS[0] - 3) // the grille before Rocco's shaft, open at its foot
-  .wall(255, 256, CLIFF_TOP, ROWS - 1) // the tower's right wall, into the clifftop
-  .put(244, TOWER_FLOORS[0], 'C') // in the tower, by the tank: the race starts again here
-  // Floor 1: valve 2 on a ledge, past thorns on the floor.
-  .island(248, 250, TOWER_VALVES[1].row + 1).put(245, TOWER_FLOORS[1], '^').put(246, TOWER_FLOORS[1], '^')
-  .coins(245, 246, TOWER_FLOORS[1] - 2)
-  // Floor 2: valve 3 on a higher ledge, a step on the way, thorns under them.
-  .island(245, 246, 14).island(249, 250, TOWER_VALVES[2].row + 1)
-  .put(247, TOWER_FLOORS[2], '^').put(248, TOWER_FLOORS[2], '^')
+// ----- 6. The Rising Shaft (columns 237-289): the owner's design, in place of the flood
+// (2026-12-23; data/adventure/risingShaft.js). In through a door at the tower's foot: inside, a
+// shaft 15 cells wide, a row of water at its foot and a raft on it. As he steps on the raft, Sidi
+// flies to the top and turns the lever there; the water pours in and rises, steadily, to the top
+// (row 10, the clifftop's level), the raft on it. He steers it (the arrow keys move the raft), under
+// Rocco on his beam over the shaft, dropping stones: dodge them, for himself and the raft. At the
+// top Rocco runs off; he steps off onto the tower's wall and the clifftop, to the exit.
+const SHAFT_COLS = [240, 254]; // inside the tower
+const SHAFT_FOOT = 30; // the water's first row, a row deep on the shaft's floor
+const SHAFT_TOP = 10; // where it stops: the raft's deck level with the wall's top and the clifftop
+const CLIFF_TOP = SHAFT_TOP; // he stands on row 9
+level.ground(237, 256, SHAFT_FOOT + 1)
+  .wall(238, 239, CLIFF_TOP, SHAFT_FOOT - 3) // the tower's left wall: its door at the foot
+  .wall(255, 256, CLIFF_TOP, ROWS - 1) // its right wall, into the clifftop
+  .put(238, SHAFT_FOOT, 'C') // in the doorway: back here after a fall in
+  // Coins up the shaft, to steer for (and risk a stone).
+  .coins(243, 244, 25).coins(251, 252, 21).coins(244, 245, 17).coins(250, 251, 13)
   .ground(257, COLS - 1, CLIFF_TOP) // the clifftop, the exit on it
   .put(258, 9, '4') // a squirrel on the clifftop's edge
   // Secret 3: a room under the clifftop: a trapdoor on the clifftop, its hatch seen, a ladder down
@@ -328,14 +316,17 @@ export const AUTUMN_DAM_LEVEL = {
     { cols: [101, 136], bottom: 32, surface: 29 },
     { cols: [150, 190], bottom: VALLEY_FLOOR - 1, surface: LOW_WATER, stages: STAGES },
     { cols: [207, 236], bottom: 33, surface: 32 }, // the depths
+    { cols: SHAFT_COLS, bottom: SHAFT_FOOT, surface: SHAFT_FOOT, rises: true }, // the Rising Shaft's: it fills it
   ],
   levers: DAM_LEVERS,
-  // The Pressure Tower's race against Rocco (data/adventure/pressureTower.js).
-  tower: { floors: TOWER_FLOORS, pix: PIX_SHAFT, rocco: ROCCO_SHAFT, levers: TOWER_VALVES, tank: { cols: [245, 248], rows: [26, 29] }, start: 240 },
+  // The Rising Shaft (data/adventure/risingShaft.js): pool 5; Rocco's beam over it; Sidi's lever on
+  // the right wall's top.
+  shaft: { pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 5 },
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
-  floats: [{ ...RAFT, pool: 3, rocks: ROCKS }],
+  floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
-  sidi: { jobs: leverJobs },
+  // And the Rising Shaft's lever at its top, as he steps on its raft at the foot.
+  sidi: { jobs: [...leverJobs, { kind: 'lever', col: 256, row: SHAFT_TOP - 1, starts: 'shaft', side: -1, auto: { when: { cols: SHAFT_COLS, rows: [SHAFT_FOOT - 1, SHAFT_FOOT - 1] } } }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on
   // the third, all three on the last), clear of where he waits for Sidi; and in the depths between
@@ -366,7 +357,7 @@ export const AUTUMN_DAM_LEVEL = {
     { col: 70, text: 'Swim! Up to stroke, out at the top' },
     { col: 146, text: 'The Grand Dam!\nRide the raft: Sidi works the levers' },
     { col: 161, text: 'Rings on the water: a fish!\nShoot it, or step back on the raft' }, // past the first rock, before the first fish
-    { col: 238, text: 'The Pressure Tower!\nPull a valve, then ride your lift up' },
+    { col: 238, text: 'Ride the raft up!\nArrows steer it: dodge the stones' },
   ],
   places: {
     damStart: { col: 4, row: 26 },
@@ -375,6 +366,6 @@ export const AUTUMN_DAM_LEVEL = {
     valley: { col: 146, row: 19 }, // the dam's left tower, by lever 1 and its checkpoint
     damFront: { col: 151, row: 19 }, // the step at the ladder's top, over the raft, in front of the Grand Dam
     depths: { col: 194, row: 19 }, // the far tower's top
-    tower: { col: 244, row: TOWER_FLOORS[0] }, // in the Pressure Tower, at its foot
+    tower: { col: 238, row: SHAFT_FOOT }, // the Rising Shaft's door
   },
 };

@@ -218,7 +218,7 @@ const kitPiece = async ({ input, left, top }) => {
 const scaffolds = [];
 for (const walkway of level.walkways ?? []) { const p = await scaffoldPictures(walkway, tiles, art, TILE); if (p) scaffolds.push(p); }
 for (const { back } of scaffolds) comps.push(await kitPiece(back)); // behind the ground, as in the game
-const firstTile = comps.length; // where the tiles start: the tower's inside wall goes behind them
+const firstTile = comps.length; // where the tiles start: a set piece's inside wall goes behind them
 for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (tiles[r][c] >= 0 && !hiddenTile(c, r)) comps.push({ input: tileImages[tiles[r][c]], left: c * CELL, top: r * CELL });
 const solidCell = (c, r) => (tiles[r]?.[c] ?? -1) >= 0 && !ONE_WAY.has(tiles[r][c]);
 for (const box of level.masonry ?? []) { const p = await brickPicture(box, solidCell, art, TILE); if (p) comps.push(await kitPiece(p)); }
@@ -261,19 +261,17 @@ for (const pool of level.pools ?? []) {
     comps.push({ input: Buffer.from(`<svg width="${w}" height="3"><rect width="${w}" height="3" fill="#7fe3dc" fill-opacity="0.9" stroke-dasharray="6 4"/></svg>`), left: Math.round(pool.cols[0] * CELL), top: Math.round(row * CELL) });
   }
 }
-// The Pressure Tower (data/adventure/pressureTower.js): its inside wall behind, the shared tank, both
-// lifts at the foot with a dotted line up each shaft, Rocco (a purple mark: his stand-in) on his, and
-// Pix's valves.
-if (level.tower) {
-  const { floors, pix, rocco, tank, levers } = level.tower;
+// The Rising Shaft (data/adventure/risingShaft.js): its inside wall (behind the tiles, as in the
+// game), Rocco's beam with Rocco (a purple mark: his stand-in), and a dotted line where the water stops.
+if (level.shaft) {
+  const { cols: [c0, c1], top, beamRow } = level.shaft;
+  const foot = level.pools[level.shaft.pool].bottom + 1;
   const px = (v) => Math.round(v * CELL);
-  const wall = `<rect x="${px(pix.col)}" y="${px(floors.at(-1))}" width="${px(rocco.col + rocco.width - pix.col)}" height="${px(floors[0] + 2 - floors.at(-1))}" fill="#3b332c"/>`;
-  const tankBox = `<rect x="${px(tank.cols[0])}" y="${px(tank.rows[0])}" width="${px(tank.cols[1] + 1 - tank.cols[0])}" height="${px(tank.rows[1] + 1 - tank.rows[0])}" fill="#3aa6c9" fill-opacity="0.8" stroke="#7d5a2b" stroke-width="3"/>`;
-  const shaft = ({ col, width }) => `<rect x="${px(col)}" y="${px(floors[0] + 1)}" width="${px(width)}" height="${px(1 / 3)}" fill="#9a6233"/><line x1="${px(col + width / 2)}" y1="${px(floors[0] + 1)}" x2="${px(col + width / 2)}" y2="${px(floors.at(-1) + 1)}" stroke="#ffe066" stroke-width="2" stroke-dasharray="4 3"/>`;
-  const roccoMark = `<rect x="${px(rocco.col + 1)}" y="${px(floors[0] - 0.5)}" width="${px(1)}" height="${px(1.5)}" rx="4" fill="#5d2f7a"/>`;
-  comps.splice(firstTile, 0, { input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${wall}</svg>`), left: 0, top: 0 }); // behind the tiles, as in the game
-  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${tankBox}${shaft(pix)}${shaft(rocco)}${roccoMark}</svg>`), left: 0, top: 0 });
-  for (const valve of levers) if (existsSync(art('lever-off'))) comps.push(await at(await scaled(art('lever-off'), 1), valve.col * TILE + TILE / 2, (valve.row + 1) * TILE, 0.5, 1));
+  const svg = (inner) => ({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${inner}</svg>`), left: 0, top: 0 });
+  comps.splice(firstTile, 0, svg(`<rect x="${px(c0)}" y="${px(beamRow)}" width="${px(c1 + 1 - c0)}" height="${px(foot - beamRow)}" fill="#3b332c"/>`));
+  comps.push(svg(`<rect x="${px(c0)}" y="${px(beamRow)}" width="${px(c1 + 1 - c0)}" height="${px(1 / 3)}" fill="#6b4a2b"/>`
+    + `<rect x="${px((c0 + c1) / 2)}" y="${px(beamRow - 1.5)}" width="${px(1)}" height="${px(1.5)}" rx="4" fill="#5d2f7a"/>`
+    + `<line x1="${px(c0)}" y1="${px(top)}" x2="${px(c1 + 1)}" y2="${px(top)}" stroke="#7fe3dc" stroke-width="3" stroke-dasharray="6 4"/>`));
 }
 for (const lever of level.levers ?? []) {
   if (existsSync(art('lever-off'))) comps.push(await at(await scaled(art('lever-off'), 1), lever.col * TILE + TILE / 2, (lever.row + 1) * TILE, 0.5, 1));

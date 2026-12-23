@@ -14,6 +14,8 @@
 //     rushing water, too strong to swim: caught in it, he loses a heart and goes back to his
 //     checkpoint, and it sinks back to its surface (systems/adventure/AdventureFlood.js). Over ground
 //     it rises over, each column's water stops at the ground under it (poolSegments).
+//   rises: true: its water is moved by a set piece of its own (the Rising Shaft, data/adventure/
+//     risingShaft.js), not by the levers' stages.
 // A level's levers: [{ col, row, sidi }]: each pulled raises the water a stage (the dam's gates). A
 // lever with sidi: true is Sidi's to pull, not his (out of his reach, on the Grand Dam's top): her
 // job that `pulls` it (systems/adventure/AdventureSidiJobs.js) says where he must be for her to.

@@ -9,6 +9,7 @@ import { ARROW_STONE, arrowAngle, hitsStone, stoneTextures } from './adventure/a
 import { MILL_SEAT } from '../data/adventure/millArt.js';
 import { CRUMBLING } from '../data/adventure/crumbling.js';
 import { FLOAT, raftLimit } from './adventure/pools.js';
+import { steerRaft } from './adventure/risingShaft.js';
 
 // Platforms that move or fall, in an adventure level:
 //   moving logs (the level's `movers`) glide to and fro along their path, pausing at each end. The
@@ -25,9 +26,8 @@ import { FLOAT, raftLimit } from './adventure/pools.js';
 //   log is: one that moves up and down with the water instead of along a path. One with rocks is a
 //   raft: it drifts right while he stands on it, until a rock sticking out of the water stops it,
 //   and rises over it with the water (the levers Sidi pulls). He falls in: it's back at its start
-//   (respawned).
-//   lifts (the level's tower's, data/adventure/pressureTower.js): a deck in a shaft that goes up and
-//   down to where the tower says (liftTop), at its speed: ridden as a log is.
+//   (respawned). One with steer: true is steered: while he's on it, the arrow keys move it (not him),
+//   across its range (the Rising Shaft, data/adventure/risingShaft.js), and it can be broken.
 //   crumbling leaves (map letter %) shake when he lands, fall soon after, and grow back. Leaves side
 //   by side are one ledge, and go together. Cracked floor (map letter Z) is the same, but in the
 //   ground, and once broken it's gone for good: the secret under it stays open.
@@ -55,9 +55,9 @@ function fitBody(leaf) {
 
 export class AdventurePlatforms {
   // floatSurface(i): pool i's water surface now (px), for the floating bridges on it.
-  // lifts: [{ col, width, row, speed }]: each lift's deck, starting with its top on row `row`'s top;
-  // liftTop(i): where lift i's deck top should be now (px), or null to stay.
-  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], floats = [], floatSurface = () => null, lifts = [], liftTop = () => null, canLand }) {
+  // steer(): -1, 0 or 1, the arrow keys, for a steered raft.
+  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], floats = [], floatSurface = () => null, steer = () => 0, canLand }) {
+    this.steer = steer;
     this.scene = scene;
     this.cat = cat;
     this.art = art;
@@ -108,16 +108,8 @@ export class AdventurePlatforms {
       deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
       deck.floatsOn = pool;
       if (float.rocks) deck.raft = { ...float, home: from * TILE };
+      if (float.steer) deck.steered = { home: from * TILE, minX: float.range[0] * TILE, maxX: (float.range[1] + 1) * TILE - width };
     }
-    // Lifts: planks as wide as the shaft, moved to where the tower wants them.
-    this.liftTop = liftTop;
-    lifts.forEach(({ col, width, row, speed }, i) => {
-      const deck = scene.add.tileSprite(col * TILE, row * TILE - LOG.plankTop, width * TILE, TILE, art('bridge')).setOrigin(0, 0).setDepth(LOG.depth);
-      this.logs.add(deck);
-      deck.body.setSize(width * TILE, LOG.plankHeight).setOffset(0, LOG.plankTop);
-      deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
-      Object.assign(deck, { liftOf: i, liftSpeed: speed });
-    });
     // Water wheels: the wheel drawn behind, and its seats, logs as wide as seatWidth.
     this.wheels = wheels.map((options) => {
       const wheel = wheelWith(options);
@@ -201,7 +193,6 @@ export class AdventurePlatforms {
     for (const log of this.logs.getChildren()) {
       if (log.seatIndex !== undefined) continue; // a wheel's seat (turnWheels)
       if (log.floatsOn !== undefined) { this.floatOn(log, dt); continue; }
-      if (log.liftOf !== undefined) { this.lift(log, dt); continue; }
       if (log.mark && updateTrapIce(this.scene, log, ms, this.stoneBox(log))) {
         log.body.setVelocity(0, 0); // a frozen arrow stone: still
         continue;
@@ -242,7 +233,11 @@ export class AdventurePlatforms {
     if (surface === null || dt <= 0) { deck.body.setVelocity(0, 0); return; }
     const top = surface - FLOAT.ride;
     let vx = 0;
-    if (deck.raft && this.riding === deck) {
+    if (deck.steered && this.riding === deck) {
+      const x = steerRaft(deck.body.left, this.steer(), dt * 1000, deck.steered.minX, deck.steered.maxX);
+      vx = (x - deck.body.left) / dt;
+      if (this.steer()) this.cat.setFlipX(this.steer() < 0); // he faces the way it goes
+    } else if (deck.raft && this.riding === deck) {
       const { body } = deck;
       const room = raftLimit(deck.raft, body.top + FLOAT.plank, body.right, TILE) - body.right;
       vx = Math.max(0, Math.min(FLOAT.drift, room / dt));
@@ -250,31 +245,36 @@ export class AdventurePlatforms {
     deck.body.setVelocity(vx, (top - deck.body.top) / dt);
   }
 
-  // A lift goes towards where the tower wants it, no faster than its speed, slowing to stop there.
-  lift(deck, dt) {
-    const top = this.liftTop(deck.liftOf);
-    if (top === null || dt <= 0) { deck.body.setVelocity(0, 0); return; }
-    const vy = Math.max(-deck.liftSpeed, Math.min(deck.liftSpeed, (top - deck.body.top) / dt));
-    deck.body.setVelocity(0, vy);
-  }
-
-  /** Lift i's deck top now (px). */
-  liftAt(i) {
-    return this.logs.getChildren().find((log) => log.liftOf === i)?.body.top ?? null;
-  }
-
-  /** Whether he's riding lift i. */
-  ridingLift(i) {
-    return this.riding?.liftOf === i;
-  }
-
-  /** He fell, and is back at his checkpoint: each raft goes back to its start, to be ridden again. */
+  /** He fell, and is back at his checkpoint: each raft goes back to its start, to be ridden again (mended). */
   respawned() {
     for (const deck of this.logs.getChildren()) {
-      if (!deck.raft) continue;
-      deck.body.reset(deck.raft.home, deck.y); // the picture's place (its body follows, under its planks)
+      if (!deck.raft && !deck.steered) continue;
+      deck.body.reset((deck.raft ?? deck.steered).home, deck.y); // the picture's place (its body follows, under its planks)
+      if (deck.steered) this.mend(deck);
     }
     this.riding = null;
+  }
+
+  /** Whether he's steering a raft now (then the arrow keys move it, not him). */
+  get steering() {
+    return Boolean(this.riding?.steered && this.riding.body.enable);
+  }
+
+  /** The steered raft (the Rising Shaft's), or null. */
+  get steeredRaft() {
+    return this.logs.getChildren().find((log) => log.steered) ?? null;
+  }
+
+  /** A steered raft breaks: gone, he falls through. */
+  breakRaft(deck) {
+    deck.body.enable = false;
+    deck.setVisible(false);
+    if (this.riding === deck) this.riding = null;
+  }
+
+  mend(deck) {
+    deck.body.enable = true;
+    deck.setVisible(true).clearTint().setAngle(0);
   }
 
   // Each arrow stone's arrow, on its face, pointing the way it's going next.

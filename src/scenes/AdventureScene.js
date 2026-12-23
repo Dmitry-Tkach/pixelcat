@@ -53,8 +53,7 @@ import { AdventureRuneStones } from '../systems/adventure/AdventureRuneStones.js
 import { AdventureScaffolds } from '../systems/adventure/AdventureScaffolds.js';
 import { AdventureBricks } from '../systems/adventure/AdventureBricks.js';
 import { AdventureFlood } from '../systems/adventure/AdventureFlood.js';
-import { AdventurePressureTower } from '../systems/adventure/AdventurePressureTower.js';
-import { towerLifts } from '../data/adventure/pressureTower.js';
+import { AdventureRisingShaft } from '../systems/adventure/AdventureRisingShaft.js';
 import { AdventureGiant } from '../systems/adventure/AdventureGiant.js';
 import { AdventureOwl } from '../systems/adventure/AdventureOwl.js';
 import { Footsteps } from '../systems/adventure/adventureFootsteps.js';
@@ -241,11 +240,11 @@ export class AdventureScene extends Phaser.Scene {
       leaves: this.layout.objects.filter((o) => o.type === 'leaves' || o.type === 'cracked'),
       floats: level.floats, // floating bridges, on the pools' water
       floatSurface: (i) => this.pools.pools[i]?.surfaceY ?? null,
-      lifts: towerLifts(level.tower), // the Pressure Tower's lift, Pix's (data/adventure/pressureTower.js)
-      liftTop: (i) => this.tower?.liftTop(i) ?? null,
+      steer: () => this.controls.steer, // a steered raft's (the Rising Shaft's)
       canLand: () => !this.holdingOn,
     });
-    this.tower = level.tower ? new AdventurePressureTower(this, level.tower, { art: this.art, platforms: this.platforms, fellOut: () => this.fellOut() }) : null;
+    // The Rising Shaft (data/adventure/risingShaft.js): Rocco's stones as the raft rises.
+    this.shaft = level.shaft ? new AdventureRisingShaft(this, level, { pools: this.pools, platforms: this.platforms, hurt: (fromX) => this.hurt(fromX), hint: (text, ms) => this.showHint(text, ms) }) : null;
     this.traps.addColliders(this.cat, this.enemies, () => !this.holdingOn);
     // Pterodactyls (data/adventure/birds.js): they dive at him on solid ground, or, for one that
     // takes riders, on a wheel's seat too; never in the air or climbing.
@@ -1433,7 +1432,7 @@ export class AdventureScene extends Phaser.Scene {
     this.cat.body.reset(this.respawnAt.x, this.respawnAt.y - 80);
     this.cat.moveVelocity = 0;
     this.platforms.respawned(); // a raft back at its start
-    this.tower?.respawned(); // the tower's race, unless won, from the start
+    this.shaft?.respawned(); // the shaft's water down again, unless he's been to the top
     for (const bird of this.birds) bird.sleepAgain(this.respawnAt.x); // none waiting, awake, over him
     this.giant.respawned();
     this.owlFight?.cancel();
@@ -1591,7 +1590,8 @@ export class AdventureScene extends Phaser.Scene {
       // On a rope: it slides him (below), not his running.
     } else if (!this.pullingUp) {
       this.stairs.update(this.cat); // before he moves, so on the stairs he counts as standing
-      this.cat.move(this.moves.isFiringSpecial || this.shots.update(this.cat) || this.celebrateMs > 0 ? 0 : this.controls.steer);
+      // (Steering a raft, the arrow keys move it, not him: AdventurePlatforms.)
+      this.cat.move(this.moves.isFiringSpecial || this.shots.update(this.cat) || this.celebrateMs > 0 || this.platforms.steering ? 0 : this.controls.steer);
       this.cat.tick(ms);
       // Holding Up as the cat reaches a ladder grabs it.
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
@@ -1616,7 +1616,7 @@ export class AdventureScene extends Phaser.Scene {
       this.bossBar.update(ms, this.boss.brain.healthShare);
     }
     this.platforms.update(ms);
-    this.tower?.update(ms, this.cat);
+    this.shaft?.update(ms, this.cat);
     this.drawbridges.update(this.cat, this.moves.bullets.getChildren(), this.moves.beam?.sprite);
     this.showHintsAt();
     this.fish.update(ms, this.cat, this.moves.bullets.getChildren());

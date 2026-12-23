@@ -9,6 +9,8 @@ import { ROPE, SIDI_ART, TREE_THICK, makeSidiStandIns, makeSidiTree } from './si
 //   jobs: [{ kind, col, row, ... }]   each at the cell (col, row) it stands in:
 //     lever, button: `opens` a gate by name; or a lever `pulls` the level's lever by its number
 //       (systems/adventure/pools.js levers: the Grand Dam's, raising the water), drawn as that is;
+//       or a lever that `starts` one of the scene's set pieces by name ('shaft': the Rising Shaft's
+//       water), drawn as the level's levers are (its world's lever-off and lever-on);
 //     ladder: rolled up on the island at row `row`, dropped down column `col` to row `bottom`;
 //     rope: a dead tree standing in the cell, `length` cells tall, held up by a rope from `rope.up`
 //       cells up its trunk to a stake `rope.across` cells away; cut, it falls the other way (`falls`,
@@ -64,6 +66,8 @@ export class AdventureSidiJobs {
     job.at = { x, y };
     if (def.kind === 'lever' && def.pulls !== undefined) {
       // The level's own lever (AdventureLevers draws it): she pulls that.
+    } else if (def.kind === 'lever' && def.starts) {
+      job.look = scene.add.image(x, y, scene.art('lever-off')).setOrigin(0.5, 1).setDepth(2.2);
     } else if (def.kind === 'lever') {
       scene.add.image(x, y, SIDI_ART.leverPost).setOrigin(0.5, 1).setDepth(3);
       job.handle = scene.add.image(x, y - 14, SIDI_ART.leverHandle).setOrigin(0.5, 1).setDepth(2.9).setAngle(LEVER_TURN.fromDeg);
@@ -112,6 +116,10 @@ export class AdventureSidiJobs {
     if (job.button) scene.tweens.add({ targets: job.button, scaleY: 0.55, duration: LEVER_TURN.ms * ms });
     if (job.opens) this.openGate(this.gates.get(job.opens), quiet);
     if (job.pulls !== undefined) scene.levers.pull(job.pulls);
+    if (job.starts) {
+      job.look?.setTexture(scene.art('lever-on'));
+      scene[job.starts]?.leverPulled();
+    }
     if (job.kind === 'ladder') this.dropLadder(job, quiet);
     if (job.kind === 'rope') this.fellTree(job, quiet);
     if (!quiet) scene.audio.playSfx('checkpoint');

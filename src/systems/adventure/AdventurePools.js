@@ -112,6 +112,7 @@ export class AdventurePools {
   raise() {
     this.stage += 1;
     for (const pool of this.pools) {
+      if (pool.def.rises) continue; // moved by its own set piece (the Rising Shaft), not the levers
       const to = waterY(poolSurface(pool.def, this.stage), TILE, pool.bridge);
       if (to === pool.surfaceY) continue;
       this.scene.tweens.add({
