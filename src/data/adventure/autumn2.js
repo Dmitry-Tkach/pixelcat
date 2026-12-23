@@ -105,15 +105,17 @@ level.ground(93, 100, 24)
 // swimming): the valley's water is low, too wide to cross, and costs a heart; a wooden bridge floats
 // on it (floats), in two halves either side of a brick pillar. Each lever opens a dam gate: the water
 // pours in and rises a stage, lifting the bridge with it. Lever 1 is on the left tower; lever 2 on
-// the pillar's top, out of reach until the bridge has risen once; lever 3 on a ledge by the far
-// tower, reached from the bridge's right half, which only the pillar leads to. The last lever lifts
+// the pillar's top, out of reach until the bridge has risen once; lever 3 on a ledge on the pillar's
+// far side, which only the pillar leads to. The levers can be pulled in any order, and
+// none goes under the water before all three are (tests/adventure-dam.test.js tries every order). The last lever lifts
 // it a long way, level with both towers: then he walks and jumps across, the dart statue on the far
 // tower firing along it and the owl over the last gap. Before that, the far tower is out of reach
 // (tests/adventure-dam.test.js reads DAM_PUZZLE).
 const VALLEY_FLOOR = 31; // the valley's bed: its water starts a row deep, over it
 const STAGES = [27, 24, 20]; // the water's surface, a stage for each lever: at last level with the towers' tops (row 20)
 const FAR_TOWER = { col: 194, row: 19 }; // the far tower's checkpoint
-const BRIDGE = { left: [152, 171], right: [174, 186] }; // the floating bridge's two halves, either side of the pillar
+const BRIDGE = { left: [152, 171], right: [176, 186] }; // the floating bridge's two halves, either side of the pillar
+const LEVER_3 = { col: 175, row: 23 }; // on its ledge, over the second stage's water (row 24)
 const PILLAR = { cols: [172, 173], top: 23 }; // lever 2 on its top: in front of the dam's pier between its middle and right gates
 level.wall(143, 149, 20, ROWS - 1) // the left tower: up onto it from the walkway's end
   .ground(150, 190, VALLEY_FLOOR)
@@ -121,7 +123,9 @@ level.wall(143, 149, 20, ROWS - 1) // the left tower: up onto it from the walkwa
   .put(147, 19, 'C') // on the left tower
   .brickPillar(PILLAR.cols[0], PILLAR.top, VALLEY_FLOOR - 1)
   .coins(PILLAR.cols[0], PILLAR.cols[1], PILLAR.top - 3) // over lever 2
-  .island(189, 190, 27) // lever 3's ledge, by the far tower: under the bridge's last stage
+  // Lever 3's ledge, on the pillar's far side, over the water until the last stage (whichever lever
+  // is pulled last, none is ever under it): far from the far tower, so it's no way onto it.
+  .island(LEVER_3.col - 1, LEVER_3.col, LEVER_3.row + 1)
   .coins(152, 167, 17).coins(172, 185, 17) // over the bridge at its last stage
   .bird('hover', 188, 17, { look: 'owl' }) // over the last gap, out to the far tower: time it
   .wall(191, 206, FAR_TOWER.row + 1, ROWS - 1) // the far tower
@@ -316,7 +320,7 @@ export const AUTUMN_DAM_LEVEL = {
     // behind him, over the cliff's foot and into its room, to just under the exit's ledge: climb!
     { cols: [207, 256], bottom: 33, surface: 32, flood: { from: 238, above: CLIFF_FOOT - 1, top: 20, rowsPerSecond: 0.7 } },
   ],
-  levers: [{ col: 145, row: 19 }, { col: PILLAR.cols[0], row: PILLAR.top - 1 }, { col: 190, row: 26 }],
+  levers: [{ col: 145, row: 19 }, { col: PILLAR.cols[0], row: PILLAR.top - 1 }, LEVER_3],
   // The floating bridge (systems/adventure/pools.js floats): on the valley's water, pool 3.
   floats: [{ from: BRIDGE.left[0], to: BRIDGE.left[1], pool: 3 }, { from: BRIDGE.right[0], to: BRIDGE.right[1], pool: 3 }],
   // Fish leaping out of the depths' water between its pillars (data/adventure/fish.js), taking turns:

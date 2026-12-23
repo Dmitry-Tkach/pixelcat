@@ -21,9 +21,18 @@
 /** Whether he swims in a pool's water; if not, it costs a heart, as a gap's water does. */
 export const swimsIn = (pool) => pool?.swim === true;
 
-// A floating bridge's deck: it rides this many px over its pool's surface (FLOAT.ride), so he stands
-// on the row over the surface's.
-export const FLOAT = { ride: 8 };
+// A floating bridge's deck rides `ride` px over its pool's water: its planks (22 px thick, as a moving
+// log's) clear of the water's wavy top and crest (12 px over the surface line), as the owner saw them
+// half under it at first. So that its deck is on a tile row's top (level with the ground beside it,
+// to walk on and off), a pool carrying a bridge has its water that much under its surface row's top:
+// he stands on the deck on the row over the surface row, as the route checker has it.
+export const FLOAT = { ride: 36 };
+
+/** Where a pool's water is (px) with its surface at `row`: a row's top, or under it, carrying a bridge. */
+export const waterY = (row, tile, carriesBridge) => row * tile + (carriesBridge ? FLOAT.ride : 0);
+
+/** Whether pool number `index` carries a floating bridge (level.floats). */
+export const carriesBridge = (floats, index) => (floats ?? []).some((f) => f.pool === index);
 
 // The row a pool's surface is at, at water stage `stage` (0: as it starts).
 export function poolSurface(pool, stage = 0) {

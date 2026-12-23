@@ -36,7 +36,7 @@ import { existsSync } from 'node:fs';
 import { rockPicture } from './rockPicture.mjs';
 import { brickPicture, scaffoldPictures } from './kitPicture.mjs';
 import { masonryCells } from '../src/systems/adventure/brickLayout.js';
-import { FLOAT, poolSegments } from '../src/systems/adventure/pools.js';
+import { poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
@@ -479,7 +479,7 @@ for (const { from, to, pool } of level.floats ?? []) {
   const def = level.pools[pool];
   [def.surface, ...(def.stages ?? [])].forEach((surface, i) => {
     const deck = Buffer.from(`<svg width="${Math.round((to - from + 1) * CELL)}" height="${Math.round(CELL / 3)}"><rect width="100%" height="100%" fill="#9a6233" fill-opacity="${i ? 0.35 : 1}" stroke="#5a3417" stroke-width="1"/></svg>`);
-    comps.push({ input: deck, left: Math.round(from * CELL), top: Math.round((surface - FLOAT.ride / TILE) * CELL - CELL / 3) });
+    comps.push({ input: deck, left: Math.round(from * CELL), top: Math.round(surface * CELL) }); // its deck on the surface row's top (FLOAT)
   });
 }
 // Water wheels: the rim, spokes to the seats, and each seat where it starts, its top on the rim.

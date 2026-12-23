@@ -39,6 +39,24 @@ describe("The Hidden Dam's levers and floating bridge", () => {
     }
   });
 
+  it('can be finished whatever order the levers are pulled in: none goes out of reach before its pull', () => {
+    // Each lever pulled raises the water a stage, whichever it is. From every set of levers pulled,
+    // one not yet pulled must still be in reach, until all three are.
+    const reachAt = [0, 1, 2].map((stage) => dam.levers.map((lever) => reaches(at(stage), lever)));
+    const walk = (pulled) => {
+      if (pulled.length === dam.levers.length) return;
+      const next = dam.levers.map((_, i) => i).filter((i) => !pulled.includes(i) && reachAt[pulled.length][i]);
+      expect(next.length, `after pulling ${pulled.map((i) => i + 1).join(', ') || 'none'}`).toBeGreaterThan(0);
+      for (const i of next) walk([...pulled, i]);
+    };
+    walk([]);
+  });
+
+  it('keeps every lever over the water until the last stage', () => {
+    const lastBut = DAM_PUZZLE.stages.at(-2); // the water's surface before the last lever
+    for (const lever of dam.levers) expect(lever.row, `lever at ${lever.col}`).toBeLessThan(lastBut);
+  });
+
   it("can't be crossed without it: the valley's water costs a heart", () => {
     expect(reaches(adventureRoutes({ ...dam, floats: [] }, { stage: 3 }), CLIFF)).toBe(false);
   });

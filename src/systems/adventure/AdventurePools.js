@@ -1,7 +1,7 @@
 import { ONE_WAY, TILE } from '../adventureMap.js';
 import { FLOOD, POOL } from '../../data/adventure/swim.js';
 import { WATER, waterKey } from '../../data/adventure/water.js';
-import { poolSegments, poolSurface } from './pools.js';
+import { carriesBridge, poolSegments, poolSurface, waterY } from './pools.js';
 
 // A level's pools (systems/adventure/pools.js): water with a floor that the cat swims in, drawn as
 // the bottomless gaps' water is (AdventureWater), in two layers: behind the ground, reaching a little
@@ -19,7 +19,9 @@ const UNDER_GROUND_SKIP = 48; // px of the water picture's top skipped where gro
 export class AdventurePools {
   // tiles: the level's tiles (systems/adventureMap.js readAdventureMap), to see where ground covers
   // a pool's water.
-  constructor(scene, pools, tiles = []) {
+  // floats: the level's floating bridges: a pool carrying one has its water a little under its rows
+  // (systems/adventure/pools.js, waterY), so the bridge's deck is on a row's top.
+  constructor(scene, pools, tiles = [], floats = []) {
     this.scene = scene;
     this.stage = 0;
     this.solid = (c, r) => (tiles[r]?.[c] ?? -1) >= 0 && !ONE_WAY.has(tiles[r][c]);
@@ -28,9 +30,10 @@ export class AdventurePools {
     this.bodyH = body.height;
     const bottom = scene.textures.exists(waterKey('body')) ? scene.textures.getPixel(Math.floor(body.width / 2), body.height - 1, waterKey('body')) : null;
     this.deepColour = bottom ? bottom.color : 0x1f6f8b;
-    this.pools = pools.map((pool) => {
+    this.pools = pools.map((pool, i) => {
       const x = pool.cols[0] * TILE, w = (pool.cols[1] - pool.cols[0] + 1) * TILE;
-      const made = { def: pool, x, w, bottomY: (pool.bottom + 1) * TILE, surfaceY: poolSurface(pool, 0) * TILE, row: null, parts: [] };
+      const bridge = carriesBridge(floats, i);
+      const made = { def: pool, x, w, bridge, bottomY: (pool.bottom + 1) * TILE, surfaceY: waterY(poolSurface(pool, 0), TILE, bridge), row: null, parts: [] };
       this.place(made);
       return made;
     });
@@ -109,7 +112,7 @@ export class AdventurePools {
   raise() {
     this.stage += 1;
     for (const pool of this.pools) {
-      const to = poolSurface(pool.def, this.stage) * TILE;
+      const to = waterY(poolSurface(pool.def, this.stage), TILE, pool.bridge);
       if (to === pool.surfaceY) continue;
       this.scene.tweens.add({
         targets: pool, surfaceY: to, ease: 'Sine.easeInOut',
