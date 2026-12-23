@@ -158,10 +158,10 @@ level.ground(207, 236, 34) // the pool's bed
 
 // ----- 6. The Rising Shaft (columns 237-289): the owner's design, in place of the flood
 // (2026-12-23; data/adventure/risingShaft.js). In through a door at the tower's foot, which slams
-// shut and locks behind him: inside, a dry shaft 15 cells wide, a raft lying on its floor. As he
-// steps on the raft, Sidi flies up to the lever on Rocco's beam and turns it: water gushes from a
-// pipe at the top and fills the shaft, steadily, to the top (row 10, the clifftop's level), lifting
-// the raft. He steers it (the arrow keys move the raft), under
+// shut and locks behind him: inside, a dry shaft 15 cells wide, a raft lying on its floor. Sidi
+// flies up to the lever on Rocco's beam and turns it: water gushes from a pipe at the top and fills
+// the shaft, steadily, to the top (row 10, the clifftop's level), lifting the raft: he gets on it, or
+// drowns once it's over his head. He steers it (the arrow keys move the raft), under
 // Rocco on his beam over the shaft, dropping stones: dodge them, for himself and the raft. At the
 // top Rocco runs off; he steps off onto the tower's wall and the clifftop, to the exit.
 const SHAFT_COLS = [240, 254]; // inside the tower
@@ -350,9 +350,9 @@ export const AUTUMN_DAM_LEVEL = {
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS, aground: SHAFT_FOOT + 1 }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
-  // And the Rising Shaft's lever, on Rocco's beam by the pipe, as he steps on its raft at the foot
-  // (it lies a tile over the floor: on it, he stands a row higher than on the floor).
-  sidi: { jobs: [...leverJobs, { kind: 'lever', col: 251, row: 4, starts: 'shaft', side: 1, auto: { when: { cols: SHAFT_COLS, rows: [SHAFT_FOOT - 1, SHAFT_FOOT - 1] } } }] },
+  // And the Rising Shaft's lever, on Rocco's beam by the pipe, as he's in the tower (on its floor, or
+  // on the raft lying a tile over it).
+  sidi: { jobs: [...leverJobs, { kind: 'lever', col: 251, row: 4, starts: 'shaft', side: 1, auto: { when: { cols: SHAFT_COLS, rows: [SHAFT_FOOT - 1, SHAFT_FOOT] } } }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on
   // the third, all three on the last), clear of where he waits for Sidi; and in the depths between
@@ -383,7 +383,7 @@ export const AUTUMN_DAM_LEVEL = {
     { col: 70, text: 'Swim! Up to stroke, out at the top' },
     { col: 146, text: 'The Grand Dam!\nRide the raft: Sidi works the levers' },
     { col: 161, text: 'Rings on the water: a fish!\nShoot it, or step back on the raft' }, // past the first rock, before the first fish
-    { col: 237, text: 'Into the tower!\nStand on the raft: Sidi opens the water' },
+    { col: 237, text: 'Into the tower!' },
     { col: 241, text: 'Arrows steer the raft: dodge the stones' },
   ],
   places: {

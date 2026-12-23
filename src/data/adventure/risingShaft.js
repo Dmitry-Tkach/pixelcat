@@ -15,6 +15,8 @@
 //   beamRow: the row of the beam Rocco walks on, over the shaft (drawn only: no one stands on it);
 //   lever: { col, row }: where Sidi turns the lever (her job's, with starts: 'shaft').
 
+// leadMs: from the lever to the water gushing (the pipe gurgles first); restartMs: likewise, after
+// he's back at the checkpoint (the lever's already turned), so he has time to get on the raft.
 // rowsPerSecond: how fast the water rises. steer: the raft's speed (px a second) as he steers it.
 // raftHits: stones the raft takes; the last breaks it.
 // stone: how often Rocco drops one (ms between, from the foot to the top: quicker as he rises), how
@@ -30,6 +32,9 @@
 //   to box him in), hold it up (the stone's warning) and drop it, then run back for another. speed:
 //   their run (px a second); everyMs: their wait for the next stone (from `from` to the top).
 export const SHAFT = {
+  leadMs: 700,
+  tauntMs: 2600, // Rocco's taunt, this long after the water comes (the first line is the warning)
+  restartMs: 2500,
   rowsPerSecond: 0.6,
   steer: 260,
   raftHits: 3,
@@ -40,7 +45,8 @@ export const SHAFT = {
 
 // What Rocco says (his stand-in until his art).
 export const SHAFT_LINES = {
-  locked: 'The door slammed shut! Stand on the raft',
+  locked: 'The door slammed shut!',
+  flood: 'Water! Get on the raft!',
   start: 'Rocco: "Going up, kitty? Have some rocks!"',
   helpers: 'Rocco: "Boys! More rocks!"',
   cracked: 'Your raft is cracking!',

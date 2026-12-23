@@ -82,14 +82,20 @@ describe("The Hidden Dam's Rising Shaft", () => {
     expect(raft.aground).toBe(pool.bottom + 1); // on the floor's row
   });
 
-  it('has Sidi start it as he steps on the raft, not as he walks the floor', () => {
+  it('has Sidi start it as soon as he is in, on the floor or the raft', () => {
     const job = dam.sidi.jobs.find((j) => j.starts === 'shaft');
     const raft = dam.floats.find((f) => f.steer);
-    const onRaft = raft.aground - 2, onFloor = raft.aground - 1; // the rows his feet are in
-    expect(job.auto.when.rows).toEqual([onRaft, onRaft]);
-    expect(job.auto.when.rows[1]).toBeLessThan(onFloor);
+    expect(job.auto.when.rows).toEqual([raft.aground - 2, raft.aground - 1]); // his feet on the raft, on the floor
   });
 
+  it('drowns him in the filling water only once it is over his head', () => {
+    const shaftPool = dam.pools[dam.shaft.pool];
+    const body = { top: 1900, bottom: 1984 };
+    expect(drowned(shaftPool, 1960, body, WATER)).toBe(false); // to his knees
+    expect(drowned(shaftPool, 1895, body, WATER)).toBe(false); // to his ears
+    expect(drowned(shaftPool, 1880, body, WATER)).toBe(true); // over his head
+    expect(drowned({ cols: [0, 1] }, 1930, body, WATER)).toBe(true); // other water: once his feet are well under
+  });
   it('locks him in: the checkpoint is inside, past the door', () => {
     const checkpoint = readAdventureMap(dam.map).objects.find((o) => o.type === 'checkpoint' && o.col >= dam.shaft.door.cols[0] - 1 && o.col <= dam.shaft.cols[1]);
     expect(checkpoint.col).toBeGreaterThan(dam.shaft.door.cols[1]);
@@ -103,6 +109,8 @@ describe("The Hidden Dam's Rising Shaft", () => {
 
 // Where the tower's pictures go (systems/adventure/shaftDressing.js), and that they're all there.
 import { existsSync } from 'node:fs';
+import { drowned } from '../src/systems/adventure/pools.js';
+import { WATER } from '../src/data/adventure/water.js';
 import { shaftDressing } from '../src/systems/adventure/shaftDressing.js';
 import { TOWER_TRAP_ART } from '../src/data/adventure/towerTrapArt.js';
 

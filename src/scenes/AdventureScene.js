@@ -11,7 +11,7 @@ import { BACKDROPS } from '../data/adventure/backdrop.js';
 import { DECOR } from '../data/adventure/decor.js';
 import { moodAt } from '../data/adventure/moods.js';
 import { WATER } from '../data/adventure/water.js';
-import { swimsIn } from '../systems/adventure/pools.js';
+import { drowned, swimsIn } from '../systems/adventure/pools.js';
 import { AdventureWater } from '../systems/adventure/AdventureWater.js';
 import { cellRandom, placeDecor } from '../systems/adventure/decorPlacement.js';
 import { TILE_VARIANTS, TILE_VARIANT_SHARE } from '../data/adventure/tileVariants.js';
@@ -1418,7 +1418,7 @@ export class AdventureScene extends Phaser.Scene {
       this.poolSplashed = true;
       this.pools.splash(pool, this.cat.x);
     }
-    if (body.bottom > pool.surfaceY + WATER.wadePx) { this.poolSplashed = false; this.fellOut(); }
+    if (drowned(pool.def, pool.surfaceY, body, WATER)) { this.poolSplashed = false; this.fellOut(); }
   }
 
   fellOut() {

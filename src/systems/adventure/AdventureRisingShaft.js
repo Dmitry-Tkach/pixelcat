@@ -56,7 +56,7 @@ export class AdventureRisingShaft {
     this.hint = hint;
     this.pool = pools.pools[def.pool];
     this.surface = level.pools[def.pool].surface;
-    this.state = 'still'; // 'still' (waiting), 'rising', 'top' (Rocco gone)
+    this.state = 'still'; // 'still' (waiting for the lever), 'coming' (the pipe gurgling), 'rising', 'top' (Rocco gone)
     this.levered = false;
     this.ms = 0;
     this.stones = [];
@@ -172,9 +172,16 @@ export class AdventureRisingShaft {
     splash?.setY(this.pool.surfaceY + 10);
   }
 
-  /** Sidi turned the lever at the top: the water starts once he's on the raft. */
+  /** Sidi turned the lever at the top: a moment later, the water gushes. */
   leverPulled() {
     this.levered = true;
+    this.coming(SHAFT.leadMs);
+  }
+
+  // The water's on its way: it gushes in `ms`.
+  coming(ms) {
+    this.state = 'coming';
+    this.waitMs = ms;
   }
 
   // ----- Each frame -----
@@ -184,12 +191,18 @@ export class AdventureRisingShaft {
     if (!raft) return;
     this.raftLook?.setPosition(raft.body.center.x, raft.body.top - RAFT_LOOK.top).setVisible(raft.body.enable);
     if (this.door && !this.door.locked && cat.body.left > this.door.inside && cat.body.bottom > this.door.bottom - this.door.h) this.lockDoor(cat);
-    if (this.state === 'still' && this.levered && this.platforms.riding === raft) {
+    // The water comes whether he's on the raft or not: he sees it rising round him, and gets on.
+    if (this.state === 'coming' && (this.waitMs -= ms) <= 0) {
       this.state = 'rising';
       this.ms = 0;
-      this.hint(SHAFT_LINES.start, 2400);
+      this.taunted = false;
+      this.hint(SHAFT_LINES.flood, 2000);
       this.showPour(1);
       this.scene.audio.playSfx('splash');
+    }
+    if (this.state === 'rising' && !this.taunted && this.ms > SHAFT.tauntMs) {
+      this.taunted = true;
+      this.hint(SHAFT_LINES.start, 2400);
     }
     if (this.state === 'rising') {
       this.ms += ms;
@@ -374,6 +387,7 @@ export class AdventureRisingShaft {
   respawned() {
     if (this.state === 'top') return;
     this.state = 'still';
+    if (this.levered) this.coming(SHAFT.restartMs); // the lever's turned: it comes again, in a moment
     this.ms = 0;
     this.pool.surfaceY = this.surface * TILE + FLOAT.ride;
     this.showPour(0);

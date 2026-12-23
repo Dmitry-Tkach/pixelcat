@@ -31,6 +31,15 @@
 /** Whether he swims in a pool's water; if not, it costs a heart, as a gap's water does. */
 export const swimsIn = (pool) => pool?.swim === true;
 
+/**
+ * Whether he's drowned in a pool's water (one he doesn't swim in), its surface at surfaceY (px),
+ * his body's top and bottom given: once his feet are wadePx under it, or, in a pool that fills
+ * (rises), only once it's headPx over his head (data/adventure/water.js).
+ */
+export function drowned(pool, surfaceY, { top, bottom }, { wadePx, headPx }) {
+  return pool.rises ? surfaceY < top - headPx + 1 : bottom > surfaceY + wadePx;
+}
+
 // A floating bridge's deck rides `ride` px over its pool's water: its planks (22 px thick, as a moving
 // log's) clear of the water's wavy top and crest (12 px over the surface line), as the owner saw them
 // half under it at first. So that its deck is on a tile row's top (level with the ground beside it,

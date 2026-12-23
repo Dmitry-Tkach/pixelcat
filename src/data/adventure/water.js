@@ -14,6 +14,9 @@ export const WATER = {
   // A pool's water he doesn't swim in: he's lost once his feet are this far (px) under its surface, so
   // he can't stand in it either, on a rock or a floor under it (the Hidden Dam's sunken rocks).
   wadePx: 40,
+  // In a pool that fills (rises: the Rising Shaft's), he's lost only once its water is over his head
+  // (this many px over its top): he sees it coming and has time to get out of it.
+  headPx: 10,
   splash: { drops: 18, ringMs: 420 },
 };
 // mud: a flood's water (systems/adventure/AdventureFlood.js), muddy brown, so it never looks like the
