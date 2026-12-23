@@ -36,12 +36,13 @@ import { existsSync } from 'node:fs';
 import { rockPicture } from './rockPicture.mjs';
 import { brickPicture, scaffoldPictures } from './kitPicture.mjs';
 import { masonryCells } from '../src/systems/adventure/brickLayout.js';
-import { poolSegments, raftReach } from '../src/systems/adventure/pools.js';
+import { FLOAT, poolSegments, raftReach } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { SWING } from '../src/data/adventure/swings.js';
 import { pointOn, swingOf } from '../src/systems/adventure/swings.js';
+import { shaftDressing } from '../src/systems/adventure/shaftDressing.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
@@ -209,6 +210,12 @@ for (const item of decor.filter((d) => d.hang)) comps.push(await decorPiece(item
 // draw (walkways, masonry: tools/kitPicture.mjs), aren't shown as tiles.
 const kitCells = masonryCells(level.masonry);
 for (const { from, to, row } of level.walkways ?? []) for (let c = from; c <= to; c++) kitCells.add(`${c},${row}`);
+// The Rising Shaft's tower (systems/adventure/shaftDressing.js), when its art is cut: its pillars
+// and shelves are pictures, their tiles hidden, as in the game.
+const shaftArt = level.shaft && existsSync(art('shaft-wall'));
+const sizeOf = async (name) => { const { width: w, height: h } = await sharp(art(name)).metadata(); return { w, h }; };
+const shaftLook = shaftArt ? shaftDressing(level, Object.fromEntries(await Promise.all(['shaft-pillar-foot', 'shaft-beam-left', 'shaft-beam-middle', 'shaft-beam-right'].map(async (n) => [n, await sizeOf(n)]))), TILE) : null;
+for (const { cells } of [...(shaftLook?.pillars ?? []), ...(shaftLook?.shelves ?? [])]) for (const [c, r] of cells) kitCells.add(`${c},${r}`);
 const hiddenTile = (c, r) => kitCells.has(`${c},${r}`) || (level.hiddenTiles ?? []).some(({ cols: [from, to], row }) => r === row && c >= from && c <= to);
 // A kit's picture (full size, world px) shrunk to the preview's scale.
 const kitPiece = async ({ input, left, top }) => {
@@ -261,16 +268,44 @@ for (const pool of level.pools ?? []) {
     comps.push({ input: Buffer.from(`<svg width="${w}" height="3"><rect width="${w}" height="3" fill="#7fe3dc" fill-opacity="0.9" stroke-dasharray="6 4"/></svg>`), left: Math.round(pool.cols[0] * CELL), top: Math.round(row * CELL) });
   }
 }
-// The Rising Shaft (data/adventure/risingShaft.js): its inside wall (behind the tiles, as in the
-// game), Rocco's beam with Rocco (a purple mark: his stand-in), and a dotted line where the water stops.
+// The Rising Shaft (data/adventure/risingShaft.js): its tower, as in the game (the wall and its
+// decorations behind the tiles, the rest in front), Rocco on his beam (a purple mark: his stand-in),
+// its raft at the foot, and a dotted line where the water stops.
 if (level.shaft) {
   const { cols: [c0, c1], top, beamRow } = level.shaft;
-  const foot = level.pools[level.shaft.pool].bottom + 1;
   const px = (v) => Math.round(v * CELL);
   const svg = (inner) => ({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${inner}</svg>`), left: 0, top: 0 });
-  comps.splice(firstTile, 0, svg(`<rect x="${px(c0)}" y="${px(beamRow)}" width="${px(c1 + 1 - c0)}" height="${px(foot - beamRow)}" fill="#3b332c"/>`));
-  comps.push(svg(`<rect x="${px(c0)}" y="${px(beamRow)}" width="${px(c1 + 1 - c0)}" height="${px(1 / 3)}" fill="#6b4a2b"/>`
-    + `<rect x="${px((c0 + c1) / 2)}" y="${px(beamRow - 1.5)}" width="${px(1)}" height="${px(1.5)}" rx="4" fill="#5d2f7a"/>`
+  if (shaftLook) {
+    // A picture repeated over w x h world px (a tile sprite), at the preview's scale.
+    const tiled = async (name, x, y, w, h) => {
+      const tile = await scaled(art(name), 1);
+      const W = Math.max(1, Math.round(w * SCALE)), H = Math.max(1, Math.round(h * SCALE));
+      const input = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: tile, tile: true, left: 0, top: 0 }]).png().toBuffer();
+      return { input, left: Math.round(x * SCALE), top: Math.round(y * SCALE) };
+    };
+    const { wall, pillars, beam, shelves, decor } = shaftLook;
+    const piece = async (name, x, y, ox, oy, flip = false) => {
+      let input = await scaled(art(name), 1);
+      if (flip) input = await sharp(input).flop().toBuffer();
+      return at(input, x, y, ox, oy);
+    };
+    const behind = [await tiled('shaft-wall', wall.x, wall.y, wall.w, wall.h)];
+    for (const d of decor.filter((d) => !d.front)) behind.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+    comps.splice(firstTile, 0, ...behind);
+    const pillarW = (await sizeOf('shaft-pillar')).w;
+    comps.push(await tiled('shaft-beam-middle', beam.middle.x, beam.y, beam.middle.w, (await sizeOf('shaft-beam-middle')).h));
+    comps.push(await piece('shaft-beam-left', beam.left, beam.y, 0, 0), await piece('shaft-beam-right', beam.right, beam.y, 0, 0));
+    for (const p of pillars) {
+      comps.push(await tiled('shaft-pillar', p.x - pillarW / 2, p.top, pillarW, p.bottom - p.footH - p.top));
+      comps.push(await piece('shaft-pillar-foot', p.x, p.bottom, 0.5, 1));
+    }
+    for (const shelf of shelves) comps.push(await piece('shaft-shelf', shelf.x + shelf.w / 2, shelf.y, 0.5, 0));
+    for (const d of decor.filter((d) => d.front)) comps.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+    const raft = level.floats.find((f) => f.pool === level.shaft.pool && f.steer);
+    const deckTop = level.pools[level.shaft.pool].surface * TILE - FLOAT.ride;
+    comps.push(await piece('shaft-raft', (raft.from + raft.to + 1) / 2 * TILE, deckTop - 6, 0.5, 0));
+  }
+  comps.push(svg(`<rect x="${px((c0 + c1) / 2)}" y="${px(beamRow - 1.5)}" width="${px(1)}" height="${px(1.5)}" rx="4" fill="#5d2f7a"/>`
     + `<line x1="${px(c0)}" y1="${px(top)}" x2="${px(c1 + 1)}" y2="${px(top)}" stroke="#7fe3dc" stroke-width="3" stroke-dasharray="6 4"/>`));
 }
 for (const lever of level.levers ?? []) {
@@ -512,7 +547,7 @@ for (const float of (level.floats ?? []).filter((f) => f.rocks)) {
     comps.push({ input: Buffer.from(`<svg width="${Math.round((to - float.from + 1) * CELL)}" height="3"><line x1="0" y1="1.5" x2="100%" y2="1.5" stroke="#ffe066" stroke-width="2" stroke-dasharray="4 3"/></svg>`), left: Math.round(float.from * CELL), top: y - 4 });
   });
 }
-for (const { from, to, pool } of (level.floats ?? []).filter((f) => !f.rocks)) {
+for (const { from, to, pool } of (level.floats ?? []).filter((f) => !f.rocks && !(f.steer && shaftLook))) {
   const def = level.pools[pool];
   [def.surface, ...(def.stages ?? [])].forEach((surface, i) => {
     const deck = Buffer.from(`<svg width="${Math.round((to - from + 1) * CELL)}" height="${Math.round(CELL / 3)}"><rect width="100%" height="100%" fill="#9a6233" fill-opacity="${i ? 0.35 : 1}" stroke="#5a3417" stroke-width="1"/></svg>`);

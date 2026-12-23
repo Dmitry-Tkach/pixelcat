@@ -1,0 +1,61 @@
+// Where the Rising Shaft's pictures go (data/adventure/risingShaft.js, its art data/adventure/
+// towerTrapArt.js): the brick wall behind it, its two stone pillars (the right one with a doorway at
+// the top, out to the clifftop), Rocco's beam (its ends behind the pillars), the shelves on its walls (its
+// islands, drawn as shelves) and its decorations. Plain: no Phaser, so the game (systems/adventure/
+// AdventureRisingShaft.js) and the preview tool (tools/adventure-preview.mjs) place them alike.
+
+// beamTuck: how far (px) the beam's ends go in behind the pillars. shelfUp: how far (px) a shelf's
+// picture is over its island's top (its plank's top edge, where Pix stands, on the island's).
+export const SHAFT_LOOK = { beamTuck: 40, shelfUp: 3 };
+
+// sizes: { name: { w, h } }: each picture's size, as cut. Returns px:
+//   wall: { x, y, w, h } (from the middle of one pillar to the other's: the pillars are drawn
+//     narrower than their walls, so it shows each side of them); pillars: [{ x, top, bottom,
+//     footH, cells }] (x: its middle; cells: the ground's tiles its picture replaces, hidden: all
+//     of its walls' but, under a doorway, those it says to keep (`keep`: the clifftop's earth seen
+//     beside it)); beam: { y, left: x, middle: { x, w }, right: x };
+//   shelves: [{ x, y, w, cells }]; decor: [{ name, x, y, front, flip }] (x, y: its top's middle).
+export function shaftDressing(level, sizes, tile) {
+  const shaft = level.shaft;
+  const [c0, c1] = shaft.cols;
+  const foot = level.pools[shaft.pool].bottom;
+  const top = shaft.towerTop * tile;
+  const middleOf = (side) => (side.cols[0] + side.cols[1] + 1) / 2 * tile;
+  const [left, right] = [middleOf(shaft.pillars.left), middleOf(shaft.pillars.right)];
+  const wall = { x: left, y: top, w: right - left, h: (foot + 1) * tile - top };
+
+  // Each pillar, in one piece or two (round a doorway): from its top to its bottom row's bottom.
+  const pillars = [];
+  for (const side of [shaft.pillars.left, shaft.pillars.right]) {
+    const x = middleOf(side);
+    const spans = side.door ? [[shaft.towerTop, side.door[0] - 1], [side.door[1] + 1, side.bottom]] : [[shaft.towerTop, side.bottom]];
+    for (const [from, to] of spans) {
+      const under = side.door && from > side.door[1];
+      const cells = [];
+      for (let r = from; r <= to; r++) for (let c = side.cols[0]; c <= side.cols[1]; c++) if (!(under && side.keep?.includes(c))) cells.push([c, r]);
+      pillars.push({ x, top: from * tile, bottom: (to + 1) * tile, footH: sizes['shaft-pillar-foot'].h, cells });
+    }
+  }
+
+  const beamY = shaft.beamRow * tile;
+  const x0 = c0 * tile - SHAFT_LOOK.beamTuck, x1 = (c1 + 1) * tile + SHAFT_LOOK.beamTuck;
+  const lw = sizes['shaft-beam-left'].w, rw = sizes['shaft-beam-right'].w;
+  const beam = { y: beamY, left: x0, middle: { x: x0 + lw, w: x1 - rw - (x0 + lw) }, right: x1 - rw };
+
+  // The shelves: each row of island cells inside the shaft.
+  const shelves = [];
+  for (let r = shaft.towerTop; r <= foot; r++) {
+    let run = null;
+    for (let c = c0; c <= c1 + 1; c++) {
+      const island = c <= c1 && level.map[r]?.[c] === '=';
+      if (island) { run ??= { from: c, cells: [] }; run.cells.push([c, r]); continue; }
+      if (run) {
+        shelves.push({ x: run.from * tile, y: r * tile - SHAFT_LOOK.shelfUp, w: (c - run.from) * tile, cells: run.cells });
+        run = null;
+      }
+    }
+  }
+
+  const decor = (shaft.decor ?? []).map(({ art, col, row, front = false, flip = false }) => ({ name: art, x: col * tile, y: row * tile, front, flip }));
+  return { wall, pillars, beam, shelves, decor };
+}

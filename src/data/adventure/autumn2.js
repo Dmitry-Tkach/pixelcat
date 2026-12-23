@@ -167,16 +167,21 @@ const SHAFT_COLS = [240, 254]; // inside the tower
 const SHAFT_FOOT = 30; // the water's first row, a row deep on the shaft's floor
 const SHAFT_TOP = 10; // where it stops: the raft's deck level with the wall's top and the clifftop
 const CLIFF_TOP = SHAFT_TOP; // he stands on row 9
+const TOWER_TOP = 1; // the tower's pillars and back wall go up to here
+const TOP_DOOR = [7, 9]; // the doorway at the top of the right pillar, out to the clifftop (rows)
+// Its walls are the owner's stone pillars (systems/adventure/shaftDressing.js), so plain ground
+// (fill), with no brick kit's masonry under them.
 level.ground(237, 256, SHAFT_FOOT + 1)
-  .wall(238, 239, CLIFF_TOP, SHAFT_FOOT - 3) // the tower's left wall: its door at the foot
-  .wall(255, 256, CLIFF_TOP, ROWS - 1) // its right wall, into the clifftop
+  .fill(238, 239, TOWER_TOP, SHAFT_FOOT - 3) // the left pillar: its door at the foot
+  .fill(255, 256, TOWER_TOP, TOP_DOOR[0] - 1) // the right one, over its doorway at the top
+  .fill(255, 256, CLIFF_TOP, ROWS - 1) // and under it, into the clifftop
   .put(238, SHAFT_FOOT, 'C') // in the doorway: back here after a fall in
   // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
   // the raft for, before the water covers them; and under one, a moment's cover from the stones.
-  .island(240, 241, 26).coins(240, 241, 25)
-  .island(253, 254, 22).coins(253, 254, 21)
-  .island(240, 241, 18).coins(240, 241, 17)
-  .island(253, 254, 14).coins(253, 254, 13)
+  .island(240, 242, 26).coins(240, 242, 25)
+  .island(252, 254, 22).coins(252, 254, 21)
+  .island(240, 242, 18).coins(240, 242, 17)
+  .island(252, 254, 14).coins(252, 254, 13)
   .ground(257, COLS - 1, CLIFF_TOP) // the clifftop, the exit on it
   .put(258, 9, '4') // a squirrel on the clifftop's edge
   // Secret 3: a room under the clifftop: a trapdoor on the clifftop, its hatch seen, a ladder down
@@ -325,7 +330,20 @@ export const AUTUMN_DAM_LEVEL = {
   levers: DAM_LEVERS,
   // The Rising Shaft (data/adventure/risingShaft.js): pool 5; Rocco's beam over it; Sidi's lever on
   // the right wall's top.
-  shaft: { pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 5 },
+  shaft: {
+    pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 5, towerTop: TOWER_TOP,
+    pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT - 3 }, right: { cols: [255, 256], bottom: SHAFT_FOOT, door: TOP_DOOR, keep: [256] } },
+    // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
+    // walls between the shelves, ivy over the pillars' tops (col, row: each picture's top middle).
+    decor: [
+      { art: 'shaft-window', col: 247.5, row: 1.25 },
+      { art: 'shaft-flag', col: 243.2, row: 1.15 }, { art: 'shaft-flag', col: 251.8, row: 1.15 },
+      { art: 'shaft-lantern', col: 240.6, row: 11.2 }, { art: 'shaft-lantern', col: 254.4, row: 16.2 },
+      { art: 'shaft-lantern', col: 240.6, row: 20.6 }, { art: 'shaft-lantern', col: 254.4, row: 25.2 },
+      { art: 'shaft-ivy', col: 239.4, row: 1, front: true }, { art: 'shaft-ivy', col: 255.6, row: 1, front: true, flip: true },
+      { art: 'shaft-ivy', col: 240.5, row: 1.2 },
+    ],
+  },
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.

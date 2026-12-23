@@ -85,3 +85,41 @@ describe("The Hidden Dam's Rising Shaft", () => {
     expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, top: 40 } })).toHaveLength(1);
   });
 });
+
+// Where the tower's pictures go (systems/adventure/shaftDressing.js), and that they're all there.
+import { existsSync } from 'node:fs';
+import { shaftDressing } from '../src/systems/adventure/shaftDressing.js';
+import { TOWER_TRAP_ART } from '../src/data/adventure/towerTrapArt.js';
+
+describe("The Rising Shaft's look", () => {
+  const dam = ADVENTURE_LEVELS.find((level) => level.id === 'autumn-2');
+  const sizes = { 'shaft-pillar-foot': { w: 120, h: 60 }, 'shaft-beam-left': { w: 165, h: 56 }, 'shaft-beam-right': { w: 186, h: 56 }, 'shaft-beam-middle': { w: 123, h: 56 } };
+  const look = shaftDressing(dam, sizes, 64);
+  const { cols: [c0, c1], pillars } = dam.shaft;
+
+  it('has every picture cut', () => {
+    for (const name of TOWER_TRAP_ART) expect(existsSync(`public/assets/adventure/autumn/${name}.png`), name).toBe(true);
+  });
+
+  it('leaves the doorway at the top of the right pillar open, and hides no tile in it', () => {
+    const right = look.pillars.filter((p) => p.x === 256 * 64);
+    expect(right).toHaveLength(2);
+    expect(right[0].bottom).toBe(pillars.right.door[0] * 64);
+    expect(right[1].top).toBe((pillars.right.door[1] + 1) * 64);
+    const hidden = look.pillars.flatMap((p) => p.cells.map(([c, r]) => `${c},${r}`));
+    for (let r = pillars.right.door[0]; r <= pillars.right.door[1]; r++) expect(hidden).not.toContain(`255,${r}`);
+    expect(hidden).not.toContain('256,12'); // the clifftop's earth, kept beside the pillar
+    expect(hidden).toContain('255,12');
+  });
+
+  it("runs the beam across the shaft, its ends behind the pillars", () => {
+    expect(look.beam.left).toBeLessThan(c0 * 64);
+    expect(look.beam.right + sizes['shaft-beam-right'].w).toBeGreaterThan((c1 + 1) * 64);
+    expect(look.beam.middle.w).toBeGreaterThan(0);
+  });
+
+  it('turns each island in the shaft into a shelf', () => {
+    expect(look.shelves.map((s) => s.cells.length)).toEqual([3, 3, 3, 3]);
+    for (const s of look.shelves) expect(s.w).toBe(192);
+  });
+});

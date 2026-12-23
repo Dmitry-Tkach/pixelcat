@@ -108,7 +108,7 @@ export class AdventurePlatforms {
       deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
       deck.floatsOn = pool;
       if (float.rocks) deck.raft = { ...float, home: from * TILE };
-      if (float.steer) deck.steered = { home: from * TILE, minX: float.range[0] * TILE, maxX: (float.range[1] + 1) * TILE - width };
+      if (float.steer) deck.steered = { home: from * TILE, left: float.range[0] * TILE, right: (float.range[1] + 1) * TILE, width };
     }
     // Water wheels: the wheel drawn behind, and its seats, logs as wide as seatWidth.
     this.wheels = wheels.map((options) => {
@@ -234,7 +234,8 @@ export class AdventurePlatforms {
     const top = surface - FLOAT.ride;
     let vx = 0;
     if (deck.steered && this.riding === deck) {
-      const x = steerRaft(deck.body.left, this.steer(), dt * 1000, deck.steered.minX, deck.steered.maxX);
+      // Its body, as wide as it is now (narrowRaft), from wall to wall.
+      const x = steerRaft(deck.body.left, this.steer(), dt * 1000, deck.steered.left, deck.steered.right - deck.body.width);
       vx = (x - deck.body.left) / dt;
       if (this.steer()) this.cat.setFlipX(this.steer() < 0); // he faces the way it goes
     } else if (deck.raft && this.riding === deck) {
@@ -272,9 +273,15 @@ export class AdventurePlatforms {
     if (this.riding === deck) this.riding = null;
   }
 
+  /** A steered raft, cracked, is shorter: what he stands on is `width` px, in its middle. */
+  narrowRaft(deck, width) {
+    deck.body.setSize(width, LOG.plankHeight).setOffset((deck.steered.width - width) / 2, LOG.plankTop);
+  }
+
   mend(deck) {
     deck.body.enable = true;
     deck.setVisible(true).clearTint().setAngle(0);
+    this.narrowRaft(deck, deck.steered.width);
   }
 
   // Each arrow stone's arrow, on its face, pointing the way it's going next.

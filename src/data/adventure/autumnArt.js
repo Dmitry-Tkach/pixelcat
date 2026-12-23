@@ -7,6 +7,7 @@ import { pillarKitArt } from './pillars.js';
 import { scaffoldKitArt } from './scaffolds.js';
 import { brickKitArt } from './bricks.js';
 import { DAM_ART } from './dam.js';
+import { TOWER_TRAP_ART } from './towerTrapArt.js';
 
 // The squirrel's acorn: cut from its sheet's cell (row, col, from 0), shrunk to `width` px long.
 export const ACORN = { sheet: 'images/levels/autumn/squirrel.png', row: 3, col: 0, width: 28 };
@@ -113,6 +114,8 @@ export const AUTUMN_ART = [
   'fish-1', 'fish-2',
   // The owner's characters: the squirrel's acorn and the owl's frames.
   'acorn', ...OWL_KEYS,
+  // The Rising Shaft's tower, raft and stones (tools/adventure-tower-trap-art.mjs).
+  ...TOWER_TRAP_ART,
   // The owner's backdrop layers (tools/adventure-backdrop-art.mjs), and the scenery cut from the
   // sheets that has no stand-in: a stand-in's piece is listed above, under its name.
   'layer-sky', 'layer-middle',

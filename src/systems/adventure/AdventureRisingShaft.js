@@ -2,6 +2,8 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
+import { shaftDressing } from './shaftDressing.js';
+import { SHAFT_BITS } from '../../data/adventure/towerTrapArt.js';
 import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
@@ -12,15 +14,25 @@ import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, sh
 // a moment) or in the water; and Rocco and his helpers running off at the top. The raft
 // is a platform (systems/AdventurePlatforms.js, a float with steer: true). The scene makes it, calls
 // update every frame, leverPulled when Sidi's job turns the lever, and respawned when Pix is sent
-// back to a checkpoint. Rocco, his helpers, his beam and the stones are drawn in code: stand-ins
-// until the owner's art (the look: images/previews/tower-trap.png).
+// back to a checkpoint. The tower, the raft and the stones are the owner's art (data/adventure/
+// towerTrapArt.js, placed by systems/adventure/shaftDressing.js); Rocco and his helpers are drawn
+// in code, stand-ins until theirs (the look: images/previews/tower-trap.png).
 
-const DEPTH = { wall: 1.5, beam: 2.3, helper: 2.34, rocco: 2.35, stone: 5.2, shadow: 2.45 };
+// Back to front: the wall, its decorations, the beam, Rocco's helpers and Rocco, the pillars (in
+// front of the ground's tiles, 2, and of Rocco, who runs off behind one), the raft, the ivy over the
+// pillars' tops, the shadows and the stones.
+const DEPTH = { wall: 1.5, decor: 1.55, beam: 2.3, helper: 2.34, rocco: 2.35, pillar: 2.4, raft: 2.5, front: 2.42, shadow: 2.45, stone: 5.2 };
 const LOOK = { wall: 0x3b332c, brick: 0x2c2520, beam: 0x6b4a2b, beamDark: 0x3e2a17, rope: 0x8a6a44, stone: 0x8d8478, stoneDark: 0x5f574d, shadow: 0x1b1b1b, crack: [0xffffff, 0xd9c2a0, 0xa88b66] };
 // Rocco and his helpers' stand-ins: their size (px), and how far over their heads they hold a stone.
 const ROCCO = { key: 'rocco-stand-in', w: 64, h: 92, holdUp: 30 };
 const HELPER = { key: 'rat-helper-stand-in', w: 48, h: 64, holdUp: 26, carry: 18 }; // carry: a stone's height on his shoulder, under his head
-const STONE_KEY = 'shaft-stone';
+const STONE_KEY = 'shaft-stone'; // the stand-in's: the owner's are shaft-stone-big and -small
+// The owner's raft over the platform's: raftTop: how far (px) its picture's top is over the deck's
+// (its iron bands stick up); standIn: how much narrower (px) than the picture he stands on (its
+// round log ends). The three pictures, whole to badly cracked: one for each hit it can take.
+const RAFT_LOOK = { top: 6, inset: 8, art: ['shaft-raft', 'shaft-raft-cracked', 'shaft-raft-broken'] };
+// The bits a stone breaks into: how many, how far they fly (px), how long (ms).
+const BITS = { count: 4, spread: 46, rise: 28, ms: 520 };
 // The water pouring in while it rises: down the shaft's right side, from its top to the water, as
 // wide as `width` (px), the world's waterfall pictures (fall-middle, fall-head, fall-splash).
 const POUR = { width: 110, depth: 1.62, fadeMs: 800 };
@@ -45,14 +57,16 @@ export class AdventureRisingShaft {
     this.hitsLeft = SHAFT.raftHits;
     makeStandIns(scene);
     const [c0, c1] = def.cols;
-    this.drawWall(c0, c1, level.pools[def.pool].bottom);
-    this.drawBeam(c0, c1);
+    this.drawn = scene.textures.exists(scene.art('shaft-wall')); // the owner's art is there
+    if (this.drawn) this.dress(level);
+    else { this.drawWall(c0, c1, level.pools[def.pool].bottom); this.drawBeam(c0, c1); }
+    this.makeRaft();
     this.roccoY = def.beamRow * TILE;
     this.rocco = scene.add.image(((c0 + c1 + 1) / 2) * TILE, this.roccoY, ROCCO.key).setOrigin(0.5, 1).setDepth(DEPTH.rocco);
     // Everyone who drops stones: Rocco, then his helpers (off the beam's right end until they come).
     this.minX = c0 * TILE + 32;
     this.maxX = (c1 + 1) * TILE - 32;
-    this.home = (c1 + 1) * TILE - 12;
+    this.home = def.pillars ? (def.pillars.right.cols[0] + 1) * TILE : (c1 + 1) * TILE - 12; // behind the right pillar
     this.throwers = [
       { kind: 'rocco', look: this.rocco, size: ROCCO },
       ...Array.from({ length: SHAFT.helpers.count }, (_, i) => ({
@@ -70,7 +84,7 @@ export class AdventureRisingShaft {
     const art = (name) => scene.art(name);
     if (!scene.textures.exists(art('fall-middle'))) return;
     const own = scene.textures.get(art('fall-middle')).getSourceImage().width;
-    const topY = this.def.top * TILE;
+    const topY = (this.def.beamRow + 1) * TILE; // from under Rocco's beam
     this.pour = {
       flow: scene.add.tileSprite(x, topY, POUR.width, 1, art('fall-middle')).setOrigin(0.5, 0).setDepth(POUR.depth).setTileScale(POUR.width / own, 1),
       head: scene.textures.exists(art('fall-head')) ? scene.add.image(x, topY - 20, art('fall-head')).setOrigin(0.5, 0).setDepth(POUR.depth + 0.01).setDisplaySize(POUR.width, 60) : null,
@@ -103,6 +117,7 @@ export class AdventureRisingShaft {
   update(ms, cat) {
     const raft = this.platforms.steeredRaft;
     if (!raft) return;
+    this.raftLook?.setPosition(raft.body.center.x, raft.body.top - RAFT_LOOK.top).setVisible(raft.body.enable);
     if (this.state === 'still' && this.levered && this.platforms.riding === raft) {
       this.state = 'rising';
       this.ms = 0;
@@ -154,7 +169,7 @@ export class AdventureRisingShaft {
       if (t.waitMs > 0) return;
       t.state = 'in';
       t.look.setVisible(true).setX(this.home);
-      t.carried = this.scene.add.image(t.look.x, 0, STONE_KEY).setDepth(DEPTH.stone);
+      t.carried = this.stoneLook();
     }
     const target = t.state === 'in' ? helperAim(cat.x, t.i, this.minX, this.maxX) : this.home;
     t.look.x += Math.max(-step, Math.min(step, target - t.look.x));
@@ -173,10 +188,10 @@ export class AdventureRisingShaft {
   }
 
   // He stops and lifts a stone over his head; its shadow shows where it'll land.
-  lift(t, warnMs, raft, look = this.scene.add.image(0, 0, STONE_KEY).setDepth(DEPTH.stone)) {
+  lift(t, warnMs, raft, look = this.stoneLook()) {
     const x = t.look.x;
     look.setPosition(x, t.look.y - t.size.h - t.size.holdUp);
-    const shadow = this.scene.add.ellipse(x, this.landY(x, raft), SHAFT.stone.size * 1.2, 12, LOOK.shadow, 0.45).setDepth(DEPTH.shadow);
+    const shadow = this.scene.add.ellipse(x, this.landY(x, raft), look.displayWidth * 1.2, 12, LOOK.shadow, 0.45).setDepth(DEPTH.shadow);
     this.scene.tweens.add({ targets: shadow, scaleX: { from: 0.4, to: 1 }, duration: warnMs + stoneFallMs(raft.body.top - this.roccoY) });
     t.held = { look, shadow, ms: warnMs };
   }
@@ -224,8 +239,8 @@ export class AdventureRisingShaft {
   // Each stone falls: on Pix, a heart; on the raft, a crack (the last breaks it); in the water, a splash.
   fall(ms, cat, raft) {
     const dt = ms / 1000;
-    const r = SHAFT.stone.size / 2;
     for (const stone of [...this.stones]) {
+      const r = stone.look.displayWidth * 0.42; // a little inside its round edge
       stone.vy += SHAFT.stone.gravity * dt;
       stone.look.y += stone.vy * dt;
       stone.look.angle += 240 * dt;
@@ -255,15 +270,21 @@ export class AdventureRisingShaft {
       scene.audio.playSfx('islandBreak');
       this.hint(SHAFT_LINES.broke, 1600);
       this.platforms.breakRaft(raft);
+      if (this.raftLook) this.burst(this.raftLook.x, this.raftLook.y + 20, BITS.count * 2);
       return;
     }
-    raft.setTint(LOOK.crack[SHAFT.raftHits - this.hitsLeft] ?? LOOK.crack.at(-1));
-    scene.tweens.add({ targets: raft, angle: { from: -3, to: 3 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => raft.setAngle(0) });
+    if (this.raftLook) this.showRaft(SHAFT.raftHits - this.hitsLeft);
+    else raft.setTint(LOOK.crack[SHAFT.raftHits - this.hitsLeft] ?? LOOK.crack.at(-1));
+    const shaken = this.raftLook ?? raft;
+    scene.tweens.add({ targets: shaken, angle: { from: -3, to: 3 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => shaken.setAngle(0) });
     if (this.hitsLeft === 1) this.hint(SHAFT_LINES.cracked, 1400);
   }
 
   shatter(stone, dust = true) {
-    if (dust) this.scene.effects.dust(stone.look.x, stone.look.y, 4);
+    if (dust) {
+      this.scene.effects.dust(stone.look.x, stone.look.y, 4);
+      this.burst(stone.look.x, stone.look.y, BITS.count);
+    }
     stone.look.destroy();
     stone.shadow.destroy();
     this.stones.splice(this.stones.indexOf(stone), 1);
@@ -278,7 +299,8 @@ export class AdventureRisingShaft {
     const away = (this.def.cols[1] + 8) * TILE;
     const runners = this.throwers.filter((t) => t.look.visible).map((t) => t.look);
     for (const look of runners) look.setFlipX(false);
-    this.scene.tweens.add({ targets: runners, x: away, duration: SHAFT.rocco.runMs, ease: 'Quad.easeIn' });
+    // Off along the beam, in behind the right pillar (in front of them), and gone.
+    this.scene.tweens.add({ targets: runners, x: this.def.pillars ? this.home : away, duration: SHAFT.rocco.runMs, ease: 'Quad.easeIn' });
     this.scene.tweens.add({ targets: runners, alpha: 0, delay: SHAFT.rocco.runMs * 0.6, duration: SHAFT.rocco.runMs * 0.4 });
   }
 
@@ -290,11 +312,90 @@ export class AdventureRisingShaft {
     this.pool.surfaceY = this.surface * TILE + FLOAT.ride;
     this.showPour(0);
     this.hitsLeft = SHAFT.raftHits;
+    this.showRaft(0);
     this.resetThrowers();
     for (const stone of [...this.stones]) this.shatter(stone, false);
   }
 
-  // The tower's inside: a dark wall of stone blocks behind the shaft, from Rocco's beam to its foot.
+  // ----- The look -----
+
+  // The owner's tower (systems/adventure/shaftDressing.js): the brick wall, the pillars over the
+  // ground's walls (their tiles hidden), the beam, the shelves over its islands (theirs hidden) and
+  // the decorations.
+  dress(level) {
+    const { scene } = this;
+    const art = (name) => scene.art(name);
+    const sizes = {};
+    for (const name of ['shaft-pillar', 'shaft-pillar-foot', 'shaft-beam-left', 'shaft-beam-middle', 'shaft-beam-right']) {
+      const { width: w, height: h } = scene.textures.get(art(name)).getSourceImage();
+      sizes[name] = { w, h };
+    }
+    const look = shaftDressing(level, sizes, TILE);
+    const { wall, pillars, beam, shelves, decor } = look;
+    scene.add.tileSprite(wall.x, wall.y, wall.w, wall.h, art('shaft-wall')).setOrigin(0, 0).setDepth(DEPTH.wall);
+    for (const p of pillars) {
+      const trunk = p.bottom - p.footH - p.top;
+      const w = sizes['shaft-pillar'].w;
+      scene.add.tileSprite(p.x, p.top, w, trunk, art('shaft-pillar')).setOrigin(0.5, 0).setDepth(DEPTH.pillar);
+      scene.add.image(p.x, p.bottom, art('shaft-pillar-foot')).setOrigin(0.5, 1).setDepth(DEPTH.pillar);
+      for (const [c, r] of p.cells) scene.groundLayer.getTileAt(c, r)?.setVisible(false); // the picture is the wall
+    }
+    scene.add.image(beam.left, beam.y, art('shaft-beam-left')).setOrigin(0, 0).setDepth(DEPTH.beam);
+    scene.add.tileSprite(beam.middle.x, beam.y, beam.middle.w, sizes['shaft-beam-middle'].h, art('shaft-beam-middle')).setOrigin(0, 0).setDepth(DEPTH.beam);
+    scene.add.image(beam.right, beam.y, art('shaft-beam-right')).setOrigin(0, 0).setDepth(DEPTH.beam);
+    for (const shelf of shelves) {
+      const picture = scene.add.image(shelf.x + shelf.w / 2, shelf.y, art('shaft-shelf')).setOrigin(0.5, 0).setDepth(DEPTH.beam);
+      if (picture.width > shelf.w) picture.setScale(shelf.w / picture.width); // never bigger than drawn
+      for (const [c, r] of shelf.cells) scene.groundLayer.getTileAt(c, r)?.setVisible(false);
+    }
+    for (const d of decor) {
+      if (!scene.textures.exists(art(d.name))) continue;
+      scene.add.image(d.x, d.y, art(d.name)).setOrigin(0.5, 0).setFlipX(d.flip).setDepth(d.front ? DEPTH.front : DEPTH.decor);
+    }
+  }
+
+  // The owner's raft, over the platform's (hidden, still there: it's what he stands on).
+  makeRaft() {
+    const { scene } = this;
+    const raft = this.platforms.steeredRaft;
+    if (!raft || !scene.textures.exists(scene.art(RAFT_LOOK.art[0]))) return;
+    raft.setAlpha(0);
+    this.raftLook = scene.add.image(raft.body.center.x, raft.body.top - RAFT_LOOK.top, scene.art(RAFT_LOOK.art[0])).setOrigin(0.5, 0).setDepth(DEPTH.raft);
+    this.showRaft(0);
+  }
+
+  // The raft's picture after `hits` hits, and what he stands on as long as it (shorter as it cracks).
+  showRaft(hits) {
+    if (!this.raftLook) return;
+    this.raftLook.setTexture(this.scene.art(RAFT_LOOK.art[Math.min(hits, RAFT_LOOK.art.length - 1)])).setAngle(0);
+    const raft = this.platforms.steeredRaft;
+    this.platforms.narrowRaft(raft, Math.min(raft.steered.width, this.raftLook.width - 2 * RAFT_LOOK.inset));
+  }
+
+  // A stone: the owner's, big or small, or the stand-in.
+  stoneLook() {
+    const { scene } = this;
+    const names = ['shaft-stone-big', 'shaft-stone-small'].map((n) => scene.art(n)).filter((key) => scene.textures.exists(key));
+    const key = names.length ? names[Math.floor(Math.random() * names.length)] : STONE_KEY;
+    return scene.add.image(0, 0, key).setDepth(DEPTH.stone);
+  }
+
+  // Bits of rock (the owner's) flying apart from (x, y), falling and fading.
+  burst(x, y, count) {
+    const { scene } = this;
+    if (!scene.textures.exists(scene.art('shaft-bit-1'))) return;
+    for (let i = 0; i < count; i++) {
+      const bit = scene.add.image(x, y, scene.art(`shaft-bit-${1 + Math.floor(Math.random() * SHAFT_BITS)}`)).setDepth(DEPTH.stone);
+      const dx = (Math.random() * 2 - 1) * BITS.spread;
+      scene.tweens.add({ targets: bit, x: x + dx, duration: BITS.ms });
+      scene.tweens.add({ targets: bit, y: y - BITS.rise * Math.random(), duration: BITS.ms * 0.35, ease: 'Quad.easeOut', yoyo: false,
+        onComplete: () => scene.tweens.add({ targets: bit, y: y + BITS.rise * 2, alpha: 0, duration: BITS.ms * 0.65, ease: 'Quad.easeIn', onComplete: () => bit.destroy() }) });
+      scene.tweens.add({ targets: bit, angle: dx * 6, duration: BITS.ms });
+    }
+  }
+
+  // Stand-ins, until the owner's art: the tower's inside, a dark wall of stone blocks behind the
+  // shaft, from Rocco's beam to its foot.
   drawWall(c0, c1, bottomRow) {
     const left = c0 * TILE, right = (c1 + 1) * TILE, top = this.def.beamRow * TILE, bottom = (bottomRow + 1) * TILE;
     const g = this.scene.add.graphics().setDepth(DEPTH.wall);
