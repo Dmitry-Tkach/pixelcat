@@ -2,7 +2,7 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
-import { shaftDressing, shaftPipe, shaftShelves, shaftWay, towerFront } from './shaftDressing.js';
+import { shaftBalcony, shaftDressing, shaftPipe, shaftShelves, shaftWay, towerFront } from './shaftDressing.js';
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
@@ -40,6 +40,11 @@ const THROWERS = { walkAbove: 25, shoutMs: 1800, pileApart: 44 };
 // pile, made of the owner's stones (towerTrapArt.js): each [x, y from the ground, big] in px.
 const STAIR = { side: 9, step: 30, tread: 8, wood: 0x7a5232, dark: 0x4a301b, light: 0xa77a4c, depth: 2.2 };
 const PILE = [[-34, 0, true], [16, 0, true], [-8, -30, false], [40, -6, false], [-56, -4, false], [6, -52, false]];
+// The stone balcony outside the top doorways (shaftDressing.js shaftBalcony): the owner's pillar foot
+// stones side by side, behind the stair's foot and Rocco's helpers running along it; under it,
+// stepped stone corbels drawn in code in the stones' colours, until the owner draws a balcony: each
+// step [width, height] in px, top to bottom.
+const BALCONY = { depth: 2.25, block: 'shaft-pillar-foot', steps: [[46, 18], [32, 14], [18, 12]], stone: 0xb39a85, light: 0xd2bba0, dark: 0x2b211c };
 const STONE_KEY = 'shaft-stone'; // the stand-in's: the owner's are shaft-stone-big and -small
 // The owner's raft over the platform's: top: how far (px) its picture's top is over the deck's (its
 // iron bands stick up; lying on the floor, its deck a tile up, its picture's bottom is on the
@@ -108,6 +113,7 @@ export class AdventureRisingShaft {
     this.wayLength = pathLength(this.way.route);
     this.inside = this.way.route.at(-1).x; // the pillar's inner face, on the beam: where the stair's way comes in
     this.makeWay();
+    this.makeBalcony();
     this.throwers = [
       { kind: 'rocco', look: this.rocco, ch: ROCCO },
       ...Array.from({ length: SHAFT.helpers.count }, (_, i) => ({
@@ -678,6 +684,27 @@ export class AdventureRisingShaft {
     for (const [dx, dy, big] of PILE) {
       const key = scene.textures.exists(names[big ? 0 : 1]) ? names[big ? 0 : 1] : STONE_KEY;
       scene.add.image(way.pile.x + dx, way.pile.y + dy, key).setOrigin(0.5, 1).setDepth(STAIR.depth + 0.01);
+    }
+  }
+
+  // The stone balcony outside the top doorways (shaftDressing.js shaftBalcony): what he stands on
+  // is its tiles (hidden: level.hiddenTiles), the picture the owner's stones, corbels under them.
+  makeBalcony() {
+    const { scene } = this;
+    const key = scene.art(BALCONY.block);
+    if (!this.def.balcony || !scene.textures.exists(key)) return;
+    const { width: blockW, height: blockH } = scene.textures.get(key).getSourceImage();
+    const look = shaftBalcony(this.def, TILE, scene.textures.get(scene.art('shaft-pillar')).getSourceImage().width, blockW);
+    for (const x of look.blocks) scene.add.image(x, look.y, key).setOrigin(0, 0).setDepth(BALCONY.depth);
+    const g = scene.add.graphics().setDepth(BALCONY.depth - 0.01);
+    for (const x of look.corbels) {
+      let y = look.y + blockH - 4; // up under the stones
+      for (const [w, h] of BALCONY.steps) {
+        g.fillStyle(BALCONY.dark).fillRoundedRect(x - w / 2 - 3, y - 1, w + 6, h + 4, 4);
+        g.fillStyle(BALCONY.stone).fillRoundedRect(x - w / 2, y, w, h, 3);
+        g.fillStyle(BALCONY.light).fillRect(x - w / 2 + 3, y + 2, w - 6, 3);
+        y += h;
+      }
     }
   }
 

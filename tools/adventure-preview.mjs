@@ -42,7 +42,7 @@ import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { SWING } from '../src/data/adventure/swings.js';
 import { pointOn, swingOf } from '../src/systems/adventure/swings.js';
-import { shaftDressing, shaftPipe, shaftWay, towerFront } from '../src/systems/adventure/shaftDressing.js';
+import { shaftBalcony, shaftDressing, shaftPipe, shaftWay, towerFront } from '../src/systems/adventure/shaftDressing.js';
 import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
@@ -339,6 +339,11 @@ if (level.shaft) {
       const { top, foot } = way.stair;
       comps.push(svg(`<path d="M${px(way.landing.left / TILE)} ${px(top.y / TILE)} L${px(top.x / TILE)} ${px(top.y / TILE)} L${px(foot.x / TILE)} ${px(foot.y / TILE)}" stroke="#7a5232" stroke-width="${Math.max(3, 14 * SCALE)}" fill="none"/>`));
       for (const [dx, big] of [[-34, true], [16, true], [-8, false]]) comps.push(await piece(big ? 'shaft-stone-big' : 'shaft-stone-small', way.pile.x + dx, way.pile.y, 0.5, 1));
+      // The balcony (as AdventureRisingShaft.makeBalcony lays it): the pillar's foot stones, side by
+      // side; its corbels are left out here.
+      const block = await sizeOf('shaft-pillar-foot');
+      const balcony = shaftBalcony(level.shaft, TILE, (await sizeOf('shaft-pillar')).w, block.w);
+      if (balcony) for (const x of balcony.blocks) comps.push(await piece('shaft-pillar-foot', x, balcony.y, 0, 0));
     }
     if (pipe && existsSync(art('shaft-pipe-bend'))) {
       // As the game lays it (AdventureRisingShaft.makePipe): the straight pipe starting a band early,

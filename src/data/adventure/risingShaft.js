@@ -86,5 +86,15 @@ export function shaftProblems(level) {
   const doors = shaft.pillars?.right?.doors ?? [];
   if (!shaft.stair || !shaft.pile || shaft.away === undefined) errors.push("Rocco and his helpers need their way: the shaft's stair, pile and away");
   else if (!doors.some(([first, last]) => last === shaft.stair.top - 1 && last - first >= 1)) errors.push("the right pillar needs a doorway on the beam (its last row over the stair's top), at least 2 rows tall");
+  // The balcony (a picture over its tiles): from the right pillar out past the stair's foot and
+  // where they run off to, on the stair's foot's row; its tiles hidden, so no ground shows or grows.
+  const balcony = shaft.balcony;
+  if (balcony && shaft.stair) {
+    const { cols: [from, to], row } = balcony;
+    if (from !== shaft.pillars.right.cols[1] + 1) errors.push("the balcony must start right beside the right pillar");
+    if (row !== shaft.stair.bottom) errors.push("the balcony must be on the stair's foot's row");
+    if (to < shaft.stair.cols[1] + 1 || to < shaft.away) errors.push("the balcony must reach past the stair's foot and where they run off to");
+    if (!(level.hiddenTiles ?? []).some((h) => h.row === row && h.cols[0] <= from && h.cols[1] >= to)) errors.push("the balcony's tiles must be hidden (level.hiddenTiles): its picture is what shows");
+  }
   return errors;
 }

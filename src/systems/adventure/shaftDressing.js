@@ -7,12 +7,15 @@
 // beamTuck: how far (px) the beam's ends go in behind the pillars. shelfUp: how far (px) a shelf's
 // picture is over its island's top (its plank's top edge, where Pix stands, on the island's).
 export const SHAFT_LOOK = { beamTuck: 40, shelfUp: 3 };
+// The balcony outside the top doorways (shaftBalcony): how far (px) its stones tuck in behind the
+// right pillar, and a corbel under every how many joints between its stones.
+export const BALCONY_LOOK = { tuck: 10, corbelEvery: 2 };
 
 // sizes: { name: { w, h } }: each picture's size, as cut. Returns px:
 //   wall: { x, y, w, h } (from the middle of one pillar to the other's: the pillars are drawn
 //     narrower than their walls, so it shows each side of them); pillars: [{ x, top, bottom,
 //     footH, cells }] (x: its middle; cells: the ground's tiles its picture replaces, hidden: all
-//     of its walls' but, under a doorway, those it says to keep (`keep`: the clifftop's earth seen
+//     of its walls' but, under a doorway, those it says to keep (`keep`: ground seen
 //     beside it)); beam: { y, left: x, middle: { x, w }, right: x };
 //   shelves: [{ x, y, w, cells }]; decor: [{ name, x, y, front, flip }] (x, y: its top's middle).
 /**
@@ -86,6 +89,28 @@ export function shaftWay(shaft, tile, pillarW) {
     route: [pileAt, inside],
     out: [inside, top, foot, away],
   };
+}
+
+/**
+ * The stone balcony outside the tower's top doorways (level.shaft.balcony: { cols, row }), with open
+ * sky round it and under it (the owner's wish): Pix walks out onto it, and Rocco's stair comes down
+ * onto it. In px: its top (`y`, where he stands), its left (tucked `tuck` px in behind the right
+ * pillar's picture, so no gap shows) and right ends, its stone blocks' left edges (the pillar's foot
+ * picture, `blockW` px wide, side by side, as many as cover it), and the corbels under it (their
+ * middles: under every `corbelEvery`th joint between the blocks, holding it up).
+ * `pillarW`: the pillar picture's width; `blockW`: the block picture's.
+ */
+export function shaftBalcony(shaft, tile, pillarW, blockW) {
+  const { balcony, pillars } = shaft;
+  if (!balcony) return null;
+  const middle = (pillars.right.cols[0] + pillars.right.cols[1] + 1) / 2 * tile;
+  const left = middle + pillarW / 2 - BALCONY_LOOK.tuck;
+  const right = (balcony.cols[1] + 1) * tile;
+  const blocks = [];
+  for (let x = left; x < right; x += blockW) blocks.push(x);
+  const corbels = [];
+  for (let i = 1; i < blocks.length; i += BALCONY_LOOK.corbelEvery) corbels.push(blocks[i]);
+  return { y: balcony.row * tile, left, right, blocks, corbels };
 }
 
 /**

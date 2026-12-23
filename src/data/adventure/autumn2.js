@@ -165,18 +165,22 @@ level.ground(207, 236, 34) // the pool's bed
 // steadily, to the top (row 10), lifting the raft: he gets on it, or drowns once it's over his
 // head. He steers it (the arrow keys move the raft), under Rocco on his beam over the shaft and his
 // helpers, dropping stones: dodge them, for himself and the raft. At the top they run off, out
-// their doorway and down their stair; he steps out his doorway onto the clifftop, and on, back out
+// their doorway and down their stair; he steps out his doorway onto the tower's balcony, and on, back out
 // onto the level's clifftop, by the tower's front, to the exit.
 const MAIN = { cols: [0, 289], rows: [0, 39] }; // the level, outside the tower: its own area
 const FRONT = { cols: [238, 256], door: { cols: [246, 247], rows: [28, 30] } }; // the tower's front: its door in the middle
-const ROOM = { cols: [293, COLS - 1] }; // the tower's inside, past the level's end: its left pillar to the clifftop beside it
+const ROOM = { cols: [293, COLS - 1] }; // the tower's inside, past the level's end: its left pillar to the balcony beside it
 const SHAFT_COLS = [295, 309]; // inside the tower
 const SHAFT_FOOT = 50; // the shaft's lowest row, over its floor (row 51): the water's first; 40 rows under its top
-const SHAFT_TOP = 10; // where it stops: the raft's deck level with the doorway's sill and the clifftop
+const SHAFT_TOP = 10; // where it stops: the raft's deck level with the doorway's sill and the balcony
 const CLIFF_TOP = SHAFT_TOP; // he stands on row 9
 const TOWER_TOP = 0; // the tower's pillars and back wall go up to here: off the top of the view, as in the owner's picture
-const TOP_DOOR = [6, 9]; // the doorway at the top of the right pillar, out to the clifftop (rows): 4 tall (the owner's wish)
+const TOP_DOOR = [6, 9]; // the doorway at the top of the right pillar, out to the balcony (rows): 4 tall (the owner's wish)
 const RATS_DOOR = [2, 3]; // the doorway over it, on Rocco's beam: his and his helpers' way in and out (rows)
+// Outside the top doorways, a stone balcony on the tower (the owner's wish: open sky round the
+// tower, all the way down): he steps out onto it, Rocco's stair comes down onto it, and it runs on to
+// the room's edge, where he goes back out to the level.
+const BALCONY = { cols: [SHAFT_COLS[1] + 3, COLS - 1], row: CLIFF_TOP };
 const IN_DOOR = { cols: [SHAFT_COLS[0], SHAFT_COLS[0] + 1], rows: [SHAFT_FOOT - 2, SHAFT_FOOT] }; // the door inside, on the back wall: he comes in at it
 level.ground(237, 256, FRONT.door.rows[1] + 1) // in front of the tower: its front is a picture, behind him
   .fill(255, 256, 0, FRONT.door.rows[1]) // but its right pillar's a wall: the clifftop's edge, beside it
@@ -188,12 +192,14 @@ level.ground(237, 256, FRONT.door.rows[1] + 1) // in front of the tower: its fro
   .hollow(261, 262, 11, 11).trapdoor(261, 262, CLIFF_TOP).ladder(262, CLIFF_TOP, 14)
   .put(272, 9, 'E');
 // The tower's inside: rock between it and the level; its walls the owner's stone pillars
-// (systems/adventure/shaftDressing.js), so plain ground (fill), with no brick kit's masonry.
+// (systems/adventure/shaftDressing.js), so plain ground (fill), with no brick kit's masonry. Beside
+// it, open sky, down to the land it stands on.
 level.fill(MAIN.cols[1] + 1, SHAFT_COLS[1] + 2, 0, ROWS - 1)
   .ground(SHAFT_COLS[0], SHAFT_COLS[1], SHAFT_FOOT + 1) // the shaft, down to its floor
   .hollow(SHAFT_COLS[1] + 1, SHAFT_COLS[1] + 2, RATS_DOOR[0], RATS_DOOR[1]) // the right pillar's two doorways
   .hollow(SHAFT_COLS[1] + 1, SHAFT_COLS[1] + 2, TOP_DOOR[0], TOP_DOOR[1])
-  .ground(SHAFT_COLS[1] + 3, COLS - 1, CLIFF_TOP) // outside it, the clifftop: on, out to the level's
+  .ground(BALCONY.cols[0], BALCONY.cols[1], SHAFT_FOOT + 1) // outside it, the land it stands on, far below (first: ground clears what's over it)
+  .fill(BALCONY.cols[0], BALCONY.cols[1], BALCONY.row, BALCONY.row) // and the balcony (shaft.balcony): on, out to the level's
   .put(IN_DOOR.cols[1] + 1, SHAFT_FOOT, 'C') // where he comes in, beside the door (it shuts behind him): back here after a fall in
   // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
   // the raft for, before the water covers them; and under one, cover from one stone (it breaks it).
@@ -350,7 +356,7 @@ export const AUTUMN_DAM_LEVEL = {
   camera: { zones: [{ cols: ROOM.cols, rows: [0, ROWS - 1], zoom: 0.7 }] },
   // Its areas (systems/adventure/areas.js): the level, and the Rising Shaft's tower, a room of its
   // own; the doors between them: in at the tower's front door (to the door inside, on its floor),
-  // and out off the clifftop beside it (to the level's clifftop, by the tower's front).
+  // and out off the balcony beside it (to the level's clifftop, by the tower's front).
   areas: [{ id: 'level', ...MAIN }, { id: 'tower', cols: ROOM.cols, rows: [0, ROWS - 1] }],
   doors: [
     { at: { cols: FRONT.door.cols, row: FRONT.door.rows[1] }, to: { col: IN_DOOR.cols[1] + 1, row: SHAFT_FOOT } },
@@ -371,13 +377,14 @@ export const AUTUMN_DAM_LEVEL = {
         { art: 'shaft-ivy', col: 239.4, row: 12, front: true }, { art: 'shaft-ivy', col: 255.6, row: 4, front: true, flip: true },
       ] },
     pipe: { col: 308, row: 5.3 }, // its mouth's cell (under the beam, out of the pillar over Pix's doorway)
-    pillars: { left: { cols: [293, 294], bottom: SHAFT_FOOT }, right: { cols: [310, 311], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR], keep: [311] } },
+    pillars: { left: { cols: [293, 294], bottom: SHAFT_FOOT }, right: { cols: [310, 311], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR] } },
+    balcony: BALCONY, // its stones (shaftDressing.js shaftBalcony): its tiles hidden (hiddenTiles)
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on
     // the beam, a wooden landing outside it, on the beam's level (`top`: its row), out to the
-    // stair's top (the left of `cols`), and the stair down to the clifftop (`bottom`: its row), its
+    // stair's top (the left of `cols`), and the stair down to the balcony (`bottom`: its row), its
     // foot at the right of `cols`; the stones they bring, in a pile on the landing, close to Rocco
     // (the owner's wish; `pile`: its middle's column); and, at the top, where they run off to
-    // along the clifftop (`away`: a column), out of sight.
+    // along the balcony (`away`: a column), out of sight.
     stair: { cols: [315, 318], top: 4, bottom: CLIFF_TOP },
     pile: { col: 313 },
     away: COLS - 1,
@@ -421,7 +428,7 @@ export const AUTUMN_DAM_LEVEL = {
   // The cliff the level is built into (data/adventure/rocks.js): rock behind the layers, as in the
   // owner's picture, the waterfalls pouring down it; its tops stood on (mapBuilder's rock()).
   rocks: level.rocks(),
-  hiddenTiles: level.hiddenTiles(),
+  hiddenTiles: [...level.hiddenTiles(), { cols: BALCONY.cols, row: BALCONY.row }], // the cliff's ledges, and the tower's balcony (a picture)
   waterfalls: [
     { col: 33, top: 15, bottom: 29, width: 96 },
     { col: 72, top: 10, bottom: 28, width: 112 },

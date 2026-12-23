@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
 import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
-import { shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
+import { shaftBalcony, shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
 import { areaAt, areaBox, areaProblems, doorAt } from '../src/systems/adventure/areas.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
@@ -222,8 +222,23 @@ describe("The Rising Shaft's look", () => {
     expect(right[2].top).toBe((out[1] + 1) * 64);
     const hidden = look.pillars.flatMap((p) => p.cells.map(([c, r]) => `${c},${r}`));
     for (const [first, last] of [rats, out]) for (let r = first; r <= last; r++) expect(hidden).not.toContain(`${inner},${r}`);
-    expect(hidden).not.toContain(`${outer},12`); // the clifftop's earth, kept beside the pillar
+    expect(hidden).toContain(`${outer},12`); // open sky beside it now: the whole wall is the picture
     expect(hidden).toContain(`${inner},12`);
+  });
+
+  it('puts a stone balcony outside the top doorways, with open sky under it, down to the land', () => {
+    const { balcony, stair } = dam.shaft;
+    const map = dam.map;
+    for (let c = balcony.cols[0]; c <= balcony.cols[1]; c++) {
+      expect(map[balcony.row][c]).toBe('#');
+      expect(map[balcony.row + 1][c]).toBe('.'); // sky under it
+    }
+    const stones = shaftBalcony(dam.shaft, 64, 113, 120);
+    expect(stones.y).toBe(stair.bottom * 64);
+    expect(stones.left).toBeLessThan(balcony.cols[0] * 64); // tucked behind the pillar: no gap
+    expect(stones.blocks.at(-1) + 120).toBeGreaterThanOrEqual(stones.right);
+    expect(stones.corbels.length).toBeGreaterThan(0);
+    expect(shaftProblems(dam)).toEqual([]);
   });
 
   it("runs the beam across the shaft, its ends behind the pillars", () => {
