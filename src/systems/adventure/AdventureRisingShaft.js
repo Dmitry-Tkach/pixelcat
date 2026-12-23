@@ -2,7 +2,7 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
-import { shaftDressing, shaftPipe, shaftShelves, shaftWay } from './shaftDressing.js';
+import { shaftDressing, shaftPipe, shaftShelves, shaftWay, towerFront } from './shaftDressing.js';
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
@@ -23,6 +23,9 @@ import { crackRaft, dropAllowed, helperAim, helpersAt, pathLength, pileWait, poi
 // Back to front: the wall, its decorations, the beam, Rocco's helpers and Rocco, the pillars (in
 // front of the ground's tiles, 2, and of Rocco, who runs off behind one), the raft, the ivy over the
 // pillars' tops, the shadows and the stones.
+// The tower's front, outside (behind Pix, 6, and the ground's tiles, 2): its wall, decorations,
+// pillars, door and ivy.
+const FRONT_DEPTH = { wall: 1.3, decor: 1.35, pillar: 1.4, door: 1.45, ivy: 1.5 };
 const DEPTH = { wall: 1.5, decor: 1.55, beam: 2.3, helper: 2.34, rocco: 2.35, pillar: 2.4, raft: 2.5, front: 2.42, shadow: 2.45, stone: 5.2 };
 const LOOK = { wall: 0x3b332c, brick: 0x2c2520, beam: 0x6b4a2b, beamDark: 0x3e2a17, rope: 0x8a6a44, stone: 0x8d8478, stoneDark: 0x5f574d, shadow: 0x1b1b1b, crack: [0xffffff, 0xd9c2a0, 0xa88b66] };
 // A shelf breaking (SHAFT.shelfHits): it shakes for `shakeMs`, then falls `fall` px, turning `spin`
@@ -150,9 +153,11 @@ export class AdventureRisingShaft {
     const { scene, door } = this;
     door.locked = true;
     const w = (this.def.door.cols[1] - this.def.door.cols[0] + 1) * TILE;
-    door.wall = scene.add.zone(door.x, door.bottom - door.h / 2, w, door.h);
-    scene.physics.add.existing(door.wall, true);
-    scene.physics.add.collider(cat, door.wall);
+    if (!this.def.door.back) { // a door in a wall: a wall where it stands (one on the back wall's behind him)
+      door.wall = scene.add.zone(door.x, door.bottom - door.h / 2, w, door.h);
+      scene.physics.add.existing(door.wall, true);
+      scene.physics.add.collider(cat, door.wall);
+    }
     if (door.look) scene.tweens.add({ targets: door.look, scaleX: door.scale, duration: DOOR.swingMs, ease: 'Back.easeOut' });
     scene.time.delayedCall(DOOR.swingMs * 0.7, () => {
       scene.audio.playSfx('thud');
@@ -711,6 +716,31 @@ export class AdventureRisingShaft {
       if (!scene.textures.exists(art(d.name))) continue;
       scene.add.image(d.x, d.y, art(d.name)).setOrigin(0.5, 0).setFlipX(d.flip).setDepth(d.front ? DEPTH.front : DEPTH.decor);
     }
+    if (this.def.front) this.dressFront(sizes);
+  }
+
+  // The tower's front, outside (shaftDressing.js towerFront), when its inside is a room of its own:
+  // its wall, pillars, decorations and open door, all behind Pix (he walks in front of it, to its
+  // door, AdventureDoors).
+  dressFront(sizes) {
+    const { scene } = this;
+    const art = (name) => scene.art(name);
+    const front = towerFront(this.def.front, sizes, TILE);
+    const { wall, pillars, door, decor } = front;
+    scene.add.tileSprite(wall.x, wall.y, wall.w, wall.h, art('shaft-wall')).setOrigin(0, 0).setDepth(FRONT_DEPTH.wall);
+    for (const d of decor) {
+      if (!scene.textures.exists(art(d.name))) continue;
+      scene.add.image(d.x, d.y, art(d.name)).setOrigin(0.5, 0).setFlipX(d.flip).setDepth(d.front ? FRONT_DEPTH.ivy : FRONT_DEPTH.decor);
+    }
+    for (const p of pillars) {
+      scene.add.tileSprite(p.x, p.top, sizes['shaft-pillar'].w, p.bottom - p.footH - p.top, art('shaft-pillar')).setOrigin(0.5, 0).setDepth(FRONT_DEPTH.pillar);
+      scene.add.image(p.x, p.bottom, art('shaft-pillar-foot')).setOrigin(0.5, 1).setDepth(FRONT_DEPTH.pillar);
+      for (const [c, r] of p.cells) scene.groundLayer.getTileAt(c, r)?.setVisible(false); // the picture is the wall
+    }
+    // Its door, open: the dark way in, under its arch (the owner's door, seen from the front).
+    if (!scene.textures.exists(art(DOOR.arch))) return;
+    scene.add.image(door.x, door.bottom, art(DOOR.dark)).setOrigin(0.5, 1).setDepth(FRONT_DEPTH.door);
+    scene.add.image(door.x, door.bottom, art(DOOR.arch)).setOrigin(0.5, 1).setDepth(FRONT_DEPTH.door + 0.01);
   }
 
   // The owner's raft, over the platform's (hidden, still there: it's what he stands on).

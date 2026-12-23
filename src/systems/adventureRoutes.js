@@ -229,8 +229,14 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   const visit = (k) => {
     if (k && !reached.has(k)) { reached.add(k); queue.push(k); }
   };
+  // Doors (systems/adventure/areas.js): stepping onto one's cells takes him to its other end.
+  const doorTo = new Map();
+  for (const { at, to } of level.doors ?? []) {
+    for (let c = at.cols[0]; c <= at.cols[1]; c++) doorTo.set(key(c, at.row), landing(to.col, to.row) ?? key(to.col, to.row));
+  }
   for (let next = 0; next < queue.length; next++) { // a queue read in order, never shortened
     const [c, r, onRope] = queue[next].split(',').map((v) => (v === 'h' ? true : Number(v)));
+    if (onRope !== true && doorTo.has(key(c, r))) visit(doorTo.get(key(c, r)));
     // Hanging from a rope: along it, down off it, or a hop off it onto somewhere to stand or another rope.
     if (onRope === true) {
       for (const along of ropeNext.get(key(c, r)) ?? []) visit(`${along},h`);

@@ -88,6 +88,31 @@ export function shaftWay(shaft, tile, pillarW) {
   };
 }
 
+/**
+ * The tower's front, outside (level.shaft.front: { cols, top, bottom, door, pillars: { left, right },
+ * decor }), when its inside is a room of its own: in px, its brick wall (between its pillars'
+ * middles), its two pillars, full height (x: middle; top, bottom, footH), its door (x: middle,
+ * bottom) and its decorations ({ name, x, y, front, flip }: x, y its top's middle). Drawn behind
+ * him: he walks in front of it, to its door.
+ */
+export function towerFront(front, sizes, tile) {
+  const middle = (cols) => (cols[0] + cols[1] + 1) / 2 * tile;
+  const [left, right] = [middle(front.pillars.left), middle(front.pillars.right)];
+  const top = front.top * tile, bottom = (front.bottom + 1) * tile;
+  const footH = sizes['shaft-pillar-foot'].h;
+  return {
+    wall: { x: left, y: top, w: right - left, h: bottom - top },
+    // cells: the ground's tiles each replaces (the right one is the clifftop's wall), hidden.
+    pillars: [front.pillars.left, front.pillars.right].map((cols) => {
+      const cells = [];
+      for (let r = front.top; r <= front.bottom; r++) for (let c = cols[0]; c <= cols[1]; c++) cells.push([c, r]);
+      return { x: middle(cols), top, bottom, footH, cells };
+    }),
+    door: { x: middle(front.door.cols), bottom: (front.door.rows[1] + 1) * tile },
+    decor: (front.decor ?? []).map(({ art, col, row, front: before = false, flip = false }) => ({ name: art, x: col * tile, y: row * tile, front: before, flip })),
+  };
+}
+
 export function shaftDressing(level, sizes, tile) {
   const shaft = level.shaft;
   const [c0, c1] = shaft.cols;
@@ -95,7 +120,9 @@ export function shaftDressing(level, sizes, tile) {
   const top = shaft.towerTop * tile;
   const middleOf = (side) => (side.cols[0] + side.cols[1] + 1) / 2 * tile;
   const [left, right] = [middleOf(shaft.pillars.left), middleOf(shaft.pillars.right)];
-  const wall = { x: left, y: top, w: right - left, h: (foot + 1) * tile - top };
+  // A tower that's a room of its own (`room`) has its back wall out to the room's left edge.
+  const wallX = shaft.room ? shaft.pillars.left.cols[0] * tile : left;
+  const wall = { x: wallX, y: top, w: right - wallX, h: (foot + 1) * tile - top };
 
   // Each pillar, in pieces round its doorways (`doors`: their rows, top to bottom): from its top to
   // its bottom row's bottom.

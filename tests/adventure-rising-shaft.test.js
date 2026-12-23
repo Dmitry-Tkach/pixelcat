@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
 import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
 import { shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
+import { areaAt, areaBox, areaProblems, doorAt } from '../src/systems/adventure/areas.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { readAdventureMap } from '../src/systems/adventureMap.js';
@@ -134,7 +135,7 @@ describe("The Hidden Dam's Rising Shaft", () => {
 
   it('knows each shelf on the walls, and which one a stone hit: cover only once (it breaks)', () => {
     const shelves = shaftShelves(dam, 64);
-    expect(shelves).toHaveLength(6);
+    expect(shelves).toHaveLength(9);
     for (const shelf of shelves) expect(shelf.cells.every(([c, r]) => dam.map[r][c] === '=')).toBe(true);
     const [c, r] = shelves[1].cells[1];
     expect(shelfAt(shelves, c, r)).toBe(shelves[1]);
@@ -168,14 +169,28 @@ describe("The Hidden Dam's Rising Shaft", () => {
     expect(drowned(shaftPool, 1880, body, WATER)).toBe(true); // over his head
     expect(drowned({ cols: [0, 1] }, 1930, body, WATER)).toBe(true); // other water: once his feet are well under
   });
-  it('locks him in: the checkpoint is inside, past the door', () => {
-    const checkpoint = readAdventureMap(dam.map).objects.find((o) => o.type === 'checkpoint' && o.col >= dam.shaft.door.cols[0] - 1 && o.col <= dam.shaft.cols[1]);
-    expect(checkpoint.col).toBeGreaterThan(dam.shaft.door.cols[1]);
+  it('locks him in: he comes in at the door on the back wall, onto the checkpoint, and there is no way back out', () => {
+    const [inDoor, outDoor] = dam.doors;
+    const checkpoint = readAdventureMap(dam.map).objects.find((o) => o.type === 'checkpoint' && o.col >= dam.shaft.cols[0] && o.col <= dam.shaft.cols[1]);
+    expect(inDoor.to).toEqual({ col: checkpoint.col, row: checkpoint.row });
+    expect(checkpoint.col).toBe(dam.shaft.door.cols[1] + 1); // beside it (its flag not in front of it)
+    expect(dam.shaft.door.back).toBe(true);
+    expect(areaAt(dam, outDoor.at.cols[0], outDoor.at.row).id).toBe('tower'); // the only door out: off the clifftop at the top
+    expect(areaAt(dam, outDoor.to.col, outDoor.to.row).id).toBe('level');
+  });
+
+  it('builds the tower twice its first height, a room of its own the level never shows', () => {
+    expect(dam.pools[dam.shaft.pool].bottom - dam.shaft.top + 1).toBe(41); // 40 rows of rising water, and its first
+    expect(areaProblems(dam)).toEqual([]);
+    const tower = dam.areas.find((a) => a.id === 'tower'), level = dam.areas.find((a) => a.id === 'level');
+    expect(tower.cols[0]).toBeGreaterThan(level.cols[1] + 1); // rock between them
+    expect(dam.shaft.cols[0]).toBeGreaterThan(tower.cols[0]);
+    expect(dam.camera.zones[0].cols).toEqual(tower.cols); // zoomed out inside
   });
 
   it("finds a shaft without a raft, or one that doesn't rise", () => {
     expect(shaftProblems({ ...dam, floats: [] })).toHaveLength(1);
-    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, top: 40 } })).toHaveLength(1);
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, top: 60 } })).toHaveLength(1);
   });
 });
 
@@ -197,7 +212,8 @@ describe("The Rising Shaft's look", () => {
   });
 
   it("leaves the right pillar's two doorways open (Rocco's on the beam, Pix's way out), and hides no tile in them", () => {
-    const right = look.pillars.filter((p) => p.x === 256 * 64);
+    const [inner, outer] = pillars.right.cols;
+    const right = look.pillars.filter((p) => p.x === outer * 64);
     const [rats, out] = pillars.right.doors;
     expect(right).toHaveLength(3);
     expect(right[0].bottom).toBe(rats[0] * 64);
@@ -205,9 +221,9 @@ describe("The Rising Shaft's look", () => {
     expect(right[1].bottom).toBe(out[0] * 64);
     expect(right[2].top).toBe((out[1] + 1) * 64);
     const hidden = look.pillars.flatMap((p) => p.cells.map(([c, r]) => `${c},${r}`));
-    for (const [first, last] of [rats, out]) for (let r = first; r <= last; r++) expect(hidden).not.toContain(`255,${r}`);
-    expect(hidden).not.toContain('256,12'); // the clifftop's earth, kept beside the pillar
-    expect(hidden).toContain('255,12');
+    for (const [first, last] of [rats, out]) for (let r = first; r <= last; r++) expect(hidden).not.toContain(`${inner},${r}`);
+    expect(hidden).not.toContain(`${outer},12`); // the clifftop's earth, kept beside the pillar
+    expect(hidden).toContain(`${inner},12`);
   });
 
   it("runs the beam across the shaft, its ends behind the pillars", () => {
@@ -217,7 +233,7 @@ describe("The Rising Shaft's look", () => {
   });
 
   it('turns each island in the shaft into a shelf', () => {
-    expect(look.shelves.map((s) => s.cells.length)).toEqual([3, 3, 3, 3, 3, 3]);
+    expect(look.shelves.map((s) => s.cells.length)).toEqual([3, 3, 3, 3, 3, 3, 3, 3, 3]);
     for (const s of look.shelves) expect(s.w).toBe(192);
   });
 });
@@ -269,5 +285,35 @@ describe('the Rising Shaft: its door and pipe', () => {
     expect(at.straight.w).toBeGreaterThanOrEqual(0); // the bend and the flange don't cross
     expect(at.flange.x + SHAFT_FIT.flange.disc).toBeLessThan(dam.shaft.pillars.right.cols[0] * 64 + 64); // on the pillar's face
     expect(at.mouth.y).toBeLessThan((dam.shaft.top) * 64); // over the water's highest
+  });
+});
+
+// Areas and doors (systems/adventure/areas.js), as any level may use them.
+describe('areas and doors', () => {
+  const map = [
+    '..........',
+    '..........',
+    '##########',
+  ];
+  const level = { map, areas: [{ id: 'a', cols: [0, 4], rows: [0, 2] }, { id: 'b', cols: [6, 9], rows: [0, 2] }], doors: [{ at: { cols: [3, 4], row: 1 }, to: { col: 7, row: 1 } }] };
+
+  it('knows which area a cell is in, and keeps the camera in its box', () => {
+    expect(areaAt(level, 2, 1).id).toBe('a');
+    expect(areaAt(level, 5, 1)).toBe(null);
+    expect(areaBox(level, 7, 1, 64, 10, 3)).toEqual({ x: 384, y: 0, w: 256, h: 192, bottom: 192 });
+    expect(areaBox(level, 7, 9, 64, 10, 3).x).toBe(384); // fallen under it: still its
+    expect(areaBox({ map }, 7, 1, 64, 10, 3)).toEqual({ x: 0, y: 0, w: 640, h: 192, bottom: 192 }); // no areas: the whole map
+  });
+
+  it('finds the door he steps onto', () => {
+    expect(doorAt(level, 4, 1)).toBe(level.doors[0]);
+    expect(doorAt(level, 4, 0)).toBe(null);
+  });
+
+  it('finds doors that go nowhere, or put him in a wall, and areas that overlap', () => {
+    expect(areaProblems(level)).toEqual([]);
+    expect(areaProblems({ ...level, doors: [{ at: { cols: [3, 3], row: 1 }, to: { col: 2, row: 1 } }] })).toHaveLength(1); // the same area
+    expect(areaProblems({ ...level, doors: [{ at: { cols: [3, 3], row: 1 }, to: { col: 7, row: 2 } }] })).toHaveLength(1); // in the ground
+    expect(areaProblems({ ...level, areas: [...level.areas, { id: 'c', cols: [4, 6], rows: [0, 0] }] }).length).toBeGreaterThan(0);
   });
 });

@@ -42,7 +42,7 @@ import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { SWING } from '../src/data/adventure/swings.js';
 import { pointOn, swingOf } from '../src/systems/adventure/swings.js';
-import { shaftDressing, shaftPipe, shaftWay } from '../src/systems/adventure/shaftDressing.js';
+import { shaftDressing, shaftPipe, shaftWay, towerFront } from '../src/systems/adventure/shaftDressing.js';
 import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
@@ -216,7 +216,9 @@ for (const { from, to, row } of level.walkways ?? []) for (let c = from; c <= to
 const shaftArt = level.shaft && existsSync(art('shaft-wall'));
 const sizeOf = async (name) => { const { width: w, height: h } = await sharp(art(name)).metadata(); return { w, h }; };
 const shaftLook = shaftArt ? shaftDressing(level, Object.fromEntries(await Promise.all(['shaft-pillar-foot', 'shaft-beam-left', 'shaft-beam-middle', 'shaft-beam-right'].map(async (n) => [n, await sizeOf(n)]))), TILE) : null;
-for (const { cells } of [...(shaftLook?.pillars ?? []), ...(shaftLook?.shelves ?? [])]) for (const [c, r] of cells) kitCells.add(`${c},${r}`);
+// The tower's front, outside, when its inside is a room of its own (shaftDressing.js towerFront).
+const frontLook = shaftLook && level.shaft.front ? towerFront(level.shaft.front, { 'shaft-pillar-foot': await sizeOf('shaft-pillar-foot') }, TILE) : null;
+for (const { cells } of [...(shaftLook?.pillars ?? []), ...(shaftLook?.shelves ?? []), ...(frontLook?.pillars ?? [])]) for (const [c, r] of cells) kitCells.add(`${c},${r}`);
 const hiddenTile = (c, r) => kitCells.has(`${c},${r}`) || (level.hiddenTiles ?? []).some(({ cols: [from, to], row }) => r === row && c >= from && c <= to);
 // A kit's picture (full size, world px) shrunk to the preview's scale.
 const kitPiece = async ({ input, left, top }) => {
@@ -295,6 +297,18 @@ if (level.shaft) {
     };
     const behind = [await tiled('shaft-wall', wall.x, wall.y, wall.w, wall.h)];
     for (const d of decor.filter((d) => !d.front)) behind.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+    if (frontLook) {
+      const f = frontLook;
+      behind.push(await tiled('shaft-wall', f.wall.x, f.wall.y, f.wall.w, f.wall.h));
+      for (const d of f.decor.filter((d) => !d.front)) behind.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+      const w = (await sizeOf('shaft-pillar')).w;
+      for (const p of f.pillars) {
+        behind.push(await tiled('shaft-pillar', p.x - w / 2, p.top, w, p.bottom - p.footH - p.top));
+        behind.push(await piece('shaft-pillar-foot', p.x, p.bottom, 0.5, 1));
+      }
+      if (existsSync(art('shaft-door-arch'))) for (const name of ['shaft-door-dark', 'shaft-door-arch']) behind.push(await piece(name, f.door.x, f.door.bottom, 0.5, 1));
+      for (const d of f.decor.filter((d) => d.front)) behind.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+    }
     comps.splice(firstTile, 0, ...behind);
     const pillarW = (await sizeOf('shaft-pillar')).w;
     comps.push(await tiled('shaft-beam-middle', beam.middle.x, beam.y, beam.middle.w, (await sizeOf('shaft-beam-middle')).h));

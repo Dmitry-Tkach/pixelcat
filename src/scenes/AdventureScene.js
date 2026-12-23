@@ -76,6 +76,8 @@ import { cameraBottom } from '../systems/adventure/cameraFloor.js';
 import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
+import { AdventureDoors } from '../systems/adventure/AdventureDoors.js';
+import { areaBox } from '../systems/adventure/areas.js';
 
 // reach: how far from a ladder's middle it can be grabbed. standStill: slower than this, the cat counts
 // as standing at a ladder, so Down climbs down it rather than sliding past.
@@ -246,6 +248,7 @@ export class AdventureScene extends Phaser.Scene {
       canLand: () => !this.holdingOn,
     });
     // The Rising Shaft (data/adventure/risingShaft.js): Rocco's stones as the raft rises.
+    this.doors = new AdventureDoors(this, level, { warp: (x, feet, face) => this.warpCat(x, feet, face) }); // between its areas (systems/adventure/areas.js)
     this.shaft = level.shaft ? new AdventureRisingShaft(this, level, { pools: this.pools, platforms: this.platforms, hurt: (fromX) => this.hurt(fromX), hint: (text, ms) => this.showHint(text, ms) }) : null;
     this.traps.addColliders(this.cat, this.enemies, () => !this.holdingOn);
     // Pterodactyls (data/adventure/birds.js): they dive at him on solid ground, or, for one that
@@ -950,10 +953,11 @@ export class AdventureScene extends Phaser.Scene {
     const secrets = this.level.secrets ?? [];
     const inSecret = (c, r) => secrets.some(({ cols: [c0, c1], rows: [r0, r1] }) => c >= c0 && c <= c1 && r >= r0 && r <= r1);
     const covered = inSecret(col, Math.floor(body.center.y / TILE)) ? () => false : inSecret;
-    const target = this.shots.playing ? this.worldH
+    const box = this.areaBox(); // his area's (systems/adventure/areas.js): the camera never shows another
+    const target = this.shots.playing ? box.bottom
       : cameraBottom(this.level.map, col, feetRow, this.level.camera?.groundRows, TILE, undefined, covered);
     this.look.bottom = this.look.bottom === undefined ? target : this.look.bottom + (target - this.look.bottom) * ease;
-    this.cameras.main.setBounds(0, 0, this.worldW, Math.min(this.worldH, Math.round(this.look.bottom)));
+    this.cameras.main.setBounds(box.x, box.y, box.w, Math.min(box.bottom, Math.round(this.look.bottom)) - box.y);
   }
 
   // ----- Moving -----
@@ -1597,7 +1601,7 @@ export class AdventureScene extends Phaser.Scene {
     } else if (!this.pullingUp) {
       this.stairs.update(this.cat); // before he moves, so on the stairs he counts as standing
       // (Steering a raft, the arrow keys move it, not him: AdventurePlatforms.)
-      this.cat.move(this.moves.isFiringSpecial || this.shots.update(this.cat) || this.celebrateMs > 0 || this.platforms.steering ? 0 : this.controls.steer);
+      this.cat.move(this.moves.isFiringSpecial || this.shots.update(this.cat) || this.celebrateMs > 0 || this.platforms.steering || this.doors.busy ? 0 : this.controls.steer);
       this.cat.tick(ms);
       // Holding Up as the cat reaches a ladder grabs it.
       if (this.upHeld && this.ladderNear() && !this.moves.isFiringSpecial) this.startClimbing();
@@ -1612,6 +1616,7 @@ export class AdventureScene extends Phaser.Scene {
       if (!this.sidi.holds(enemy, ms)) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms); // stunned by her bomb, it stays still
     }
     this.sidi.update(ms, time);
+    this.doors.update(this.cat);
     this.updateEnemyBullets();
     this.updateBossFights();
     if (!this.boss && this.bossFrame) this.liftBossCamera(ms); // the owl's fights: held, or sliding with him
@@ -1634,6 +1639,30 @@ export class AdventureScene extends Phaser.Scene {
     this.owlFight?.update(ms, this.cat);
     this.updateLook(ms);
     this.updateWater(ms);
-    if (this.cat.body.top > this.worldH + FALL_OUT_BELOW) this.fellOut();
+    if (this.cat.body.top > this.areaBox().bottom + FALL_OUT_BELOW) this.fellOut();
+  }
+
+  // The px box of the area Pix is in (systems/adventure/areas.js), or the whole map's.
+  areaBox() {
+    const { body } = this.cat;
+    return areaBox(this.level, Math.floor(body.center.x / TILE), Math.floor(body.center.y / TILE), TILE, this.layout.cols, this.layout.rows);
+  }
+
+  // Pix put at (x, feet), facing `face`, through a door (AdventureDoors): out of whatever he was
+  // doing, as after a fall, with Sidi beside him and the camera there at once.
+  warpCat(x, feet, face) {
+    this.moves.endDash();
+    this.endPullUp();
+    if (this.climbing) this.stopClimbing();
+    this.grips.release();
+    this.cat.body.reset(x, feet - 80); // as at a checkpoint: a little over his feet' place, landing
+    this.cat.moveVelocity = 0;
+    this.cat.setFlipX(face < 0);
+    this.sidi.warp();
+    this.look.bottom = undefined; // the camera's floor at once
+    const cam = this.cameras.main;
+    const box = this.areaBox();
+    cam.setBounds(box.x, box.y, box.w, box.h);
+    cam.centerOn(this.cat.x - cam.followOffset.x, this.cat.y - cam.followOffset.y);
   }
 }

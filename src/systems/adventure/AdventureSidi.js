@@ -329,6 +329,15 @@ export class AdventureSidi {
   }
 
   // Back to Pix: she follows him again (her catch-up brings her to her place).
+  /** Pix has gone through a door (AdventureDoors): she's beside him at once, whatever she was doing. */
+  warp() {
+    this.stopAll();
+    this.busy = null;
+    const place = this.followPlace(this.scene.time.now);
+    this.sprite.setPosition(place.x, place.y).setAngle(0);
+    this.rejoin();
+  }
+
   rejoin() {
     this.busy = null;
     this.pose = null;
