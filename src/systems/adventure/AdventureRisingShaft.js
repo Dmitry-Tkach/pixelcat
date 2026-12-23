@@ -55,11 +55,11 @@ const BITS = { count: 4, spread: 46, rise: 28, ms: 520 };
 // The water pouring in while it rises: from the pipe's mouth down to the water, as wide as `width`
 // (px), the world's waterfall pictures (fall-middle, fall-splash).
 const POUR = { width: 64, depth: 1.62, fadeMs: 800 };
-// The pipe (level.shaft.pipe): the owner's bend, out of the right pillar and down to its mouth
-// (shaftDressing.js shaftPipe places it: one piece, the owner's wish), or, without
-// their art, a stand-in drawn in code: an iron pipe out of the pillar, along under the beam, bending
-// down to its mouth. Sizes in px.
-const PIPE = { thick: 28, drop: 34, flange: 8, colour: 0x4a4f57, light: 0x737a84, dark: 0x2c3036, rivet: 0x9aa1ab };
+// The pipe (level.shaft.pipe): the owner's bend, out of its pillar and down to its mouth
+// (shaftDressing.js shaftPipe places it: one piece, the owner's wish), or, without their art, a
+// stand-in drawn in code: an iron pipe out of the pillar, `reach` px along, bending down to its
+// mouth. Sizes in px.
+const PIPE = { thick: 28, drop: 34, reach: 80, flange: 8, colour: 0x4a4f57, light: 0x737a84, dark: 0x2c3036 };
 // The door at the foot (level.shaft.door): the owner's (its stone arch, always there; the dark
 // doorway in it, while it's open; its wooden door, which swings shut from its hinge), or, without
 // their art, the Autumn world's locked door. Open until he's inside, then it swings shut (swingMs),
@@ -184,26 +184,26 @@ export class AdventureRisingShaft {
       const width = (name) => scene.textures.get(art(name)).getSourceImage().width;
       const at = shaftPipe(this.def, { 'shaft-pillar': { w: width('shaft-pillar') }, 'shaft-pipe-bend': { w: width('shaft-pipe-bend') } }, TILE, SHAFT_FIT);
       // Over the water pouring from it; behind the pillar, which its end goes into.
-      scene.add.image(at.bend.x, at.bend.y, art('shaft-pipe-bend')).setOrigin(0).setDepth(POUR.depth + 0.05);
+      scene.add.image(at.bend.x, at.bend.y, art('shaft-pipe-bend')).setOrigin(0).setFlipX(at.flip).setDepth(POUR.depth + 0.05);
       return at.mouth;
     }
-    const { thick, drop, flange } = PIPE;
-    const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE;
-    const from = (this.def.pillars?.right.cols[0] ?? this.def.cols[1] + 1) * TILE + 20; // in behind the pillar
+    // The stand-in: out of its wall (in behind the pillar), a short way along, and down.
+    const { thick, drop, reach, flange } = PIPE;
+    const left = pipe.wall === 'left';
+    const from = left ? (this.def.cols[0]) * TILE - 20 : (this.def.cols[1] + 1) * TILE + 20; // in behind the pillar
+    const mx = from + (left ? reach : -reach), y = pipe.row * TILE;
+    const [a, b] = [Math.min(from, mx - thick / 2), Math.max(from, mx + thick / 2)];
     const g = this.scene.add.graphics().setDepth(POUR.depth + 0.05);
     // Along: from the pillar to over the mouth.
-    g.fillStyle(PIPE.dark).fillRect(mx - thick / 2, y - thick / 2, from - (mx - thick / 2), thick);
-    g.fillStyle(PIPE.colour).fillRect(mx - thick / 2, y - thick / 2 + 3, from - (mx - thick / 2), thick - 8);
-    g.fillStyle(PIPE.light).fillRect(mx - thick / 2, y - thick / 2 + 5, from - (mx - thick / 2), 4);
+    g.fillStyle(PIPE.dark).fillRect(a, y - thick / 2, b - a, thick);
+    g.fillStyle(PIPE.colour).fillRect(a, y - thick / 2 + 3, b - a, thick - 8);
+    g.fillStyle(PIPE.light).fillRect(a, y - thick / 2 + 5, b - a, 4);
     // Down: the bend and the mouth, with a flange round it.
     g.fillStyle(PIPE.dark).fillRect(mx - thick / 2, y - thick / 2, thick, drop + thick / 2);
     g.fillStyle(PIPE.colour).fillRect(mx - thick / 2 + 3, y - thick / 2 + 3, thick - 8, drop + thick / 2 - 3);
     g.fillStyle(PIPE.light).fillRect(mx - thick / 2 + 5, y, 4, drop);
     g.fillStyle(PIPE.dark).fillRect(mx - thick / 2 - flange / 2, y + drop - 2, thick + flange, flange + 2);
     g.fillStyle(PIPE.colour).fillRect(mx - thick / 2 - flange / 2 + 2, y + drop, thick + flange - 4, flange - 3);
-    // A band where it comes out of the pillar, with rivets.
-    g.fillStyle(PIPE.dark).fillRect(from - 30, y - thick / 2 - 4, 10, thick + 8);
-    g.fillStyle(PIPE.rivet).fillCircle(from - 25, y - thick / 2 + 2, 2).fillCircle(from - 25, y + thick / 2 - 2, 2);
     return { x: mx, y: y + drop + flange };
   }
 

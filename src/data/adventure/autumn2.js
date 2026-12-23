@@ -376,7 +376,9 @@ export const AUTUMN_DAM_LEVEL = {
         { art: 'shaft-lantern', col: 244.8, row: 27.2 }, { art: 'shaft-lantern', col: 250.2, row: 27.2 },
         { art: 'shaft-ivy', col: 239.4, row: 12, front: true }, { art: 'shaft-ivy', col: 255.6, row: 4, front: true, flip: true },
       ] },
-    pipe: { col: 308, row: 5.3 }, // row: its arm's middle (under the beam, out of the pillar over Pix's doorway); col: the code-drawn stand-in's mouth, without the owner's art
+    // The pipe: out of the left wall, just under Sidi's lever (the owner's wish), so the water comes
+    // from beside what she turned (row: its arm's middle, under the lever's bracket).
+    pipe: { wall: 'left', row: 8.25 },
     pillars: { left: { cols: [293, 294], bottom: SHAFT_FOOT }, right: { cols: [310, 311], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR] } },
     balcony: BALCONY, // its stones (shaftDressing.js shaftBalcony): its tiles hidden (hiddenTiles)
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on
@@ -389,14 +391,15 @@ export const AUTUMN_DAM_LEVEL = {
     pile: { col: 313 },
     away: COLS - 1,
     // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
-    // walls between the shelves, ivy over the pillars' tops (col, row: each picture's top middle).
+    // walls between the shelves (the left ones out of the water pouring from the pipe), ivy over the
+    // pillars' tops (col, row: each picture's top middle).
     decor: [
       { art: 'shaft-window', col: 302.5, row: 0.6 }, // its sill on the beam
       { art: 'shaft-flag', col: 298.2, row: 0.3 }, { art: 'shaft-flag', col: 306.8, row: 0.3 },
-      { art: 'shaft-lantern', col: 295.6, row: 11.2 }, { art: 'shaft-lantern', col: 309.4, row: 16.2 },
-      { art: 'shaft-lantern', col: 295.6, row: 20.6 }, { art: 'shaft-lantern', col: 309.4, row: 25.2 },
-      { art: 'shaft-lantern', col: 295.6, row: 29.6 }, { art: 'shaft-lantern', col: 309.4, row: 34.2 },
-      { art: 'shaft-lantern', col: 295.6, row: 38.6 }, { art: 'shaft-lantern', col: 309.4, row: 42.2 },
+      { art: 'shaft-lantern', col: 297.4, row: 11.2 }, { art: 'shaft-lantern', col: 309.4, row: 16.2 },
+      { art: 'shaft-lantern', col: 297.4, row: 20.6 }, { art: 'shaft-lantern', col: 309.4, row: 25.2 },
+      { art: 'shaft-lantern', col: 297.4, row: 29.6 }, { art: 'shaft-lantern', col: 309.4, row: 34.2 },
+      { art: 'shaft-lantern', col: 297.4, row: 38.6 }, { art: 'shaft-lantern', col: 309.4, row: 42.2 },
       { art: 'shaft-ivy', col: 294.4, row: 0, front: true }, { art: 'shaft-ivy', col: 310.6, row: 0, front: true, flip: true },
       { art: 'shaft-ivy', col: 295.5, row: 0.2 },
     ],

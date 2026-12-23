@@ -348,7 +348,10 @@ if (level.shaft) {
     if (pipe && existsSync(art('shaft-pipe-bend'))) {
       // As the game lays it (AdventureRisingShaft.makePipe): one piece, the bend, out of the pillar.
       const at = shaftPipe(level.shaft, { 'shaft-pillar': await sizeOf('shaft-pillar'), 'shaft-pipe-bend': await sizeOf('shaft-pipe-bend') }, TILE, SHAFT_FIT);
-      comps.push(await piece('shaft-pipe-bend', at.bend.x, at.bend.y, 0, 0));
+      comps.push(await piece('shaft-pipe-bend', at.bend.x, at.bend.y, 0, 0, at.flip));
+      // Sidi's lever, as AdventureSidiJobs draws it (its bracket left out here): on its cell's floor.
+      const lever = (level.sidi?.jobs ?? []).find((j) => j.kind === 'lever' && j.starts === 'shaft');
+      if (lever && existsSync(art('lever-off'))) comps.push(await piece('lever-off', (lever.col + 0.5) * TILE, (lever.row + 1) * TILE, 0.5, 1));
     } else if (pipe) {
       const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE, from = level.shaft.pillars.right.cols[0] * TILE + 20;
       comps.push(svg(`<path d="M${px(from / TILE)} ${px(y / TILE)} H${px(mx / TILE)} V${px((y + 40) / TILE)}" fill="none" stroke="#4a4f57" stroke-width="${Math.max(3, 28 * SCALE)}"/>`));
