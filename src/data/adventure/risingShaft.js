@@ -13,7 +13,10 @@
 //   cols: [from, to]: the shaft's inside, where the raft and Rocco go;
 //   top: the row the water stops at (its raft then level with the way out);
 //   beamRow: the row of the beam Rocco walks on, over the shaft (drawn only: no one stands on it);
-//   lever: { col, row }: where Sidi turns the lever (her job's, with starts: 'shaft').
+//   stair, pile, away: Rocco's and his helpers' way in and out (systems/adventure/shaftDressing.js
+//     shaftWay): a doorway in the right pillar on the beam, a stair outside down to the ground, the
+//     stone pile at its foot, and where they run off to at the end;
+//   and Sidi's lever is her job (with starts: 'shaft'), outside, away from Rocco.
 
 // leadMs: from the lever to the water gushing (the pipe gurgles first); restartMs: likewise, after
 // he's back at the checkpoint (the lever's already turned), so he has time to get on the raft.
@@ -25,12 +28,18 @@
 //   big and small, data/adventure/towerTrapArt.js). Each drops straight down from where
 //   it's held, so its shadow never moves.
 //   gapMs: no two stones let go closer together than this, so there's always a way out between them.
-// rocco: how fast he walks along his beam after Pix (px a second); runMs: his running off at the end.
+// rocco: how fast he walks along his beam after Pix (px a second); run: how fast he and his helpers
+//   run off at the end (out the doorway, down the stair and away).
 // helpers: Rocco's two helper rats (the owner's picture, images/previews/tower-trap.png): from
-//   `from` of the way up (0 the foot, 1 the top) they run in along the beam from its right end,
-//   each with a stone, stop over a spot a little to one side of Pix (lead px: one left, one right,
-//   to box him in), hold it up (the stone's warning) and drop it, then run back for another. speed:
-//   their run (px a second); everyMs: their wait for the next stone (from `from` to the top).
+//   `from` of the way up (0 the foot, 1 the top) they come from the stone pile outside, up the
+//   stair and in along the beam, each with a stone, stop over a spot a little to one side of Pix
+//   (lead px: one left, one right, to box him in), hold it up (the stone's warning) and drop it,
+//   then run back down for another. speed: their run (px a second); everyMs: the time between
+//   their stones (from `from` to the top: their trip up and back is taken off their wait at the
+//   pile, never under pileMinMs).
+// decoy: Sidi buzzing round Rocco's head (the help key, data/adventure/sidiBrain.js 'distract'):
+//   for `ms` no one starts a new stone (stones already held up still drop); she hovers `above` rows
+//   over the beam, `side` columns to his side, swaying `sway` px; then she rests `restMs`.
 export const SHAFT = {
   leadMs: 700,
   restartMs: 2500,
@@ -38,8 +47,9 @@ export const SHAFT = {
   steer: 260,
   raftHits: 3,
   stone: { everyMs: [2400, 1300], warnMs: [1000, 550], gravity: 1500, size: 56, gapMs: 450 },
-  rocco: { speed: 200, runMs: 1600 },
-  helpers: { count: 2, from: 0.35, speed: 300, everyMs: [2600, 1600], lead: 110 },
+  rocco: { speed: 200, run: 330 },
+  helpers: { count: 2, from: 0.35, speed: 300, everyMs: [2600, 1600], lead: 110, pileMinMs: 400 },
+  decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },
 };
 
 // What Rocco says (his stand-in until his art).
@@ -48,6 +58,7 @@ export const SHAFT_LINES = {
   flood: 'Water! Get on the raft!',
   start: 'Rocco: "Going up, kitty? Have some rocks!"',
   helpers: 'Rocco: "Boys! More rocks!"',
+  decoy: 'Rocco: "Shoo! Get away from me, you pest!"',
   cracked: 'Your raft is cracking!',
   broke: 'Your raft broke!',
   end: 'Rocco: "Out of rocks?! Next time, cat!"',
@@ -66,5 +77,8 @@ export function shaftProblems(level) {
   const raft = (level.floats ?? []).find((f) => f.pool === shaft.pool && f.steer);
   if (!raft) errors.push('the shaft needs a raft: a float on its pool with steer: true');
   if (!(shaft.cols[0] >= pool.cols[0] && shaft.cols[1] <= pool.cols[1])) errors.push("the shaft's columns must be inside its pool's");
+  const doors = shaft.pillars?.right?.doors ?? [];
+  if (!shaft.stair || !shaft.pile || shaft.away === undefined) errors.push("Rocco and his helpers need their way: the shaft's stair, pile and away");
+  else if (!doors.some(([first, last]) => last === shaft.stair.top - 1 && last - first >= 1)) errors.push("the right pillar needs a doorway on the beam (its last row over the stair's top), at least 2 rows tall");
   return errors;
 }

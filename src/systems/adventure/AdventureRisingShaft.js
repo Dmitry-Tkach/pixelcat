@@ -2,11 +2,11 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
-import { shaftDressing, shaftPipe } from './shaftDressing.js';
+import { shaftDressing, shaftPipe, shaftWay } from './shaftDressing.js';
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
-import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
+import { crackRaft, dropAllowed, helperAim, helpersAt, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
@@ -26,8 +26,14 @@ import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, sh
 const DEPTH = { wall: 1.5, decor: 1.55, beam: 2.3, helper: 2.34, rocco: 2.35, pillar: 2.4, raft: 2.5, front: 2.42, shadow: 2.45, stone: 5.2 };
 const LOOK = { wall: 0x3b332c, brick: 0x2c2520, beam: 0x6b4a2b, beamDark: 0x3e2a17, rope: 0x8a6a44, stone: 0x8d8478, stoneDark: 0x5f574d, shadow: 0x1b1b1b, crack: [0xffffff, 0xd9c2a0, 0xa88b66] };
 // Rocco and his helpers: slower than this (px a second), Rocco stands instead of walking; how long
-// (ms) Rocco shouts his lines (the taunt, calling his helpers).
-const THROWERS = { walkAbove: 25, shoutMs: 1800 };
+// (ms) Rocco shouts his lines (the taunt, calling his helpers); how far apart (px) the helpers wait
+// at the stone pile.
+const THROWERS = { walkAbove: 25, shoutMs: 1800, pileApart: 44 };
+// Their way out (the stair, shaftDressing.js shaftWay), until the owner draws it: a wooden stair
+// drawn in code (its two sides, `side` px thick, and a step every `step` px down); and the stone
+// pile, made of the owner's stones (towerTrapArt.js): each [x, y from the ground, big] in px.
+const STAIR = { side: 9, step: 30, tread: 8, wood: 0x7a5232, dark: 0x4a301b, light: 0xa77a4c, depth: 2.2 };
+const PILE = [[-34, 0, true], [16, 0, true], [-8, -30, false], [40, -6, false], [-56, -4, false], [6, -52, false]];
 const STONE_KEY = 'shaft-stone'; // the stand-in's: the owner's are shaft-stone-big and -small
 // The owner's raft over the platform's: top: how far (px) its picture's top is over the deck's (its
 // iron bands stick up; lying on the floor, its deck a tile up, its picture's bottom is on the
@@ -82,11 +88,16 @@ export class AdventureRisingShaft {
     // Everyone who drops stones: Rocco, then his helpers (off the beam's right end until they come).
     this.minX = c0 * TILE + 32;
     this.maxX = (c1 + 1) * TILE - 32;
-    this.home = def.pillars ? (def.pillars.right.cols[0] + 1) * TILE : (c1 + 1) * TILE - 12; // behind the right pillar
+    // Their way in and out: the doorway on the beam, the stair outside, the stone pile at its foot.
+    const pillarW = this.drawn ? scene.textures.get(scene.art('shaft-pillar')).getSourceImage().width : 2 * TILE;
+    this.way = shaftWay(def, TILE, pillarW);
+    this.wayLength = pathLength(this.way.route);
+    this.inside = this.way.route.at(-1).x; // the pillar's inner face, on the beam: where the stair's way comes in
+    this.makeWay();
     this.throwers = [
       { kind: 'rocco', look: this.rocco, ch: ROCCO },
       ...Array.from({ length: SHAFT.helpers.count }, (_, i) => ({
-        kind: 'helper', i, ch: RAT_HELPER, look: strip(RAT_HELPER, this.home, DEPTH.helper),
+        kind: 'helper', i, ch: RAT_HELPER, look: strip(RAT_HELPER, this.way.pile.x, DEPTH.helper),
       })),
     ];
     this.roccoT = this.throwers[0];
@@ -253,6 +264,7 @@ export class AdventureRisingShaft {
       else this.throwing(ms, shaftProgress(this.surface, this.def.top, row), cat, raft);
     }
     if (this.state !== 'rising') this.shouting(this.roccoT, ms);
+    if (this.state === 'top') this.fleeing(ms);
     this.fall(ms, cat, raft);
   }
 
@@ -269,9 +281,21 @@ export class AdventureRisingShaft {
       this.hint(SHAFT_LINES.helpers, 1800);
       if (!this.roccoT.held) this.shout(this.roccoT); // he calls them
     }
+    // Sidi buzzing round Rocco's head (her decoy): they shoo her, and start no new stone.
+    const sidi = this.distraction();
+    if (sidi && !this.shooed) {
+      this.shooed = true;
+      this.hint(SHAFT_LINES.decoy, 1800);
+    } else if (!sidi) this.shooed = false;
     for (const t of this.throwers) {
       if (t.held) { this.holding(t, ms, raft); continue; }
       if (t.throwMs > 0) { t.throwMs -= ms; continue; } // he's just let go: pleased with himself a moment
+      if (sidi && (t.kind === 'rocco' || t.state === 'up' || t.state === 'in')) {
+        t.look.setFlipX(sidi.x < t.look.x);
+        this.act(t, t.kind === 'rocco' ? 'Shout' : 'Wait');
+        t.waitMs = Math.max(t.waitMs ?? 0, SHAFT.stone.warnMs[1]); // after her, a moment before his next
+        continue;
+      }
       if (t.kind === 'rocco') {
         if (this.shouting(t, ms)) continue;
         const was = t.look.x;
@@ -288,18 +312,34 @@ export class AdventureRisingShaft {
     }
   }
 
-  // A helper: waiting off the beam, running in with a stone, or running back for another.
+  // A helper: waiting at the stone pile with a stone, up the stair and in along the beam with it,
+  // or back along the beam and down the stair for another.
   helping(t, ms, u, warnMs, cat, raft) {
     const step = SHAFT.helpers.speed * (ms / 1000);
-    if (t.state === 'away') {
+    if (t.state === 'pile') {
+      this.act(t, 'Wait');
       t.waitMs -= ms;
       if (t.waitMs > 0) return;
-      t.state = 'in';
-      t.look.setVisible(true).setX(this.home);
+      t.state = 'up';
+      t.s = 0;
     }
-    // In with a stone on his shoulder (drawn in his frames), or scurrying back for another.
+    if (t.state === 'up' || t.state === 'down') {
+      // On the stair's way: up with a stone on his shoulder (drawn in his frames), or down without.
+      const up = t.state === 'up';
+      t.s = Math.max(0, Math.min(this.wayLength, t.s + (up ? step : -step)));
+      this.placeOnWay(t, t.s, up ? 1 : -1);
+      this.act(t, up ? 'Carry' : 'Run');
+      if (up && t.s >= this.wayLength) t.state = 'in';
+      if (!up && t.s <= 0) {
+        t.state = 'pile';
+        t.look.setFlipX(false);
+        t.waitMs = pileWait(u, (2 * this.wayLength) / SHAFT.helpers.speed * 1000);
+      }
+      return;
+    }
+    // Along the beam: in to his spot by Pix, or back to the doorway.
     this.act(t, t.state === 'in' ? 'Carry' : 'Run');
-    const target = t.state === 'in' ? helperAim(cat.x, t.i, this.minX, this.maxX) : this.home;
+    const target = t.state === 'in' ? helperAim(cat.x, t.i, this.minX, this.maxX) : this.inside;
     t.look.x += Math.max(-step, Math.min(step, target - t.look.x));
     t.look.setFlipX(target < t.look.x || (t.state === 'in' && Math.abs(target - t.look.x) < 1 && cat.x < t.look.x));
     if (Math.abs(target - t.look.x) > 1) return;
@@ -307,10 +347,49 @@ export class AdventureRisingShaft {
       t.state = 'back';
       this.lift(t, warnMs, raft);
     } else {
-      t.state = 'away';
-      t.look.setVisible(false);
-      t.waitMs = helperWait(u);
+      t.state = 'down';
+      t.s = this.wayLength;
     }
+  }
+
+  // A helper `s` px along the way from the pile (shaftDressing.js shaftWay route), facing the way
+  // he goes (`dir`: 1 up it, -1 down).
+  placeOnWay(t, s, dir) {
+    const at = pointAlong(this.way.route, s);
+    const apart = this.pileSpot(t) * Math.max(0, 1 - s / THROWERS.pileApart); // from his place at the pile
+    t.look.setPosition(at.x + apart, at.y);
+    t.look.setFlipX(at.dir * dir < 0);
+  }
+
+  // Where at the pile a helper waits (px from its middle): the two side by side.
+  pileSpot(t) {
+    return (t.i - (SHAFT.helpers.count - 1) / 2) * THROWERS.pileApart;
+  }
+
+  /** Sidi, while she's buzzing round Rocco's head (her decoy): her sprite; else null. */
+  distraction() {
+    const sidi = this.scene.sidi;
+    return sidi?.decoy && sidi.decoyFor === this ? sidi.sprite : null;
+  }
+
+  /**
+   * For Sidi's brain (AdventureSidi.sense): Rocco, as a set piece's 'thrower' she can draw off,
+   * while the water's rising; else null.
+   */
+  decoyTarget() {
+    if (this.state !== 'rising') return null; // holding a stone up, he drops it first, then shoos her
+    return { x: this.rocco.x, y: this.rocco.y };
+  }
+
+  /**
+   * Where Sidi buzzes round Rocco's head, and for how long (SHAFT.decoy): over him, on Pix's side.
+   * { x, y, faceX, sway, swayMs, ms, restMs }.
+   */
+  decoyPlan(cat) {
+    const { above, side, sway, swayMs, ms, restMs } = SHAFT.decoy;
+    const toward = cat.x < this.rocco.x ? -1 : 1;
+    const x = Math.max(this.minX, Math.min(this.maxX, this.rocco.x + toward * side * TILE));
+    return { x, y: this.roccoY - above * TILE, faceX: this.rocco.x, sway, swayMs, ms, restMs };
   }
 
   // He stops and lifts a stone over his head (drawn in his frames: the game's stone, where his is,
@@ -383,12 +462,18 @@ export class AdventureRisingShaft {
         t.waitMs = SHAFT.stone.everyMs[0];
         this.act(t, 'Stand');
       } else {
-        t.state = 'away';
+        // At the stone pile, a stone each, waiting for Rocco's call.
+        t.state = 'pile';
         t.waitMs = t.i * SHAFT.helpers.everyMs[0] * 0.5; // one after the other
-        t.look.setVisible(false).setX(this.home);
+        t.s = 0;
+        t.flee = null;
+        t.look.setVisible(true).setAlpha(1);
+        this.placeOnWay(t, 0, 1);
+        this.act(t, 'Wait');
       }
     }
     this.helpersCame = false;
+    this.shooed = false;
     this.sinceDrop = Infinity;
   }
 
@@ -452,19 +537,39 @@ export class AdventureRisingShaft {
     if (this.pour) this.scene.tweens.add({ targets: Object.values(this.pour).filter(Boolean), alpha: 0, duration: POUR.fadeMs });
     for (const t of this.throwers) for (const look of [t.held?.look, t.held?.shadow]) look?.destroy();
     this.hint(SHAFT_LINES.end, 2600);
-    const away = (this.def.cols[1] + 8) * TILE;
-    const running = this.throwers.filter((t) => t.look.visible);
-    for (const t of running) {
+    // Everyone runs off: out the doorway, down the stair and away along the clifftop.
+    for (const t of this.throwers) {
       t.held = null;
       t.shoutMs = 0; // no shout ends mid-run, standing him still
       t.throwMs = 0;
-      t.look.setFlipX(false);
+      t.flee = this.wayOut(t);
+      t.fleeS = 0;
       this.act(t, 'Run');
     }
-    const runners = running.map((t) => t.look);
-    // Off along the beam, in behind the right pillar (in front of them), and gone.
-    this.scene.tweens.add({ targets: runners, x: this.def.pillars ? this.home : away, duration: SHAFT.rocco.runMs, ease: 'Quad.easeIn' });
-    this.scene.tweens.add({ targets: runners, alpha: 0, delay: SHAFT.rocco.runMs * 0.6, duration: SHAFT.rocco.runMs * 0.4 });
+  }
+
+  // A runner's way off (px points): from where he is, along the beam to the doorway (if he's on it),
+  // down the stair (whatever of it is still ahead of him), and away along the clifftop.
+  wayOut(t) {
+    const [pile, foot, top, inside] = this.way.route;
+    const here = { x: t.look.x, y: t.look.y };
+    const onWay = t.kind === 'helper' && (t.state === 'up' || t.state === 'down' || t.state === 'pile');
+    if (!onWay) return [here, inside, top, foot, this.way.away];
+    const toFoot = pathLength([pile, foot]), toTop = toFoot + pathLength([foot, top]);
+    if (t.s > toTop) return [here, top, foot, this.way.away];
+    if (t.s > toFoot) return [here, foot, this.way.away];
+    return [here, this.way.away];
+  }
+
+  // Each frame at the top: the runners along their way off, and gone at its end.
+  fleeing(ms) {
+    for (const t of this.throwers) {
+      if (!t.flee || !t.look.visible) continue;
+      t.fleeS += SHAFT.rocco.run * (ms / 1000);
+      const at = pointAlong(t.flee, t.fleeS);
+      t.look.setPosition(at.x, at.y).setFlipX(at.dir < 0);
+      if (t.fleeS >= pathLength(t.flee)) t.look.setVisible(false);
+    }
   }
 
   /** Pix is back at a checkpoint: unless it's done, the water's down again, the raft mended (the platforms put it back), and it all waits for him on the raft. */
@@ -482,6 +587,33 @@ export class AdventureRisingShaft {
   }
 
   // ----- The look -----
+
+  // Rocco's and his helpers' way (shaftDressing.js shaftWay), until the owner draws it: a wooden
+  // stair from the doorway on the beam down to the clifftop, and the stone pile at its foot, of the
+  // owner's stones.
+  makeWay() {
+    const { scene, way } = this;
+    const { top, foot } = way.stair;
+    const g = scene.add.graphics().setDepth(STAIR.depth);
+    const along = (k) => ({ x: top.x + (foot.x - top.x) * k, y: top.y + (foot.y - top.y) * k });
+    // Its posts, under the top and at the foot; its steps; its two sides.
+    g.fillStyle(STAIR.dark).fillRect(top.x, top.y, 12, foot.y - top.y).fillRect(foot.x - 16, foot.y - 30, 12, 30);
+    const steps = Math.floor((foot.y - top.y) / STAIR.step);
+    for (let i = 1; i <= steps; i++) {
+      const a = along((i - 0.5) / steps), b = along(i / steps);
+      g.fillStyle(STAIR.dark).fillRect(a.x - 2, b.y - STAIR.tread - 1, b.x - a.x + 10, STAIR.tread + 2);
+      g.fillStyle(STAIR.light).fillRect(a.x, b.y - STAIR.tread, b.x - a.x + 6, STAIR.tread - 2);
+    }
+    for (const [dy, colour] of [[0, STAIR.dark], [2, STAIR.wood]]) {
+      g.lineStyle(STAIR.side - dy, colour).lineBetween(top.x, top.y + 4 + dy, foot.x, foot.y + dy);
+    }
+    // The pile, of the owner's stones (the stand-in's, without them).
+    const names = ['shaft-stone-big', 'shaft-stone-small'].map((n) => scene.art(n));
+    for (const [dx, dy, big] of PILE) {
+      const key = scene.textures.exists(names[big ? 0 : 1]) ? names[big ? 0 : 1] : STONE_KEY;
+      scene.add.image(way.pile.x + dx, way.pile.y + dy, key).setOrigin(0.5, 1).setDepth(STAIR.depth + 0.01);
+    }
+  }
 
   // The owner's tower (systems/adventure/shaftDressing.js): the brick wall, the pillars over the
   // ground's walls (their tiles hidden), the beam, the shelves over its islands (theirs hidden) and

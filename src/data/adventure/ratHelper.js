@@ -26,6 +26,8 @@ export const RAT_HELPER = stripCharacter('rat-helper', {
   // at his feet, joined to him (the game's stone falls from over his head). He scurries back for
   // another stone in his panicked run.
   anims: {
+    // Waiting at the stone pile, or for Sidi to be gone: standing with a stone on his shoulder.
+    Wait: { move: 'Drop', frames: [1], fps: 1, loop: true },
     Carry: { move: 'Carry', frames: [1, 2, 3, 4, 5, 6, 7, 8], fps: 14, loop: true },
     Lift: { move: 'Drop', frames: [1, 2, 3, 4], fps: 10 },
     Throw: { move: 'Drop', frames: [6], fps: 1 },

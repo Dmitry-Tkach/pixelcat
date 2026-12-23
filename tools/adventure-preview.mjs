@@ -42,7 +42,7 @@ import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { SWING } from '../src/data/adventure/swings.js';
 import { pointOn, swingOf } from '../src/systems/adventure/swings.js';
-import { shaftDressing, shaftPipe } from '../src/systems/adventure/shaftDressing.js';
+import { shaftDressing, shaftPipe, shaftWay } from '../src/systems/adventure/shaftDressing.js';
 import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
@@ -317,6 +317,14 @@ if (level.shaft) {
       const h = (door.rows[1] - door.rows[0] + 1) * TILE;
       const own = (await sizeOf('gate-door')).h;
       comps.push(await at(await scaled(art('gate-door'), Math.min(1, h / own)), (door.cols[0] + door.cols[1] + 1) / 2 * TILE, (door.rows[1] + 1) * TILE, 0.5, 1));
+    }
+    // Rocco's and his helpers' way (as AdventureRisingShaft.makeWay draws it): the stair, and the
+    // stone pile at its foot.
+    if (level.shaft.stair) {
+      const way = shaftWay(level.shaft, TILE, (await sizeOf('shaft-pillar')).w);
+      const { top, foot } = way.stair;
+      comps.push(svg(`<path d="M${px(top.x / TILE)} ${px(top.y / TILE)} L${px(foot.x / TILE)} ${px(foot.y / TILE)}" stroke="#7a5232" stroke-width="${Math.max(3, 14 * SCALE)}"/>`));
+      for (const [dx, big] of [[-34, true], [16, true], [-8, false]]) comps.push(await piece(big ? 'shaft-stone-big' : 'shaft-stone-small', way.pile.x + dx, way.pile.y, 0.5, 1));
     }
     if (pipe && existsSync(art('shaft-pipe-bend'))) {
       // As the game lays it (AdventureRisingShaft.makePipe): the straight pipe starting a band early,

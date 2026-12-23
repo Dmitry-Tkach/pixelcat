@@ -290,6 +290,9 @@ export class AdventureSidi {
     }
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     if (job) things.push({ ref: job, type: 'job', x: this.cat.x, y: this.cat.y });
+    // A set piece's thrower she can draw off (the Rising Shaft's Rocco): in view however far up.
+    const thrower = scene.shaft?.decoyTarget();
+    if (thrower) things.push({ ref: scene.shaft, type: 'thrower', x: thrower.x, y: thrower.y, always: true });
     return things;
   }
 
@@ -300,6 +303,7 @@ export class AdventureSidi {
       strike: (enemy) => this.startStrike(enemy),
       bomb: (enemy) => this.startBomb(enemy),
       decoy: (gunner) => this.startDecoy(gunner),
+      distract: (piece) => this.startDistract(piece),
     };
   }
 
@@ -351,12 +355,29 @@ export class AdventureSidi {
 
   // ----- Jobs -----
 
-  /** She flies from where she is to her place at the job, and does it. Returns how long it all takes (ms). */
+  /**
+   * She flies from where she is to her place at the job (through its `via` cells first, if it has
+   * them: round a wall), and does it. Returns how long it all takes (ms).
+   */
   goDo(job) {
     const place = jobPlace(job, job.at);
     const arrive = place.air ? place : { x: place.x, y: place.y + SIDI_HELP.flyLow };
-    const ms = this.flyTo(arrive, () => this.workAt(job, place));
+    const ms = this.flyThrough([...this.viaPoints(job), arrive], () => this.workAt(job, place));
     return ms + jobTimeline(job.kind).done;
+  }
+
+  // A job's `via` cells, as the points she flies through (their middles).
+  viaPoints(job) {
+    return (job.via ?? []).map(({ col, row }) => ({ x: (col + 0.5) * TILE, y: (row + 0.5) * TILE }));
+  }
+
+  // Flies from point to point, then `then`; returns how long it takes (ms).
+  flyThrough(points, then) {
+    if (points.length === 1) return this.flyTo(points[0], then);
+    let ms = flightMs({ x: this.sprite.x, y: this.sprite.y }, points[0]);
+    for (let i = 1; i < points.length; i++) ms += flightMs(points[i - 1], points[i]);
+    this.flyTo(points[0], () => this.flyThrough(points.slice(1), then));
+    return ms;
   }
 
   // At her place: the job's timeline (sidiPlan.js jobTimeline), then back to Pix.
@@ -377,7 +398,9 @@ export class AdventureSidi {
     }
     this.after(timeline.act, () => this.jobs.act(job));
     this.after(timeline.cheer, () => this.play('Cheer'));
-    this.after(timeline.done, () => this.rejoin());
+    // Back to Pix: the way she came, if it was round a wall.
+    const back = this.viaPoints(job).reverse();
+    this.after(timeline.done, () => (back.length ? this.flyThrough(back, () => this.rejoin()) : this.rejoin()));
   }
 
   // ----- Scene spots -----
@@ -492,12 +515,31 @@ export class AdventureSidi {
     });
   }
 
-  endDecoy() {
+  /**
+   * Draws a set piece's thrower off (the Rising Shaft's Rocco: piece.decoyPlan): she flies to its
+   * spot by his head and buzzes there, teasing, for its time; while she does (decoy, decoyFor),
+   * he shoos her and starts no stone. Then she rests, as after any decoy.
+   */
+  startDistract(piece) {
+    this.busy = 'decoy';
+    const plan = piece.decoyPlan(this.cat);
+    this.flyTo(plan, () => {
+      this.decoy = true;
+      this.decoyFor = piece;
+      this.face(plan.faceX - plan.x);
+      this.play('Cheer');
+      this.swayTween = this.scene.tweens.add({ targets: this.sprite, x: plan.x + plan.sway, duration: plan.swayMs / 2, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.after(plan.ms, () => this.endDecoy(plan.restMs));
+    });
+  }
+
+  endDecoy(restMs = SIDI_HELP.decoy.restMs) {
     this.stopAll();
     this.decoy = false;
+    this.decoyFor = null;
     this.dizzy = false;
     this.sprite.setAngle(0);
-    this.restUntil = this.scene.time.now + SIDI_HELP.decoy.restMs;
+    this.restUntil = this.scene.time.now + restMs;
     this.rejoin();
   }
 

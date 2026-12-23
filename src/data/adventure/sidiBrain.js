@@ -36,6 +36,9 @@ export const SIDI_ACTIONS = [
     id: 'decoy', label: 'Decoy!', cost: 0, weight: 0.5, needs: ['shooter'],
     considers: [{ name: 'near', reach: SIDI_HELP.decoy.reach }, { name: 'rested' }],
   },
+  // The decoy for a set piece's thrower (the Rising Shaft's Rocco, the owner's wish): she buzzes
+  // round his head, and he shoos her instead of dropping stones. Free, then a rest, as the decoy.
+  { id: 'distract', label: 'Decoy!', cost: 0, weight: 0.5, needs: ['thrower'], considers: [{ name: 'rested' }] },
 ];
 
 /** One of her actions, by its id. */

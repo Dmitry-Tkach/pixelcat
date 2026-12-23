@@ -60,3 +60,39 @@ export function helperAim(catX, i, minX, maxX, rules = SHAFT) {
 export function dropAllowed(sinceMs, rules = SHAFT) {
   return sinceMs >= rules.stone.gapMs;
 }
+
+// ----- Rocco's and his helpers' way (shaftDressing.js shaftWay) -----
+
+/** How long a route is (px): the sum of its legs. `points`: [{ x, y }]. */
+export function pathLength(points) {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  return length;
+}
+
+/**
+ * Where on a route someone is, `s` px along it (held to its ends): { x, y, dir } (dir: which way
+ * its leg there goes across, 1 right or -1 left, for which way he faces going along it).
+ */
+export function pointAlong(points, s) {
+  let left = Math.max(0, s);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const leg = Math.hypot(b.x - a.x, b.y - a.y);
+    if (left <= leg || i === points.length - 1) {
+      const k = leg ? Math.min(1, left / leg) : 1;
+      return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, dir: b.x >= a.x ? 1 : -1 };
+    }
+    left -= leg;
+  }
+  return { ...points[0], dir: 1 };
+}
+
+/**
+ * A helper's wait at the stone pile (ms) at progress u: his wait between stones (helperWait), less
+ * the time his trip up the stair and back takes (`tripMs`), so his stones come as often as before
+ * the stair; never under `pileMinMs`.
+ */
+export function pileWait(u, tripMs, rules = SHAFT) {
+  return Math.max(rules.helpers.pileMinMs, helperWait(u, rules) - tripMs);
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
-import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
+import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
+import { shaftWay } from '../src/systems/adventure/shaftDressing.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { readAdventureMap } from '../src/systems/adventureMap.js';
@@ -33,6 +34,20 @@ describe('The Rising Shaft rules', () => {
     expect(steerRaft(100, -1, 100, 0, 200)).toBeCloseTo(100 - SHAFT.steer / 10);
     expect(roccoStep(0, 1000, 1000)).toBe(SHAFT.rocco.speed);
     expect(roccoStep(0, 10, 1000)).toBe(10);
+  });
+
+  it('walks a route: its length, a point along it (and which way it goes), held to its ends', () => {
+    const route = [{ x: 0, y: 0 }, { x: 30, y: 40 }, { x: -20, y: 40 }];
+    expect(pathLength(route)).toBe(100);
+    expect(pointAlong(route, 25)).toEqual({ x: 15, y: 20, dir: 1 });
+    expect(pointAlong(route, 75)).toEqual({ x: 5, y: 40, dir: -1 });
+    expect(pointAlong(route, 500)).toEqual({ x: -20, y: 40, dir: -1 });
+    expect(pointAlong(route, -5)).toEqual({ x: 0, y: 0, dir: 1 });
+  });
+
+  it("keeps the helpers' stones coming as often, though they go to the pile and back", () => {
+    expect(pileWait(1, 1000)).toBe(helperWait(1) - 1000);
+    expect(pileWait(1, 99999)).toBe(SHAFT.helpers.pileMinMs);
   });
 
   it('brings the helpers in partway up, quicker nearer the top, one each side of Pix', () => {
@@ -87,9 +102,40 @@ describe("The Hidden Dam's Rising Shaft", () => {
     const raft = dam.floats.find((f) => f.steer);
     expect(job.scene.when.rows).toEqual([raft.aground - 2, raft.aground - 1]); // his feet on the raft, on the floor
     expect(job.scene.when.cols[0]).toBeGreaterThan(dam.shaft.door.cols[1] + 1); // the door's shut by then
-    // The shot looks at the lever and the pipe: both in view at the tower's zoom.
-    const zoom = dam.camera.zones[0].zoom, halfRows = 720 / zoom / 64 / 2;
+    // The shot shows her at the lever, Rocco's beam and the pipe: all in view at the tower's zoom.
+    const zoom = dam.camera.zones[0].zoom, halfRows = 720 / zoom / 64 / 2, halfCols = 1280 / zoom / 64 / 2;
     for (const row of [job.row, dam.shaft.pipe.row, dam.shaft.beamRow]) expect(Math.abs(row - job.scene.look.row)).toBeLessThan(halfRows - 1);
+    for (const col of [job.col, dam.shaft.pipe.col]) expect(Math.abs(col - job.scene.look.col)).toBeLessThan(halfCols - 1);
+  });
+
+  it("has Sidi's lever outside, away from Rocco, on the ground, and her way there clear of walls", () => {
+    const job = dam.sidi.jobs.find((j) => j.starts === 'shaft');
+    expect(job.col).toBeGreaterThan(dam.shaft.pillars.right.cols[1]); // out past the tower's right wall
+    expect(dam.map[job.row][job.col]).toBe('.');
+    expect(dam.map[job.row + 1][job.col]).toBe('#'); // it stands on the clifftop
+    // From where the scene starts (his feet's cell, inside), through her via cells, to the lever:
+    // no leg of her flight crosses a tile.
+    const solid = (x, y) => (dam.map[Math.floor(y / 64)]?.[Math.floor(x / 64)] ?? '.') === '#';
+    const centre = ({ col, row }) => ({ x: (col + 0.5) * 64, y: (row + 0.5) * 64 });
+    const points = [centre({ col: job.scene.when.cols[0], row: job.scene.when.rows[0] - 1 }), ...job.via.map(centre), centre({ col: job.col - 1, row: job.row - 1 })];
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1], points[i]];
+      for (let k = 0; k <= 1; k += 0.01) expect(solid(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k), `leg ${i}`).toBe(false);
+    }
+  });
+
+  it("gives Rocco and his helpers their way: a doorway on the beam, the stair down to the ground, the pile on it", () => {
+    const { stair, pile, away } = dam.shaft;
+    const ground = (col, row) => dam.map[row][col] === '#' && dam.map[row - 1][col] === '.';
+    expect(ground(stair.cols[1], stair.bottom)).toBe(true); // the stair's foot on the clifftop
+    expect(ground(pile.col, pile.row)).toBe(true);
+    expect(ground(away, pile.row)).toBe(true); // they run off along it
+    for (let r = stair.top - 2; r < stair.top; r++) expect(dam.map[r][dam.shaft.pillars.right.cols[0]]).toBe('.'); // the doorway's open
+    expect(shaftProblems(dam)).toEqual([]);
+    const way = shaftWay(dam.shaft, 64, 105);
+    expect(way.route[0]).toEqual(way.pile);
+    expect(way.route.at(-1).y).toBe(dam.shaft.beamRow * 64); // in on the beam, where Rocco walks
+    expect(way.route.at(-1).x).toBeLessThan(dam.shaft.pillars.right.cols[0] * 64 + 64);
   });
   it('drowns him in the filling water only once it is over his head', () => {
     const shaftPool = dam.pools[dam.shaft.pool];
@@ -127,13 +173,16 @@ describe("The Rising Shaft's look", () => {
     for (const name of TOWER_TRAP_ART) expect(existsSync(`public/assets/adventure/autumn/${name}.png`), name).toBe(true);
   });
 
-  it('leaves the doorway at the top of the right pillar open, and hides no tile in it', () => {
+  it("leaves the right pillar's two doorways open (Rocco's on the beam, Pix's way out), and hides no tile in them", () => {
     const right = look.pillars.filter((p) => p.x === 256 * 64);
-    expect(right).toHaveLength(2);
-    expect(right[0].bottom).toBe(pillars.right.door[0] * 64);
-    expect(right[1].top).toBe((pillars.right.door[1] + 1) * 64);
+    const [rats, out] = pillars.right.doors;
+    expect(right).toHaveLength(3);
+    expect(right[0].bottom).toBe(rats[0] * 64);
+    expect(right[1].top).toBe((rats[1] + 1) * 64);
+    expect(right[1].bottom).toBe(out[0] * 64);
+    expect(right[2].top).toBe((out[1] + 1) * 64);
     const hidden = look.pillars.flatMap((p) => p.cells.map(([c, r]) => `${c},${r}`));
-    for (let r = pillars.right.door[0]; r <= pillars.right.door[1]; r++) expect(hidden).not.toContain(`255,${r}`);
+    for (const [first, last] of [rats, out]) for (let r = first; r <= last; r++) expect(hidden).not.toContain(`255,${r}`);
     expect(hidden).not.toContain('256,12'); // the clifftop's earth, kept beside the pillar
     expect(hidden).toContain('255,12');
   });

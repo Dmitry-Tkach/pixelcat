@@ -170,11 +170,13 @@ const SHAFT_TOP = 10; // where it stops: the raft's deck level with the wall's t
 const CLIFF_TOP = SHAFT_TOP; // he stands on row 9
 const TOWER_TOP = 1; // the tower's pillars and back wall go up to here
 const TOP_DOOR = [7, 9]; // the doorway at the top of the right pillar, out to the clifftop (rows)
+const RATS_DOOR = [3, 4]; // the doorway over it, on Rocco's beam: his and his helpers' way in and out (rows)
 // Its walls are the owner's stone pillars (systems/adventure/shaftDressing.js), so plain ground
 // (fill), with no brick kit's masonry under them.
 level.ground(237, 256, SHAFT_FOOT + 1)
   .fill(238, 239, TOWER_TOP, SHAFT_FOOT - 3) // the left pillar: its door at the foot
-  .fill(255, 256, TOWER_TOP, TOP_DOOR[0] - 1) // the right one, over its doorway at the top
+  .fill(255, 256, TOWER_TOP, RATS_DOOR[0] - 1) // the right one, round its two doorways at the top
+  .fill(255, 256, RATS_DOOR[1] + 1, TOP_DOOR[0] - 1)
   .fill(255, 256, CLIFF_TOP, ROWS - 1) // and under it, into the clifftop
   .put(241, SHAFT_FOOT, 'C') // just inside (the door locks behind him): back here after a fall in
   // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
@@ -338,7 +340,15 @@ export const AUTUMN_DAM_LEVEL = {
     pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 5, towerTop: TOWER_TOP,
     door: { cols: [238, 239], rows: [SHAFT_FOOT - 2, SHAFT_FOOT] },
     pipe: { col: 253, row: 6.5 }, // its mouth's cell (half a row down: under the beam, out of the pillar's foot)
-    pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT - 3 }, right: { cols: [255, 256], bottom: SHAFT_FOOT, door: TOP_DOOR, keep: [256] } },
+    pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT - 3 }, right: { cols: [255, 256], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR], keep: [256] } },
+    // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on
+    // the beam, a wooden stair outside, down from its sill (`top`: the beam's row) to the clifftop
+    // (`bottom`: its row), its foot at the right of `cols`; the stones they bring, in a pile at the
+    // stair's foot (`pile`: its middle's cell, on its ground row); and, at the top, where they run
+    // off to along the clifftop (`away`: a column), out of sight.
+    stair: { cols: [257, 260], top: 5, bottom: CLIFF_TOP },
+    pile: { col: 263, row: CLIFF_TOP },
+    away: 287,
     // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
     // walls between the shelves, ivy over the pillars' tops (col, row: each picture's top middle).
     decor: [
@@ -353,14 +363,16 @@ export const AUTUMN_DAM_LEVEL = {
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS, aground: SHAFT_FOOT + 1 }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
-  // And the Rising Shaft's lever, on Rocco's beam by the pipe: a scene (the owner: the camera must
-  // show her), as he's in the tower, the door shut behind him (on its floor, or on the raft lying a
-  // tile over it). The camera glides up to Rocco on his beam and Sidi at the lever, the pipe
-  // gushing, and back down to Pix: the water rises once it's back (systems/adventure/
-  // AdventureRisingShaft.js).
+  // And the Rising Shaft's lever: outside, on the clifftop where the water comes from, away from
+  // Rocco (the owner's wish). A scene (the camera must show her), as he's in the tower, the door shut
+  // behind him (on its floor, or on the raft lying a tile over it): she flies up the tower and out
+  // its top doorway (`via`: the cells she flies through, there and back), and turns it; the camera
+  // shows her there, the stair and the stone pile, Rocco on his beam, and goes back down to Pix: the
+  // water rises once it's back (systems/adventure/AdventureRisingShaft.js).
   sidi: { jobs: [...leverJobs, {
-    kind: 'lever', col: 251, row: 4, starts: 'shaft', side: 1,
-    scene: { when: { cols: [SHAFT_COLS[0] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 248, row: 7.5 } },
+    kind: 'lever', col: 266, row: CLIFF_TOP - 1, starts: 'shaft', side: 1,
+    via: [{ col: 252, row: 12 }, { col: 254, row: 8 }, { col: 258, row: 8 }],
+    scene: { when: { cols: [SHAFT_COLS[0] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 259, row: 6 } },
   }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on

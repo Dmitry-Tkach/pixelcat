@@ -38,6 +38,24 @@ export function shaftPipe(shaft, sizes, tile, fit) {
   };
 }
 
+/**
+ * Rocco's and his helpers' way (level.shaft.stair, pile, away), in px: the stair (its top, at the
+ * pillar's outer face on the beam's level, and its foot on the clifftop), the pile (its middle, on
+ * the ground), where they run off to (`away`), and their route between the pile and the beam
+ * (`route`: the pile, the stair's foot and top, and in through the doorway to the pillar's inner
+ * face, on the beam: their feet's points). `pillarW`: the pillar picture's width.
+ */
+export function shaftWay(shaft, tile, pillarW) {
+  const right = shaft.pillars.right;
+  const middle = (right.cols[0] + right.cols[1] + 1) / 2 * tile;
+  const { stair, pile } = shaft;
+  const top = { x: stair.cols[0] * tile, y: stair.top * tile };
+  const foot = { x: (stair.cols[1] + 1) * tile, y: stair.bottom * tile };
+  const pileAt = { x: (pile.col + 0.5) * tile, y: pile.row * tile };
+  const inside = { x: middle - pillarW / 2, y: stair.top * tile };
+  return { stair: { top, foot }, pile: pileAt, away: { x: (shaft.away + 0.5) * tile, y: pileAt.y }, route: [pileAt, foot, top, inside] };
+}
+
 export function shaftDressing(level, sizes, tile) {
   const shaft = level.shaft;
   const [c0, c1] = shaft.cols;
@@ -47,13 +65,21 @@ export function shaftDressing(level, sizes, tile) {
   const [left, right] = [middleOf(shaft.pillars.left), middleOf(shaft.pillars.right)];
   const wall = { x: left, y: top, w: right - left, h: (foot + 1) * tile - top };
 
-  // Each pillar, in one piece or two (round a doorway): from its top to its bottom row's bottom.
+  // Each pillar, in pieces round its doorways (`doors`: their rows, top to bottom): from its top to
+  // its bottom row's bottom.
   const pillars = [];
   for (const side of [shaft.pillars.left, shaft.pillars.right]) {
     const x = middleOf(side);
-    const spans = side.door ? [[shaft.towerTop, side.door[0] - 1], [side.door[1] + 1, side.bottom]] : [[shaft.towerTop, side.bottom]];
+    const doors = side.doors ?? (side.door ? [side.door] : []);
+    const spans = [];
+    let from = shaft.towerTop;
+    for (const [first, last] of doors) {
+      if (first > from) spans.push([from, first - 1]);
+      from = last + 1;
+    }
+    spans.push([from, side.bottom]);
     for (const [from, to] of spans) {
-      const under = side.door && from > side.door[1];
+      const under = doors.length > 0 && from > doors.at(-1)[1]; // under the lowest doorway
       const cells = [];
       for (let r = from; r <= to; r++) for (let c = side.cols[0]; c <= side.cols[1]; c++) if (!(under && side.keep?.includes(c))) cells.push([c, r]);
       pillars.push({ x, top: from * tile, bottom: (to + 1) * tile, footH: sizes['shaft-pillar-foot'].h, cells });
