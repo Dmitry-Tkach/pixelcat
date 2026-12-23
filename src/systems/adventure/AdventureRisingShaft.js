@@ -4,6 +4,8 @@ import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
 import { shaftDressing } from './shaftDressing.js';
 import { SHAFT_BITS } from '../../data/adventure/towerTrapArt.js';
+import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
+import { ROCCO } from '../../data/adventure/rocco.js';
 import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
@@ -15,17 +17,17 @@ import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, sh
 // is a platform (systems/AdventurePlatforms.js, a float with steer: true). The scene makes it, calls
 // update every frame, leverPulled when Sidi's job turns the lever, and respawned when Pix is sent
 // back to a checkpoint. The tower, the raft and the stones are the owner's art (data/adventure/
-// towerTrapArt.js, placed by systems/adventure/shaftDressing.js); Rocco and his helpers are drawn
-// in code, stand-ins until theirs (the look: images/previews/tower-trap.png).
+// towerTrapArt.js, placed by systems/adventure/shaftDressing.js), and so are Rocco and his helpers
+// (strip characters: data/adventure/rocco.js, ratHelper.js).
 
 // Back to front: the wall, its decorations, the beam, Rocco's helpers and Rocco, the pillars (in
 // front of the ground's tiles, 2, and of Rocco, who runs off behind one), the raft, the ivy over the
 // pillars' tops, the shadows and the stones.
 const DEPTH = { wall: 1.5, decor: 1.55, beam: 2.3, helper: 2.34, rocco: 2.35, pillar: 2.4, raft: 2.5, front: 2.42, shadow: 2.45, stone: 5.2 };
 const LOOK = { wall: 0x3b332c, brick: 0x2c2520, beam: 0x6b4a2b, beamDark: 0x3e2a17, rope: 0x8a6a44, stone: 0x8d8478, stoneDark: 0x5f574d, shadow: 0x1b1b1b, crack: [0xffffff, 0xd9c2a0, 0xa88b66] };
-// Rocco and his helpers' stand-ins: their size (px), and how far over their heads they hold a stone.
-const ROCCO = { key: 'rocco-stand-in', w: 64, h: 92, holdUp: 30 };
-const HELPER = { key: 'rat-helper-stand-in', w: 48, h: 64, holdUp: 26, carry: 18 }; // carry: a stone's height on his shoulder, under his head
+// Rocco and his helpers: slower than this (px a second), Rocco stands instead of walking; how long
+// (ms) Rocco shouts his lines (the taunt, calling his helpers).
+const THROWERS = { walkAbove: 25, shoutMs: 1800 };
 const STONE_KEY = 'shaft-stone'; // the stand-in's: the owner's are shaft-stone-big and -small
 // The owner's raft over the platform's: top: how far (px) its picture's top is over the deck's (its
 // iron bands stick up; lying on the floor, its deck a tile up, its picture's bottom is on the
@@ -64,25 +66,27 @@ export class AdventureRisingShaft {
     this.stones = [];
     this.sinceDrop = Infinity; // ms since the last stone was let go (SHAFT.stone.gapMs)
     this.hitsLeft = SHAFT.raftHits;
-    makeStandIns(scene);
+    makeStoneStandIn(scene);
     const [c0, c1] = def.cols;
     this.drawn = scene.textures.exists(scene.art('shaft-wall')); // the owner's art is there
     if (this.drawn) this.dress(level);
     else { this.drawWall(c0, c1, level.pools[def.pool].bottom); this.drawBeam(c0, c1); }
     this.makeRaft();
     this.roccoY = def.beamRow * TILE;
-    this.rocco = scene.add.image(((c0 + c1 + 1) / 2) * TILE, this.roccoY, ROCCO.key).setOrigin(0.5, 1).setDepth(DEPTH.rocco);
+    const strip = (ch, x, depth) => scene.add.sprite(x, this.roccoY, ch.frameKey(ch.stand.move, ch.stand.frame))
+      .setOrigin(ch.origin.x, ch.origin.y).setDepth(depth);
+    this.rocco = strip(ROCCO, ((c0 + c1 + 1) / 2) * TILE, DEPTH.rocco);
     // Everyone who drops stones: Rocco, then his helpers (off the beam's right end until they come).
     this.minX = c0 * TILE + 32;
     this.maxX = (c1 + 1) * TILE - 32;
     this.home = def.pillars ? (def.pillars.right.cols[0] + 1) * TILE : (c1 + 1) * TILE - 12; // behind the right pillar
     this.throwers = [
-      { kind: 'rocco', look: this.rocco, size: ROCCO },
+      { kind: 'rocco', look: this.rocco, ch: ROCCO },
       ...Array.from({ length: SHAFT.helpers.count }, (_, i) => ({
-        kind: 'helper', i, size: HELPER,
-        look: scene.add.image(this.home, this.roccoY, HELPER.key).setOrigin(0.5, 1).setDepth(DEPTH.helper),
+        kind: 'helper', i, ch: RAT_HELPER, look: strip(RAT_HELPER, this.home, DEPTH.helper),
       })),
     ];
+    this.roccoT = this.throwers[0];
     this.resetThrowers();
     const mouth = this.makePipe();
     this.makePour(level, mouth);
@@ -199,7 +203,10 @@ export class AdventureRisingShaft {
       this.state = 'pouring';
       this.showPour(1);
       this.scene.audio.playSfx('splash');
-      if (this.scene.shots.playing) this.hint(SHAFT_LINES.start, 2000); // Rocco, seen up there with Sidi
+      if (this.scene.shots.playing) { // Rocco, seen up there with Sidi, shouts down at Pix
+        this.hint(SHAFT_LINES.start, 2000);
+        this.shout(this.roccoT);
+      }
     }
     if (this.state === 'pouring') {
       this.placePour(ms);
@@ -217,6 +224,7 @@ export class AdventureRisingShaft {
       if (row <= this.def.top) this.reachTop();
       else this.throwing(ms, shaftProgress(this.surface, this.def.top, row), cat, raft);
     }
+    if (this.state !== 'rising') this.shouting(this.roccoT, ms);
     this.fall(ms, cat, raft);
   }
 
@@ -231,12 +239,19 @@ export class AdventureRisingShaft {
     if (helpersAt(u) && !this.helpersCame) {
       this.helpersCame = true;
       this.hint(SHAFT_LINES.helpers, 1800);
+      if (!this.roccoT.held) this.shout(this.roccoT); // he calls them
     }
     for (const t of this.throwers) {
       if (t.held) { this.holding(t, ms, raft); continue; }
+      if (t.throwMs > 0) { t.throwMs -= ms; continue; } // he's just let go: pleased with himself a moment
       if (t.kind === 'rocco') {
+        if (this.shouting(t, ms)) continue;
+        const was = t.look.x;
         t.look.x = roccoStep(t.look.x, Math.max(this.minX, Math.min(this.maxX, cat.x)), ms);
-        t.look.setFlipX(cat.x < t.look.x);
+        const speed = Math.abs(t.look.x - was) / (ms / 1000);
+        if (speed > THROWERS.walkAbove) t.look.setFlipX(t.look.x < was);
+        else t.look.setFlipX(cat.x < t.look.x);
+        this.act(t, speed > THROWERS.walkAbove ? 'Walk' : 'Stand');
         t.waitMs -= ms;
         if (t.waitMs <= 0) { t.waitMs = everyMs; this.lift(t, warnMs, raft); }
       } else if (t.i < helpersAt(u)) {
@@ -253,17 +268,16 @@ export class AdventureRisingShaft {
       if (t.waitMs > 0) return;
       t.state = 'in';
       t.look.setVisible(true).setX(this.home);
-      t.carried = this.stoneLook();
     }
+    // In with a stone on his shoulder (drawn in his frames), or scurrying back for another.
+    this.act(t, t.state === 'in' ? 'Carry' : 'Run');
     const target = t.state === 'in' ? helperAim(cat.x, t.i, this.minX, this.maxX) : this.home;
     t.look.x += Math.max(-step, Math.min(step, target - t.look.x));
     t.look.setFlipX(target < t.look.x || (t.state === 'in' && Math.abs(target - t.look.x) < 1 && cat.x < t.look.x));
-    t.carried?.setPosition(t.look.x, t.look.y - HELPER.h + HELPER.carry);
     if (Math.abs(target - t.look.x) > 1) return;
     if (t.state === 'in') {
       t.state = 'back';
-      this.lift(t, warnMs, raft, t.carried);
-      t.carried = null;
+      this.lift(t, warnMs, raft);
     } else {
       t.state = 'away';
       t.look.setVisible(false);
@@ -271,10 +285,14 @@ export class AdventureRisingShaft {
     }
   }
 
-  // He stops and lifts a stone over his head; its shadow shows where it'll land.
-  lift(t, warnMs, raft, look = this.stoneLook()) {
-    const x = t.look.x;
-    look.setPosition(x, t.look.y - t.size.h - t.size.holdUp);
+  // He stops and lifts a stone over his head (drawn in his frames: the game's stone, where his is,
+  // shows as he lets it go); its shadow shows where it'll land.
+  lift(t, warnMs, raft) {
+    const look = this.stoneLook().setVisible(false);
+    const { holds } = t.ch;
+    const x = t.look.x + (t.look.flipX ? -holds.x : holds.x);
+    look.setPosition(x, t.look.y - holds.up);
+    this.act(t, 'Lift');
     const shadow = this.scene.add.ellipse(x, this.landY(x, raft), look.displayWidth * 1.2, 12, LOOK.shadow, 0.45).setDepth(DEPTH.shadow);
     this.scene.tweens.add({ targets: shadow, scaleX: { from: 0.4, to: 1 }, duration: warnMs + stoneFallMs(raft.body.top - this.roccoY) });
     t.held = { look, shadow, ms: warnMs };
@@ -288,7 +306,31 @@ export class AdventureRisingShaft {
     if (held.ms > 0 || !dropAllowed(this.sinceDrop)) return;
     t.held = null;
     this.sinceDrop = 0;
-    this.stones.push({ look: held.look, shadow: held.shadow, vy: 0 });
+    this.stones.push({ look: held.look.setVisible(true), shadow: held.shadow, vy: 0 });
+    this.act(t, 'Throw');
+    t.throwMs = t.ch.animMs('Throw');
+  }
+
+  // A thrower plays an animation (data/adventure/rocco.js, ratHelper.js), unless he already is: one
+  // that plays once stays on its last frame.
+  act(t, name) {
+    const key = t.ch.animKey(name);
+    if (t.look.anims.currentAnim?.key !== key) t.look.play(key);
+  }
+
+  // Rocco shouts (his taunt, calling his helpers): standing, for THROWERS.shoutMs.
+  shout(t) {
+    t.shoutMs = THROWERS.shoutMs;
+    t.look.setFlipX(false);
+    this.act(t, 'Shout');
+  }
+
+  // Each frame while he shouts; then he stands. Whether he's shouting.
+  shouting(t, ms) {
+    if (!(t.shoutMs > 0)) return false;
+    t.shoutMs -= ms;
+    if (t.shoutMs <= 0) this.act(t, 'Stand');
+    return true;
   }
 
   // Where a stone at x lands: on a shelf if one's in its way, else on the raft if it's under it, else
@@ -305,11 +347,13 @@ export class AdventureRisingShaft {
   // Everyone back where they start: Rocco in the middle of his beam, his helpers off it, nothing held.
   resetThrowers() {
     for (const t of this.throwers) {
-      for (const look of [t.held?.look, t.held?.shadow, t.carried]) look?.destroy();
+      for (const look of [t.held?.look, t.held?.shadow]) look?.destroy();
       t.held = null;
-      t.carried = null;
+      t.throwMs = 0;
+      t.shoutMs = 0;
       if (t.kind === 'rocco') {
         t.waitMs = SHAFT.stone.everyMs[0];
+        this.act(t, 'Stand');
       } else {
         t.state = 'away';
         t.waitMs = t.i * SHAFT.helpers.everyMs[0] * 0.5; // one after the other
@@ -378,11 +422,18 @@ export class AdventureRisingShaft {
   reachTop() {
     this.state = 'top';
     if (this.pour) this.scene.tweens.add({ targets: Object.values(this.pour).filter(Boolean), alpha: 0, duration: POUR.fadeMs });
-    for (const t of this.throwers) for (const look of [t.held?.look, t.held?.shadow, t.carried]) look?.destroy();
+    for (const t of this.throwers) for (const look of [t.held?.look, t.held?.shadow]) look?.destroy();
     this.hint(SHAFT_LINES.end, 2600);
     const away = (this.def.cols[1] + 8) * TILE;
-    const runners = this.throwers.filter((t) => t.look.visible).map((t) => t.look);
-    for (const look of runners) look.setFlipX(false);
+    const running = this.throwers.filter((t) => t.look.visible);
+    for (const t of running) {
+      t.held = null;
+      t.shoutMs = 0; // no shout ends mid-run, standing him still
+      t.throwMs = 0;
+      t.look.setFlipX(false);
+      this.act(t, 'Run');
+    }
+    const runners = running.map((t) => t.look);
     // Off along the beam, in behind the right pillar (in front of them), and gone.
     this.scene.tweens.add({ targets: runners, x: this.def.pillars ? this.home : away, duration: SHAFT.rocco.runMs, ease: 'Quad.easeIn' });
     this.scene.tweens.add({ targets: runners, alpha: 0, delay: SHAFT.rocco.runMs * 0.6, duration: SHAFT.rocco.runMs * 0.4 });
@@ -458,9 +509,11 @@ export class AdventureRisingShaft {
   }
 
   // A stone: the owner's, big or small, or the stand-in.
+  // A stone's picture: the owner's big stone, as big as the one drawn in Rocco's and his helpers'
+  // paws (it takes over from theirs as they let go), or the stand-in.
   stoneLook() {
     const { scene } = this;
-    const names = ['shaft-stone-big', 'shaft-stone-small'].map((n) => scene.art(n)).filter((key) => scene.textures.exists(key));
+    const names = ['shaft-stone-big'].map((n) => scene.art(n)).filter((key) => scene.textures.exists(key));
     const key = names.length ? names[Math.floor(Math.random() * names.length)] : STONE_KEY;
     return scene.add.image(0, 0, key).setDepth(DEPTH.stone);
   }
@@ -503,48 +556,8 @@ export class AdventureRisingShaft {
   }
 }
 
-// Rocco, his helpers and his stones, until the owner draws them: a rat in a purple coat and a dark
-// hat; small brown rats in purple hoods and black bandit masks (the owner's design,
-// images/sprites/rat-helper/design.png); a rough grey stone.
-function makeStandIns(scene) {
-  if (!scene.textures.exists(HELPER.key)) {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    const { w, h } = HELPER;
-    g.lineStyle(4, 0xd98c8c).beginPath().moveTo(w * 0.25, h - 10).lineTo(3, h - 22).strokePath(); // tail
-    g.fillStyle(0xe8a0a0).fillRect(w * 0.32, h - 5, 9, 5).fillRect(w * 0.56, h - 5, 9, 5); // bare pink feet
-    g.fillStyle(0x45403f).fillRect(w * 0.32, h - 14, 8, 10).fillRect(w * 0.56, h - 14, 8, 10); // dark grey trousers
-    g.fillStyle(0x6b4a2e).fillRoundedRect(w * 0.2, h - 40, w * 0.6, 28, 8); // the ragged brown tunic
-    g.fillStyle(0x3d2a1a).fillRect(w * 0.2, h - 22, w * 0.6, 4); // its belt
-    g.fillStyle(0xc9ced4).fillRect(w * 0.47, h - 23, 5, 6); // the silver buckle
-    g.fillStyle(0x5b3f86).fillRect(w * 0.24, h - 42, w * 0.52, 6); // the purple neck scarf
-    g.fillStyle(0x8a5e3b).fillCircle(w * 0.55, h - 48, 12); // head
-    g.fillStyle(0xe9d3b6).fillTriangle(w * 0.62, h - 52, w * 0.98, h - 46, w * 0.62, h - 40); // cream snout
-    g.fillStyle(0xd8707a).fillCircle(w * 0.97, h - 46, 2.5); // pink nose
-    g.fillStyle(0x8a5e3b).fillCircle(w * 0.4, h - 60, 6); // ear
-    g.fillStyle(0xe8a0a0).fillCircle(w * 0.4, h - 60, 3.5);
-    g.fillStyle(0x5b3f86).fillRect(w * 0.36, h - 60, w * 0.4, 9).fillTriangle(w * 0.36, h - 58, w * 0.18, h - 62, w * 0.22, h - 50); // the purple hood, its knot's ends behind
-    g.fillStyle(0x111111).fillRect(w * 0.55, h - 51, w * 0.3, 5); // the black bandit mask
-    g.fillStyle(0xffffff).fillCircle(w * 0.7, h - 49, 1.5); // an eye in it
-    g.generateTexture(HELPER.key, w, h);
-    g.destroy();
-  }
-  if (!scene.textures.exists(ROCCO.key)) {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    const { w, h } = ROCCO;
-    g.lineStyle(5, 0xc48a8a).beginPath().moveTo(w * 0.25, h - 14).lineTo(4, h - 30).lineTo(8, h - 50).strokePath(); // tail
-    g.fillStyle(0x6b6158).fillRect(w * 0.34, h - 16, 9, 16).fillRect(w * 0.56, h - 16, 9, 16); // legs
-    g.fillStyle(0x5d2f7a).fillRoundedRect(w * 0.22, h - 58, w * 0.58, 46, 12); // the coat
-    g.fillStyle(0xe0b03a).fillCircle(w * 0.52, h - 40, 6); // the gold R medallion
-    g.fillStyle(0x7a6d62).fillCircle(w * 0.52, h - 66, 17); // head
-    g.fillStyle(0x7a6d62).fillTriangle(w * 0.6, h - 72, w * 0.98, h - 62, w * 0.6, h - 56); // snout
-    g.fillStyle(0x2a2020).fillCircle(w * 0.97, h - 62, 3); // nose
-    g.fillStyle(0xd99a9a).fillCircle(w * 0.36, h - 80, 7); // ear
-    g.fillStyle(0x111111).fillCircle(w * 0.66, h - 70, 3); // eye
-    g.fillStyle(0x2b2230).fillRect(w * 0.28, h - 88, w * 0.5, 8).fillRect(w * 0.36, h - 92, w * 0.34, 8); // hat
-    g.fillStyle(0xe0b03a).fillRect(w * 0.48, h - 87, 6, 6); // its buckle
-    g.generateTexture(ROCCO.key, w, h);
-    g.destroy();
-  }
+// The stone, until the owner's art is there: a rough grey stone.
+function makeStoneStandIn(scene) {
   if (!scene.textures.exists(STONE_KEY)) {
     const s = SHAFT.stone.size;
     const g = scene.make.graphics({ x: 0, y: 0 }, false);

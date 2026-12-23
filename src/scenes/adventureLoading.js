@@ -14,6 +14,7 @@ import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
 import { adventureHomePictures } from '../ui/adventureHome.js';
 import { adventureRoadmapPictures } from '../ui/adventureRoadmap.js';
 import { SIDI_MOVES, sidiAnimKey, sidiFrameKey, sidiFramePath, sidiFrames, sidiTiming } from '../data/adventure/sidi.js';
+import { STRIP_CHARACTERS } from '../data/adventure/stripCharacters.js';
 import { GIANT_ART, GIANT_PATH, OAK_FRAMES, giantKey, oakFrameKey } from '../data/adventure/giant.js';
 import { OWL_PATH, owlFxKey, owlPartKey, owletPartKey } from '../data/adventure/owl.js';
 import { RUNE_STONE, runeStoneKey } from '../data/adventure/rocks.js';
@@ -54,6 +55,12 @@ export function loadAdventureArt(scene) {
   for (const [move, { frames = 0 }] of Object.entries(SIDI_MOVES)) {
     for (let n = 1; n <= frames; n++) scene.load.image(sidiFrameKey(move, n), sidiFramePath(move, n));
   }
+  // Rocco and his helper rats: their moves' frames (data/adventure/stripCharacters.js).
+  for (const ch of STRIP_CHARACTERS) {
+    for (const [move, frames] of Object.entries(ch.moves)) {
+      for (let n = 1; n <= frames; n++) scene.load.image(ch.frameKey(move, n), ch.framePath(move, n));
+    }
+  }
   // The giant behind the trees (data/adventure/giant.js): its effects, and the Walking Oak's frames,
   // whatever moves tools/cut-walking-oak.mjs has cut (its list, then each frame).
   for (const name of GIANT_ART) scene.load.image(giantKey(name), `${GIANT_PATH}/${name}.png`);
@@ -87,6 +94,12 @@ export function loadAdventureArt(scene) {
 }
 
 export function makeAdventureAnims(scene) {
+  // Rocco's and his helper rats' animations, each once or looping (data/adventure/stripCharacters.js).
+  for (const ch of STRIP_CHARACTERS) {
+    for (const [name, { move, frames, fps, loop }] of Object.entries(ch.anims)) {
+      scene.anims.create({ key: ch.animKey(name), frames: frames.map((n) => ({ key: ch.frameKey(move, n) })), frameRate: fps, repeat: loop ? -1 : 0 });
+    }
+  }
   // Sidi's moves, each once or looping (data/adventure/sidi.js).
   for (const name of Object.keys(SIDI_MOVES)) {
     const { fps, loop } = sidiTiming(name);

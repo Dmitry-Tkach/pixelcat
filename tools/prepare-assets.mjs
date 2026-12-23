@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDI_MOVES } from '../src/data/adventure/sidi.js';
+import { STRIP_CHARACTERS } from '../src/data/adventure/stripCharacters.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'images', 'sprites');
@@ -39,6 +40,8 @@ const SETS = [
     dir: 'sidi/frames', out: 'sidi', scale: 1,
     anims: Object.fromEntries(Object.entries(SIDI_MOVES).filter(([, m]) => m.frames).map(([name, m]) => [name, m.frames])),
   },
+  // Rocco and his helper rats (data/adventure/stripCharacters.js), cut by tools/cutCharacter.mjs.
+  ...STRIP_CHARACTERS.map((ch) => ({ dir: `${ch.folder}/frames`, out: ch.id, scale: 1, anims: ch.moves })),
 ];
 
 // Sets whose source files use their own naming. `every` keeps one frame in N, to save memory.
