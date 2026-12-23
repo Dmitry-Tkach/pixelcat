@@ -63,8 +63,10 @@ const PIPE = { thick: 28, drop: 34, reach: 80, flange: 8, colour: 0x4a4f57, ligh
 // The door at the foot (level.shaft.door): the owner's (its stone arch, always there; the dark
 // doorway in it, while it's open; its wooden door, which swings shut from its hinge), or, without
 // their art, the Autumn world's locked door. Open until he's inside, then it swings shut (swingMs),
-// and stays locked. inside: how far (px) past the doorway he must be for it to shut. All behind Pix.
-const DOOR = { arch: 'shaft-door-arch', leaf: 'shaft-door-leaf', dark: 'shaft-door-dark', standIn: 'gate-door', swingMs: 220, inside: 24, depth: 2.45 };
+// and stays locked. inside: how far (px) past the doorway he must be for it to shut. All behind Pix,
+// and behind the water (its back layer, data/adventure/water.js: 1.95; the owner's wish): on the
+// back wall, the water rising over it covers it.
+const DOOR = { arch: 'shaft-door-arch', leaf: 'shaft-door-leaf', dark: 'shaft-door-dark', standIn: 'gate-door', swingMs: 220, inside: 24, depth: 1.7 };
 
 export class AdventureRisingShaft {
   // art: the level's pictures. pools: the scene's AdventurePools. platforms: its platforms (the
