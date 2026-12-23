@@ -364,16 +364,15 @@ export const AUTUMN_DAM_LEVEL = {
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS, aground: SHAFT_FOOT + 1 }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
-  // And the Rising Shaft's lever: outside, on the clifftop where the water comes from, away from
-  // Rocco (the owner's wish). A scene (the camera must show her), as he's in the tower, the door shut
-  // behind him (on its floor, or on the raft lying a tile over it): she flies up the tower and out
-  // its top doorway (`via`: the cells she flies through, there and back), and turns it; the camera
-  // shows her there, the stair and the stone pile, Rocco on his beam, and goes back down to Pix: the
-  // water rises once it's back (systems/adventure/AdventureRisingShaft.js).
+  // And the Rising Shaft's lever: high on the tower's left wall, under the beam, across from
+  // Rocco's doorway (the owner's choice), on a stone bracket she stands on (`bracket`). A scene
+  // (the camera must show her), as he's in the tower, the door shut behind him (on its floor, or on
+  // the raft lying a tile over it): she flies straight up to it and turns it; the camera shows her
+  // there, Rocco on his beam and the pipe, and goes back down to Pix: the water rises once it's
+  // back (systems/adventure/AdventureRisingShaft.js).
   sidi: { jobs: [...leverJobs, {
-    kind: 'lever', col: 266, row: CLIFF_TOP - 1, starts: 'shaft', side: 1,
-    via: [{ col: 252, row: 12 }, { col: 254, row: 8 }, { col: 258, row: 8 }],
-    scene: { when: { cols: [SHAFT_COLS[0] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 259, row: 5 } },
+    kind: 'lever', col: SHAFT_COLS[0], row: 6, starts: 'shaft', side: -1, bracket: true,
+    scene: { when: { cols: [SHAFT_COLS[0] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 247, row: 6 } },
   }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on

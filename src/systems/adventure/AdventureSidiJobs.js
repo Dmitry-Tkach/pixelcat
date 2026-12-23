@@ -23,6 +23,10 @@ import { ROPE, SIDI_ART, TREE_THICK, makeSidiStandIns, makeSidiTree } from './si
 //   `call: true`: a call spot, for the help key.
 const GATE_OPEN_MS = 700;
 const LEVER_TURN = { fromDeg: -40, toDeg: 40, ms: 250 };
+// A lever on a wall (a job's `bracket`): the stone bracket under it, that it and Sidi stand on,
+// drawn in code (px: its width, reaching from the wall past where she stands, its slab's thickness,
+// the support's depth under it, and its colours).
+const BRACKET = { w: 104, thick: 16, under: 30, stone: 0x8a8278, light: 0xa59d92, dark: 0x3a332d, depth: 2.15 };
 const LADDER_ROW_MS = 70; // the dropped ladder unrolls one cell after another
 // The tree's fall: how long it takes to go over (faster and faster), the little bounce as it lands,
 // the shake, and the dust along it. depth: just behind the tiles (2), so a bank covers its end.
@@ -67,6 +71,7 @@ export class AdventureSidiJobs {
     if (def.kind === 'lever' && def.pulls !== undefined) {
       // The level's own lever (AdventureLevers draws it): she pulls that.
     } else if (def.kind === 'lever' && def.starts) {
+      if (def.bracket) this.makeBracket(x, y, def.side ?? 1);
       job.look = scene.add.image(x, y, scene.art('lever-off')).setOrigin(0.5, 1).setDepth(2.2);
     } else if (def.kind === 'lever') {
       scene.add.image(x, y, SIDI_ART.leverPost).setOrigin(0.5, 1).setDepth(3);
@@ -89,6 +94,21 @@ export class AdventureSidiJobs {
       this.drawRope(job);
     }
     return job;
+  }
+
+  // A stone bracket on a wall, its top at (x, y): from the wall (behind the lever: Sidi stands on
+  // its `side`, facing it, so the wall's on the other) out under the lever and her; a slab on a wedge.
+  makeBracket(x, y, side) {
+    const { w, thick, under, stone, light, dark, depth } = BRACKET;
+    const wall = x + side * (TILE / 2); // the wall's face: the lever's cell's edge
+    const dir = -side; // out from the wall
+    const [l, r] = [Math.min(wall, wall + dir * w), Math.max(wall, wall + dir * w)];
+    const g = this.scene.add.graphics().setDepth(depth);
+    g.fillStyle(dark).fillTriangle(wall, y + thick - 2, wall, y + thick + under + 2, wall + dir * (w * 0.55 + 2), y + thick - 2);
+    g.fillStyle(stone).fillTriangle(wall, y + thick, wall, y + thick + under, wall + dir * w * 0.55, y + thick);
+    g.fillStyle(dark).fillRoundedRect(l - 2, y - 2, r - l + 4, thick + 4, 4);
+    g.fillStyle(stone).fillRoundedRect(l, y, r - l, thick, 3);
+    g.fillStyle(light).fillRect(l + 3, y + 2, r - l - 6, 4);
   }
 
   drawRope(job, cut = false) {

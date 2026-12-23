@@ -108,20 +108,18 @@ describe("The Hidden Dam's Rising Shaft", () => {
     for (const col of [job.col, dam.shaft.pipe.col]) expect(Math.abs(col - job.scene.look.col)).toBeLessThan(halfCols - 1);
   });
 
-  it("has Sidi's lever outside, away from Rocco, on the ground, and her way there clear of walls", () => {
+  it("has Sidi's lever high on the tower's left wall, under the beam, and her flight to it clear of walls", () => {
     const job = dam.sidi.jobs.find((j) => j.starts === 'shaft');
-    expect(job.col).toBeGreaterThan(dam.shaft.pillars.right.cols[1]); // out past the tower's right wall
+    expect(job.col).toBe(dam.shaft.cols[0]); // by the left wall, inside
+    expect(job.row).toBeGreaterThan(dam.shaft.beamRow); // under the beam
+    expect(job.row).toBeLessThan(dam.shaft.top - 2); // over the water's top: dry when it's full
+    expect(job.bracket).toBe(true); // she stands on its bracket
     expect(dam.map[job.row][job.col]).toBe('.');
-    expect(dam.map[job.row + 1][job.col]).toBe('#'); // it stands on the clifftop
-    // From where the scene starts (his feet's cell, inside), through her via cells, to the lever:
-    // no leg of her flight crosses a tile.
+    // From where the scene starts (his feet's cell, inside) to beside the lever: no tile in the way.
     const solid = (x, y) => (dam.map[Math.floor(y / 64)]?.[Math.floor(x / 64)] ?? '.') === '#';
-    const centre = ({ col, row }) => ({ x: (col + 0.5) * 64, y: (row + 0.5) * 64 });
-    const points = [centre({ col: job.scene.when.cols[0], row: job.scene.when.rows[0] - 1 }), ...job.via.map(centre), centre({ col: job.col - 1, row: job.row - 1 })];
-    for (let i = 1; i < points.length; i++) {
-      const [a, b] = [points[i - 1], points[i]];
-      for (let k = 0; k <= 1; k += 0.01) expect(solid(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k), `leg ${i}`).toBe(false);
-    }
+    const a = { x: (job.scene.when.cols[0] + 0.5) * 64, y: (job.scene.when.rows[0] - 0.5) * 64 };
+    const b = { x: (job.col + 1.5) * 64, y: (job.row + 0.5) * 64 };
+    for (let k = 0; k <= 1; k += 0.01) expect(solid(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)).toBe(false);
   });
 
   it("gives Pix a way out 4 tiles tall, its sill on the clifftop", () => {
