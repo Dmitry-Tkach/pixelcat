@@ -19,19 +19,28 @@
 // raftHits: stones the raft takes; the last breaks it.
 // stone: how often Rocco drops one (ms between, from the foot to the top: quicker as he rises), how
 //   long he holds it up first, its shadow showing where it'll land (warnMs, likewise), how hard it
-//   falls (px a second, a second), its size (px across), and how far off his aim may be (px).
+//   falls (px a second, a second), and its size (px across). Each drops straight down from where
+//   it's held, so its shadow never moves.
+//   gapMs: no two stones let go closer together than this, so there's always a way out between them.
 // rocco: how fast he walks along his beam after Pix (px a second); runMs: his running off at the end.
+// helpers: Rocco's two helper rats (the owner's picture, images/previews/tower-trap.png): from
+//   `from` of the way up (0 the foot, 1 the top) they run in along the beam from its right end,
+//   each with a stone, stop over a spot a little to one side of Pix (lead px: one left, one right,
+//   to box him in), hold it up (the stone's warning) and drop it, then run back for another. speed:
+//   their run (px a second); everyMs: their wait for the next stone (from `from` to the top).
 export const SHAFT = {
   rowsPerSecond: 0.6,
   steer: 260,
   raftHits: 3,
-  stone: { everyMs: [2400, 1300], warnMs: [1000, 550], gravity: 1500, size: 44, miss: 40 },
+  stone: { everyMs: [2400, 1300], warnMs: [1000, 550], gravity: 1500, size: 44, gapMs: 450 },
   rocco: { speed: 200, runMs: 1600 },
+  helpers: { count: 2, from: 0.35, speed: 300, everyMs: [2600, 1600], lead: 110 },
 };
 
 // What Rocco says (his stand-in until his art).
 export const SHAFT_LINES = {
   start: 'Rocco: "Going up, kitty? Have some rocks!"',
+  helpers: 'Rocco: "Boys! More rocks!"',
   cracked: 'Your raft is cracking!',
   broke: 'Your raft broke!',
   end: 'Rocco: "Out of rocks?! Next time, cat!"',

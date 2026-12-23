@@ -171,8 +171,12 @@ level.ground(237, 256, SHAFT_FOOT + 1)
   .wall(238, 239, CLIFF_TOP, SHAFT_FOOT - 3) // the tower's left wall: its door at the foot
   .wall(255, 256, CLIFF_TOP, ROWS - 1) // its right wall, into the clifftop
   .put(238, SHAFT_FOOT, 'C') // in the doorway: back here after a fall in
-  // Coins up the shaft, to steer for (and risk a stone).
-  .coins(243, 244, 25).coins(251, 252, 21).coins(244, 245, 17).coins(250, 251, 13)
+  // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
+  // the raft for, before the water covers them; and under one, a moment's cover from the stones.
+  .island(240, 241, 26).coins(240, 241, 25)
+  .island(253, 254, 22).coins(253, 254, 21)
+  .island(240, 241, 18).coins(240, 241, 17)
+  .island(253, 254, 14).coins(253, 254, 13)
   .ground(257, COLS - 1, CLIFF_TOP) // the clifftop, the exit on it
   .put(258, 9, '4') // a squirrel on the clifftop's edge
   // Secret 3: a room under the clifftop: a trapdoor on the clifftop, its hatch seen, a ladder down

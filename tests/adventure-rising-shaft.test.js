@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
-import { crackRaft, roccoStep, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
+import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { readAdventureMap } from '../src/systems/adventureMap.js';
@@ -25,7 +25,7 @@ describe('The Rising Shaft rules', () => {
     // At the top, the stone's shortest drop (from Rocco's hands to the raft, 4 rows): the raft must
     // cross a stone's width and his own in that time.
     const ms = stonePace(1).warnMs + stoneFallMs(4 * 64);
-    expect((SHAFT.steer * ms) / 1000).toBeGreaterThan(SHAFT.stone.size + 46 + SHAFT.stone.miss);
+    expect((SHAFT.steer * ms) / 1000).toBeGreaterThan(SHAFT.stone.size + 46); // its width and his
   });
 
   it('steers the raft within the shaft, and Rocco after him no faster than his speed', () => {
@@ -33,6 +33,24 @@ describe('The Rising Shaft rules', () => {
     expect(steerRaft(100, -1, 100, 0, 200)).toBeCloseTo(100 - SHAFT.steer / 10);
     expect(roccoStep(0, 1000, 1000)).toBe(SHAFT.rocco.speed);
     expect(roccoStep(0, 10, 1000)).toBe(10);
+  });
+
+  it('brings the helpers in partway up, quicker nearer the top, one each side of Pix', () => {
+    expect(helpersAt(0)).toBe(0);
+    expect(helpersAt(SHAFT.helpers.from)).toBe(SHAFT.helpers.count);
+    expect(helperWait(1)).toBeLessThan(helperWait(SHAFT.helpers.from));
+    expect(helperAim(500, 0, 0, 1000)).toBeLessThan(500);
+    expect(helperAim(500, 1, 0, 1000)).toBeGreaterThan(500);
+    expect(helperAim(20, 0, 32, 1000)).toBe(32);
+  });
+
+  it('never lets two stones go too close together', () => {
+    expect(dropAllowed(Infinity)).toBe(true);
+    expect(dropAllowed(SHAFT.stone.gapMs - 1)).toBe(false);
+  });
+
+  it('leaves room between a helper\'s stone and the next: Pix fits between two stones', () => {
+    expect(2 * SHAFT.helpers.lead - SHAFT.stone.size).toBeGreaterThan(46 + 20); // his width, and a little
   });
 
   it('breaks the raft on its last hit', () => {

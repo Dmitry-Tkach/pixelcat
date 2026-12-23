@@ -2,20 +2,24 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
-import { crackRaft, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
+import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
-// Rocco walking his beam over it after Pix and dropping stones (each first held up, its shadow on the
-// water or the raft where it'll land), the raft cracking, and Rocco running off at the top. The raft
+// Rocco walking his beam over it after Pix and dropping stones, joined halfway up by his two helper
+// rats bringing more (each stone first held up, still, its shadow on the raft or the water under it:
+// where it'll land), the stones smashing on the raft (cracking it), on Pix, on the shelves (cover, for
+// a moment) or in the water; and Rocco and his helpers running off at the top. The raft
 // is a platform (systems/AdventurePlatforms.js, a float with steer: true). The scene makes it, calls
 // update every frame, leverPulled when Sidi's job turns the lever, and respawned when Pix is sent
-// back to a checkpoint. Rocco, his beam and the stones are drawn in code: stand-ins until the
-// owner's art.
+// back to a checkpoint. Rocco, his helpers, his beam and the stones are drawn in code: stand-ins
+// until the owner's art (the look: images/previews/tower-trap.png).
 
-const DEPTH = { wall: 1.5, beam: 2.3, rocco: 2.35, stone: 5.2, shadow: 2.45 };
+const DEPTH = { wall: 1.5, beam: 2.3, helper: 2.34, rocco: 2.35, stone: 5.2, shadow: 2.45 };
 const LOOK = { wall: 0x3b332c, brick: 0x2c2520, beam: 0x6b4a2b, beamDark: 0x3e2a17, rope: 0x8a6a44, stone: 0x8d8478, stoneDark: 0x5f574d, shadow: 0x1b1b1b, crack: [0xffffff, 0xd9c2a0, 0xa88b66] };
-const ROCCO = { key: 'rocco-stand-in', w: 64, h: 92, holdUp: 30 }; // holdUp: px over his head he holds a stone
+// Rocco and his helpers' stand-ins: their size (px), and how far over their heads they hold a stone.
+const ROCCO = { key: 'rocco-stand-in', w: 64, h: 92, holdUp: 30 };
+const HELPER = { key: 'rat-helper-stand-in', w: 48, h: 64, holdUp: 26, carry: 18 }; // carry: a stone's height on his shoulder, under his head
 const STONE_KEY = 'shaft-stone';
 // The water pouring in while it rises: down the shaft's right side, from its top to the water, as
 // wide as `width` (px), the world's waterfall pictures (fall-middle, fall-head, fall-splash).
@@ -36,8 +40,8 @@ export class AdventureRisingShaft {
     this.state = 'still'; // 'still' (waiting), 'rising', 'top' (Rocco gone)
     this.levered = false;
     this.ms = 0;
-    this.stoneMs = 0;
     this.stones = [];
+    this.sinceDrop = Infinity; // ms since the last stone was let go (SHAFT.stone.gapMs)
     this.hitsLeft = SHAFT.raftHits;
     makeStandIns(scene);
     const [c0, c1] = def.cols;
@@ -45,6 +49,18 @@ export class AdventureRisingShaft {
     this.drawBeam(c0, c1);
     this.roccoY = def.beamRow * TILE;
     this.rocco = scene.add.image(((c0 + c1 + 1) / 2) * TILE, this.roccoY, ROCCO.key).setOrigin(0.5, 1).setDepth(DEPTH.rocco);
+    // Everyone who drops stones: Rocco, then his helpers (off the beam's right end until they come).
+    this.minX = c0 * TILE + 32;
+    this.maxX = (c1 + 1) * TILE - 32;
+    this.home = (c1 + 1) * TILE - 12;
+    this.throwers = [
+      { kind: 'rocco', look: this.rocco, size: ROCCO },
+      ...Array.from({ length: SHAFT.helpers.count }, (_, i) => ({
+        kind: 'helper', i, size: HELPER,
+        look: scene.add.image(this.home, this.roccoY, HELPER.key).setOrigin(0.5, 1).setDepth(DEPTH.helper),
+      })),
+    ];
+    this.resetThrowers();
     this.makePour(level, (c1 + 0.5) * TILE - POUR.width / 2);
   }
 
@@ -90,7 +106,6 @@ export class AdventureRisingShaft {
     if (this.state === 'still' && this.levered && this.platforms.riding === raft) {
       this.state = 'rising';
       this.ms = 0;
-      this.stoneMs = 0;
       this.hint(SHAFT_LINES.start, 2400);
       this.showPour(1);
       this.scene.audio.playSfx('splash');
@@ -101,44 +116,109 @@ export class AdventureRisingShaft {
       this.pool.surfaceY = row * TILE + FLOAT.ride; // as a pool carrying a raft has it (pools.js waterY)
       this.placePour(ms);
       if (row <= this.def.top) this.reachTop();
-      else this.throwing(ms, row, cat, raft);
+      else this.throwing(ms, shaftProgress(this.surface, this.def.top, row), cat, raft);
     }
     this.fall(ms, cat, raft);
-    if (this.state !== 'top') {
-      this.rocco.x = roccoStep(this.rocco.x, Math.max(this.def.cols[0] * TILE + 32, Math.min((this.def.cols[1] + 1) * TILE - 32, cat.x)), ms);
-      this.rocco.setFlipX(cat.x < this.rocco.x);
-    }
   }
 
-  // Now and then he lifts a stone over his head; a moment later it drops, aimed where Pix is, its
-  // shadow already where it'll land.
-  throwing(ms, row, cat, raft) {
-    const u = shaftProgress(this.surface, this.def.top, row);
+  // ----- The stones -----
+  // Each thrower walks to a spot, stops, lifts a stone over his head (the warning: its shadow under
+  // it, where it'll land) and lets it drop straight down. Rocco follows Pix and lifts one every so
+  // often; each helper, once they've come, runs in from the beam's right end with a stone to a spot
+  // just to one side of Pix, and back for another. No two stones are let go too close together.
+  throwing(ms, u, cat, raft) {
     const { everyMs, warnMs } = stonePace(u);
-    this.stoneMs += ms;
-    if (this.held) {
-      this.held.ms -= ms;
-      this.held.look.setPosition(this.rocco.x, this.roccoY - ROCCO.h - ROCCO.holdUp);
-      this.held.shadow.setPosition(this.held.aim, raft.body.top + 4);
-      if (this.held.ms <= 0) this.drop();
-      return;
+    this.sinceDrop += ms;
+    if (helpersAt(u) && !this.helpersCame) {
+      this.helpersCame = true;
+      this.hint(SHAFT_LINES.helpers, 1800);
     }
-    if (this.stoneMs < everyMs) return;
-    this.stoneMs = 0;
-    const aim = cat.x + (Math.random() * 2 - 1) * SHAFT.stone.miss;
-    const look = this.scene.add.image(this.rocco.x, this.roccoY - ROCCO.h - ROCCO.holdUp, STONE_KEY).setDepth(DEPTH.stone);
-    const shadow = this.scene.add.ellipse(aim, raft.body.top + 4, SHAFT.stone.size * 1.2, 12, LOOK.shadow, 0.45).setDepth(DEPTH.shadow);
-    this.scene.tweens.add({ targets: shadow, scaleX: { from: 0.4, to: 1 }, duration: warnMs + stoneFallMs(raft.body.top - this.roccoY) });
-    // He holds it up for the warning, then drops it from over where it'll land.
-    this.held = { look, shadow, aim, ms: warnMs };
+    for (const t of this.throwers) {
+      if (t.held) { this.holding(t, ms, raft); continue; }
+      if (t.kind === 'rocco') {
+        t.look.x = roccoStep(t.look.x, Math.max(this.minX, Math.min(this.maxX, cat.x)), ms);
+        t.look.setFlipX(cat.x < t.look.x);
+        t.waitMs -= ms;
+        if (t.waitMs <= 0) { t.waitMs = everyMs; this.lift(t, warnMs, raft); }
+      } else if (t.i < helpersAt(u)) {
+        this.helping(t, ms, u, warnMs, cat, raft);
+      }
+    }
   }
 
-  drop() {
-    const { look, shadow, aim } = this.held;
-    this.held = null;
-    look.setX(aim);
-    this.rocco.x = aim; // he leans over and lets go above it
-    this.stones.push({ look, shadow, vy: 0 });
+  // A helper: waiting off the beam, running in with a stone, or running back for another.
+  helping(t, ms, u, warnMs, cat, raft) {
+    const step = SHAFT.helpers.speed * (ms / 1000);
+    if (t.state === 'away') {
+      t.waitMs -= ms;
+      if (t.waitMs > 0) return;
+      t.state = 'in';
+      t.look.setVisible(true).setX(this.home);
+      t.carried = this.scene.add.image(t.look.x, 0, STONE_KEY).setDepth(DEPTH.stone);
+    }
+    const target = t.state === 'in' ? helperAim(cat.x, t.i, this.minX, this.maxX) : this.home;
+    t.look.x += Math.max(-step, Math.min(step, target - t.look.x));
+    t.look.setFlipX(target < t.look.x || (t.state === 'in' && Math.abs(target - t.look.x) < 1 && cat.x < t.look.x));
+    t.carried?.setPosition(t.look.x, t.look.y - HELPER.h + HELPER.carry);
+    if (Math.abs(target - t.look.x) > 1) return;
+    if (t.state === 'in') {
+      t.state = 'back';
+      this.lift(t, warnMs, raft, t.carried);
+      t.carried = null;
+    } else {
+      t.state = 'away';
+      t.look.setVisible(false);
+      t.waitMs = helperWait(u);
+    }
+  }
+
+  // He stops and lifts a stone over his head; its shadow shows where it'll land.
+  lift(t, warnMs, raft, look = this.scene.add.image(0, 0, STONE_KEY).setDepth(DEPTH.stone)) {
+    const x = t.look.x;
+    look.setPosition(x, t.look.y - t.size.h - t.size.holdUp);
+    const shadow = this.scene.add.ellipse(x, this.landY(x, raft), SHAFT.stone.size * 1.2, 12, LOOK.shadow, 0.45).setDepth(DEPTH.shadow);
+    this.scene.tweens.add({ targets: shadow, scaleX: { from: 0.4, to: 1 }, duration: warnMs + stoneFallMs(raft.body.top - this.roccoY) });
+    t.held = { look, shadow, ms: warnMs };
+  }
+
+  // Holding it up, still; when the warning's over (and the last stone's far enough gone), he lets go.
+  holding(t, ms, raft) {
+    const { held } = t;
+    held.ms -= ms;
+    held.shadow.setY(this.landY(held.look.x, raft));
+    if (held.ms > 0 || !dropAllowed(this.sinceDrop)) return;
+    t.held = null;
+    this.sinceDrop = 0;
+    this.stones.push({ look: held.look, shadow: held.shadow, vy: 0 });
+  }
+
+  // Where a stone at x lands: on a shelf if one's in its way, else on the raft if it's under it, else
+  // on the water.
+  landY(x, raft) {
+    const over = raft.body.enable && x > raft.body.left && x < raft.body.right;
+    const below = over ? raft.body.top + 4 : this.pool.surfaceY;
+    for (let row = this.def.beamRow + 1; row * TILE < below; row++) {
+      if (this.scene.groundLayer.getTileAtWorldXY(x, row * TILE)) return row * TILE + 4;
+    }
+    return below;
+  }
+
+  // Everyone back where they start: Rocco in the middle of his beam, his helpers off it, nothing held.
+  resetThrowers() {
+    for (const t of this.throwers) {
+      for (const look of [t.held?.look, t.held?.shadow, t.carried]) look?.destroy();
+      t.held = null;
+      t.carried = null;
+      if (t.kind === 'rocco') {
+        t.waitMs = SHAFT.stone.everyMs[0];
+      } else {
+        t.state = 'away';
+        t.waitMs = t.i * SHAFT.helpers.everyMs[0] * 0.5; // one after the other
+        t.look.setVisible(false).setX(this.home);
+      }
+    }
+    this.helpersCame = false;
+    this.sinceDrop = Infinity;
   }
 
   // Each stone falls: on Pix, a heart; on the raft, a crack (the last breaks it); in the water, a splash.
@@ -157,6 +237,8 @@ export class AdventureRisingShaft {
       } else if (raft.body.enable && y + r >= raft.body.top && x > raft.body.left && x < raft.body.right) {
         this.crack(raft, x);
         this.shatter(stone);
+      } else if (this.scene.groundLayer.getTileAtWorldXY(x, y + r)) {
+        this.shatter(stone); // on a shelf: cover, for a moment, as the water lifts him past it
       } else if (y >= this.pool.surfaceY) {
         this.scene.pools.splash(this.pool, x);
         this.shatter(stone, false);
@@ -191,14 +273,13 @@ export class AdventureRisingShaft {
   reachTop() {
     this.state = 'top';
     if (this.pour) this.scene.tweens.add({ targets: Object.values(this.pour).filter(Boolean), alpha: 0, duration: POUR.fadeMs });
-    this.held?.look.destroy();
-    this.held?.shadow.destroy();
-    this.held = null;
+    for (const t of this.throwers) for (const look of [t.held?.look, t.held?.shadow, t.carried]) look?.destroy();
     this.hint(SHAFT_LINES.end, 2600);
     const away = (this.def.cols[1] + 8) * TILE;
-    this.rocco.setFlipX(false);
-    this.scene.tweens.add({ targets: this.rocco, x: away, duration: SHAFT.rocco.runMs, ease: 'Quad.easeIn' });
-    this.scene.tweens.add({ targets: this.rocco, alpha: 0, delay: SHAFT.rocco.runMs * 0.6, duration: SHAFT.rocco.runMs * 0.4 });
+    const runners = this.throwers.filter((t) => t.look.visible).map((t) => t.look);
+    for (const look of runners) look.setFlipX(false);
+    this.scene.tweens.add({ targets: runners, x: away, duration: SHAFT.rocco.runMs, ease: 'Quad.easeIn' });
+    this.scene.tweens.add({ targets: runners, alpha: 0, delay: SHAFT.rocco.runMs * 0.6, duration: SHAFT.rocco.runMs * 0.4 });
   }
 
   /** Pix is back at a checkpoint: unless it's done, the water's down again, the raft mended (the platforms put it back), and it all waits for him on the raft. */
@@ -209,9 +290,7 @@ export class AdventureRisingShaft {
     this.pool.surfaceY = this.surface * TILE + FLOAT.ride;
     this.showPour(0);
     this.hitsLeft = SHAFT.raftHits;
-    this.held?.look.destroy();
-    this.held?.shadow.destroy();
-    this.held = null;
+    this.resetThrowers();
     for (const stone of [...this.stones]) this.shatter(stone, false);
   }
 
@@ -238,9 +317,23 @@ export class AdventureRisingShaft {
   }
 }
 
-// Rocco and his stones, until the owner draws them: a rat in a purple coat and a dark hat; a rough
-// grey stone.
+// Rocco, his helpers and his stones, until the owner draws them: a rat in a purple coat and a dark
+// hat; small brown rats in red bandanas; a rough grey stone.
 function makeStandIns(scene) {
+  if (!scene.textures.exists(HELPER.key)) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    const { w, h } = HELPER;
+    g.lineStyle(4, 0xc48a8a).beginPath().moveTo(w * 0.25, h - 10).lineTo(3, h - 22).strokePath(); // tail
+    g.fillStyle(0x6e4a2e).fillRect(w * 0.34, h - 12, 7, 12).fillRect(w * 0.56, h - 12, 7, 12); // legs
+    g.fillStyle(0x8a5e3b).fillRoundedRect(w * 0.2, h - 40, w * 0.6, 30, 10); // body
+    g.fillStyle(0x8a5e3b).fillCircle(w * 0.55, h - 46, 12); // head
+    g.fillStyle(0x8a5e3b).fillTriangle(w * 0.62, h - 50, w * 0.98, h - 44, w * 0.62, h - 38); // snout
+    g.fillStyle(0xd99a9a).fillCircle(w * 0.38, h - 56, 5); // ear
+    g.fillStyle(0xd23b2a).fillRect(w * 0.3, h - 60, w * 0.5, 7); // the red bandana
+    g.fillStyle(0x111111).fillCircle(w * 0.68, h - 49, 2); // eye
+    g.generateTexture(HELPER.key, w, h);
+    g.destroy();
+  }
   if (!scene.textures.exists(ROCCO.key)) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     const { w, h } = ROCCO;
