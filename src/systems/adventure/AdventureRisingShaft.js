@@ -504,18 +504,27 @@ export class AdventureRisingShaft {
 }
 
 // Rocco, his helpers and his stones, until the owner draws them: a rat in a purple coat and a dark
-// hat; small brown rats, bare-headed; a rough grey stone.
+// hat; small brown rats in purple hoods and black bandit masks (the owner's design,
+// images/sprites/rat-helper/design.png); a rough grey stone.
 function makeStandIns(scene) {
   if (!scene.textures.exists(HELPER.key)) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     const { w, h } = HELPER;
-    g.lineStyle(4, 0xc48a8a).beginPath().moveTo(w * 0.25, h - 10).lineTo(3, h - 22).strokePath(); // tail
-    g.fillStyle(0x6e4a2e).fillRect(w * 0.34, h - 12, 7, 12).fillRect(w * 0.56, h - 12, 7, 12); // legs
-    g.fillStyle(0x8a5e3b).fillRoundedRect(w * 0.2, h - 40, w * 0.6, 30, 10); // body
-    g.fillStyle(0x8a5e3b).fillCircle(w * 0.55, h - 46, 12); // head
-    g.fillStyle(0x8a5e3b).fillTriangle(w * 0.62, h - 50, w * 0.98, h - 44, w * 0.62, h - 38); // snout
-    g.fillStyle(0xd99a9a).fillCircle(w * 0.38, h - 56, 5); // ear
-    g.fillStyle(0x111111).fillCircle(w * 0.68, h - 49, 2); // eye
+    g.lineStyle(4, 0xd98c8c).beginPath().moveTo(w * 0.25, h - 10).lineTo(3, h - 22).strokePath(); // tail
+    g.fillStyle(0xe8a0a0).fillRect(w * 0.32, h - 5, 9, 5).fillRect(w * 0.56, h - 5, 9, 5); // bare pink feet
+    g.fillStyle(0x45403f).fillRect(w * 0.32, h - 14, 8, 10).fillRect(w * 0.56, h - 14, 8, 10); // dark grey trousers
+    g.fillStyle(0x6b4a2e).fillRoundedRect(w * 0.2, h - 40, w * 0.6, 28, 8); // the ragged brown tunic
+    g.fillStyle(0x3d2a1a).fillRect(w * 0.2, h - 22, w * 0.6, 4); // its belt
+    g.fillStyle(0xc9ced4).fillRect(w * 0.47, h - 23, 5, 6); // the silver buckle
+    g.fillStyle(0x5b3f86).fillRect(w * 0.24, h - 42, w * 0.52, 6); // the purple neck scarf
+    g.fillStyle(0x8a5e3b).fillCircle(w * 0.55, h - 48, 12); // head
+    g.fillStyle(0xe9d3b6).fillTriangle(w * 0.62, h - 52, w * 0.98, h - 46, w * 0.62, h - 40); // cream snout
+    g.fillStyle(0xd8707a).fillCircle(w * 0.97, h - 46, 2.5); // pink nose
+    g.fillStyle(0x8a5e3b).fillCircle(w * 0.4, h - 60, 6); // ear
+    g.fillStyle(0xe8a0a0).fillCircle(w * 0.4, h - 60, 3.5);
+    g.fillStyle(0x5b3f86).fillRect(w * 0.36, h - 60, w * 0.4, 9).fillTriangle(w * 0.36, h - 58, w * 0.18, h - 62, w * 0.22, h - 50); // the purple hood, its knot's ends behind
+    g.fillStyle(0x111111).fillRect(w * 0.55, h - 51, w * 0.3, 5); // the black bandit mask
+    g.fillStyle(0xffffff).fillCircle(w * 0.7, h - 49, 1.5); // an eye in it
     g.generateTexture(HELPER.key, w, h);
     g.destroy();
   }
