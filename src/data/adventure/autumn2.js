@@ -125,6 +125,10 @@ const RAFT = { from: 152, to: 154, end: 190 };
 // from the far tower: no leap from it there, past the last lever (tests/adventure-dam.test.js).
 const ROCKS = [{ col: 160, top: 29 }, { col: 167, top: 26 }, { col: 176, top: 23 }];
 // Sidi's levers, on the dam's walkway (its top, row 20), each over the gate it opens.
+// Sidi's scenes at the levers: the camera's middle this many rows under the lever. The view is about
+// 11 rows high, so she (up to 2 rows over the lever's foot) and the gate's top both show. (Halfway
+// down to him, it was, and she was cut off at the top: the owner couldn't see her.)
+const SIDI_SCENE_LOOK = 2;
 const DAM_LEVERS = [{ col: 166, row: 19, sidi: true }, { col: 170, row: 19, sidi: true }, { col: 174, row: 19, sidi: true }];
 level.wall(143, 149, 20, ROWS - 1) // the left tower: up onto it from the walkway's end
   .ground(150, 190, VALLEY_FLOOR)
@@ -203,8 +207,9 @@ export const DAM_PUZZLE = { floor: VALLEY_FLOOR - 1, stages: STAGES, farTower: F
 // the three cells in front of the rock, on the raft's deck at that stage's water.
 const leverJobs = DAM_LEVERS.map((lever, i) => {
   const surface = i ? STAGES[i - 1] : VALLEY_FLOOR - 1;
-  // The camera looks between her lever and him, so both show, and the gate opening under it.
-  const look = { col: lever.col + 0.5, row: Math.round((lever.row + surface) / 2) };
+  // The camera looks at her lever, a little under it (SIDI_SCENE_LOOK), so she shows whole as she
+  // lands and pulls it, with the gate opening under it.
+  const look = { col: lever.col + 0.5, row: lever.row + SIDI_SCENE_LOOK };
   return { kind: 'lever', col: lever.col, row: lever.row, pulls: i, side: 1, scene: { when: { cols: [ROCKS[i].col - 3, ROCKS[i].col - 1], rows: [surface - 1, surface - 1] }, look, inTime: true } };
 });
 
