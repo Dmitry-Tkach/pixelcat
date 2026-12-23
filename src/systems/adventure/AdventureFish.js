@@ -5,7 +5,8 @@ import { FISH, fishAt, touchesFish } from '../../data/adventure/fish.js';
 // splashing, its tail flicking. Touching one hurts the cat; a round knocks it out, spinning back into
 // the water, until its next leap. The scene calls update every frame.
 export class AdventureFish {
-  // water: the level's AdventureWater (its surface, and its splash). hurt(fromX): the cat is hurt.
+  // water: the water a fish leaps from, at x (px): { surfaceY, splash(x, sound) }: a gap's
+  // (AdventureWater) or a pool's, whose surface may rise. hurt(fromX): the cat is hurt.
   // spend(round): uses up a round that hit a fish.
   constructor(scene, fish, { art, water, hurt, spend }) {
     this.scene = scene;
@@ -28,13 +29,14 @@ export class AdventureFish {
     const view = this.scene.cameras.main.worldView;
     const frame = this.frames[Math.floor(this.ms / FISH.flapMs) % 2];
     for (const f of this.fish) {
-      const place = fishAt(f.def, this.ms, this.water.surfaceY, TILE);
+      const water = this.water(f.def.col * TILE + TILE / 2);
+      const place = fishAt(f.def, this.ms, water.surfaceY, TILE);
       const up = Boolean(place);
       // Leaving the water or diving back in, it splashes, with its own small sounds, if it's where
       // the camera can see.
       if (up !== f.wasUp) {
         const x = place?.x ?? f.look.x;
-        if (x > view.left && x < view.right) this.water.splash(x, up ? 'fishLeap' : 'fishDive');
+        if (x > view.left && x < view.right) water.splash(x, up ? 'fishLeap' : 'fishDive');
         f.wasUp = up;
       }
       if (!place || f.out === place.leap) {
@@ -66,7 +68,7 @@ export class AdventureFish {
     f.falling = true;
     this.scene.audio.playSfx('bump');
     this.scene.tweens.add({
-      targets: f.look, y: this.water.surfaceY + TILE, angle: f.look.angle + 540, duration: 600, ease: 'Quad.easeIn',
+      targets: f.look, y: this.water(place.x).surfaceY + TILE, angle: f.look.angle + 540, duration: 600, ease: 'Quad.easeIn',
       onComplete: () => { f.falling = false; f.look.setVisible(false); },
     });
   }

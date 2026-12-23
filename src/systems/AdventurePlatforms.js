@@ -8,6 +8,7 @@ import { drawWheel } from './adventure/wheelLook.js';
 import { ARROW_STONE, arrowAngle, hitsStone, stoneTextures } from './adventure/arrowStones.js';
 import { MILL_SEAT } from '../data/adventure/millArt.js';
 import { CRUMBLING } from '../data/adventure/crumbling.js';
+import { FLOAT } from './adventure/pools.js';
 
 // Platforms that move or fall, in an adventure level:
 //   moving logs (the level's `movers`) glide to and fro along their path, pausing at each end. The
@@ -19,6 +20,9 @@ import { CRUMBLING } from '../data/adventure/crumbling.js';
 //   a log with { picture } wears that picture of the world's (its top where a log's planks are).
 //   arrow stones (a log with { arrow: true }, adventure/arrowStones.js) are logs of stone with a green
 //   arrow showing which way they go next: a round turns one back; three freeze rounds stop it.
+//   floating bridges (the level's `floats`, adventure/pools.js) lie on a pool's water and ride its
+//   surface up as it rises (the owner's Hidden Dam: each lever lifts the bridge a step). Ridden as a
+//   log is: one that moves up and down with the water instead of along a path.
 //   crumbling leaves (map letter %) shake when he lands, fall soon after, and grow back. Leaves side
 //   by side are one ledge, and go together. Cracked floor (map letter Z) is the same, but in the
 //   ground, and once broken it's gone for good: the secret under it stays open.
@@ -45,7 +49,8 @@ function fitBody(leaf) {
 }
 
 export class AdventurePlatforms {
-  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], canLand }) {
+  // floatSurface(i): pool i's water surface now (px), for the floating bridges on it.
+  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], floats = [], floatSurface = () => null, canLand }) {
     this.scene = scene;
     this.cat = cat;
     this.art = art;
@@ -83,6 +88,17 @@ export class AdventurePlatforms {
         this.stones.push(log);
       }
       log.waitMs = parks ? Infinity : LOG.pauseMs; // a parking stone waits to be called
+    }
+    // Floating bridges: planks as wide as the bridge, their top FLOAT.ride over the water.
+    this.floatSurface = floatSurface;
+    for (const { from, to, pool } of floats) {
+      const surface = floatSurface(pool) ?? 0;
+      const width = (to - from + 1) * TILE;
+      const deck = scene.add.tileSprite(from * TILE, surface - FLOAT.ride - LOG.plankTop, width, TILE, art('bridge')).setOrigin(0, 0).setDepth(LOG.depth);
+      this.logs.add(deck);
+      deck.body.setSize(width, LOG.plankHeight).setOffset(0, LOG.plankTop);
+      deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
+      deck.floatsOn = pool;
     }
     // Water wheels: the wheel drawn behind, and its seats, logs as wide as seatWidth.
     this.wheels = wheels.map((options) => {
@@ -166,6 +182,7 @@ export class AdventurePlatforms {
     this.turnWheels(ms);
     for (const log of this.logs.getChildren()) {
       if (log.seatIndex !== undefined) continue; // a wheel's seat (turnWheels)
+      if (log.floatsOn !== undefined) { this.floatOn(log, dt); continue; }
       if (log.mark && updateTrapIce(this.scene, log, ms, this.stoneBox(log))) {
         log.body.setVelocity(0, 0); // a frozen arrow stone: still
         continue;
@@ -195,6 +212,15 @@ export class AdventurePlatforms {
       log.body.setVelocity((dx / distance) * log.speed, (dy / distance) * log.speed);
     }
     this.showArrows();
+  }
+
+  // A floating bridge keeps its deck FLOAT.ride over its pool's water: given the speed that takes it
+  // there this frame, so he rides it up as a log carries him (its speed, not a jump to its place).
+  floatOn(deck, dt) {
+    const surface = this.floatSurface(deck.floatsOn);
+    if (surface === null || dt <= 0) { deck.body.setVelocity(0, 0); return; }
+    const top = surface - FLOAT.ride;
+    deck.body.setVelocity(0, (top - deck.body.top) / dt);
   }
 
   // Each arrow stone's arrow, on its face, pointing the way it's going next.

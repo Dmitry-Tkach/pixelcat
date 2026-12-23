@@ -15,10 +15,12 @@
 //   walk a drawbridge, once it's down (systems/adventure/drawbridges.js);
 //   bounce off a mushroom or an angry mushroom (data/adventure/traps.js), much higher than a jump
 //   (see mushroomReach);
-//   swim (systems/adventure/pools.js): falling into a pool he lands in its water; in it he moves to
-//   any water cell next to him, climbs out onto a bank beside him, or, at its surface, leaps out
-//   (SWIM_REACH, less than a jump). A lever raises the water a stage: what he reaches at one stage
-//   counts its levers, and the water rises that many stages, until nothing new opens up.
+//   pools (systems/adventure/pools.js): their water costs a heart, as a gap's does, so he never
+//   stands or lands in it; a floating bridge on one (floats) is a floor at its surface. In a pool
+//   that says { swim: true }, he swims: he moves to any water cell next to him, climbs out onto a
+//   bank beside him, or, at its surface, leaps out (SWIM_REACH, less than a jump). A lever raises
+//   the water a stage: what he reaches at one stage counts its levers, and the water rises that many
+//   stages, until nothing new opens up.
 //   hang from a rope (data/adventure/ropes.js): he catches it by jumping to where his feet would be
 //   as he hangs (a little less than he can: he really catches it as his paws reach it); he slides
 //   along it to the next column (down a sloping rope only; either way along a level one, as he can
@@ -34,7 +36,7 @@ import { guardianSolid } from './adventure/trapLogic.js';
 import { wheelCells } from './adventure/wheels.js';
 import { sidiHelpCells } from './adventure/sidiPlan.js';
 import { drawbridgeCells } from './adventure/drawbridges.js';
-import { poolAt, poolSurface } from './adventure/pools.js';
+import { poolAt, poolSurface, swimsIn } from './adventure/pools.js';
 import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
 import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
@@ -127,15 +129,23 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   // Each mushroom's cell, and how far its bounce takes him.
   const bounces = new Map((level.traps ?? []).filter((t) => BOUNCE_KINDS.includes(t.kind))
     .map((t) => [key(t.col, t.row), mushroomReach(level.world, t.kind)]));
+  // Pools' water, at this stage: he swims in a pool that says so; any other's costs a heart (water
+  // he can't stand in or land in, as a gap's). A floating bridge (floats) rides its pool's surface:
+  // he stands on it, a row over the surface, at this stage's height.
+  const pools = level.pools ?? [];
+  const deadly = (c, r) => { const pool = poolAt(pools, c, r, stage); return pool !== null && !swimsIn(pool); };
+  for (const { from, to, pool } of level.floats ?? []) {
+    const surface = poolSurface(pools[pool], stage);
+    for (let c = from; c <= to; c++) logs.add(key(c, surface));
+  }
   const floor = (c, r) => inside(c, r) && (tiles[r][c] >= 0 || blocks.has(key(c, r)) || logs.has(key(c, r)) || leaves.has(key(c, r)));
-  const standableAt = (c, r) => inside(c, r) && r > 0 && !solid(c, r) && !solid(c, r - 1) && !spikes.has(key(c, r)) && floor(c, r + 1);
+  const standableAt = (c, r) => inside(c, r) && r > 0 && !solid(c, r) && !solid(c, r - 1) && !spikes.has(key(c, r)) && !deadly(c, r) && floor(c, r + 1);
   const standTable = new Uint8Array(cols * rows);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) standTable[r * cols + c] = standableAt(c, r) ? 1 : 0;
   const standable = (c, r) => inside(c, r) && standTable[r * cols + c] === 1;
-  // Water he swims in, at this stage: a pool's cell that isn't solid.
-  const pools = level.pools ?? [];
+  // Water he swims in, at this stage: a swimming pool's cell that isn't solid.
   // He's taller than a cell (about 1.4), so in the water, as on land, he needs the cell above clear.
-  const swimmable = (c, r) => inside(c, r) && !solid(c, r) && !solid(c, r - 1) && poolAt(pools, c, r, stage) !== null;
+  const swimmable = (c, r) => inside(c, r) && !solid(c, r) && !solid(c, r - 1) && swimsIn(poolAt(pools, c, r, stage));
   const atSurface = (c, r) => swimmable(c, r) && r === poolSurface(poolAt(pools, c, r, stage), stage);
   // Ropes: where his feet are as he hangs, in each column along each rope, with room for him (as on
   // land, the cell over his feet clear too). `ropeNext` links each to the next column's on its rope,
@@ -173,7 +183,7 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   // Where he lands, falling from this cell: the first cell down with a floor, or null if he falls out.
   const landing = (c, r) => {
     for (let y = r; y < rows; y++) {
-      if (solid(c, y) || spikes.has(key(c, y))) return null;
+      if (solid(c, y) || spikes.has(key(c, y)) || deadly(c, y)) return null;
       if (standable(c, y) || swimmable(c, y)) return key(c, y);
     }
     return null;

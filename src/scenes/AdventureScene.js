@@ -11,6 +11,7 @@ import { BACKDROPS } from '../data/adventure/backdrop.js';
 import { DECOR } from '../data/adventure/decor.js';
 import { moodAt } from '../data/adventure/moods.js';
 import { WATER } from '../data/adventure/water.js';
+import { swimsIn } from '../systems/adventure/pools.js';
 import { AdventureWater } from '../systems/adventure/AdventureWater.js';
 import { cellRandom, placeDecor } from '../systems/adventure/decorPlacement.js';
 import { TILE_VARIANTS, TILE_VARIANT_SHARE } from '../data/adventure/tileVariants.js';
@@ -235,6 +236,8 @@ export class AdventureScene extends Phaser.Scene {
       movers: level.movers,
       wheels: level.wheels,
       leaves: this.layout.objects.filter((o) => o.type === 'leaves' || o.type === 'cracked'),
+      floats: level.floats, // floating bridges, on the pools' water
+      floatSurface: (i) => this.pools.pools[i]?.surfaceY ?? null,
       canLand: () => !this.holdingOn,
     });
     this.traps.addColliders(this.cat, this.enemies, () => !this.holdingOn);
@@ -285,7 +288,7 @@ export class AdventureScene extends Phaser.Scene {
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises
     // Fish leaping out of the water: they hurt the cat, and a round knocks one out (data/adventure/fish.js).
     this.fish = new AdventureFish(this, level.fish ?? [], {
-      art: this.art, water: this.water, hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet),
+      art: this.art, water: (x) => this.waterAt(x), hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet),
     });
     this.poolFish = new AdventurePoolFish(this, level.poolFish ?? [], { art: this.art, hurt: (fromX) => this.hurt(fromX), spend: (bullet) => this.moves.bulletStops(bullet) });
     // The giant behind the trees, if the level has one (data/adventure/giant.js).
@@ -1372,6 +1375,7 @@ export class AdventureScene extends Phaser.Scene {
     this.dam.update(ms);
     this.swimming.update(ms);
     this.levers.update(this.cat);
+    this.drownInPools();
     if (!this.water.any || !this.water.over(this.cat.x)) return;
     const { body } = this.cat;
     if (!this.splashed && body.bottom > this.water.surfaceY && body.velocity.y > 0) {
@@ -1386,6 +1390,28 @@ export class AdventureScene extends Phaser.Scene {
   fellOnPitThorns(spike) {
     this.effects.impact(this.cat.x, spike.y, 0.6);
     this.fellOut();
+  }
+
+  // The water at x (px), for what leaps from it (fish): a pool's, if one is there (its surface as it
+  // is now, risen perhaps), else the gaps'.
+  waterAt(x) {
+    const pool = this.pools.pools.find((p) => x >= p.x && x < p.x + p.w);
+    if (!pool) return this.water;
+    return { surfaceY: pool.surfaceY, splash: (at, sound) => this.pools.splash(pool, at, sound) };
+  }
+
+  // A pool he doesn't swim in (systems/adventure/pools.js): its water is a gap's, a splash as he
+  // reaches it and, a little way under, a heart and back to the checkpoint. (A flood's own catch is
+  // AdventureFlood's.)
+  drownInPools() {
+    const { body } = this.cat;
+    const pool = this.pools.at(body.center.x, body.bottom);
+    if (!pool || swimsIn(pool.def) || this.flood.rising(pool)) { this.poolSplashed = false; return; }
+    if (!this.poolSplashed && body.velocity.y > 0) {
+      this.poolSplashed = true;
+      this.pools.splash(pool, this.cat.x);
+    }
+    if (body.top > pool.surfaceY + WATER.sinkPx) { this.poolSplashed = false; this.fellOut(); }
   }
 
   fellOut() {

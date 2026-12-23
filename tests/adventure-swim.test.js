@@ -9,7 +9,7 @@ import { everUnderwater, poolDecor } from '../src/systems/adventure/poolDecor.js
 import { POOL_FISH, poolFishAt } from '../src/data/adventure/fish.js';
 
 // A pool from row 5 to row 8, columns 6 to 11, rising to row 3 at stage 1.
-const pool = { cols: [6, 11], bottom: 8, surface: 5, stages: [3] };
+const pool = { cols: [6, 11], bottom: 8, surface: 5, stages: [3], swim: true }; // a pool he swims in (none of the game's do now)
 
 describe('a pool', () => {
   it('rises a stage at a time, and stays at its last', () => {
@@ -53,7 +53,7 @@ const well = (withLever) => {
     .put(1, 9, '@').put(16, 3, 'E').put(9, 16, 'o');
   return {
     id: 'well', world: 'autumn', map: b.rows(),
-    pools: [{ cols: [6, 11], bottom: 17, surface: 12, stages: [5] }],
+    pools: [{ cols: [6, 11], bottom: 17, surface: 12, stages: [5], swim: true }],
     levers: withLever ? [{ col: 3, row: 9 }] : [],
   };
 };
@@ -137,7 +137,7 @@ describe('the route checker in a low gap under the water', () => {
   const gap = (rows) => {
     const b = mapBuilder(16, 12).ground(0, 15, 9).ground(0, 3, 4).put(1, 3, '@').put(14, 8, 'E')
       .fill(8, 9, 5, 8).hollow(8, 9, 9 - rows, 8).put(8, 8, 'o');
-    return { id: 'gap', world: 'autumn', map: b.rows(), pools: [{ cols: [4, 15], bottom: 8, surface: 5 }] };
+    return { id: 'gap', world: 'autumn', map: b.rows(), pools: [{ cols: [4, 15], bottom: 8, surface: 5, swim: true }] };
   };
   it('lets him swim through a gap two rows high, not one', () => {
     const coin = (level) => adventureRoutes(level).unreachable.some((o) => o.col === 8 && o.row === 8);
@@ -179,5 +179,18 @@ describe('a flood (the dam bursting)', () => {
     expect(poolProblems({ map, pools: [pool] })).toEqual([]);
     expect(poolProblems({ map, pools: [{ ...pool, flood: { ...pool.flood, top: 9 } }] })).toHaveLength(1);
     expect(poolProblems({ map, pools: [{ ...pool, stages: [5], flood: pool.flood }] })).toHaveLength(1);
+  });
+});
+
+describe("a pool he doesn't swim in (the owner, 2026-12-23: no swimming)", () => {
+  it('costs a heart, as a gap\'s water does: he never stands or lands in it', async () => {
+    const { adventureRoutes } = await import('../src/systems/adventureRoutes.js');
+    const { mapBuilder } = await import('../src/data/adventure/mapBuilder.js');
+    // A bank, a pool too wide to jump, a far bank with the portal.
+    const b = mapBuilder(40, 12).ground(0, 39, 9).put(1, 8, '@').put(38, 8, 'E').ground(8, 31, 11);
+    const level = { id: 'p', world: 'autumn', map: b.rows(), pools: [{ cols: [8, 31], bottom: 10, surface: 9 }] };
+    expect(adventureRoutes(level).portal).toBe(false);
+    // A floating bridge on it: he walks over.
+    expect(adventureRoutes({ ...level, floats: [{ from: 9, to: 30, pool: 0 }] }).portal).toBe(true);
   });
 });

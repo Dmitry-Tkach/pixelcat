@@ -1,8 +1,10 @@
-// A level's pools: water with a floor, that the cat swims in (data/adventure/swim.js), unlike the
-// bottomless gaps' water that costs a heart (systems/adventure/water.js). Plain code, no Phaser, so
-// the scene, the route checker and the tests share it.
+// A level's pools: water with a floor, that can rise (levers, a flood) and carry floating bridges
+// (floats). The owner (2026-12-23): the cat doesn't swim any more, so a pool's water costs a heart
+// and sends him back to his checkpoint, as the bottomless gaps' water does (systems/adventure/
+// water.js), unless the pool says { swim: true } (data/adventure/swim.js: kept for a pool that
+// wants it). Plain code, no Phaser, so the scene, the route checker and the tests share it.
 //
-// A level lists them as pools: [{ cols: [from, to], bottom, surface, stages }]:
+// A level lists them as pools: [{ cols: [from, to], bottom, surface, stages, swim }]:
 //   cols: the columns the water fills; bottom: its lowest row (the floor is under it);
 //   surface: the row its surface is at, at first (the water fills that row and down);
 //   stages: the rows its surface rises to, one a stage (a lever opening a dam gate: levers), in order.
@@ -13,6 +15,15 @@
 //     checkpoint, and it sinks back to its surface (systems/adventure/AdventureFlood.js). Over ground
 //     it rises over, each column's water stops at the ground under it (poolSegments).
 // A level's levers: [{ col, row }]: each pulled raises the water a stage (the dam's gates).
+// A level's floats: [{ from, to, pool }]: a floating bridge across columns from..to on pool `pool`
+// (its index in pools), riding its surface as it rises (systems/AdventurePlatforms.js).
+
+/** Whether he swims in a pool's water; if not, it costs a heart, as a gap's water does. */
+export const swimsIn = (pool) => pool?.swim === true;
+
+// A floating bridge's deck: it rides this many px over its pool's surface (FLOAT.ride), so he stands
+// on the row over the surface's.
+export const FLOAT = { ride: 8 };
 
 // The row a pool's surface is at, at water stage `stage` (0: as it starts).
 export function poolSurface(pool, stage = 0) {
@@ -69,6 +80,11 @@ export function poolProblems(level) {
       if (!(from >= 0 && from < cols)) errors.push(`${name}'s flood must begin at a column inside the map`);
       if (!(pool.flood.above >= 0 && pool.flood.above < rows)) errors.push(`${name}'s flood must say the row it begins on or over (above)`);
     }
+  }
+  for (const [i, float] of (level.floats ?? []).entries()) {
+    const pool = level.pools?.[float.pool];
+    if (!pool) errors.push(`floating bridge ${i + 1} must float on one of the level's pools`);
+    else if (!(float.from >= pool.cols[0] && float.to <= pool.cols[1] && float.from <= float.to)) errors.push(`floating bridge ${i + 1} must lie inside its pool's columns`);
   }
   for (const [i, lever] of (level.levers ?? []).entries()) {
     if (level.map[lever.row]?.[lever.col] !== '.') errors.push(`lever ${i + 1} must be in an empty cell`);

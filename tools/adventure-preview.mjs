@@ -36,7 +36,7 @@ import { existsSync } from 'node:fs';
 import { rockPicture } from './rockPicture.mjs';
 import { brickPicture, scaffoldPictures } from './kitPicture.mjs';
 import { masonryCells } from '../src/systems/adventure/brickLayout.js';
-import { poolSegments } from '../src/systems/adventure/pools.js';
+import { FLOAT, poolSegments } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
@@ -472,6 +472,15 @@ for (const { col, row, width = 3, across = 0, up = 0, picture } of level.movers 
   else for (let w = 0; w < width; w++) comps.push({ input: plank, left: Math.round((col + w) * CELL), top: Math.round(row * CELL) });
   const x0 = (col + width / 2) * CELL, y0 = (row + 0.5) * CELL, x1 = x0 + across * CELL, y1 = y0 - up * CELL;
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="M${x0} ${y0} L${x1} ${y1}" stroke="#ffe066" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${x1}" cy="${y1}" r="3" fill="#ffe066"/></svg>`), left: 0, top: 0 });
+}
+// Floating bridges (systems/adventure/pools.js floats): planks on their pool's first water, and faint
+// at each later stage's, where the levers lift them.
+for (const { from, to, pool } of level.floats ?? []) {
+  const def = level.pools[pool];
+  [def.surface, ...(def.stages ?? [])].forEach((surface, i) => {
+    const deck = Buffer.from(`<svg width="${Math.round((to - from + 1) * CELL)}" height="${Math.round(CELL / 3)}"><rect width="100%" height="100%" fill="#9a6233" fill-opacity="${i ? 0.35 : 1}" stroke="#5a3417" stroke-width="1"/></svg>`);
+    comps.push({ input: deck, left: Math.round(from * CELL), top: Math.round((surface - FLOAT.ride / TILE) * CELL - CELL / 3) });
+  });
 }
 // Water wheels: the rim, spokes to the seats, and each seat where it starts, its top on the rim.
 for (const options of millArt ? [] : level.wheels ?? []) {

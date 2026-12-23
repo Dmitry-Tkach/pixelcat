@@ -1,6 +1,6 @@
 import { FREE_MOVE } from '../../config/gameConfig.js';
 import { SWIM } from '../../data/adventure/swim.js';
-import { strokeSpeed, swimVelocity, swimsAt } from './pools.js';
+import { strokeSpeed, swimVelocity, swimsAt, swimsIn } from './pools.js';
 
 // Swimming in a level's pools (data/adventure/swim.js). Once his middle is far enough under a
 // pool's surface, he swims: the water's own gravity, slower across, his doggy-paddle (or treading
@@ -66,7 +66,7 @@ export class AdventureSwimming {
     if (!this.pool) {
       // In: his middle far enough under a pool's surface.
       const pool = this.pools.at(body.center.x, body.center.y);
-      if (pool && swimsAt(body.center.y, pool.surfaceY, SWIM.submerge)) this.enter(pool);
+      if (pool && swimsIn(pool.def) && swimsAt(body.center.y, pool.surfaceY, SWIM.submerge)) this.enter(pool);
       else return;
     } else {
       // Out: only once his feet are out of the water, or he's left its sides.

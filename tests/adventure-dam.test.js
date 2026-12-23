@@ -3,52 +3,56 @@ import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { MOVEMENT } from '../src/config/gameConfig.js';
 import { TILE, readAdventureMap } from '../src/systems/adventureMap.js';
-import { SWIM } from '../src/data/adventure/swim.js';
+import { HERO_JUMP } from '../src/data/adventure/heroJump.js';
 import { DAM_PUZZLE } from '../src/data/adventure/autumn2.js';
 
-// The Hidden Dam's puzzle: each lever is reached only once the one before it has raised the water,
-// and the far cliff only once all three have. (At stage s, s levers have been pulled.)
+// The Hidden Dam's puzzle (the owner's floating bridge): each lever pulled raises the valley's water a
+// stage, lifting the bridge on it; the far tower is reached only once all three have. (At stage s, s
+// levers have been pulled, in any order.)
 const dam = ADVENTURE_LEVELS.find((level) => level.id === 'autumn-2');
 const at = (stage) => adventureRoutes(dam, { stage });
 const reaches = (routes, { col, row }) => routes.nearReached(col, row, 1);
 const CLIFF = DAM_PUZZLE.farTower; // the far tower's checkpoint
 
-describe('The Hidden Dam\'s levers', () => {
-  it('opens one at a time, each lever reached only after the one before', () => {
+describe("The Hidden Dam's levers and floating bridge", () => {
+  it('gives lever 1 at once, and levers 2 and 3 only once the bridge has risen', () => {
     const [l1, l2, l3] = dam.levers;
     expect(reaches(at(0), l1)).toBe(true);
     expect(reaches(at(0), l2)).toBe(false);
+    expect(reaches(at(0), l3)).toBe(false);
     expect(reaches(at(1), l2)).toBe(true);
-    expect(reaches(at(1), l3)).toBe(false);
-    expect(reaches(at(2), l3)).toBe(true);
+    expect(reaches(at(1), l3)).toBe(true);
   });
 
-  it('opens the way on, to the far cliff, only with all three', () => {
+  it('opens the way on, to the far tower, only with all three', () => {
     for (const stage of [0, 1, 2]) expect(reaches(at(stage), CLIFF), `stage ${stage}`).toBe(false);
     expect(reaches(at(3), CLIFF)).toBe(true);
   });
+
+  it("floats on the valley's water, and its last stage is level with the towers' tops", () => {
+    const valley = dam.pools[dam.floats[0].pool];
+    expect(valley.stages).toEqual(DAM_PUZZLE.stages);
+    expect(valley.stages.at(-1)).toBe(CLIFF.row + 1); // he stands on the bridge where he stands on the tower
+    for (const { from, to } of dam.floats) {
+      expect(from).toBeGreaterThanOrEqual(valley.cols[0]);
+      expect(to).toBeLessThanOrEqual(valley.cols[1]);
+    }
+  });
+
+  it("can't be crossed without it: the valley's water costs a heart", () => {
+    expect(reaches(adventureRoutes({ ...dam, floats: [] }, { stage: 3 }), CLIFF)).toBe(false);
+  });
 });
 
-// The real reach, from the physics (not the route checker's safe share): a jump with the double
-// jump, on land; a leap out of the water (no double jump after it: AdventureSwimming.leave), as how
-// far over the water's surface it lifts his feet (they start SWIM.feetUnder under it).
-const realJump = (MOVEMENT.JUMP_VELOCITY ** 2 + MOVEMENT.AIR_JUMP_VELOCITY ** 2) / (2 * MOVEMENT.GRAVITY) / TILE;
-const realLeap = (SWIM.outJump ** 2 / (2 * MOVEMENT.GRAVITY) - SWIM.feetUnder) / TILE;
-// To stand on row r his feet must reach row r + 1's top: that far over a surface at row s.
-const over = (s, r) => s - (r + 1);
-const surfaces = [DAM_PUZZLE.floor, ...DAM_PUZZLE.stages]; // the valley's water, stage by stage
+// The real reach, from the physics (not the route checker's safe share): his jump with the double
+// jump, as the adventure's hero jumps (data/adventure/heroJump.js), in rows his feet rise.
+const k = HERO_JUMP.airSpeed, lift = Math.sqrt(HERO_JUMP.height);
+const realJump = ((MOVEMENT.JUMP_VELOCITY * k * lift) ** 2 + (MOVEMENT.AIR_JUMP_VELOCITY * k * lift) ** 2) / (2 * MOVEMENT.GRAVITY * k * k) / TILE;
 
-describe('The Hidden Dam, by the real jump and leap', () => {
-  const [, l2, l3] = dam.levers;
-  it('keeps lever 2 out of a jump from the valley floor', () => {
-    expect(DAM_PUZZLE.floor - l2.row).toBeGreaterThan(realJump);
-  });
-  it('keeps each next ledge out of a leap from the water before its stage', () => {
-    expect(over(surfaces[1], l3.row)).toBeGreaterThan(realLeap); // lever 3, from stage 1's water
-    expect(over(surfaces[2], CLIFF.row)).toBeGreaterThan(realLeap); // the far cliff, from stage 2's water
-  });
-  it('lets a leap out of the water reach a bank one row over it, with room to spare', () => {
-    expect(realLeap - over(23, 21)).toBeGreaterThan(0.5); // a bank whose top is a row over the water
+describe('The Hidden Dam, by the real jump', () => {
+  it("keeps the pillar's top (lever 2) out of a jump from the bridge before it rises", () => {
+    const bridgeStand = DAM_PUZZLE.floor - 1; // the bridge's deck on the first water, a row over it
+    expect(bridgeStand - (DAM_PUZZLE.pillar.top - 1)).toBeGreaterThan(realJump);
   });
 });
 

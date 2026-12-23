@@ -36,16 +36,17 @@ export function fishAt(fish, ms, surfaceY, tile) {
 // Whether a point (px) is on a fish at (x, y).
 export const touchesFish = (place, x, y) => Math.abs(x - place.x) <= FISH.hit.w / 2 && Math.abs(y - place.y) <= FISH.hit.h / 2;
 
-// What's wrong with a level's fish, as messages: each must leap from open water, in a level with water.
+// What's wrong with a level's fish, as messages: each must leap from open water: the gaps' (the
+// level's water), or a pool's over its column (its surface as it starts).
 export function fishProblems(level) {
   const errors = [];
-  const fish = level.fish ?? [];
-  if (fish.length && !level.water) errors.push('fish need water: the level has none');
-  for (const [i, { col, rise = FISH.rise }] of fish.entries()) {
+  for (const [i, { col, rise = FISH.rise }] of (level.fish ?? []).entries()) {
     const name = `fish ${i + 1}`;
     if (!(rise >= 1)) errors.push(`${name} must leap at least a cell high`);
-    if (!level.water) continue;
-    const surface = level.map[level.water.row]?.[col];
+    const pool = (level.pools ?? []).find((p) => col >= p.cols[0] && col <= p.cols[1]);
+    const row = pool ? pool.surface : level.water?.row;
+    if (row === undefined) { errors.push(`${name} needs water: the level has none at column ${col}`); continue; }
+    const surface = level.map[row]?.[col];
     if (surface === undefined) errors.push(`${name} is off the map`);
     else if (surface !== '.') errors.push(`${name} must leap from open water, not from column ${col}'s ground`);
   }

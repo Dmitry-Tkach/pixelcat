@@ -16,10 +16,9 @@
 //      across a pool, a dart statue's darts down its length, pumpkins on it; ladders from the water;
 //      the wheel carries him up to the high route, and the minecart on its top.
 //   4. The Grand Dam (data/adventure/dam.js), big, between two brick towers (data/adventure/bricks.js):
-//      the valley's water ankle-deep, three levers, each opening a gate: the water pours out and
-//      rises a stage, up to the next lever's ledge, and at last to the dam's top, where its coins
-//      float, and the far tower is a leap from the water. Each ledge is out of reach until its stage
-//      (tests/adventure-dam.test.js reads DAM_PUZZLE).
+//      the valley's water low, a floating bridge on it, three levers, each opening a gate: the water
+//      pours out and rises a stage, lifting the bridge, and at last level with the towers' tops,
+//      to walk across (tests/adventure-dam.test.js reads DAM_PUZZLE).
 //   5. Flooded Depths: a pool with three brick pillars and fish; over it, islands on earth pillars,
 //      and over those more, with ? blocks, a ladder, a squirrel throwing acorns, the gold chest's
 //      key, and a waterfall down the rock behind them.
@@ -45,8 +44,8 @@ level.ground(0, 17, 27) // the start's low ground: the cat stands on row 26
   .island(35, 40, 14).coins(35, 37, 13).put(40, 13, 'j') // the tall pillar: the silver key, for secret 2's chest
   // The waterfall's gap: a pool under it, coins over its water, a ledge and a ladder back up.
   .ground(32, 34, 32)
-  .coins(32, 33, 28)
-  .island(33, 34, 23).ladder(34, 23, 31)
+  .coins(33, 33, 25).coins(33, 33, 24) // over the water (it costs a heart): reached from the ladder
+  .island(33, 34, 23).ladder(34, 23, 27)
   .ground(35, 47, 23) // the far side, two rows up
   .put(44, 22, 'w'); // the minigun: the level's ammo is his from here
 // Secret 1: walk left off the start and fall into a cave under the cottage; out by a ladder up to a
@@ -60,7 +59,7 @@ level.hollow(0, 1, 27, 29).hollow(0, 15, 30, 32)
 level.ground(48, 69, 27) // the minecart's floor, one flat floor to the pool (a drop down from the checkpoint)
   .put(56, 26, 'P')
   .ground(70, 75, 32) // the pool at the cliff's foot (pools), a row under the floor; its bed
-  .coins(71, 74, 30)
+  .arc(71, 74, 25, 1) // over the pool: jump it for them
   .ground(76, 92, 27)
   .trap('mushroom', 86, 26) // a bounce up the step, or to the high route
   .put(80, 26, 'Q') // the crab, met first on dry ground
@@ -101,36 +100,44 @@ level.ground(93, 100, 24)
   .trap('idol', 139, 23, { facing: -1 }) // darts down the walkway: jump them
   .put(142, 23, '+'); // a heart past them, after the hardest part before the dam
 
-// ----- 4. The Grand Dam (columns 143-206): the left tower, the valley with the big dam in its
-// middle, the far tower, both towers as high as the dam's top, so the risen water stays between
-// them. Each ledge is spaced by the real jump and leap (tests/adventure-dam.test.js).
-const VALLEY_FLOOR = 31; // he stands on row 30
-const STAGES = [25, 23, 21]; // the valley's water, a stage for each lever: up to just under the dam's walkway (row 20)
+// ----- 4. The Grand Dam (columns 143-206): the left tower, the valley with the big dam behind it,
+// the far tower, both as high as the dam's top. The owner's floating bridge (2026-12-23: no more
+// swimming): the valley's water is low, too wide to cross, and costs a heart; a wooden bridge floats
+// on it (floats), in two halves either side of a brick pillar. Each lever opens a dam gate: the water
+// pours in and rises a stage, lifting the bridge with it. Lever 1 is on the left tower; lever 2 on
+// the pillar's top, out of reach until the bridge has risen once; lever 3 on a ledge by the far
+// tower, reached from the bridge's right half, which only the pillar leads to. The last lever lifts
+// it a long way, level with both towers: then he walks and jumps across, the dart statue on the far
+// tower firing along it and the owl over the last gap. Before that, the far tower is out of reach
+// (tests/adventure-dam.test.js reads DAM_PUZZLE).
+const VALLEY_FLOOR = 31; // the valley's bed: its water starts a row deep, over it
+const STAGES = [27, 24, 20]; // the water's surface, a stage for each lever: at last level with the towers' tops (row 20)
 const FAR_TOWER = { col: 194, row: 19 }; // the far tower's checkpoint
+const BRIDGE = { left: [152, 171], right: [174, 186] }; // the floating bridge's two halves, either side of the pillar
+const PILLAR = { cols: [172, 173], top: 23 }; // lever 2 on its top: in front of the dam's pier between its middle and right gates
 level.wall(143, 149, 20, ROWS - 1) // the left tower: up onto it from the walkway's end
   .ground(150, 190, VALLEY_FLOOR)
-  .island(150, 151, 24).ladder(150, 24, 30) // a landing under the tower's top, the ladder down from it
-  .put(147, 19, 'C') // on the left tower: over the risen water, if he comes back
-  .put(157, 30, '^').put(158, 30, '^').put(159, 30, '^')
-  .coins(160, 161, 29)
-  .island(162, 165, 24).coins(162, 163, 23).put(165, 23, 'P') // lever 2's ledge, a pumpkin on it
-  .island(174, 180, 22) // lever 3's ledge, its dart statue at its far end: the dart seen coming
-  .trap('idol', 180, 21, { facing: -1 })
-  .coins(160, 173, 21) // along the dam's top, at the water's last stage
-  .bird('hover', 190, 18, { look: 'owl' }) // right over the leap out to the far tower: time it
-  .put(170, 30, 'Q')
+  .island(150, 151, 20).ladder(150, 20, 29) // down the left tower's face to the bridge, low on the water, from a step by its top (the risen bridge meets it)
+  .put(147, 19, 'C') // on the left tower
+  .brickPillar(PILLAR.cols[0], PILLAR.top, VALLEY_FLOOR - 1)
+  .coins(PILLAR.cols[0], PILLAR.cols[1], PILLAR.top - 3) // over lever 2
+  .island(189, 190, 27) // lever 3's ledge, by the far tower: under the bridge's last stage
+  .coins(152, 167, 17).coins(172, 185, 17) // over the bridge at its last stage
+  .bird('hover', 188, 17, { look: 'owl' }) // over the last gap, out to the far tower: time it
   .wall(191, 206, FAR_TOWER.row + 1, ROWS - 1) // the far tower
+  .trap('idol', 196, FAR_TOWER.row, { facing: -1 }) // its darts along the risen bridge: jump them as he crosses
   .put(FAR_TOWER.col, FAR_TOWER.row, 'C');
 
 // ----- 5. Flooded Depths (columns 207-236): the pool, brick pillars between islands on earth
 // pillars, more islands over them, rock and a waterfall behind.
 level.ground(207, 236, 34) // the pool's bed
+  .ground(207, 212, 31) // a bank at the far tower's foot, level with the pillars' heads
   .brickPillar(214, 31, 33).brickPillar(222, 31, 33).brickPillar(230, 31, 33) // their heads a row over the water
   .island(208, 213, 24).coins(209, 211, 23)
   .island(216, 221, 24).coins(217, 220, 23)
   .island(224, 229, 23).put(226, 22, 'P')
   .island(232, 236, 24).coins(233, 235, 23)
-  .coins(216, 221, 33).coins(224, 229, 33).put(233, 33, '+') // the underwater route, under the fish
+  .arc(216, 221, 28, 1).arc(224, 229, 28, 1).put(230, 30, '+') // the low route, pillar to pillar, over the leaping fish
   .island(208, 213, 18).put(210, 14, '?').ladder(213, 18, 23)
   .island(216, 221, 16).put(218, 15, '4') // a squirrel up here, throwing acorns at the ledges
   .put(226, 10, '?').put(228, 13, 'k') // on the rock's top: the gold chest's key
@@ -180,7 +187,7 @@ level.rock([{ cols: [32, 34], rows: [15, 31] }], { foot: 'water' }) // the first
 
 // The Grand Dam's puzzle, for tests/adventure-dam.test.js: the valley's floor row, its water's
 // stages, and the far tower's checkpoint, reached only with all three.
-export const DAM_PUZZLE = { floor: VALLEY_FLOOR - 1, stages: STAGES, farTower: FAR_TOWER };
+export const DAM_PUZZLE = { floor: VALLEY_FLOOR - 1, stages: STAGES, farTower: FAR_TOWER, bridge: BRIDGE, pillar: PILLAR };
 
 export const AUTUMN_DAM_LEVEL = {
   id: 'autumn-2',
@@ -309,9 +316,12 @@ export const AUTUMN_DAM_LEVEL = {
     // behind him, over the cliff's foot and into its room, to just under the exit's ledge: climb!
     { cols: [207, 256], bottom: 33, surface: 32, flood: { from: 238, above: CLIFF_FOOT - 1, top: 20, rowsPerSecond: 0.7 } },
   ],
-  levers: [{ col: 155, row: 30 }, { col: 164, row: 23 }, { col: 175, row: 21 }],
-  // Fish swimming between the depths' pillars (systems/adventure/AdventurePoolFish.js).
-  poolFish: [{ from: 216, to: 221, row: 33 }, { from: 224, to: 229, row: 33 }],
+  levers: [{ col: 145, row: 19 }, { col: PILLAR.cols[0], row: PILLAR.top - 1 }, { col: 190, row: 26 }],
+  // The floating bridge (systems/adventure/pools.js floats): on the valley's water, pool 3.
+  floats: [{ from: BRIDGE.left[0], to: BRIDGE.left[1], pool: 3 }, { from: BRIDGE.right[0], to: BRIDGE.right[1], pool: 3 }],
+  // Fish leaping out of the depths' water between its pillars (data/adventure/fish.js), taking turns:
+  // time the hops from head to head.
+  fish: [{ col: 218, rise: 4, across: 2, phaseMs: 0 }, { col: 227, rise: 4, across: -2, phaseMs: 1500 }],
   // The cliff the level is built into (data/adventure/rocks.js): rock behind the layers, as in the
   // owner's picture, the waterfalls pouring down it; its tops stood on (mapBuilder's rock()).
   rocks: level.rocks(),
@@ -329,15 +339,15 @@ export const AUTUMN_DAM_LEVEL = {
   caves: [{ cols: [0, 15], rows: [27, 32] }, { cols: [50, 66], rows: [28, 33] }, { cols: [259, 266], rows: [11, 14] }],
   hintsAt: [
     { col: 70, text: 'Swim! Up to stroke, out at the top' },
-    { col: 152, text: 'The Grand Dam!\nPull the levers: each gate raises the water' },
+    { col: 146, text: 'The Grand Dam!\nPull the levers: the water lifts the bridge' },
     { col: 238, text: 'The dam is bursting!\nClimb to the exit!' },
   ],
   places: {
     damStart: { col: 4, row: 26 },
     damRiver: { col: 45, row: 22 }, // over the minecart's floor
     damWheel: { col: 99, row: 23 }, // by the walkway
-    valley: { col: 152, row: 30 }, // the dam's valley floor, by lever 1 (its checkpoint up on the left tower)
-    damFront: { col: 170, row: 30 }, // in front of the Grand Dam
+    valley: { col: 146, row: 19 }, // the dam's left tower, by lever 1 and its checkpoint
+    damFront: { col: 151, row: 19 }, // the step at the ladder's top, over the floating bridge, in front of the Grand Dam
     depths: { col: 194, row: 19 }, // the far tower's top
     damExit: { col: 239, row: CLIFF_FOOT - 1 }, // the exit's cliff foot
   },
