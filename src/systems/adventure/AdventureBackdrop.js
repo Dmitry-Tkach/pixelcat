@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME } from '../../config/gameConfig.js';
 import { ROOM, backdropFxKey, layerRise } from '../../data/adventure/backdrop.js';
+import { inBack } from './cameraLayers.js';
 
 // Draws an adventure world's backdrop (data/adventure/backdrop.js): its layers behind the level,
 // each repeating sideways and moving at its own speed with the camera, across and a little up and
@@ -16,16 +17,19 @@ export class AdventureBackdrop {
     this.backdrop = backdrop;
     this.startY = null; // where the camera was the first frame, for how far it has climbed
     this.fitted = false; // fitted again on the first frame (see update)
+    // Fixed to the screen, drawn by the backdrop's camera (AdventureCameras.js); the leaves in front
+    // of the cat are the screen's own, over the level.
     const fixed = (object) => object.setScrollFactor(0);
+    const behind = (object) => inBack(fixed(object));
     // Each made at the screen's size from the start: made tiny and sized after, they didn't show
     // until the window was resized.
     const { WIDTH, HEIGHT } = GAME;
     this.art = art;
     this.layers = backdrop.layers.map((layer) => ({ ...layer, images: [] }));
     const { rays, fog, front } = backdrop;
-    this.rays = rays && fixed(scene.add.image(0, 0, backdropFxKey('rays')).setOrigin(0.5, 0)
+    this.rays = rays && behind(scene.add.image(0, 0, backdropFxKey('rays')).setOrigin(0.5, 0)
       .setDepth(rays.depth).setTint(rays.tint).setBlendMode(Phaser.BlendModes.ADD));
-    this.fog = fog && fixed(scene.add.tileSprite(0, HEIGHT, WIDTH, HEIGHT * fog.height, backdropFxKey('fog')).setOrigin(0, 1)
+    this.fog = fog && behind(scene.add.tileSprite(0, HEIGHT, WIDTH, HEIGHT * fog.height, backdropFxKey('fog')).setOrigin(0, 1)
       .setDepth(fog.depth).setTint(fog.tint).setAlpha(fog.alpha));
     this.front = front && fixed(scene.add.tileSprite(0, HEIGHT, WIDTH, HEIGHT / 3, art(front.picture)).setOrigin(0, 1).setDepth(front.depth));
     this.fit();
@@ -46,7 +50,7 @@ export class AdventureBackdrop {
       layer.baseY = still ? 0 : -room;
       const copies = Math.ceil(WIDTH / layer.wide) + 1;
       while (layer.images.length < copies) {
-        const image = this.scene.add.image(0, 0, this.art(layer.picture)).setOrigin(0, 0).setScrollFactor(0).setDepth(layer.depth);
+        const image = inBack(this.scene.add.image(0, 0, this.art(layer.picture)).setOrigin(0, 0).setScrollFactor(0).setDepth(layer.depth));
         if (layer.alpha !== undefined) image.setAlpha(layer.alpha);
         layer.images.push(image);
       }

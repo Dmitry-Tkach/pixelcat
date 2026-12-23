@@ -329,6 +329,9 @@ export const AUTUMN_DAM_LEVEL = {
     { cols: SHAFT_COLS, bottom: SHAFT_FOOT, surface: SHAFT_FOOT + 1, rises: true }, // the Rising Shaft's: empty, until it fills it
   ],
   levers: DAM_LEVERS,
+  // The camera zooms out in the Rising Shaft's tower (the owner's wish): the whole of it across, the
+  // stones coming from high up. Its zone: the tower, pillars and all, a little out its door.
+  camera: { zones: [{ cols: [236, 257], rows: [0, SHAFT_FOOT + 1], zoom: 0.7 }] },
   // The Rising Shaft (data/adventure/risingShaft.js): pool 5; Rocco's beam over it; its door at the
   // foot, locking behind him; the pipe the water gushes from, out of the right pillar under the beam.
   shaft: {

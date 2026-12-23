@@ -1,4 +1,5 @@
 import { TILE } from '../adventureMap.js';
+import { inBack } from './cameraLayers.js'; // it stands in the backdrop, behind the level
 import { GIANT, giantKey, oakFrameKey } from '../../data/adventure/giant.js';
 import { GiantBrain } from './bosses/giantBrain.js';
 
@@ -36,9 +37,9 @@ export class AdventureGiant {
     const { width, height } = scene.scale;
     this.screen = { w: width, h: height };
     this.x = width * 0.2;
-    this.body = scene.add.image(this.x, 0, oakFrameKey('awake', 0)).setOrigin(0.5, this.feetY / (manifest?.frameH ?? 470))
-      .setScrollFactor(0).setDepth(GIANT.look.depth).setScale(this.scale).setTint(GIANT.look.tint).setVisible(false);
-    this.beam = scene.add.graphics().setScrollFactor(0).setDepth(GIANT.look.depth + 0.05);
+    this.body = inBack(scene.add.image(this.x, 0, oakFrameKey('awake', 0)).setOrigin(0.5, this.feetY / (manifest?.frameH ?? 470))
+      .setScrollFactor(0).setDepth(GIANT.look.depth).setScale(this.scale).setTint(GIANT.look.tint).setVisible(false));
+    this.beam = inBack(scene.add.graphics().setScrollFactor(0).setDepth(GIANT.look.depth + 0.05));
     this.marks = scene.add.graphics().setDepth(5.5); // the throw's ring and the crack, on the ground
     this.flying = []; // thrown things in flight: { look, from, to, s, flightS, hurts, bridge }
     this.debris = [];

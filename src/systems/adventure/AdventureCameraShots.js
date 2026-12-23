@@ -9,8 +9,9 @@ import { TILE } from '../adventureMap.js';
 //     A shot can carry onStart (which may return how long it needs, ms) and onSkip, for what
 //     happens in it (Sidi's scenes, AdventureSidi.js).
 //   zones: while the cat is in a zone's cells, the camera holds its middle at `middleRow` (a row,
-//     fractions allowed), instead of looking below him, to show a whole set piece.
-//     { cols: [from, to], rows: [from, to], middleRow }
+//     fractions allowed), instead of looking below him, to show a whole set piece; or, with zoom,
+//     zooms out (below 1) to show more round him (the scene's cameras: AdventureCameras.js).
+//     { cols: [from, to], rows: [from, to], middleRow?, zoom? }
 // The scene asks update() each frame whether a shot is playing (then he can't move), and frameY()
 // where the camera should keep its middle. Jump or slide during a shot skips it (skip()): the camera
 // glides back quickly.
@@ -105,7 +106,13 @@ export class AdventureCameraShots {
   // Where the camera keeps its middle up and down (px), in the zone he's in, or null outside zones.
   frameY(cat) {
     const { col, row } = cellOf(cat);
-    const zone = this.zones.find((z) => inside(z, col, row));
+    const zone = this.zones.find((z) => z.middleRow !== undefined && inside(z, col, row));
     return zone ? zone.middleRow * TILE : null;
+  }
+
+  // How far the camera zooms (1 as drawn), in the zone he's in; 1 outside zones that zoom.
+  zoomAt(cat) {
+    const { col, row } = cellOf(cat);
+    return this.zones.find((z) => z.zoom !== undefined && inside(z, col, row))?.zoom ?? 1;
   }
 }

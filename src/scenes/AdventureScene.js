@@ -64,6 +64,8 @@ import { AdventureRopes } from '../systems/adventure/AdventureRopes.js';
 import { AdventureSwings } from '../systems/adventure/AdventureSwings.js';
 import { AdventureGrips } from '../systems/adventure/AdventureGrips.js';
 import { AdventureOwlFight } from '../systems/adventure/AdventureOwlFight.js';
+import { AdventureCameras } from '../systems/adventure/AdventureCameras.js';
+import { cameraZooms } from '../systems/adventure/cameraLayers.js';
 import { AdventureLevers } from '../systems/adventure/AdventureLevers.js';
 import { AdventureDam } from '../systems/adventure/AdventureDam.js';
 import { AdventurePoolFish } from '../systems/adventure/AdventurePoolFish.js';
@@ -340,7 +342,10 @@ export class AdventureScene extends Phaser.Scene {
     cam.startFollow(this.cat, true, CAMERA.lerp, CAMERA.lerp, 0, -LOOK.below);
     this.look = { x: 0, y: -LOOK.below, edgeMs: 0 };
     cam.setDeadzone(CAMERA.deadzoneW, CAMERA.deadzoneH);
-    cam.setBackgroundColor(level.sky ?? '#8fd18f');
+    // A level whose camera zooms (a camera zone's zoom): the backdrop and the screen's own things
+    // drawn by cameras of their own, at their size (systems/adventure/AdventureCameras.js).
+    if (cameraZooms(level.camera)) this.cams = new AdventureCameras(this, { sky: level.sky ?? '#8fd18f' });
+    else cam.setBackgroundColor(level.sky ?? '#8fd18f');
     // The camera's own moments: shots that show what's ahead, zones that frame a set piece.
     this.shots = new AdventureCameraShots(this, { ...level.camera, shots: [...(level.camera?.shots ?? []), ...this.sidi.shots()] },
       () => cam.startFollow(this.cat, true, CAMERA.lerp, CAMERA.lerp, this.look.x, this.look.y).setDeadzone(CAMERA.deadzoneW, CAMERA.deadzoneH),
@@ -923,6 +928,7 @@ export class AdventureScene extends Phaser.Scene {
     // In a camera zone, the camera holds its middle where the zone says, to show a whole set piece.
     const frame = this.shots.frameY(cat);
     if (frame !== null) y = cat.y - frame;
+    this.cams?.zoomTo(this.shots.zoomAt(cat), ms); // a zone that zooms out (the Rising Shaft's tower)
     const watched = this.sidi.watched(); // Sidi at work by herself: up to show her too (sidiWatchMiddle)
     if (watched !== null) y = cat.y - sidiWatchMiddle(watched, cat.body.bottom, this.cameras.main.height / this.cameras.main.zoom);
     // Ahead of him: the way he's running, or standing, the way he faces.
