@@ -1,4 +1,4 @@
-// Cuts the owner's sheet of the Rising Shaft's parts (data/adventure/towerTrapArt.js) into the
+// Cuts the owner's sheets of the Rising Shaft's parts (data/adventure/towerTrapArt.js) into the
 // Autumn world's art, public/assets/adventure/autumn: each piece cut from its box (its faint haze
 // cleared), made to repeat if it must, and saved at the size shown.
 // Run: node tools/adventure-tower-trap-art.mjs (part of npm run assets).
@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SHAFT_BITS, TOWER_TRAP_PIECES, TOWER_TRAP_SHEET } from '../src/data/adventure/towerTrapArt.js';
+import { DOOR_PIPE_SHEET, SHAFT_BITS, TOWER_TRAP_PIECES, TOWER_TRAP_SHEET } from '../src/data/adventure/towerTrapArt.js';
 import { blobs } from './sheetPieces.mjs';
 import { crop, looped } from './kitPieces.mjs';
 
@@ -19,15 +19,105 @@ const MIN_BIT = 150; // px: smaller blobs in the bits' box are specks
 // is brought to its mean, so copies side by side show no lighter and darker bands. Then it's
 // darkened a little (dim), as it's the wall behind everything.
 const EVEN = { blur: 48, dim: 0.88 };
+// The door split from its arch (a piece's `door`): stone is warm grey (its moss green-gold), the
+// door's wood strong orange, its iron cool grey. The stone's found by colour, widened by
+// STONE_REACH px over the dark lines round and between its stones; the door is what's reached from
+// its middle (the lock plate) without crossing stone, each row filled from side to side. DARK: the
+// doorway's inside, seen while the door's open.
+const isStone = (r, g, b) => (r > 100 && r - b > 30 && r - g > 25 && r - g < 70 && g > 55) || (g > 100 && g > b + 30 && r - g < 40);
+const STONE_REACH = 7;
+// The door's shape smoothed over SMOOTH rows each way (a thin leak between two stones is gone), and
+// its soft edge pixels within EDGE px of it are its own.
+const SMOOTH = 12;
+const EDGE = 3;
+const DARK = { r: 26, g: 19, b: 16 };
 
-const file = join(ROOT, TOWER_TRAP_SHEET);
-if (!existsSync(file)) {
-  console.log('No tower-parts.png yet: the Rising Shaft keeps its stand-ins');
+// Each sheet, read and cleared of haze; a sheet not drawn yet is left out (its pieces keep their
+// stand-ins in the game).
+async function readSheet(path) {
+  if (!existsSync(path)) return null;
+  const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 3; i < data.length; i += 4) if (data[i] < HAZE) data[i] = 0;
+  return { pixels: data, w: info.width, h: info.height };
+}
+
+// The door's drawing split (DOOR above): which of its pixels are the wooden door (1), a mask.
+function doorLeaf(p) {
+  const { w, h, pixels } = p;
+  const stone = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) if (pixels[i * 4 + 3] > 128 && isStone(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2])) stone[i] = 1;
+  // Widened over the outlines: every pixel within STONE_REACH of stone.
+  const near = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!stone[y * w + x]) continue;
+    for (let dy = -STONE_REACH; dy <= STONE_REACH; dy++) for (let dx = -STONE_REACH; dx <= STONE_REACH; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < w && yy < h && dx * dx + dy * dy <= STONE_REACH * STONE_REACH) near[yy * w + xx] = 1;
+    }
+  }
+  // From the middle, through what shows and isn't stone.
+  const leaf = new Uint8Array(w * h);
+  const start = Math.floor(h * 0.59) * w + Math.floor(w / 2);
+  const stack = [start];
+  leaf[start] = 1;
+  while (stack.length) {
+    const q = stack.pop(), x = q % w;
+    for (const n of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) {
+      if (n >= 0 && n < w * h && !leaf[n] && !near[n] && pixels[n * 4 + 3] > 128) { leaf[n] = 1; stack.push(n); }
+    }
+  }
+  // Each row's span (its leftmost and rightmost door pixel), smoothed: the middle value of the rows
+  // round it (SMOOTH rows each way), so a leak between two stones, or a row it fell short in, a few
+  // rows high, is gone. Then each row is filled across its span.
+  const spans = Array.from({ length: h }, (_, y) => {
+    let x0 = -1, x1 = -1;
+    for (let x = 0; x < w; x++) if (leaf[y * w + x]) { if (x0 < 0) x0 = x; x1 = x; }
+    return x0 < 0 ? null : [x0, x1];
+  });
+  const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+  leaf.fill(0);
+  for (let y = 0; y < h; y++) {
+    if (!spans[y]) continue;
+    const round = spans.slice(Math.max(0, y - SMOOTH), y + SMOOTH + 1).filter(Boolean);
+    const x0 = middle(round.map((r) => r[0])), x1 = middle(round.map((r) => r[1]));
+    for (let x = x0; x <= x1; x++) leaf[y * w + x] = 1;
+  }
+  const grown = (mask, r, into) => {
+    const out = new Uint8Array(mask);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!mask[y * w + x]) continue;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const xx = x + dx, yy = y + dy, n = yy * w + xx;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h && dx * dx + dy * dy <= r * r && into(n)) out[n] = 1;
+      }
+    }
+    return out;
+  };
+  // Its soft edge (faint pixels round it, not stone's) is its own.
+  return grown(leaf, EDGE, (n) => !near[n] || leaf[n]);
+}
+
+// One part of the door's drawing (DOOR): its arch (all but the leaf), its leaf, or the leaf's shape
+// in the dark of the doorway.
+function doorPart(p, part) {
+  const leaf = doorLeaf(p);
+  const out = Buffer.from(p.pixels);
+  for (let i = 0; i < p.w * p.h; i++) {
+    if (part === 'arch' && leaf[i]) out[i * 4 + 3] = 0;
+    if (part === 'leaf' && !leaf[i]) out[i * 4 + 3] = 0;
+    if (part === 'dark') {
+      out[i * 4] = DARK.r; out[i * 4 + 1] = DARK.g; out[i * 4 + 2] = DARK.b;
+      out[i * 4 + 3] = leaf[i] ? 255 : 0;
+    }
+  }
+  return { pixels: out, w: p.w, h: p.h };
+}
+
+const sheets = { parts: await readSheet(join(ROOT, TOWER_TRAP_SHEET)), 'door-pipe': await readSheet(join(ROOT, DOOR_PIPE_SHEET)) };
+if (!sheets.parts) {
+  console.log('No tower-trap.png yet: the Rising Shaft keeps its stand-ins');
 } else {
   mkdirSync(OUT, { recursive: true });
-  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const sheet = { pixels: data, w: info.width, h: info.height };
-  for (let i = 3; i < data.length; i += 4) if (data[i] < HAZE) data[i] = 0;
 
   // The piece's own pixels, cropped to its drawing (plus PAD), from its box: across only (`keep`
   // 'rows': its top and bottom kept as cut; 'cols': its sides), for a part of a longer piece.
@@ -85,6 +175,8 @@ if (!existsSync(file)) {
   }
 
   for (const [name, def] of Object.entries(TOWER_TRAP_PIECES)) {
+    const sheet = sheets[def.sheet ?? 'parts'];
+    if (!sheet) { console.log(`${name}: no ${def.sheet} sheet yet`); continue; }
     const [x, y, w, h] = def.box;
     if (def.pieces) {
       // Each blob in the box a piece of its own, biggest first.
@@ -98,9 +190,12 @@ if (!existsSync(file)) {
       continue;
     }
     let piece = crop(sheet, x, y, w, h);
-    // A box cut through a piece (the pillar's, the beam's parts) keeps its cut edges: only its own
-    // sides are trimmed, across it.
-    if (!def.opaque) piece = trimmed(piece, name.startsWith('shaft-pillar') ? 'rows' : name.startsWith('shaft-beam') ? 'cols' : undefined);
+    if (def.door) piece = doorPart(piece, def.door);
+    // A box cut through a piece (the pillar's, the beam's, the pipe's parts) keeps its cut edges:
+    // only its own sides are trimmed, across it. The door's three parts keep the whole door's box,
+    // so they line up.
+    const cut = name.startsWith('shaft-pillar') ? 'rows' : name.startsWith('shaft-beam') || def.across ? 'cols' : undefined;
+    if (!def.opaque && !def.door) piece = trimmed(piece, cut);
     if (def.opaque) piece = await evenLight(piece);
     if (def.loop === 'both' || def.loop === 'down') {
       const down = def.opaque ? betweenRows(piece) : looped(piece, false);

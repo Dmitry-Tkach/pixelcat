@@ -15,6 +15,29 @@ export const SHAFT_LOOK = { beamTuck: 40, shelfUp: 3 };
 //     of its walls' but, under a doorway, those it says to keep (`keep`: the clifftop's earth seen
 //     beside it)); beam: { y, left: x, middle: { x, w }, right: x };
 //   shelves: [{ x, y, w, cells }]; decor: [{ name, x, y, front, flip }] (x, y: its top's middle).
+/**
+ * Where the pipe's pictures go (level.shaft.pipe: its mouth's cell, on the pipe's middle row), in
+ * px, each picture's top left: the bend (its mouth on the mouth's column), the straight pipe (from
+ * under the bend's collar to into the flange's sleeve: w long, repeated), and the flange (its disc
+ * on the right pillar's face); and the mouth (its middle and bottom: the water's top).
+ * sizes: { 'shaft-pillar': { w } }.
+ */
+export function shaftPipe(shaft, sizes, tile, fit) {
+  const { bend, pipe, flange } = fit;
+  const mouthX = (shaft.pipe.col + 0.5) * tile, y = shaft.pipe.row * tile;
+  const right = shaft.pillars.right;
+  const face = (right.cols[0] + right.cols[1] + 1) / 2 * tile - sizes['shaft-pillar'].w / 2;
+  const at = { x: mouthX - bend.mouthX, y: y - bend.arm };
+  const flangeAt = { x: face - flange.disc, y: y - flange.middle };
+  const from = at.x + bend.armEnd;
+  return {
+    bend: at,
+    straight: { x: from, y: y - pipe.middle, w: flangeAt.x + flange.sleeve - from },
+    flange: flangeAt,
+    mouth: { x: mouthX, y: at.y + bend.mouthY },
+  };
+}
+
 export function shaftDressing(level, sizes, tile) {
   const shaft = level.shaft;
   const [c0, c1] = shaft.cols;

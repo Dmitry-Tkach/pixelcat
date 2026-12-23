@@ -149,3 +149,53 @@ describe("The Rising Shaft's look", () => {
     for (const s of look.shelves) expect(s.w).toBe(192);
   });
 });
+
+// The door and the pipe (the owner's second sheet): where their pictures meet, measured from them.
+import sharp from 'sharp';
+import { shaftPipe } from '../src/systems/adventure/shaftDressing.js';
+import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
+
+const ART = 'public/assets/adventure/autumn';
+async function alphaOf(name) {
+  const { data, info } = await sharp(`${ART}/${name}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { w: info.width, h: info.height, shows: (x, y) => data[(y * info.width + x) * 4 + 3] > 128 };
+}
+const columnSpan = (p, x) => { let top = -1, bottom = -1; for (let y = 0; y < p.h; y++) if (p.shows(x, y)) { if (top < 0) top = y; bottom = y; } return [top, bottom]; };
+const rowSpan = (p, y) => { let left = -1, right = -1; for (let x = 0; x < p.w; x++) if (p.shows(x, y)) { if (left < 0) left = x; right = x; } return [left, right]; };
+
+describe('the Rising Shaft: its door and pipe', () => {
+  const dam = ADVENTURE_LEVELS.find((level) => level.id === 'autumn-2');
+  it('splits the door so its parts line up: one box, and the wooden door hinged where it starts', async () => {
+    const [arch, leaf, dark] = await Promise.all(['shaft-door-arch', 'shaft-door-leaf', 'shaft-door-dark'].map(alphaOf));
+    expect([leaf.w, leaf.h]).toEqual([arch.w, arch.h]);
+    expect([dark.w, dark.h]).toEqual([arch.w, arch.h]);
+    expect(arch.h).toBe((dam.shaft.door.rows[1] - dam.shaft.door.rows[0] + 1) * 64); // as tall as its doorway
+    let hinge = leaf.w;
+    for (let y = 0; y < leaf.h; y++) hinge = Math.min(hinge, rowSpan(leaf, y)[0] < 0 ? leaf.w : rowSpan(leaf, y)[0]);
+    expect(Math.abs(hinge - SHAFT_FIT.door.hinge)).toBeLessThanOrEqual(2);
+    // The arch and the door don't overlap: each pixel is one or the other's.
+    let both = 0;
+    for (let y = 0; y < arch.h; y++) for (let x = 0; x < arch.w; x++) if (arch.shows(x, y) && leaf.shows(x, y)) both++;
+    expect(both).toBe(0);
+  });
+
+  it('knows where the pipe pieces meet', async () => {
+    const [pipe, bend, flange] = await Promise.all(['shaft-pipe', 'shaft-pipe-bend', 'shaft-pipe-flange'].map(alphaOf));
+    const middle = (p, x) => { const [t, b] = columnSpan(p, x); return (t + b) / 2; };
+    expect(Math.abs(middle(pipe, Math.floor(pipe.w * 0.6)) - SHAFT_FIT.pipe.middle)).toBeLessThanOrEqual(2); // the plain pipe's middle
+    expect(Math.abs(middle(bend, 80) - SHAFT_FIT.bend.arm)).toBeLessThanOrEqual(2); // its arm's
+    const mouth = rowSpan(bend, SHAFT_FIT.bend.mouthY - 4);
+    expect(Math.abs((mouth[0] + mouth[1]) / 2 - SHAFT_FIT.bend.mouthX)).toBeLessThanOrEqual(3);
+    expect(columnSpan(bend, Math.round(SHAFT_FIT.bend.mouthX))[1]).toBeGreaterThanOrEqual(SHAFT_FIT.bend.mouthY - 2); // its mouth's bottom
+    expect(Math.abs(middle(flange, Math.round(SHAFT_FIT.flange.disc)) - SHAFT_FIT.flange.middle)).toBeLessThanOrEqual(2);
+  });
+
+  it('lays the pipe from the right pillar to its mouth, the bend over the mouth\'s column', async () => {
+    const pillar = await alphaOf('shaft-pillar');
+    const at = shaftPipe(dam.shaft, { 'shaft-pillar': { w: pillar.w } }, 64, SHAFT_FIT);
+    expect(at.mouth.x).toBe((dam.shaft.pipe.col + 0.5) * 64);
+    expect(at.straight.w).toBeGreaterThanOrEqual(0); // the bend and the flange don't cross
+    expect(at.flange.x + SHAFT_FIT.flange.disc).toBeLessThan(dam.shaft.pillars.right.cols[0] * 64 + 64); // on the pillar's face
+    expect(at.mouth.y).toBeLessThan((dam.shaft.top) * 64); // over the water's highest
+  });
+});

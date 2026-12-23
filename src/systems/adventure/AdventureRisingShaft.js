@@ -2,8 +2,8 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
-import { shaftDressing } from './shaftDressing.js';
-import { SHAFT_BITS } from '../../data/adventure/towerTrapArt.js';
+import { shaftDressing, shaftPipe } from './shaftDressing.js';
+import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
 import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, roccoStep, shaftProgress, shaftWater, stoneFallMs, stonePace } from './risingShaft.js';
@@ -38,13 +38,16 @@ const BITS = { count: 4, spread: 46, rise: 28, ms: 520 };
 // The water pouring in while it rises: from the pipe's mouth down to the water, as wide as `width`
 // (px), the world's waterfall pictures (fall-middle, fall-splash).
 const POUR = { width: 64, depth: 1.62, fadeMs: 800 };
-// The pipe (level.shaft.pipe: its mouth's cell), until the owner draws one: an iron pipe out of the
-// right pillar, along under the beam, bending down to its mouth. Sizes in px.
+// The pipe (level.shaft.pipe: its mouth's cell): the owner's (its flange on the right pillar, the
+// straight pipe, its bend down to its mouth: shaftDressing.js shaftPipe places them), or, without
+// their art, a stand-in drawn in code: an iron pipe out of the pillar, along under the beam, bending
+// down to its mouth. Sizes in px.
 const PIPE = { thick: 28, drop: 34, flange: 8, colour: 0x4a4f57, light: 0x737a84, dark: 0x2c3036, rivet: 0x9aa1ab };
-// The door at the foot (level.shaft.door), the Autumn world's locked door until the owner draws the
-// tower's: open (not seen) until he's inside, then it swings shut (swingMs), and stays locked.
-// inside: how far (px) past the doorway he must be for it to shut.
-const DOOR = { art: 'gate-door', swingMs: 220, inside: 24, depth: 2.45 };
+// The door at the foot (level.shaft.door): the owner's (its stone arch, always there; the dark
+// doorway in it, while it's open; its wooden door, which swings shut from its hinge), or, without
+// their art, the Autumn world's locked door. Open until he's inside, then it swings shut (swingMs),
+// and stays locked. inside: how far (px) past the doorway he must be for it to shut. All behind Pix.
+const DOOR = { arch: 'shaft-door-arch', leaf: 'shaft-door-leaf', dark: 'shaft-door-dark', standIn: 'gate-door', swingMs: 220, inside: 24, depth: 2.45 };
 
 export class AdventureRisingShaft {
   // art: the level's pictures. pools: the scene's AdventurePools. platforms: its platforms (the
@@ -103,8 +106,19 @@ export class AdventureRisingShaft {
     const x = (door.cols[0] + door.cols[1] + 1) / 2 * TILE, bottom = (door.rows[1] + 1) * TILE;
     const h = (door.rows[1] - door.rows[0] + 1) * TILE;
     this.door = { x, bottom, h, inside: (door.cols[1] + 1) * TILE + DOOR.inside, locked: false };
-    if (!scene.textures.exists(scene.art(DOOR.art))) return;
-    const look = scene.add.image(x, bottom, scene.art(DOOR.art)).setOrigin(0.5, 1).setDepth(DOOR.depth);
+    const art = (name) => scene.art(name);
+    if (scene.textures.exists(art(DOOR.arch))) {
+      // The dark doorway and the arch round it; the wooden door, hinged on its left, shut to nothing.
+      scene.add.image(x, bottom, art(DOOR.dark)).setOrigin(0.5, 1).setDepth(DOOR.depth - 0.02);
+      const leaf = scene.add.image(0, bottom, art(DOOR.leaf)).setDepth(DOOR.depth - 0.01);
+      leaf.setOrigin(SHAFT_FIT.door.hinge / leaf.width, 1).setX(x - leaf.width / 2 + SHAFT_FIT.door.hinge);
+      scene.add.image(x, bottom, art(DOOR.arch)).setOrigin(0.5, 1).setDepth(DOOR.depth);
+      this.door.scale = 1; // cut at the size it's shown
+      this.door.look = leaf.setScale(0, 1);
+      return;
+    }
+    if (!scene.textures.exists(art(DOOR.standIn))) return;
+    const look = scene.add.image(x, bottom, art(DOOR.standIn)).setOrigin(0.5, 1).setDepth(DOOR.depth);
     this.door.scale = Math.min(1, h / look.height); // never bigger than drawn
     this.door.look = look.setScale(0, this.door.scale);
   }
@@ -131,6 +145,20 @@ export class AdventureRisingShaft {
   makePipe() {
     const pipe = this.def.pipe;
     if (!pipe) return { x: (this.def.cols[1] + 0.5) * TILE, y: (this.def.beamRow + 1) * TILE };
+    const { scene } = this;
+    const art = (name) => scene.art(name);
+    if (scene.textures.exists(art('shaft-pipe-bend'))) {
+      const pillarW = scene.textures.get(art('shaft-pillar')).getSourceImage().width;
+      const at = shaftPipe(this.def, { 'shaft-pillar': { w: pillarW } }, TILE, SHAFT_FIT);
+      const depth = POUR.depth + 0.05; // over the water pouring from it
+      const { straight } = at;
+      const own = scene.textures.get(art('shaft-pipe')).getSourceImage();
+      scene.add.tileSprite(straight.x, straight.y, straight.w, own.height, art('shaft-pipe')).setOrigin(0).setDepth(depth)
+        .setTilePosition(SHAFT_FIT.pipe.band, 0); // plain pipe first, by the bend's collar
+      scene.add.image(at.bend.x, at.bend.y, art('shaft-pipe-bend')).setOrigin(0).setDepth(depth + 0.01);
+      scene.add.image(at.flange.x, at.flange.y, art('shaft-pipe-flange')).setOrigin(0).setDepth(DEPTH.pillar + 0.01);
+      return at.mouth;
+    }
     const { thick, drop, flange } = PIPE;
     const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE;
     const from = (this.def.pillars?.right.cols[0] ?? this.def.cols[1] + 1) * TILE + 20; // in behind the pillar

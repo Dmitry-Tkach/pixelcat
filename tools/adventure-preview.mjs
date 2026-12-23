@@ -42,7 +42,8 @@ import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { SWING } from '../src/data/adventure/swings.js';
 import { pointOn, swingOf } from '../src/systems/adventure/swings.js';
-import { shaftDressing } from '../src/systems/adventure/shaftDressing.js';
+import { shaftDressing, shaftPipe } from '../src/systems/adventure/shaftDressing.js';
+import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
@@ -278,8 +279,11 @@ if (level.shaft) {
   if (shaftLook) {
     // A picture repeated over w x h world px (a tile sprite), at the preview's scale.
     const tiled = async (name, x, y, w, h) => {
-      const tile = await scaled(art(name), 1);
       const W = Math.max(1, Math.round(w * SCALE)), H = Math.max(1, Math.round(h * SCALE));
+      // A piece shorter than its picture shows the picture's start (sharp tiles only what fits).
+      let tile = await scaled(art(name), 1);
+      const own = await sharp(tile).metadata();
+      if (own.width > W || own.height > H) tile = await sharp(tile).extract({ left: 0, top: 0, width: Math.min(W, own.width), height: Math.min(H, own.height) }).toBuffer();
       const input = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: tile, tile: true, left: 0, top: 0 }]).png().toBuffer();
       return { input, left: Math.round(x * SCALE), top: Math.round(y * SCALE) };
     };
@@ -304,14 +308,25 @@ if (level.shaft) {
     const raft = level.floats.find((f) => f.pool === level.shaft.pool && f.steer);
     const deckTop = Math.min(level.pools[level.shaft.pool].surface * TILE, raft.aground !== undefined ? (raft.aground - 1) * TILE : Infinity);
     comps.push(await piece('shaft-raft', (raft.from + raft.to + 1) / 2 * TILE, deckTop - 2, 0.5, 0));
-    // The door, shut (as it is once he's in), and the pipe (a stand-in: an iron pipe out of the pillar).
+    // The door, shut (as it is once he's in), and the pipe: the owner's, or stand-ins.
     const { door, pipe } = level.shaft;
-    if (door && existsSync(art('gate-door'))) {
+    if (door && existsSync(art('shaft-door-arch'))) {
+      const x = (door.cols[0] + door.cols[1] + 1) / 2 * TILE, bottom = (door.rows[1] + 1) * TILE;
+      for (const name of ['shaft-door-leaf', 'shaft-door-arch']) comps.push(await piece(name, x, bottom, 0.5, 1));
+    } else if (door && existsSync(art('gate-door'))) {
       const h = (door.rows[1] - door.rows[0] + 1) * TILE;
       const own = (await sizeOf('gate-door')).h;
       comps.push(await at(await scaled(art('gate-door'), Math.min(1, h / own)), (door.cols[0] + door.cols[1] + 1) / 2 * TILE, (door.rows[1] + 1) * TILE, 0.5, 1));
     }
-    if (pipe) {
+    if (pipe && existsSync(art('shaft-pipe-bend'))) {
+      // As the game lays it (AdventureRisingShaft.makePipe): the straight pipe starting a band early,
+      // under the bend's collar, so plain pipe shows by it.
+      const at = shaftPipe(level.shaft, { 'shaft-pillar': await sizeOf('shaft-pillar') }, TILE, SHAFT_FIT);
+      const band = SHAFT_FIT.pipe.band;
+      comps.push(await tiled('shaft-pipe', at.straight.x - band, at.straight.y, at.straight.w + band, (await sizeOf('shaft-pipe')).h));
+      comps.push(await piece('shaft-pipe-bend', at.bend.x, at.bend.y, 0, 0));
+      comps.push(await piece('shaft-pipe-flange', at.flange.x, at.flange.y, 0, 0));
+    } else if (pipe) {
       const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE, from = level.shaft.pillars.right.cols[0] * TILE + 20;
       comps.push(svg(`<path d="M${px(from / TILE)} ${px(y / TILE)} H${px(mx / TILE)} V${px((y + 40) / TILE)}" fill="none" stroke="#4a4f57" stroke-width="${Math.max(3, 28 * SCALE)}"/>`));
     }
