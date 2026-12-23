@@ -91,6 +91,8 @@ export class AdventurePools {
   // back layer reaches a little under the ground at the pool's own sides, so it meets the banks.
   placePart(pool, { from, to, top: topRow, bottom, open, leftEnd, rightEnd, back, front, backDeep, frontDeep, crest }) {
     const x = from * TILE, w = (to - from + 1) * TILE;
+    const wet = pool.surfaceY < pool.bottomY; // an empty pool (a shaft before it fills) shows no water
+    for (const layer of [back, front, crest]) layer?.setVisible(wet);
     const top = open ? pool.surfaceY - WAVE_TOP : topRow * TILE;
     const h = Math.max(1, (bottom + 1) * TILE - top);
     const surfaceH = Math.min(h, this.bodyH), deepH = Math.max(0, h - this.bodyH);
@@ -98,8 +100,8 @@ export class AdventurePools {
     const bx = x - (leftEnd ? reach : 0), bw = w + (leftEnd ? reach : 0) + (rightEnd ? reach : 0);
     back.setPosition(bx, top).setSize(bw, surfaceH);
     front.setPosition(x, top).setSize(w, surfaceH);
-    backDeep.setPosition(bx, top + surfaceH).setSize(bw, deepH).setVisible(deepH > 0);
-    frontDeep.setPosition(x, top + surfaceH).setSize(w, deepH).setVisible(deepH > 0);
+    backDeep.setPosition(bx, top + surfaceH).setSize(bw, deepH).setVisible(wet && deepH > 0);
+    frontDeep.setPosition(x, top + surfaceH).setSize(w, deepH).setVisible(wet && deepH > 0);
     crest?.setPosition(x, pool.surfaceY - CREST_MIDDLE).setSize(w, 28);
   }
 

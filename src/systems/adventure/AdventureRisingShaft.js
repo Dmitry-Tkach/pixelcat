@@ -27,15 +27,22 @@ const LOOK = { wall: 0x3b332c, brick: 0x2c2520, beam: 0x6b4a2b, beamDark: 0x3e2a
 const ROCCO = { key: 'rocco-stand-in', w: 64, h: 92, holdUp: 30 };
 const HELPER = { key: 'rat-helper-stand-in', w: 48, h: 64, holdUp: 26, carry: 18 }; // carry: a stone's height on his shoulder, under his head
 const STONE_KEY = 'shaft-stone'; // the stand-in's: the owner's are shaft-stone-big and -small
-// The owner's raft over the platform's: raftTop: how far (px) its picture's top is over the deck's
-// (its iron bands stick up); standIn: how much narrower (px) than the picture he stands on (its
-// round log ends). The three pictures, whole to badly cracked: one for each hit it can take.
-const RAFT_LOOK = { top: 6, inset: 8, art: ['shaft-raft', 'shaft-raft-cracked', 'shaft-raft-broken'] };
+// The owner's raft over the platform's: top: how far (px) its picture's top is over the deck's (its
+// iron bands stick up; lying on the floor, its deck a tile up, its picture's bottom is on the
+// floor); inset: how much narrower (px) than the picture he stands on (its round log ends). The three pictures, whole to badly cracked: one for each hit it can take.
+const RAFT_LOOK = { top: 2, inset: 8, art: ['shaft-raft', 'shaft-raft-cracked', 'shaft-raft-broken'] };
 // The bits a stone breaks into: how many, how far they fly (px), how long (ms).
 const BITS = { count: 4, spread: 46, rise: 28, ms: 520 };
-// The water pouring in while it rises: down the shaft's right side, from its top to the water, as
-// wide as `width` (px), the world's waterfall pictures (fall-middle, fall-head, fall-splash).
-const POUR = { width: 110, depth: 1.62, fadeMs: 800 };
+// The water pouring in while it rises: from the pipe's mouth down to the water, as wide as `width`
+// (px), the world's waterfall pictures (fall-middle, fall-splash).
+const POUR = { width: 64, depth: 1.62, fadeMs: 800 };
+// The pipe (level.shaft.pipe: its mouth's cell), until the owner draws one: an iron pipe out of the
+// right pillar, along under the beam, bending down to its mouth. Sizes in px.
+const PIPE = { thick: 28, drop: 34, flange: 8, colour: 0x4a4f57, light: 0x737a84, dark: 0x2c3036, rivet: 0x9aa1ab };
+// The door at the foot (level.shaft.door), the Autumn world's locked door until the owner draws the
+// tower's: open (not seen) until he's inside, then it swings shut (swingMs), and stays locked.
+// inside: how far (px) past the doorway he must be for it to shut.
+const DOOR = { art: 'gate-door', swingMs: 220, inside: 24, depth: 2.45 };
 
 export class AdventureRisingShaft {
   // art: the level's pictures. pools: the scene's AdventurePools. platforms: its platforms (the
@@ -75,19 +82,77 @@ export class AdventureRisingShaft {
       })),
     ];
     this.resetThrowers();
-    this.makePour(level, (c1 + 0.5) * TILE - POUR.width / 2);
+    const mouth = this.makePipe();
+    this.makePour(level, mouth);
+    this.makeDoor();
+  }
+
+  // ----- The door and the pipe -----
+
+  // The door: open until he's in, then shut and locked behind him (a wall where it stands).
+  makeDoor() {
+    const { scene } = this;
+    const door = this.def.door;
+    if (!door) return;
+    const x = (door.cols[0] + door.cols[1] + 1) / 2 * TILE, bottom = (door.rows[1] + 1) * TILE;
+    const h = (door.rows[1] - door.rows[0] + 1) * TILE;
+    this.door = { x, bottom, h, inside: (door.cols[1] + 1) * TILE + DOOR.inside, locked: false };
+    if (!scene.textures.exists(scene.art(DOOR.art))) return;
+    const look = scene.add.image(x, bottom, scene.art(DOOR.art)).setOrigin(0.5, 1).setDepth(DOOR.depth);
+    this.door.scale = Math.min(1, h / look.height); // never bigger than drawn
+    this.door.look = look.setScale(0, this.door.scale);
+  }
+
+  // He's in: the door swings shut, with a bang, and locks.
+  lockDoor(cat) {
+    const { scene, door } = this;
+    door.locked = true;
+    const w = (this.def.door.cols[1] - this.def.door.cols[0] + 1) * TILE;
+    door.wall = scene.add.zone(door.x, door.bottom - door.h / 2, w, door.h);
+    scene.physics.add.existing(door.wall, true);
+    scene.physics.add.collider(cat, door.wall);
+    if (door.look) scene.tweens.add({ targets: door.look, scaleX: door.scale, duration: DOOR.swingMs, ease: 'Back.easeOut' });
+    scene.time.delayedCall(DOOR.swingMs * 0.7, () => {
+      scene.audio.playSfx('thud');
+      scene.cameras.main.shake(140, 0.004);
+      scene.effects.dust(door.x + w / 2, door.bottom - 8, 6);
+    });
+    this.hint(SHAFT_LINES.locked, 1800);
+  }
+
+  // The pipe (a stand-in, drawn): from the right pillar's inner side, along, and down to its mouth.
+  // Its mouth's middle and bottom (px), where the water pours from.
+  makePipe() {
+    const pipe = this.def.pipe;
+    if (!pipe) return { x: (this.def.cols[1] + 0.5) * TILE, y: (this.def.beamRow + 1) * TILE };
+    const { thick, drop, flange } = PIPE;
+    const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE;
+    const from = (this.def.pillars?.right.cols[0] ?? this.def.cols[1] + 1) * TILE + 20; // in behind the pillar
+    const g = this.scene.add.graphics().setDepth(POUR.depth + 0.05);
+    // Along: from the pillar to over the mouth.
+    g.fillStyle(PIPE.dark).fillRect(mx - thick / 2, y - thick / 2, from - (mx - thick / 2), thick);
+    g.fillStyle(PIPE.colour).fillRect(mx - thick / 2, y - thick / 2 + 3, from - (mx - thick / 2), thick - 8);
+    g.fillStyle(PIPE.light).fillRect(mx - thick / 2, y - thick / 2 + 5, from - (mx - thick / 2), 4);
+    // Down: the bend and the mouth, with a flange round it.
+    g.fillStyle(PIPE.dark).fillRect(mx - thick / 2, y - thick / 2, thick, drop + thick / 2);
+    g.fillStyle(PIPE.colour).fillRect(mx - thick / 2 + 3, y - thick / 2 + 3, thick - 8, drop + thick / 2 - 3);
+    g.fillStyle(PIPE.light).fillRect(mx - thick / 2 + 5, y, 4, drop);
+    g.fillStyle(PIPE.dark).fillRect(mx - thick / 2 - flange / 2, y + drop - 2, thick + flange, flange + 2);
+    g.fillStyle(PIPE.colour).fillRect(mx - thick / 2 - flange / 2 + 2, y + drop, thick + flange - 4, flange - 3);
+    // A band where it comes out of the pillar, with rivets.
+    g.fillStyle(PIPE.dark).fillRect(from - 30, y - thick / 2 - 4, 10, thick + 8);
+    g.fillStyle(PIPE.rivet).fillCircle(from - 25, y - thick / 2 + 2, 2).fillCircle(from - 25, y + thick / 2 - 2, 2);
+    return { x: mx, y: y + drop + flange };
   }
 
   // The waterfall that fills the shaft: hidden until the water rises, its foot on the water.
-  makePour(level, x) {
+  makePour(level, { x, y: topY }) {
     const { scene } = this;
     const art = (name) => scene.art(name);
     if (!scene.textures.exists(art('fall-middle'))) return;
     const own = scene.textures.get(art('fall-middle')).getSourceImage().width;
-    const topY = (this.def.beamRow + 1) * TILE; // from under Rocco's beam
     this.pour = {
       flow: scene.add.tileSprite(x, topY, POUR.width, 1, art('fall-middle')).setOrigin(0.5, 0).setDepth(POUR.depth).setTileScale(POUR.width / own, 1),
-      head: scene.textures.exists(art('fall-head')) ? scene.add.image(x, topY - 20, art('fall-head')).setOrigin(0.5, 0).setDepth(POUR.depth + 0.01).setDisplaySize(POUR.width, 60) : null,
       splash: scene.textures.exists(art('fall-splash')) ? scene.add.image(x, 0, art('fall-splash')).setOrigin(0.5, 1).setDepth(POUR.depth + 0.02) : null,
     };
     this.showPour(0);
@@ -118,6 +183,7 @@ export class AdventureRisingShaft {
     const raft = this.platforms.steeredRaft;
     if (!raft) return;
     this.raftLook?.setPosition(raft.body.center.x, raft.body.top - RAFT_LOOK.top).setVisible(raft.body.enable);
+    if (this.door && !this.door.locked && cat.body.left > this.door.inside && cat.body.bottom > this.door.bottom - this.door.h) this.lockDoor(cat);
     if (this.state === 'still' && this.levered && this.platforms.riding === raft) {
       this.state = 'rising';
       this.ms = 0;

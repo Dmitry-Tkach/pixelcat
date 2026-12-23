@@ -302,8 +302,19 @@ if (level.shaft) {
     for (const shelf of shelves) comps.push(await piece('shaft-shelf', shelf.x + shelf.w / 2, shelf.y, 0.5, 0));
     for (const d of decor.filter((d) => d.front)) comps.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
     const raft = level.floats.find((f) => f.pool === level.shaft.pool && f.steer);
-    const deckTop = level.pools[level.shaft.pool].surface * TILE - FLOAT.ride;
-    comps.push(await piece('shaft-raft', (raft.from + raft.to + 1) / 2 * TILE, deckTop - 6, 0.5, 0));
+    const deckTop = Math.min(level.pools[level.shaft.pool].surface * TILE, raft.aground !== undefined ? (raft.aground - 1) * TILE : Infinity);
+    comps.push(await piece('shaft-raft', (raft.from + raft.to + 1) / 2 * TILE, deckTop - 2, 0.5, 0));
+    // The door, shut (as it is once he's in), and the pipe (a stand-in: an iron pipe out of the pillar).
+    const { door, pipe } = level.shaft;
+    if (door && existsSync(art('gate-door'))) {
+      const h = (door.rows[1] - door.rows[0] + 1) * TILE;
+      const own = (await sizeOf('gate-door')).h;
+      comps.push(await at(await scaled(art('gate-door'), Math.min(1, h / own)), (door.cols[0] + door.cols[1] + 1) / 2 * TILE, (door.rows[1] + 1) * TILE, 0.5, 1));
+    }
+    if (pipe) {
+      const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE, from = level.shaft.pillars.right.cols[0] * TILE + 20;
+      comps.push(svg(`<path d="M${px(from / TILE)} ${px(y / TILE)} H${px(mx / TILE)} V${px((y + 40) / TILE)}" fill="none" stroke="#4a4f57" stroke-width="${Math.max(3, 28 * SCALE)}"/>`));
+    }
   }
   comps.push(svg(`<rect x="${px((c0 + c1) / 2)}" y="${px(beamRow - 1.5)}" width="${px(1)}" height="${px(1.5)}" rx="4" fill="#5d2f7a"/>`
     + `<line x1="${px(c0)}" y1="${px(top)}" x2="${px(c1 + 1)}" y2="${px(top)}" stroke="#7fe3dc" stroke-width="3" stroke-dasharray="6 4"/>`));

@@ -75,9 +75,24 @@ describe("The Hidden Dam's Rising Shaft", () => {
     expect(adventureRoutes(noRaft).nearReached(exit.col, exit.row, 1)).toBe(false);
   });
 
-  it("has Sidi start it, as he steps on the raft at the foot", () => {
+  it('starts dry, the raft lying on the floor, a tile over it', () => {
+    const pool = dam.pools[dam.shaft.pool];
+    const raft = dam.floats.find((f) => f.steer);
+    expect(pool.surface).toBe(pool.bottom + 1); // empty
+    expect(raft.aground).toBe(pool.bottom + 1); // on the floor's row
+  });
+
+  it('has Sidi start it as he steps on the raft, not as he walks the floor', () => {
     const job = dam.sidi.jobs.find((j) => j.starts === 'shaft');
-    expect(job.auto.when.rows).toEqual([dam.pools[dam.shaft.pool].surface - 1, dam.pools[dam.shaft.pool].surface - 1]);
+    const raft = dam.floats.find((f) => f.steer);
+    const onRaft = raft.aground - 2, onFloor = raft.aground - 1; // the rows his feet are in
+    expect(job.auto.when.rows).toEqual([onRaft, onRaft]);
+    expect(job.auto.when.rows[1]).toBeLessThan(onFloor);
+  });
+
+  it('locks him in: the checkpoint is inside, past the door', () => {
+    const checkpoint = readAdventureMap(dam.map).objects.find((o) => o.type === 'checkpoint' && o.col >= dam.shaft.door.cols[0] - 1 && o.col <= dam.shaft.cols[1]);
+    expect(checkpoint.col).toBeGreaterThan(dam.shaft.door.cols[1]);
   });
 
   it("finds a shaft without a raft, or one that doesn't rise", () => {

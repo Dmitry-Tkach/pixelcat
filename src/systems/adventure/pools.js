@@ -15,7 +15,8 @@
 //     checkpoint, and it sinks back to its surface (systems/adventure/AdventureFlood.js). Over ground
 //     it rises over, each column's water stops at the ground under it (poolSegments).
 //   rises: true: its water is moved by a set piece of its own (the Rising Shaft, data/adventure/
-//     risingShaft.js), not by the levers' stages.
+//     risingShaft.js), not by the levers' stages. Such a pool may start empty: its surface the row
+//     under its bottom (the floor's).
 // A level's levers: [{ col, row, sidi }]: each pulled raises the water a stage (the dam's gates). A
 // lever with sidi: true is Sidi's to pull, not his (out of his reach, on the Grand Dam's top): her
 // job that `pulls` it (systems/adventure/AdventureSidiJobs.js) says where he must be for her to.
@@ -105,7 +106,7 @@ export function poolProblems(level) {
     const name = `pool ${i + 1}`;
     const [c0, c1] = pool.cols ?? [];
     if (!(c0 <= c1) || c0 < 0 || c1 >= cols) errors.push(`${name}'s columns must run from one to one at or after it, inside the map`);
-    if (!(pool.surface <= pool.bottom) || pool.bottom >= rows) errors.push(`${name}'s surface must be at or above its bottom, inside the map`);
+    if (!(pool.surface <= pool.bottom + (pool.rises ? 1 : 0)) || pool.bottom >= rows) errors.push(`${name}'s surface must be at or above its bottom, inside the map`);
     const surfaces = [pool.surface, ...(pool.stages ?? [])];
     if (surfaces.some((row, k) => k > 0 && !(row < surfaces[k - 1]))) errors.push(`${name}'s stages must each be higher (a smaller row) than the one before`);
     if (pool.flood) {

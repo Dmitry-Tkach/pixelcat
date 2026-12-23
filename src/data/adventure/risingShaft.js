@@ -40,6 +40,7 @@ export const SHAFT = {
 
 // What Rocco says (his stand-in until his art).
 export const SHAFT_LINES = {
+  locked: 'The door slammed shut! Stand on the raft',
   start: 'Rocco: "Going up, kitty? Have some rocks!"',
   helpers: 'Rocco: "Boys! More rocks!"',
   cracked: 'Your raft is cracking!',

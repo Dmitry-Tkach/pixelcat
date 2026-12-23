@@ -157,14 +157,15 @@ level.ground(207, 236, 34) // the pool's bed
   .island(230, 231, 21).coins(230, 231, 20); // a step down off the rock's right edge (too far from the exit's cliff to cross to it)
 
 // ----- 6. The Rising Shaft (columns 237-289): the owner's design, in place of the flood
-// (2026-12-23; data/adventure/risingShaft.js). In through a door at the tower's foot: inside, a
-// shaft 15 cells wide, a row of water at its foot and a raft on it. As he steps on the raft, Sidi
-// flies to the top and turns the lever there; the water pours in and rises, steadily, to the top
-// (row 10, the clifftop's level), the raft on it. He steers it (the arrow keys move the raft), under
+// (2026-12-23; data/adventure/risingShaft.js). In through a door at the tower's foot, which slams
+// shut and locks behind him: inside, a dry shaft 15 cells wide, a raft lying on its floor. As he
+// steps on the raft, Sidi flies up to the lever on Rocco's beam and turns it: water gushes from a
+// pipe at the top and fills the shaft, steadily, to the top (row 10, the clifftop's level), lifting
+// the raft. He steers it (the arrow keys move the raft), under
 // Rocco on his beam over the shaft, dropping stones: dodge them, for himself and the raft. At the
 // top Rocco runs off; he steps off onto the tower's wall and the clifftop, to the exit.
 const SHAFT_COLS = [240, 254]; // inside the tower
-const SHAFT_FOOT = 30; // the water's first row, a row deep on the shaft's floor
+const SHAFT_FOOT = 30; // the shaft's lowest row, over its floor (row 31): the water's first
 const SHAFT_TOP = 10; // where it stops: the raft's deck level with the wall's top and the clifftop
 const CLIFF_TOP = SHAFT_TOP; // he stands on row 9
 const TOWER_TOP = 1; // the tower's pillars and back wall go up to here
@@ -175,7 +176,7 @@ level.ground(237, 256, SHAFT_FOOT + 1)
   .fill(238, 239, TOWER_TOP, SHAFT_FOOT - 3) // the left pillar: its door at the foot
   .fill(255, 256, TOWER_TOP, TOP_DOOR[0] - 1) // the right one, over its doorway at the top
   .fill(255, 256, CLIFF_TOP, ROWS - 1) // and under it, into the clifftop
-  .put(238, SHAFT_FOOT, 'C') // in the doorway: back here after a fall in
+  .put(241, SHAFT_FOOT, 'C') // just inside (the door locks behind him): back here after a fall in
   // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
   // the raft for, before the water covers them; and under one, a moment's cover from the stones.
   .island(240, 242, 26).coins(240, 242, 25)
@@ -325,13 +326,15 @@ export const AUTUMN_DAM_LEVEL = {
     { cols: [101, 136], bottom: 32, surface: 29 },
     { cols: [150, 190], bottom: VALLEY_FLOOR - 1, surface: LOW_WATER, stages: STAGES },
     { cols: [207, 236], bottom: 33, surface: 32 }, // the depths
-    { cols: SHAFT_COLS, bottom: SHAFT_FOOT, surface: SHAFT_FOOT, rises: true }, // the Rising Shaft's: it fills it
+    { cols: SHAFT_COLS, bottom: SHAFT_FOOT, surface: SHAFT_FOOT + 1, rises: true }, // the Rising Shaft's: empty, until it fills it
   ],
   levers: DAM_LEVERS,
-  // The Rising Shaft (data/adventure/risingShaft.js): pool 5; Rocco's beam over it; Sidi's lever on
-  // the right wall's top.
+  // The Rising Shaft (data/adventure/risingShaft.js): pool 5; Rocco's beam over it; its door at the
+  // foot, locking behind him; the pipe the water gushes from, out of the right pillar under the beam.
   shaft: {
     pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 5, towerTop: TOWER_TOP,
+    door: { cols: [238, 239], rows: [SHAFT_FOOT - 2, SHAFT_FOOT] },
+    pipe: { col: 253, row: 6.5 }, // its mouth's cell (half a row down: under the beam, out of the pillar's foot)
     pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT - 3 }, right: { cols: [255, 256], bottom: SHAFT_FOOT, door: TOP_DOOR, keep: [256] } },
     // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
     // walls between the shelves, ivy over the pillars' tops (col, row: each picture's top middle).
@@ -345,10 +348,11 @@ export const AUTUMN_DAM_LEVEL = {
     ],
   },
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
-  floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS }],
+  floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS, aground: SHAFT_FOOT + 1 }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
-  // And the Rising Shaft's lever at its top, as he steps on its raft at the foot.
-  sidi: { jobs: [...leverJobs, { kind: 'lever', col: 256, row: SHAFT_TOP - 1, starts: 'shaft', side: -1, auto: { when: { cols: SHAFT_COLS, rows: [SHAFT_FOOT - 1, SHAFT_FOOT - 1] } } }] },
+  // And the Rising Shaft's lever, on Rocco's beam by the pipe, as he steps on its raft at the foot
+  // (it lies a tile over the floor: on it, he stands a row higher than on the floor).
+  sidi: { jobs: [...leverJobs, { kind: 'lever', col: 251, row: 4, starts: 'shaft', side: 1, auto: { when: { cols: SHAFT_COLS, rows: [SHAFT_FOOT - 1, SHAFT_FOOT - 1] } } }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on
   // the third, all three on the last), clear of where he waits for Sidi; and in the depths between
@@ -379,7 +383,8 @@ export const AUTUMN_DAM_LEVEL = {
     { col: 70, text: 'Swim! Up to stroke, out at the top' },
     { col: 146, text: 'The Grand Dam!\nRide the raft: Sidi works the levers' },
     { col: 161, text: 'Rings on the water: a fish!\nShoot it, or step back on the raft' }, // past the first rock, before the first fish
-    { col: 238, text: 'Ride the raft up!\nArrows steer it: dodge the stones' },
+    { col: 237, text: 'Into the tower!\nStand on the raft: Sidi opens the water' },
+    { col: 241, text: 'Arrows steer the raft: dodge the stones' },
   ],
   places: {
     damStart: { col: 4, row: 26 },

@@ -27,7 +27,9 @@ import { steerRaft } from './adventure/risingShaft.js';
 //   raft: it drifts right while he stands on it, until a rock sticking out of the water stops it,
 //   and rises over it with the water (the levers Sidi pulls). He falls in: it's back at its start
 //   (respawned). One with steer: true is steered: while he's on it, the arrow keys move it (not him),
-//   across its range (the Rising Shaft, data/adventure/risingShaft.js), and it can be broken.
+//   across its range (the Rising Shaft, data/adventure/risingShaft.js), and it can be broken. One
+//   with aground: row lies on that row's floor while the water's lower (its deck a tile over it,
+//   so he stands a row higher on it than on the floor), and can't be steered until it floats.
 //   crumbling leaves (map letter %) shake when he lands, fall soon after, and grow back. Leaves side
 //   by side are one ledge, and go together. Cracked floor (map letter Z) is the same, but in the
 //   ground, and once broken it's gone for good: the secret under it stays open.
@@ -102,13 +104,15 @@ export class AdventurePlatforms {
       const { from, to, pool } = float;
       const surface = floatSurface(pool) ?? 0;
       const width = (to - from + 1) * TILE;
-      const deck = scene.add.tileSprite(from * TILE, surface - FLOAT.ride - LOG.plankTop, width, TILE, art('bridge')).setOrigin(0, 0).setDepth(LOG.depth);
+      const deckTop = Math.min(surface - FLOAT.ride, float.aground !== undefined ? (float.aground - 1) * TILE : Infinity); // lying on the floor, if it's dry
+      const deck = scene.add.tileSprite(from * TILE, deckTop - LOG.plankTop, width, TILE, art('bridge')).setOrigin(0, 0).setDepth(LOG.depth);
       this.logs.add(deck);
       deck.body.setSize(width, LOG.plankHeight).setOffset(0, LOG.plankTop);
       deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
       deck.floatsOn = pool;
       if (float.rocks) deck.raft = { ...float, home: from * TILE };
       if (float.steer) deck.steered = { home: from * TILE, left: float.range[0] * TILE, right: (float.range[1] + 1) * TILE, width };
+      if (float.aground !== undefined) deck.restTop = (float.aground - 1) * TILE;
     }
     // Water wheels: the wheel drawn behind, and its seats, logs as wide as seatWidth.
     this.wheels = wheels.map((options) => {
@@ -231,9 +235,10 @@ export class AdventurePlatforms {
   floatOn(deck, dt) {
     const surface = this.floatSurface(deck.floatsOn);
     if (surface === null || dt <= 0) { deck.body.setVelocity(0, 0); return; }
-    const top = surface - FLOAT.ride;
+    const top = Math.min(surface - FLOAT.ride, deck.restTop ?? Infinity); // on the floor, if the water's lower
+    const afloat = surface - FLOAT.ride <= top;
     let vx = 0;
-    if (deck.steered && this.riding === deck) {
+    if (deck.steered && this.riding === deck && afloat) {
       // Its body, as wide as it is now (narrowRaft), from wall to wall.
       const x = steerRaft(deck.body.left, this.steer(), dt * 1000, deck.steered.left, deck.steered.right - deck.body.width);
       vx = (x - deck.body.left) / dt;
