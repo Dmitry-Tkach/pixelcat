@@ -5,72 +5,96 @@ import { MOVEMENT } from '../src/config/gameConfig.js';
 import { TILE, readAdventureMap } from '../src/systems/adventureMap.js';
 import { HERO_JUMP } from '../src/data/adventure/heroJump.js';
 import { DAM_PUZZLE } from '../src/data/adventure/autumn2.js';
+import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
+import { poolSurface, raftLimit, raftReach } from '../src/systems/adventure/pools.js';
 
-// The Hidden Dam's puzzle (the owner's floating bridge): each lever pulled raises the valley's water a
-// stage, lifting the bridge on it; the far tower is reached only once all three have. (At stage s, s
-// levers have been pulled, in any order.)
+// The Hidden Dam's puzzle (the owner's raft): the raft drifts while he rides it, to a rock sticking
+// out of the water; there Sidi pulls a lever on the dam's top, the water rises a stage, and the raft
+// rises over the rock, on to the next. (At stage s, s levers have been pulled.)
 const dam = ADVENTURE_LEVELS.find((level) => level.id === 'autumn-2');
-const at = (stage) => adventureRoutes(dam, { stage });
+const routesByStage = new Map(); // each stage worked out once: the search is slow
+const at = (stage) => routesByStage.get(stage) ?? routesByStage.set(stage, adventureRoutes(dam, { stage })).get(stage);
 const reaches = (routes, { col, row }) => routes.nearReached(col, row, 1);
 const CLIFF = DAM_PUZZLE.farTower; // the far tower's checkpoint
+const raft = dam.floats[0];
+const valley = dam.pools[raft.pool];
+const surfaceAt = (stage) => poolSurface(valley, stage);
+// Where he must be for Sidi to pull lever i: her job's scene spot.
+const spotOf = (i) => dam.sidi.jobs.find((job) => job.pulls === i).scene.when;
+const inSpot = (routes, { cols, rows }) => {
+  for (let c = cols[0]; c <= cols[1]; c++) for (let r = rows[0]; r <= rows[1]; r++) if (routes.reached.has(`${c},${r}`)) return true;
+  return false;
+};
 
-describe("The Hidden Dam's levers and floating bridge", () => {
-  it('gives lever 1 at once, and levers 2 and 3 only once the bridge has risen', () => {
-    const [l1, l2, l3] = dam.levers;
-    expect(reaches(at(0), l1)).toBe(true);
-    expect(reaches(at(0), l2)).toBe(false);
-    expect(reaches(at(0), l3)).toBe(false);
-    expect(reaches(at(1), l2)).toBe(true);
-    expect(reaches(at(1), l3)).toBe(true);
+describe("The Hidden Dam's raft and Sidi's levers", () => {
+  it("leaves the levers to Sidi: on the dam's top, each over the gate it opens", () => {
+    const { gates } = damLayout(dam.dam, { w: DAM_ART.width, h: 0 }, TILE);
+    dam.levers.forEach((lever, i) => {
+      expect(lever.sidi).toBe(true);
+      const x = lever.col * TILE + TILE / 2;
+      expect(Math.abs(x - gates[i].x), `lever ${i + 1}`).toBeLessThan(gates[i].width / 2);
+    });
   });
 
-  it('opens the way on, to the far tower, only with all three', () => {
+  it("brings him to each of Sidi's spots at its own stage, and to the far tower only at the last", () => {
+    dam.levers.forEach((_, i) => {
+      for (let stage = 0; stage <= 3; stage++) expect(inSpot(at(stage), spotOf(i)), `lever ${i + 1} at stage ${stage}`).toBe(stage === i);
+    });
     for (const stage of [0, 1, 2]) expect(reaches(at(stage), CLIFF), `stage ${stage}`).toBe(false);
     expect(reaches(at(3), CLIFF)).toBe(true);
+    expect(adventureRoutes(dam).stage).toBe(3); // and the checker, pulling them as he gets there, ends there
   });
 
-  it("floats on the valley's water, and its last stage is level with the towers' tops", () => {
-    const valley = dam.pools[dam.floats[0].pool];
-    expect(valley.stages).toEqual(DAM_PUZZLE.stages);
-    expect(valley.stages.at(-1)).toBe(CLIFF.row + 1); // he stands on the bridge where he stands on the tower
-    for (const { from, to } of dam.floats) {
-      expect(from).toBeGreaterThanOrEqual(valley.cols[0]);
-      expect(to).toBeLessThanOrEqual(valley.cols[1]);
-    }
+  it('stops at each rock until its lever, and passes it once the water has risen', () => {
+    DAM_PUZZLE.rocks.forEach((rock, i) => {
+      expect(raftReach(raft, surfaceAt(i), TILE).to, `rock ${i + 1} stops it`).toBe(rock.col - 1);
+      expect(raftReach(raft, surfaceAt(i + 1), TILE).to, `rock ${i + 1} passed`).toBeGreaterThan(rock.col);
+    });
+    expect(raftReach(raft, surfaceAt(3), TILE).to).toBe(raft.end); // on to the far tower
+    expect(surfaceAt(3)).toBe(CLIFF.row + 1); // its deck level with the tower's top, to walk off
   });
 
-  it('can be finished whatever order the levers are pulled in: none goes out of reach before its pull', () => {
-    // Each lever pulled raises the water a stage, whichever it is. From every set of levers pulled,
-    // one not yet pulled must still be in reach, until all three are.
-    const reachAt = [0, 1, 2].map((stage) => dam.levers.map((lever) => reaches(at(stage), lever)));
-    const walk = (pulled) => {
-      if (pulled.length === dam.levers.length) return;
-      const next = dam.levers.map((_, i) => i).filter((i) => !pulled.includes(i) && reachAt[pulled.length][i]);
-      expect(next.length, `after pulling ${pulled.map((i) => i + 1).join(', ') || 'none'}`).toBeGreaterThan(0);
-      for (const i of next) walk([...pulled, i]);
-    };
-    walk([]);
+  it("shows each rock out of the water before its lever, and sinks it too deep to stand on after", () => {
+    DAM_PUZZLE.rocks.forEach((rock, i) => {
+      expect(rock.top, `rock ${i + 1} out`).toBeLessThan(surfaceAt(i)); // a row or more out
+      expect(rock.top - surfaceAt(i + 1), `rock ${i + 1} under`).toBeGreaterThanOrEqual(2); // his feet past WATER.wadePx
+    });
   });
 
-  it('keeps every lever over the water until the last stage', () => {
-    const lastBut = DAM_PUZZLE.stages.at(-2); // the water's surface before the last lever
-    for (const lever of dam.levers) expect(lever.row, `lever at ${lever.col}`).toBeLessThan(lastBut);
-  });
-
-  it("can't be crossed without it: the valley's water costs a heart", () => {
+  it("can't be crossed without the raft: the valley's water costs a heart", () => {
     expect(reaches(adventureRoutes({ ...dam, floats: [] }, { stage: 3 }), CLIFF)).toBe(false);
   });
 });
 
+describe('Rafts (pools.js raftLimit)', () => {
+  const float = { from: 0, to: 2, end: 20, rocks: [{ col: 6, top: 10 }, { col: 12, top: 7 }] };
+  it('stops at the first rock ahead that sticks up past its underside', () => {
+    expect(raftLimit(float, 11 * TILE, 3 * TILE, TILE)).toBe(6 * TILE);
+    expect(raftLimit(float, 9 * TILE, 3 * TILE, TILE)).toBe(12 * TILE); // risen over the first
+    expect(raftLimit(float, 6 * TILE, 3 * TILE, TILE)).toBe(21 * TILE); // over both: its end
+  });
+  it("doesn't look back at a rock it has passed", () => {
+    expect(raftLimit(float, 11 * TILE, 9 * TILE, TILE)).toBe(12 * TILE);
+  });
+});
+
 // The real reach, from the physics (not the route checker's safe share): his jump with the double
-// jump, as the adventure's hero jumps (data/adventure/heroJump.js), in rows his feet rise.
+// jump, as the adventure's hero jumps (data/adventure/heroJump.js).
 const k = HERO_JUMP.airSpeed, lift = Math.sqrt(HERO_JUMP.height);
-const realJump = ((MOVEMENT.JUMP_VELOCITY * k * lift) ** 2 + (MOVEMENT.AIR_JUMP_VELOCITY * k * lift) ** 2) / (2 * MOVEMENT.GRAVITY * k * k) / TILE;
+const v1 = -MOVEMENT.JUMP_VELOCITY * k * lift, v2 = -MOVEMENT.AIR_JUMP_VELOCITY * k * lift, g = MOVEMENT.GRAVITY * k * k;
+// How far across he goes, at his top speed, jumping, jumping again at the top, and landing `up` px
+// over where he left; plus an air dash's (950 px/s for 220 ms, systems/AdventureMoves.js, rounded up).
+const AIR_DASH = 250;
+const realAcross = (up) => {
+  const peak = (v1 * v1 + v2 * v2) / (2 * g);
+  return dam.cat.speed * (v1 / g + v2 / g + Math.sqrt((2 * (peak - up)) / g)) + AIR_DASH;
+};
 
 describe('The Hidden Dam, by the real jump', () => {
-  it("keeps the pillar's top (lever 2) out of a jump from the bridge before it rises", () => {
-    const bridgeStand = DAM_PUZZLE.floor - 1; // the bridge's deck on the first water, a row over it
-    expect(bridgeStand - (DAM_PUZZLE.pillar.top - 1)).toBeGreaterThan(realJump);
+  it('keeps the far tower out of a leap from the last rock, before the last lever', () => {
+    const last = DAM_PUZZLE.rocks.at(-1);
+    const gap = ((raft.end + 1) - (last.col + 2)) * TILE; // from its far side to the far tower, past the raft's end
+    expect(gap).toBeGreaterThan(realAcross((last.top - 1 - CLIFF.row) * TILE));
   });
 });
 

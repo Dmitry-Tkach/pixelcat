@@ -7,13 +7,17 @@ import { ROPE, SIDI_ART, TREE_THICK, makeSidiStandIns, makeSidiTree } from './si
 // `sidi` (data/adventure/wood.js has one):
 //   gates: [{ name, col, rows: [top, bottom] }]   a wooden gate across the way, shut until a job opens it
 //   jobs: [{ kind, col, row, ... }]   each at the cell (col, row) it stands in:
-//     lever, button: `opens` a gate by name;
+//     lever, button: `opens` a gate by name; or a lever `pulls` the level's lever by its number
+//       (systems/adventure/pools.js levers: the Grand Dam's, raising the water), drawn as that is;
 //     ladder: rolled up on the island at row `row`, dropped down column `col` to row `bottom`;
 //     rope: a dead tree standing in the cell, `length` cells tall, held up by a rope from `rope.up`
 //       cells up its trunk to a stake `rope.across` cells away; cut, it falls the other way (`falls`,
 //       -1 left or 1 right) and lies as a bridge Pix can walk on.
 //   `side`: 1 puts her on a job's left facing right, -1 on its right facing left.
-//   `scene: { when: { cols, rows }, look? }`: a scene spot, played when Pix stands there.
+//   `scene: { when: { cols, rows }, look?, inTime? }`: a scene spot, played when Pix stands there.
+//     inTime: the job must wait for him to get there (a dam lever: the water would rise too soon).
+//     Once the level's been finished, scenes don't play, and their jobs are done before he comes;
+//     but an inTime one she still does when he's there, without the camera's scene (AdventureSidi).
 //   `call: true`: a call spot, for the help key.
 const GATE_OPEN_MS = 700;
 const LEVER_TURN = { fromDeg: -40, toDeg: 40, ms: 250 };
@@ -58,7 +62,9 @@ export class AdventureSidiJobs {
     const { scene } = this;
     const { x, y } = scene.cellFeet(def);
     job.at = { x, y };
-    if (def.kind === 'lever') {
+    if (def.kind === 'lever' && def.pulls !== undefined) {
+      // The level's own lever (AdventureLevers draws it): she pulls that.
+    } else if (def.kind === 'lever') {
       scene.add.image(x, y, SIDI_ART.leverPost).setOrigin(0.5, 1).setDepth(3);
       job.handle = scene.add.image(x, y - 14, SIDI_ART.leverHandle).setOrigin(0.5, 1).setDepth(2.9).setAngle(LEVER_TURN.fromDeg);
     } else if (def.kind === 'button') {
@@ -105,6 +111,7 @@ export class AdventureSidiJobs {
     if (job.handle) scene.tweens.add({ targets: job.handle, angle: LEVER_TURN.toDeg, duration: LEVER_TURN.ms * ms });
     if (job.button) scene.tweens.add({ targets: job.button, scaleY: 0.55, duration: LEVER_TURN.ms * ms });
     if (job.opens) this.openGate(this.gates.get(job.opens), quiet);
+    if (job.pulls !== undefined) scene.levers.pull(job.pulls);
     if (job.kind === 'ladder') this.dropLadder(job, quiet);
     if (job.kind === 'rope') this.fellTree(job, quiet);
     if (!quiet) scene.audio.playSfx('checkpoint');

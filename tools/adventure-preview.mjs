@@ -36,7 +36,7 @@ import { existsSync } from 'node:fs';
 import { rockPicture } from './rockPicture.mjs';
 import { brickPicture, scaffoldPictures } from './kitPicture.mjs';
 import { masonryCells } from '../src/systems/adventure/brickLayout.js';
-import { poolSegments } from '../src/systems/adventure/pools.js';
+import { poolSegments, raftReach } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
@@ -87,6 +87,13 @@ const at = async (input, x, y, ox, oy) => {
 const millArt = existsSync(art('mill-wheel'));
 const fronts = [];
 const at_ = (input, p) => at(input, p.x, p.y, 0.5, 0.5);
+// A rock from the world's rock kit, as a picture to lay on the level's.
+async function rockComp(rock) {
+  const picture = await rockPicture(rock, art, TILE, { keepClear: (c, r) => layout.objects.some((o) => o.type === 'spike' && o.col === c && o.row === r) });
+  if (!picture) return null;
+  const { width } = await sharp(picture.input).metadata();
+  return { input: await sharp(picture.input).resize(Math.round(width * SCALE)).png().toBuffer(), left: Math.max(0, Math.round(picture.left * SCALE)), top: Math.max(0, Math.round(picture.top * SCALE)) };
+}
 if (millArt) {
   // Rocks from the world's rock kit (tools/rockPicture.mjs draws them the game's way, at full size).
   for (const rock of level.rocks ?? []) {
@@ -98,10 +105,9 @@ if (millArt) {
       comps.push({ input: await sharp(join(dir, 'whole.png')).resize(Math.round(part.w * s)).png().toBuffer(), left: Math.round(foot.x - part.foot.x * s), top: Math.round(foot.y - part.foot.y * s) });
       continue;
     }
-    const picture = await rockPicture(rock, art, TILE, { keepClear: (c, r) => layout.objects.some((o) => o.type === 'spike' && o.col === c && o.row === r) });
-    if (!picture) continue;
-    const { width } = await sharp(picture.input).metadata();
-    comps.push({ input: await sharp(picture.input).resize(Math.round(width * SCALE)).png().toBuffer(), left: Math.max(0, Math.round(picture.left * SCALE)), top: Math.max(0, Math.round(picture.top * SCALE)) });
+    if (rock.front) continue; // in front of the Grand Dam: drawn after it, below
+    const comp = await rockComp(rock);
+    if (comp) comps.push(comp);
   }
   // Pictures rising out of the water (a cliff the falls pour down): behind the falls, as in the game.
   for (const { picture, col, row, width, fromWater } of level.props ?? []) {
@@ -232,6 +238,11 @@ if (level.dam && existsSync(art(DAM_ART.wall))) {
   const dam = damLayout(level.dam, { w, h }, TILE);
   for (const gate of dam.gates) comps.push(await at(await scaled(art(DAM_ART.closed), 1), gate.x, dam.foot, 0.5, 1));
   comps.push({ input: await scaled(art(DAM_ART.wall), 1), left: Math.round(dam.left * SCALE), top: Math.round(dam.top * SCALE) });
+}
+// Rocks in front of the dam (a rock's front: data/adventure/rocks.js), as in the game.
+for (const rock of millArt ? (level.rocks ?? []).filter((r) => r.front) : []) {
+  const comp = await rockComp(rock);
+  if (comp) comps.push(comp);
 }
 // Each pool part by part, as the game draws it (poolSegments): from its surface where that's open,
 // from under the ground where ground covers it (a flooded cave), see-through.
@@ -475,7 +486,20 @@ for (const { col, row, width = 3, across = 0, up = 0, picture } of level.movers 
 }
 // Floating bridges (systems/adventure/pools.js floats): planks on their pool's first water, and faint
 // at each later stage's, where the levers lift them.
-for (const { from, to, pool } of level.floats ?? []) {
+// A raft (a float with rocks) is drawn where it starts, solid, and faint where it stops at each stage,
+// a dotted line along its way.
+for (const float of (level.floats ?? []).filter((f) => f.rocks)) {
+  const def = level.pools[float.pool], w = float.to - float.from + 1;
+  [def.surface, ...(def.stages ?? [])].forEach((surface, i) => {
+    const { to } = raftReach(float, surface, TILE);
+    const deck = (alpha) => Buffer.from(`<svg width="${Math.round(w * CELL)}" height="${Math.round(CELL / 3)}"><rect width="100%" height="100%" fill="#9a6233" fill-opacity="${alpha}" stroke="#5a3417" stroke-width="1"/></svg>`);
+    const y = Math.round(surface * CELL);
+    if (i === 0) comps.push({ input: deck(1), left: Math.round(float.from * CELL), top: y });
+    comps.push({ input: deck(0.45), left: Math.round((to - w + 1) * CELL), top: y });
+    comps.push({ input: Buffer.from(`<svg width="${Math.round((to - float.from + 1) * CELL)}" height="3"><line x1="0" y1="1.5" x2="100%" y2="1.5" stroke="#ffe066" stroke-width="2" stroke-dasharray="4 3"/></svg>`), left: Math.round(float.from * CELL), top: y - 4 });
+  });
+}
+for (const { from, to, pool } of (level.floats ?? []).filter((f) => !f.rocks)) {
   const def = level.pools[pool];
   [def.surface, ...(def.stages ?? [])].forEach((surface, i) => {
     const deck = Buffer.from(`<svg width="${Math.round((to - from + 1) * CELL)}" height="${Math.round(CELL / 3)}"><rect width="100%" height="100%" fill="#9a6233" fill-opacity="${i ? 0.35 : 1}" stroke="#5a3417" stroke-width="1"/></svg>`);

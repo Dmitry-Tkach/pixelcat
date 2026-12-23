@@ -66,7 +66,8 @@ export class AdventureSidi {
     // The help button: it shows when the help key would send her to do something, and works as the key.
     this.button = new AdventureSidiButton(scene, () => this.helpNow()?.label ?? null, onHelp);
     // Already finished once: her scene jobs were done before he got there.
-    if (!this.playScenes) for (const job of this.jobs.list) if (job.scene) this.jobs.act(job, true);
+    // (Not one that must wait for him: she does that when he's there; see update.)
+    if (!this.playScenes) for (const job of this.jobs.list) if (job.scene && !job.scene.inTime) this.jobs.act(job, true);
   }
 
   /** Pix is there: she starts beside him, and he can stand on what she makes. canLand: he can land now. */
@@ -101,8 +102,21 @@ export class AdventureSidi {
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     this.sign.setVisible(Boolean(job) && !this.busy);
     if (job) this.sign.setPosition(job.at.x, (job.reachRow ?? job.row) * TILE - TILE * 1.5);
+    if (!this.playScenes && !this.busy) this.doInTime();
     if (!this.busy) this.follow(ms, time);
     this.propeller.update(ms);
+  }
+
+  // A finished level's scene jobs that must wait for him (scene.inTime): with no scene to play, she
+  // flies off and does it herself as he reaches its spot, as for a call.
+  doInTime() {
+    if (!this.cat.onGround) return;
+    const { col, row } = this.cellOf(this.cat);
+    const job = this.jobs.list.find(({ scene, done }) => scene?.inTime && !done
+      && col >= scene.when.cols[0] && col <= scene.when.cols[1] && row >= scene.when.rows[0] && row <= scene.when.rows[1]);
+    if (!job) return;
+    this.busy = 'call';
+    this.goDo(job);
   }
 
   cellOf(cat) {

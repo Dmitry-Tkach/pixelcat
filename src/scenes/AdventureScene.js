@@ -1411,7 +1411,7 @@ export class AdventureScene extends Phaser.Scene {
       this.poolSplashed = true;
       this.pools.splash(pool, this.cat.x);
     }
-    if (body.top > pool.surfaceY + WATER.sinkPx) { this.poolSplashed = false; this.fellOut(); }
+    if (body.bottom > pool.surfaceY + WATER.wadePx) { this.poolSplashed = false; this.fellOut(); }
   }
 
   fellOut() {
@@ -1424,6 +1424,7 @@ export class AdventureScene extends Phaser.Scene {
     this.grips.release();
     this.cat.body.reset(this.respawnAt.x, this.respawnAt.y - 80);
     this.cat.moveVelocity = 0;
+    this.platforms.respawned(); // a raft back at its start
     for (const bird of this.birds) bird.sleepAgain(this.respawnAt.x); // none waiting, awake, over him
     this.giant.respawned();
     this.owlFight?.cancel();

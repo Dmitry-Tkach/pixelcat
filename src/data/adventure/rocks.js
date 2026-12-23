@@ -9,6 +9,8 @@
 //     into one (a stepped cliff is a box for each step, all down to the same foot);
 //   foot: 'water' for wet stones along its bottom (it stands in water), else nothing there (its foot
 //     is hidden behind the ground).
+//   front: true to stand in front of a set piece drawn behind the ground (the Grand Dam: the Hidden
+//     Dam's rocks in its valley), at ROCK.frontDepth.
 //   look: 'rune' for the owner's rune stone (RUNE_STONE) in place of the kit: a standing stone, for
 //     the Storm Owl to crash into in its fights (it cracks as it does).
 // Rocks are scenery: the cat passes in front of them. What he stands on is the map.
@@ -26,7 +28,7 @@
 // cap: px of the side strip's start, cut as its own piece with its top faded in, so a side grows out
 // from under its corner with no line. inset: px the fill stops short of the rock's outline, where
 // the edge pieces draw it, so the fill's straight edge never shows.
-export const ROCK = { lip: 40, out: 70, sink: 8, fade: 64, cap: 120, inset: 24, depth: 1.59 }; // depth: behind the waterfalls (1.6) and the ground
+export const ROCK = { lip: 40, out: 70, sink: 8, fade: 64, cap: 120, inset: 24, depth: 1.59, frontDepth: 1.985 }; // depth: behind the waterfalls (1.6) and the ground; frontDepth: in front of the Grand Dam (1.98), still behind the ground (2)
 
 // The pictures, by name in the world's art.
 export const ROCK_ART = {

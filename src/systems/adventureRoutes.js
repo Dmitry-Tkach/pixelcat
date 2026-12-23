@@ -36,7 +36,7 @@ import { guardianSolid } from './adventure/trapLogic.js';
 import { wheelCells } from './adventure/wheels.js';
 import { sidiHelpCells } from './adventure/sidiPlan.js';
 import { drawbridgeCells } from './adventure/drawbridges.js';
-import { poolAt, poolSurface, swimsIn } from './adventure/pools.js';
+import { poolAt, poolSurface, raftReach, swimsIn } from './adventure/pools.js';
 import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
 import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
@@ -82,13 +82,26 @@ const PICKUPS = new Set(['coin', 'gem', 'heart', 'rage', 'weapon', 'ammo-standar
 // he reaches, stage by stage. The result's `stage` is the one it ended at.
 export function adventureRoutes(level, options = {}) {
   if (options.stage !== undefined || !level.levers?.length) return routesAt(level, options, options.stage ?? 0);
+  // A lever once pulled stays pulled, though the risen water may cover where he stood to pull it
+  // (Sidi's dam levers: the raft's deck at an earlier stage).
   let stage = 0;
+  const pulled = new Set();
   for (;;) {
     const result = routesAt(level, options, stage);
-    const pulled = level.levers.filter((lever) => result.nearReached(lever.col, lever.row, 1)).length;
-    if (pulled <= stage) return result;
-    stage = pulled;
+    level.levers.forEach((lever, i) => { if (leverReached(level, result, lever, i)) pulled.add(i); });
+    if (pulled.size <= stage) return result;
+    stage = pulled.size;
   }
+}
+
+// Whether he gets lever i pulled: by reaching it, or, Sidi's (sidi: true), by reaching where she
+// pulls it for him (her job's scene spot, the cells he stands in).
+function leverReached(level, result, lever, i) {
+  if (!lever.sidi) return result.nearReached(lever.col, lever.row, 1);
+  const when = level.sidi?.jobs?.find((job) => job.pulls === i)?.scene?.when;
+  if (!when) return false;
+  for (let c = when.cols[0]; c <= when.cols[1]; c++) for (let r = when.rows[0]; r <= when.rows[1]; r++) if (result.reached.has(`${c},${r}`)) return true;
+  return false;
 }
 
 function routesAt(level, { closed = [], bridgesUp = false }, stage) {
@@ -134,8 +147,10 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   // he stands on it, a row over the surface, at this stage's height.
   const pools = level.pools ?? [];
   const deadly = (c, r) => { const pool = poolAt(pools, c, r, stage); return pool !== null && !swimsIn(pool); };
-  for (const { from, to, pool } of level.floats ?? []) {
-    const surface = poolSurface(pools[pool], stage);
+  // A raft (a float with rocks) carries him as far as it drifts at this stage (pools.js raftReach).
+  for (const float of level.floats ?? []) {
+    const surface = poolSurface(pools[float.pool], stage);
+    const { from, to } = float.rocks ? raftReach(float, surface, TILE) : float;
     for (let c = from; c <= to; c++) logs.add(key(c, surface));
   }
   const floor = (c, r) => inside(c, r) && (tiles[r][c] >= 0 || blocks.has(key(c, r)) || logs.has(key(c, r)) || leaves.has(key(c, r)));

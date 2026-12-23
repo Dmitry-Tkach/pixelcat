@@ -8,7 +8,7 @@ import { drawWheel } from './adventure/wheelLook.js';
 import { ARROW_STONE, arrowAngle, hitsStone, stoneTextures } from './adventure/arrowStones.js';
 import { MILL_SEAT } from '../data/adventure/millArt.js';
 import { CRUMBLING } from '../data/adventure/crumbling.js';
-import { FLOAT } from './adventure/pools.js';
+import { FLOAT, raftLimit } from './adventure/pools.js';
 
 // Platforms that move or fall, in an adventure level:
 //   moving logs (the level's `movers`) glide to and fro along their path, pausing at each end. The
@@ -22,7 +22,10 @@ import { FLOAT } from './adventure/pools.js';
 //   arrow showing which way they go next: a round turns one back; three freeze rounds stop it.
 //   floating bridges (the level's `floats`, adventure/pools.js) lie on a pool's water and ride its
 //   surface up as it rises (the owner's Hidden Dam: each lever lifts the bridge a step). Ridden as a
-//   log is: one that moves up and down with the water instead of along a path.
+//   log is: one that moves up and down with the water instead of along a path. One with rocks is a
+//   raft: it drifts right while he stands on it, until a rock sticking out of the water stops it,
+//   and rises over it with the water (the levers Sidi pulls). He falls in: it's back at its start
+//   (respawned).
 //   crumbling leaves (map letter %) shake when he lands, fall soon after, and grow back. Leaves side
 //   by side are one ledge, and go together. Cracked floor (map letter Z) is the same, but in the
 //   ground, and once broken it's gone for good: the secret under it stays open.
@@ -91,7 +94,8 @@ export class AdventurePlatforms {
     }
     // Floating bridges: planks as wide as the bridge, their top FLOAT.ride over the water.
     this.floatSurface = floatSurface;
-    for (const { from, to, pool } of floats) {
+    for (const float of floats) {
+      const { from, to, pool } = float;
       const surface = floatSurface(pool) ?? 0;
       const width = (to - from + 1) * TILE;
       const deck = scene.add.tileSprite(from * TILE, surface - FLOAT.ride - LOG.plankTop, width, TILE, art('bridge')).setOrigin(0, 0).setDepth(LOG.depth);
@@ -99,6 +103,7 @@ export class AdventurePlatforms {
       deck.body.setSize(width, LOG.plankHeight).setOffset(0, LOG.plankTop);
       deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
       deck.floatsOn = pool;
+      if (float.rocks) deck.raft = { ...float, home: from * TILE };
     }
     // Water wheels: the wheel drawn behind, and its seats, logs as wide as seatWidth.
     this.wheels = wheels.map((options) => {
@@ -216,11 +221,28 @@ export class AdventurePlatforms {
 
   // A floating bridge keeps its deck FLOAT.ride over its pool's water: given the speed that takes it
   // there this frame, so he rides it up as a log carries him (its speed, not a jump to its place).
+  // A raft also drifts right while he's on it, to where it stops (pools.js raftLimit), slowing to
+  // land on that edge exactly.
   floatOn(deck, dt) {
     const surface = this.floatSurface(deck.floatsOn);
     if (surface === null || dt <= 0) { deck.body.setVelocity(0, 0); return; }
     const top = surface - FLOAT.ride;
-    deck.body.setVelocity(0, (top - deck.body.top) / dt);
+    let vx = 0;
+    if (deck.raft && this.riding === deck) {
+      const { body } = deck;
+      const room = raftLimit(deck.raft, body.top + FLOAT.plank, body.right, TILE) - body.right;
+      vx = Math.max(0, Math.min(FLOAT.drift, room / dt));
+    }
+    deck.body.setVelocity(vx, (top - deck.body.top) / dt);
+  }
+
+  /** He fell, and is back at his checkpoint: each raft goes back to its start, to be ridden again. */
+  respawned() {
+    for (const deck of this.logs.getChildren()) {
+      if (!deck.raft) continue;
+      deck.body.reset(deck.raft.home, deck.y); // the picture's place (its body follows, under its planks)
+    }
+    this.riding = null;
   }
 
   // Each arrow stone's arrow, on its face, pointing the way it's going next.
