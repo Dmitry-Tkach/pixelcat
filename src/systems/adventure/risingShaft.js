@@ -47,7 +47,9 @@ export function crackRaft(hitsLeft) {
 
 /** How many of Rocco's helpers are at work at progress u (0 before they come). */
 export function helpersAt(u, rules = SHAFT) {
-  return u >= rules.helpers.from ? rules.helpers.count : 0;
+  const { from, lastFrom, count } = rules.helpers;
+  if (u < from) return 0;
+  return u >= (lastFrom ?? from) ? count : count - 1; // the last joins later
 }
 
 /** A helper's wait for his next stone at progress u (ms): shorter nearer the top. */
@@ -58,7 +60,9 @@ export function helperWait(u, rules = SHAFT) {
 
 /** Where helper i drops his stone: to one side of Pix (the first left, the second right), in the shaft. */
 export function helperAim(catX, i, minX, maxX, rules = SHAFT) {
-  return Math.max(minX, Math.min(maxX, catX + (i % 2 ? 1 : -1) * rules.helpers.lead));
+  const { lead, wide } = rules.helpers;
+  const far = i >= 2 ? wide : 1; // the third (and any more) further out
+  return Math.max(minX, Math.min(maxX, catX + (i % 2 ? 1 : -1) * lead * far));
 }
 
 /** Whether a stone may be let go now, `sinceMs` after the last: never two too close together. */

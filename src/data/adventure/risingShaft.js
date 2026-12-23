@@ -33,13 +33,14 @@
 //   gapMs: no two stones let go closer together than this, so there's always a way out between them.
 // rocco: how fast he walks along his beam after Pix (px a second); run: how fast he and his helpers
 //   run off at the end (out the doorway, down the stair and away).
-// helpers: Rocco's two helper rats (the owner's picture, images/previews/tower-trap.png): from
+// helpers: Rocco's helper rats (`count`: three, the owner's wish) (the owner's picture, images/previews/tower-trap.png): from
 //   `from` of the way up (0 the foot, 1 the top) they come from the stone pile on the landing
 //   outside the doorway (close to Rocco) and in along the beam, each with a stone, stop over a spot a little to one side of Pix
-//   (lead px: one left, one right, to box him in), hold it up (the stone's warning) and drop it,
+//   (lead px: one left, one right, to box him in; the third, `wide` times as far, on the left), hold it up (the stone's warning) and drop it,
 //   then run back for another. speed: their run (px a second); everyMs: the time between
 //   their stones (from `from` to the top: their trip there and back is taken off their wait at the
 //   pile, never under pileMinMs).
+//   The last joins later, from `lastFrom` of the way up: it gets harder as he rises.
 // decoy: Sidi buzzing round Rocco's head (the help key, data/adventure/sidiBrain.js 'distract'):
 //   for `ms` no one starts a new stone (stones already held up still drop); she hovers `above` rows
 //   over the beam, `side` columns to his side, swaying `sway` px; then she rests `restMs`.
@@ -52,7 +53,7 @@ export const SHAFT = {
   shelfHits: 1,
   stone: { everyMs: [1700, 900], warnMs: [1000, 550], gravity: 800, size: 56, gapMs: 350 },
   rocco: { speed: 200, run: 330 },
-  helpers: { count: 2, from: 0.35, speed: 300, everyMs: [1900, 1100], lead: 110, pileMinMs: 300 },
+  helpers: { count: 3, from: 0.35, lastFrom: 0.6, speed: 300, everyMs: [1900, 1100], lead: 110, wide: 2.2, pileMinMs: 300 },
   decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },
 };
 
@@ -62,6 +63,7 @@ export const SHAFT_LINES = {
   flood: 'Water! Get on the raft!',
   start: 'Rocco: "Going up, kitty? Have some rocks!"',
   helpers: 'Rocco: "Boys! More rocks!"',
+  lastHelper: 'Rocco: "Everybody! ROCKS!"',
   decoy: 'Rocco: "Shoo! Get away from me, you pest!"',
   cracked: 'Your raft is cracking!',
   broke: 'Your raft broke!',

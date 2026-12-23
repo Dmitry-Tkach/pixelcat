@@ -287,10 +287,12 @@ export class AdventureRisingShaft {
   throwing(ms, u, cat, raft) {
     const { everyMs, warnMs } = stonePace(u);
     this.sinceDrop += ms;
-    if (helpersAt(u) && !this.helpersCame) {
-      this.helpersCame = true;
-      this.hint(SHAFT_LINES.helpers, 1800);
-      if (!this.roccoT.held) this.shout(this.roccoT); // he calls them
+    // He calls his helpers as they come: the first ones, then the last.
+    const helpers = helpersAt(u);
+    if (helpers > this.helpersCame) {
+      this.hint(this.helpersCame ? SHAFT_LINES.lastHelper : SHAFT_LINES.helpers, 1800);
+      this.helpersCame = helpers;
+      if (!this.roccoT.held) this.shout(this.roccoT);
     }
     // Sidi buzzing round Rocco's head (her decoy): they shoo her, and start no new stone.
     const sidi = this.distraction();
@@ -483,7 +485,7 @@ export class AdventureRisingShaft {
         this.act(t, 'Wait');
       }
     }
-    this.helpersCame = false;
+    this.helpersCame = 0; // how many helpers he's called
     this.shooed = false;
     this.sinceDrop = Infinity;
   }

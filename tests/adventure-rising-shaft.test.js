@@ -52,7 +52,10 @@ describe('The Rising Shaft rules', () => {
 
   it('brings the helpers in partway up, quicker nearer the top, one each side of Pix', () => {
     expect(helpersAt(0)).toBe(0);
-    expect(helpersAt(SHAFT.helpers.from)).toBe(SHAFT.helpers.count);
+    expect(SHAFT.helpers.count).toBe(3);
+    expect(helpersAt(SHAFT.helpers.from)).toBe(SHAFT.helpers.count - 1);
+    expect(helpersAt(SHAFT.helpers.lastFrom)).toBe(SHAFT.helpers.count); // the last joins later
+    expect(helperAim(500, 2, 0, 1000)).toBeLessThan(helperAim(500, 0, 0, 1000)); // the third further out
     expect(helperWait(1)).toBeLessThan(helperWait(SHAFT.helpers.from));
     expect(helperAim(500, 0, 0, 1000)).toBeLessThan(500);
     expect(helperAim(500, 1, 0, 1000)).toBeGreaterThan(500);
