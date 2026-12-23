@@ -51,9 +51,9 @@ export const SHAFT = {
   steer: 260,
   raftHits: 3,
   shelfHits: 1,
-  stone: { everyMs: [1700, 900], warnMs: [1000, 550], gravity: 800, size: 56, gapMs: 350 },
+  stone: { everyMs: [1100, 600], warnMs: [1000, 550], gravity: 800, size: 56, gapMs: 350 },
   rocco: { speed: 200, run: 330 },
-  helpers: { count: 3, from: 0.35, lastFrom: 0.6, speed: 300, everyMs: [1900, 1100], lead: 110, wide: 2.2, pileMinMs: 300 },
+  helpers: { count: 3, from: 0.35, lastFrom: 0.6, speed: 400, everyMs: [1300, 700], lead: 110, wide: 2.2, pileMinMs: 200 },
   decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },
 };
 
