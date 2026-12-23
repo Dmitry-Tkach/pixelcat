@@ -346,13 +346,9 @@ if (level.shaft) {
       if (balcony) for (const x of balcony.blocks) comps.push(await piece('shaft-pillar-foot', x, balcony.y, 0, 0));
     }
     if (pipe && existsSync(art('shaft-pipe-bend'))) {
-      // As the game lays it (AdventureRisingShaft.makePipe): the straight pipe starting a band early,
-      // under the bend's collar, so plain pipe shows by it.
-      const at = shaftPipe(level.shaft, { 'shaft-pillar': await sizeOf('shaft-pillar') }, TILE, SHAFT_FIT);
-      const band = SHAFT_FIT.pipe.band;
-      comps.push(await tiled('shaft-pipe', at.straight.x - band, at.straight.y, at.straight.w + band, (await sizeOf('shaft-pipe')).h));
+      // As the game lays it (AdventureRisingShaft.makePipe): one piece, the bend, out of the pillar.
+      const at = shaftPipe(level.shaft, { 'shaft-pillar': await sizeOf('shaft-pillar'), 'shaft-pipe-bend': await sizeOf('shaft-pipe-bend') }, TILE, SHAFT_FIT);
       comps.push(await piece('shaft-pipe-bend', at.bend.x, at.bend.y, 0, 0));
-      comps.push(await piece('shaft-pipe-flange', at.flange.x, at.flange.y, 0, 0));
     } else if (pipe) {
       const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE, from = level.shaft.pillars.right.cols[0] * TILE + 20;
       comps.push(svg(`<path d="M${px(from / TILE)} ${px(y / TILE)} H${px(mx / TILE)} V${px((y + 40) / TILE)}" fill="none" stroke="#4a4f57" stroke-width="${Math.max(3, 28 * SCALE)}"/>`));

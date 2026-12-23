@@ -283,22 +283,21 @@ describe('the Rising Shaft: its door and pipe', () => {
   });
 
   it('knows where the pipe pieces meet', async () => {
-    const [pipe, bend, flange] = await Promise.all(['shaft-pipe', 'shaft-pipe-bend', 'shaft-pipe-flange'].map(alphaOf));
+    const bend = await alphaOf('shaft-pipe-bend');
     const middle = (p, x) => { const [t, b] = columnSpan(p, x); return (t + b) / 2; };
-    expect(Math.abs(middle(pipe, Math.floor(pipe.w * 0.6)) - SHAFT_FIT.pipe.middle)).toBeLessThanOrEqual(2); // the plain pipe's middle
     expect(Math.abs(middle(bend, 80) - SHAFT_FIT.bend.arm)).toBeLessThanOrEqual(2); // its arm's
     const mouth = rowSpan(bend, SHAFT_FIT.bend.mouthY - 4);
     expect(Math.abs((mouth[0] + mouth[1]) / 2 - SHAFT_FIT.bend.mouthX)).toBeLessThanOrEqual(3);
     expect(columnSpan(bend, Math.round(SHAFT_FIT.bend.mouthX))[1]).toBeGreaterThanOrEqual(SHAFT_FIT.bend.mouthY - 2); // its mouth's bottom
-    expect(Math.abs(middle(flange, Math.round(SHAFT_FIT.flange.disc)) - SHAFT_FIT.flange.middle)).toBeLessThanOrEqual(2);
   });
 
-  it('lays the pipe from the right pillar to its mouth, the bend over the mouth\'s column', async () => {
-    const pillar = await alphaOf('shaft-pillar');
-    const at = shaftPipe(dam.shaft, { 'shaft-pillar': { w: pillar.w } }, 64, SHAFT_FIT);
-    expect(at.mouth.x).toBe((dam.shaft.pipe.col + 0.5) * 64);
-    expect(at.straight.w).toBeGreaterThanOrEqual(0); // the bend and the flange don't cross
-    expect(at.flange.x + SHAFT_FIT.flange.disc).toBeLessThan(dam.shaft.pillars.right.cols[0] * 64 + 64); // on the pillar's face
+  it('lays the pipe in one piece, out of the right pillar, its mouth over the shaft', async () => {
+    const [pillar, bend] = await Promise.all(['shaft-pillar', 'shaft-pipe-bend'].map(alphaOf));
+    const at = shaftPipe(dam.shaft, { 'shaft-pillar': { w: pillar.w }, 'shaft-pipe-bend': { w: bend.w } }, 64, SHAFT_FIT);
+    const face = (dam.shaft.pillars.right.cols[0] + dam.shaft.pillars.right.cols[1] + 1) / 2 * 64 - pillar.w / 2;
+    expect(at.bend.x + bend.w).toBeGreaterThan(face); // its end goes into the pillar
+    expect(at.mouth.x).toBeLessThan(face); // its mouth is out over the shaft
+    expect(at.mouth.x).toBeGreaterThan(dam.shaft.cols[0] * 64);
     expect(at.mouth.y).toBeLessThan((dam.shaft.top) * 64); // over the water's highest
   });
 });

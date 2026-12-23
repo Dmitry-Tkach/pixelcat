@@ -52,17 +52,12 @@ export const TOWER_TRAP_PIECES = {
 // Where the door's and the pipe's pictures meet, in their own pixels as cut (measured from them;
 // tests/adventure-rising-shaft.test.js checks them):
 // - the door: the wooden door's hinge side (its leftmost column: it swings shut from there);
-// - the straight pipe: its middle (the pipe's, not its bands'), and its first band's width (the
-//   pipe's laid from the bend starting past it, so the bend's own collar has no band beside it);
-// - the bend: its arm's middle and where its collar ends, and its mouth's middle and bottom (where
-//   the water pours from);
-// - the flange: its middle, and its disc's middle (on the pillar's face; the pipe goes into its
-//   sleeve, on the left).
+// - the bend (the pipe, one piece, the owner's wish: out of the pillar, its straight piece and
+//   flange no longer shown): its arm's middle, and its mouth's middle and bottom (where the water
+//   pours from).
 export const SHAFT_FIT = {
   door: { hinge: 28 },
-  pipe: { middle: 25, band: 23 },
-  bend: { arm: 27, armEnd: 100, mouthX: 31, mouthY: 114 },
-  flange: { middle: 44, disc: 38, sleeve: 10 },
+  bend: { arm: 27, mouthX: 31, mouthY: 114 },
 };
 
 // How many stone bits the sheet has (shaft-bit-1 to -N): the tool checks it finds them all.

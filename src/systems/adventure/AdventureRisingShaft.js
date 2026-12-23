@@ -55,8 +55,8 @@ const BITS = { count: 4, spread: 46, rise: 28, ms: 520 };
 // The water pouring in while it rises: from the pipe's mouth down to the water, as wide as `width`
 // (px), the world's waterfall pictures (fall-middle, fall-splash).
 const POUR = { width: 64, depth: 1.62, fadeMs: 800 };
-// The pipe (level.shaft.pipe: its mouth's cell): the owner's (its flange on the right pillar, the
-// straight pipe, its bend down to its mouth: shaftDressing.js shaftPipe places them), or, without
+// The pipe (level.shaft.pipe): the owner's bend, out of the right pillar and down to its mouth
+// (shaftDressing.js shaftPipe places it: one piece, the owner's wish), or, without
 // their art, a stand-in drawn in code: an iron pipe out of the pillar, along under the beam, bending
 // down to its mouth. Sizes in px.
 const PIPE = { thick: 28, drop: 34, flange: 8, colour: 0x4a4f57, light: 0x737a84, dark: 0x2c3036, rivet: 0x9aa1ab };
@@ -181,15 +181,10 @@ export class AdventureRisingShaft {
     const { scene } = this;
     const art = (name) => scene.art(name);
     if (scene.textures.exists(art('shaft-pipe-bend'))) {
-      const pillarW = scene.textures.get(art('shaft-pillar')).getSourceImage().width;
-      const at = shaftPipe(this.def, { 'shaft-pillar': { w: pillarW } }, TILE, SHAFT_FIT);
-      const depth = POUR.depth + 0.05; // over the water pouring from it
-      const { straight } = at;
-      const own = scene.textures.get(art('shaft-pipe')).getSourceImage();
-      scene.add.tileSprite(straight.x, straight.y, straight.w, own.height, art('shaft-pipe')).setOrigin(0).setDepth(depth)
-        .setTilePosition(SHAFT_FIT.pipe.band, 0); // plain pipe first, by the bend's collar
-      scene.add.image(at.bend.x, at.bend.y, art('shaft-pipe-bend')).setOrigin(0).setDepth(depth + 0.01);
-      scene.add.image(at.flange.x, at.flange.y, art('shaft-pipe-flange')).setOrigin(0).setDepth(DEPTH.pillar + 0.01);
+      const width = (name) => scene.textures.get(art(name)).getSourceImage().width;
+      const at = shaftPipe(this.def, { 'shaft-pillar': { w: width('shaft-pillar') }, 'shaft-pipe-bend': { w: width('shaft-pipe-bend') } }, TILE, SHAFT_FIT);
+      // Over the water pouring from it; behind the pillar, which its end goes into.
+      scene.add.image(at.bend.x, at.bend.y, art('shaft-pipe-bend')).setOrigin(0).setDepth(POUR.depth + 0.05);
       return at.mouth;
     }
     const { thick, drop, flange } = PIPE;

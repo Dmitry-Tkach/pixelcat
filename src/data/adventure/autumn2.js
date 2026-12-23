@@ -376,7 +376,7 @@ export const AUTUMN_DAM_LEVEL = {
         { art: 'shaft-lantern', col: 244.8, row: 27.2 }, { art: 'shaft-lantern', col: 250.2, row: 27.2 },
         { art: 'shaft-ivy', col: 239.4, row: 12, front: true }, { art: 'shaft-ivy', col: 255.6, row: 4, front: true, flip: true },
       ] },
-    pipe: { col: 308, row: 5.3 }, // its mouth's cell (under the beam, out of the pillar over Pix's doorway)
+    pipe: { col: 308, row: 5.3 }, // row: its arm's middle (under the beam, out of the pillar over Pix's doorway); col: the code-drawn stand-in's mouth, without the owner's art
     pillars: { left: { cols: [293, 294], bottom: SHAFT_FOOT }, right: { cols: [310, 311], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR] } },
     balcony: BALCONY, // its stones (shaftDressing.js shaftBalcony): its tiles hidden (hiddenTiles)
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on

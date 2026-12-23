@@ -6,7 +6,8 @@
 
 // beamTuck: how far (px) the beam's ends go in behind the pillars. shelfUp: how far (px) a shelf's
 // picture is over its island's top (its plank's top edge, where Pix stands, on the island's).
-export const SHAFT_LOOK = { beamTuck: 40, shelfUp: 3 };
+// pipeTuck: how far (px) the pipe's end goes in behind the right pillar, so it comes out of it.
+export const SHAFT_LOOK = { beamTuck: 40, shelfUp: 3, pipeTuck: 14 };
 // The balcony outside the top doorways (shaftBalcony): how far (px) its stones tuck in behind the
 // right pillar, and a corbel under every how many joints between its stones.
 export const BALCONY_LOOK = { tuck: 10, corbelEvery: 2 };
@@ -19,26 +20,19 @@ export const BALCONY_LOOK = { tuck: 10, corbelEvery: 2 };
 //     beside it)); beam: { y, left: x, middle: { x, w }, right: x };
 //   shelves: [{ x, y, w, cells }]; decor: [{ name, x, y, front, flip }] (x, y: its top's middle).
 /**
- * Where the pipe's pictures go (level.shaft.pipe: its mouth's cell, on the pipe's middle row), in
- * px, each picture's top left: the bend (its mouth on the mouth's column), the straight pipe (from
- * under the bend's collar to into the flange's sleeve: w long, repeated), and the flange (its disc
- * on the right pillar's face); and the mouth (its middle and bottom: the water's top).
- * sizes: { 'shaft-pillar': { w } }.
+ * Where the pipe goes (level.shaft.pipe: { row }, its arm's middle row): one piece, the owner's
+ * bend (the owner's wish: one part is enough), coming out of the right pillar, its end tucked
+ * `pipeTuck` px in behind the pillar's picture, and bending down to its mouth. In px: the bend's
+ * picture's top left, and the mouth (its middle and bottom: where the water pours from).
+ * sizes: { 'shaft-pillar': { w }, 'shaft-pipe-bend': { w } }.
  */
 export function shaftPipe(shaft, sizes, tile, fit) {
-  const { bend, pipe, flange } = fit;
-  const mouthX = (shaft.pipe.col + 0.5) * tile, y = shaft.pipe.row * tile;
+  const { bend } = fit;
+  const y = shaft.pipe.row * tile;
   const right = shaft.pillars.right;
   const face = (right.cols[0] + right.cols[1] + 1) / 2 * tile - sizes['shaft-pillar'].w / 2;
-  const at = { x: mouthX - bend.mouthX, y: y - bend.arm };
-  const flangeAt = { x: face - flange.disc, y: y - flange.middle };
-  const from = at.x + bend.armEnd;
-  return {
-    bend: at,
-    straight: { x: from, y: y - pipe.middle, w: flangeAt.x + flange.sleeve - from },
-    flange: flangeAt,
-    mouth: { x: mouthX, y: at.y + bend.mouthY },
-  };
+  const at = { x: face + SHAFT_LOOK.pipeTuck - sizes['shaft-pipe-bend'].w, y: y - bend.arm };
+  return { bend: at, mouth: { x: at.x + bend.mouthX, y: at.y + bend.mouthY } };
 }
 
 /**
