@@ -12,6 +12,29 @@
 // leapMs: how long one leap takes, from leaving the water to falling back in. hit: the size (px) of
 // what hurts the cat, round its middle. flapMs: how often its tail flicks. scale: shown at this size.
 export const FISH = { leapMs: 1400, restMs: 1600, rise: 5, across: 2, hit: { w: 44, h: 30 }, flapMs: 130, scale: 1, depth: 4 };
+// The warning before each leap (the owner couldn't see a fish coming, nor tell how to dodge it): for
+// warnMs it shows under the water, a dark shape rising from `deep` px under the surface to just under
+// it, more and more solid (up to alpha), as rings spread on the surface over it, one every ringMs.
+// tint: its colour under the water. ring: the rings' size (px across, as they end), colour and life.
+export const FISH_WARN = { warnMs: 900, deep: 54, under: 14, alpha: 0.75, tint: 0x1b3a4a, ringMs: 300, ring: { width: 70, color: 0xe8fbff, ms: 600, line: 3 } };
+
+/**
+ * How far into its warning a fish is, `ms` after the level began: 0 to 1 over the FISH_WARN.warnMs
+ * before it leaps, or null when it isn't about to.
+ */
+export function fishWarning(fish, ms, warn = FISH_WARN) {
+  const cycle = FISH.leapMs + (fish.restMs ?? FISH.restMs);
+  const t = (((ms + (fish.phaseMs ?? 0)) % cycle) + cycle) % cycle;
+  const before = cycle - t; // ms until its next leap starts
+  if (t < FISH.leapMs || before > warn.warnMs) return null;
+  return 1 - before / warn.warnMs;
+}
+
+/** Where its warning shape is (px): at its leap's start, rising from deep under the surface. */
+export function fishWarnPlace(fish, u, surfaceY, tile, warn = FISH_WARN) {
+  const across = (fish.across ?? FISH.across) * tile;
+  return { x: fish.col * tile + tile / 2 - across / 2, y: surfaceY + warn.deep + (warn.under - warn.deep) * u };
+}
 
 // Where a fish is, `ms` after the level began: { x, y, angle, right, leap } (the middle of it, px;
 // the way it points, degrees; whether it's travelling right; which leap this is), or null while it's

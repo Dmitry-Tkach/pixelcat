@@ -370,6 +370,7 @@ export const AUTUMN_DAM_LEVEL = {
   hintsAt: [
     { col: 70, text: 'Swim! Up to stroke, out at the top' },
     { col: 146, text: 'The Grand Dam!\nRide the raft: Sidi works the levers' },
+    { col: 161, text: 'Rings on the water: a fish!\nShoot it, or step back on the raft' }, // past the first rock, before the first fish
     { col: 238, text: 'The dam is bursting!\nClimb to the exit!' },
   ],
   places: {
