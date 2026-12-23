@@ -26,6 +26,8 @@ import { FLOAT, raftLimit } from './adventure/pools.js';
 //   raft: it drifts right while he stands on it, until a rock sticking out of the water stops it,
 //   and rises over it with the water (the levers Sidi pulls). He falls in: it's back at its start
 //   (respawned).
+//   lifts (the level's tower's, data/adventure/pressureTower.js): a deck in a shaft that goes up and
+//   down to where the tower says (liftTop), at its speed: ridden as a log is.
 //   crumbling leaves (map letter %) shake when he lands, fall soon after, and grow back. Leaves side
 //   by side are one ledge, and go together. Cracked floor (map letter Z) is the same, but in the
 //   ground, and once broken it's gone for good: the secret under it stays open.
@@ -53,7 +55,9 @@ function fitBody(leaf) {
 
 export class AdventurePlatforms {
   // floatSurface(i): pool i's water surface now (px), for the floating bridges on it.
-  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], floats = [], floatSurface = () => null, canLand }) {
+  // lifts: [{ col, width, row, speed }]: each lift's deck, starting with its top on row `row`'s top;
+  // liftTop(i): where lift i's deck top should be now (px), or null to stay.
+  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], floats = [], floatSurface = () => null, lifts = [], liftTop = () => null, canLand }) {
     this.scene = scene;
     this.cat = cat;
     this.art = art;
@@ -105,6 +109,15 @@ export class AdventurePlatforms {
       deck.floatsOn = pool;
       if (float.rocks) deck.raft = { ...float, home: from * TILE };
     }
+    // Lifts: planks as wide as the shaft, moved to where the tower wants them.
+    this.liftTop = liftTop;
+    lifts.forEach(({ col, width, row, speed }, i) => {
+      const deck = scene.add.tileSprite(col * TILE, row * TILE - LOG.plankTop, width * TILE, TILE, art('bridge')).setOrigin(0, 0).setDepth(LOG.depth);
+      this.logs.add(deck);
+      deck.body.setSize(width * TILE, LOG.plankHeight).setOffset(0, LOG.plankTop);
+      deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
+      Object.assign(deck, { liftOf: i, liftSpeed: speed });
+    });
     // Water wheels: the wheel drawn behind, and its seats, logs as wide as seatWidth.
     this.wheels = wheels.map((options) => {
       const wheel = wheelWith(options);
@@ -188,6 +201,7 @@ export class AdventurePlatforms {
     for (const log of this.logs.getChildren()) {
       if (log.seatIndex !== undefined) continue; // a wheel's seat (turnWheels)
       if (log.floatsOn !== undefined) { this.floatOn(log, dt); continue; }
+      if (log.liftOf !== undefined) { this.lift(log, dt); continue; }
       if (log.mark && updateTrapIce(this.scene, log, ms, this.stoneBox(log))) {
         log.body.setVelocity(0, 0); // a frozen arrow stone: still
         continue;
@@ -234,6 +248,24 @@ export class AdventurePlatforms {
       vx = Math.max(0, Math.min(FLOAT.drift, room / dt));
     }
     deck.body.setVelocity(vx, (top - deck.body.top) / dt);
+  }
+
+  // A lift goes towards where the tower wants it, no faster than its speed, slowing to stop there.
+  lift(deck, dt) {
+    const top = this.liftTop(deck.liftOf);
+    if (top === null || dt <= 0) { deck.body.setVelocity(0, 0); return; }
+    const vy = Math.max(-deck.liftSpeed, Math.min(deck.liftSpeed, (top - deck.body.top) / dt));
+    deck.body.setVelocity(0, vy);
+  }
+
+  /** Lift i's deck top now (px). */
+  liftAt(i) {
+    return this.logs.getChildren().find((log) => log.liftOf === i)?.body.top ?? null;
+  }
+
+  /** Whether he's riding lift i. */
+  ridingLift(i) {
+    return this.riding?.liftOf === i;
   }
 
   /** He fell, and is back at his checkpoint: each raft goes back to its start, to be ridden again. */

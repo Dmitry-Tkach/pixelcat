@@ -8,6 +8,7 @@ import { DAM_PUZZLE } from '../src/data/adventure/autumn2.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { poolSurface, raftLimit, raftReach } from '../src/systems/adventure/pools.js';
 import { sidiWatchMiddle } from '../src/systems/adventure/sidiPlan.js';
+import { floorOf } from '../src/systems/adventure/towerRace.js';
 
 // The Hidden Dam's puzzle (the owner's raft): the raft drifts while he rides it, to a rock sticking
 // out of the water; there Sidi pulls a lever on the dam's top, the water rises a stage, and the raft
@@ -97,6 +98,7 @@ const v1 = -MOVEMENT.JUMP_VELOCITY * k * lift, v2 = -MOVEMENT.AIR_JUMP_VELOCITY 
 // How far across he goes, at his top speed, jumping, jumping again at the top, and landing `up` px
 // over where he left; plus an air dash's (950 px/s for 220 ms, systems/AdventureMoves.js, rounded up).
 const AIR_DASH = 250;
+const realRows = (v1 * v1 + v2 * v2) / (2 * g) / TILE; // how many rows his feet rise, with the double jump
 const realAcross = (up) => {
   const peak = (v1 * v1 + v2 * v2) / (2 * g);
   return dam.cat.speed * (v1 / g + v2 / g + Math.sqrt((2 * (peak - up)) / g)) + AIR_DASH;
@@ -110,16 +112,25 @@ describe('The Hidden Dam, by the real jump', () => {
   });
 });
 
-// The dam bursting (the depths' flood): it starts as he stands on the exit cliff's foot, so every way
-// up to the exit must pass there (the owner went round it by a high route, safe from the water).
-describe('The Hidden Dam\'s flood', () => {
-  it('can\'t be gone round: every way to the exit crosses its start below the water\'s top', () => {
-    const flood = dam.pools.find((p) => p.flood).flood;
+// The Pressure Tower (data/adventure/pressureTower.js), in place of the flood: the exit is only
+// reached by riding Pix's lift up, floor by floor.
+describe("The Hidden Dam's Pressure Tower", () => {
+  const { tower } = dam;
+  it('has no flood any more', () => {
+    expect(dam.pools.some((pool) => pool.flood)).toBe(false);
+  });
+
+  it('reaches the exit only by the lift, and every valve on the way', () => {
     const exit = readAdventureMap(dam.map).objects.find((o) => o.type === 'portal');
-    expect(adventureRoutes(dam).nearReached(exit.col, exit.row, 1)).toBe(true);
-    // It begins as he crosses column `from` (at any height over its floor); he must cross it where the
-    // risen water reaches, or he'd be safe before it began. Without that crossing, no way to the exit.
-    const crossing = { cols: [flood.from - 1, flood.from], rows: [flood.top, flood.above] };
-    expect(adventureRoutes(dam, { closed: [crossing] }).nearReached(exit.col, exit.row, 1)).toBe(false);
+    const routes = adventureRoutes(dam);
+    expect(routes.nearReached(exit.col, exit.row, 1)).toBe(true);
+    tower.levers.forEach((valve, k) => expect(routes.nearReached(valve.col, valve.row, 1), `valve ${k + 1}`).toBe(true));
+    expect(adventureRoutes({ ...dam, tower: undefined }).nearReached(exit.col, exit.row, 1)).toBe(false);
+  });
+
+  it('puts each valve on its own floor, and the floors out of a jump from each other', () => {
+    tower.levers.forEach((valve, k) => expect(floorOf(tower.floors, valve.row), `valve ${k + 1}`).toBe(k));
+    for (let k = 1; k < tower.floors.length; k++) expect(tower.floors[k - 1] - tower.floors[k]).toBeGreaterThan(realRows);
   });
 });
+

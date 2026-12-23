@@ -23,10 +23,10 @@
 //   5. Flooded Depths: a pool with three brick pillars and fish; over it, islands on earth pillars,
 //      and over those more, with ? blocks, a ladder, a squirrel throwing acorns, the gold chest's
 //      key, and a waterfall down the rock behind them.
-//   6. Dam Exit: the dam bursts as he reaches the cliff's foot, and the muddy water floods up behind
-//      him (pools' flood): a climb against it, up two towers of islands, past the thorns, the boar,
-//      the owls and a squirrel, to the exit high on the clifftop. Secret 3: a room under the
-//      clifftop, by a trapdoor on it: the gold chest and a crystal.
+//   6. The Pressure Tower (data/adventure/pressureTower.js): a race against Rocco up a tower of
+//      three floors, two lifts on pistons sharing one tank of water: Pix pulls a valve on each floor
+//      and rides his lift up, taking the water from Rocco's. At the top, the exit on the clifftop.
+//      Secret 3: a room under the clifftop, by a trapdoor on it: the gold chest and a crystal.
 import { mapBuilder } from './mapBuilder.js';
 
 const COLS = 290;
@@ -156,34 +156,39 @@ level.ground(207, 236, 34) // the pool's bed
   .put(226, 10, '?').put(228, 13, 'k') // on the rock's top: the gold chest's key
   .island(230, 231, 21).coins(230, 231, 20); // a step down off the rock's right edge (too far from the exit's cliff to cross to it)
 
-// ----- 6. Dam Exit (columns 237-289): the climb against the flood. As he reaches the cliff's foot,
-// the dam bursts and the water rises behind him (pools' flood): the only way up starts here, after
-// it (nothing in section 5 reaches the high ground, tests/adventure-dam.test.js). Two towers of
-// islands on earth pillars zig-zag up, six islands, past the thorns, the boar on the floor, two owls
-// and a squirrel throwing acorns from the top; the water (0.7 rows a second) catches anyone still on
-// the floor or the first three islands, the fourth is the first safe one (it stops at row 20, level
-// with the far tower's top). No ladder: the climb is the challenge (the owner). The exit is high on
-// the clifftop. A heart on the second island is a risky reward; secret 3 is a room under the
-// clifftop, above the water, by a trapdoor on it.
-const CLIFF_FOOT = 31; // the cliff's foot: he stands on row 30, the water reaching him about 3 s after it bursts
-const CLIFF_TOP = 10; // the exit's clifftop: he stands on row 9
-level.ground(237, 256, CLIFF_FOOT)
-  .put(240, 30, '^').put(241, 30, '^').put(242, 30, '^')
-  .put(253, 30, 'V') // the boar on the floor, under the right tower
-  // Two towers of islands, one over another, zig-zagging up three rows a step: the water catches
-  // him on the floor and the first three (rows 28, 25, 22); the fourth (row 19) is the first safe one.
-  .island(244, 247, 28).coins(245, 246, 27)
-  .island(249, 252, 25).coins(250, 251, 24).put(252, 24, '+') // a heart, in the water's reach: a risky reward
-  .island(244, 247, 22).coins(245, 246, 21)
-  .island(249, 252, 19).put(250, 18, 'P') // the first safe island: a pumpkin on it
-  .island(244, 247, 16).coins(245, 246, 15)
-  .island(249, 252, 13).coins(250, 251, 12) // and up through the cliff rock's top to the clifftop
-  .bird('hover', 247, 23, { look: 'owl' }) // over the flooded climb
-  .bird('hover', 247, 11, { look: 'owl' }) // over the last jumps
+// ----- 6. The Pressure Tower (columns 237-289): the owner's puzzle, in place of the flood
+// (2026-12-23): a race against Rocco up a tower (data/adventure/pressureTower.js). In at its foot:
+// Pix's lift shaft on the left, his three floors in the middle, the shared tank on the back wall of
+// the bottom one, Rocco's lift shaft on the right behind a grille (open at its foot, so a fall into
+// it isn't a trap). On each floor a valve: pulled, his lift has the water to rise a floor (and
+// Rocco's sinks back); he rides it up. Floor 0's valve is across the floor; floor 1's on a ledge
+// past thorns; floor 2's on a ledge past more. From the top, over the roof (and Rocco's shaft), to
+// the clifftop and the exit.
+const TOWER_FLOORS = [30, 23, 16, 9]; // the rows he stands on, floor by floor: 7 rows apart, too high to jump
+const CLIFF_TOP = TOWER_FLOORS.at(-1) + 1; // the clifftop, level with the tower's top: he stands on row 9
+const PIX_SHAFT = { col: 240, width: 3 };
+const ROCCO_SHAFT = { col: 252, width: 3 };
+const TOWER_VALVES = [{ col: 249, row: 30 }, { col: 249, row: 20 }, { col: 250, row: 13 }];
+level.ground(237, 256, TOWER_FLOORS[0] + 1)
+  .gap(PIX_SHAFT.col, PIX_SHAFT.col + 2).ground(PIX_SHAFT.col, PIX_SHAFT.col + 2, TOWER_FLOORS[0] + 2) // the lift's pit: its deck flush with the floor
+  .gap(ROCCO_SHAFT.col, ROCCO_SHAFT.col + 2).ground(ROCCO_SHAFT.col, ROCCO_SHAFT.col + 2, TOWER_FLOORS[0] + 2)
+  .wall(238, 239, CLIFF_TOP, TOWER_FLOORS[0] - 3) // the tower's left wall: its door at the foot
+  .wall(243, 250, TOWER_FLOORS[1] + 1, TOWER_FLOORS[1] + 1) // floor 1
+  .wall(243, 250, TOWER_FLOORS[2] + 1, TOWER_FLOORS[2] + 1) // floor 2
+  .wall(243, 251, CLIFF_TOP, CLIFF_TOP) // the roof, walked along to the clifftop
+  .wall(251, 251, CLIFF_TOP + 1, TOWER_FLOORS[0] - 3) // the grille before Rocco's shaft, open at its foot
+  .wall(255, 256, CLIFF_TOP, ROWS - 1) // the tower's right wall, into the clifftop
+  .put(244, TOWER_FLOORS[0], 'C') // in the tower, by the tank: the race starts again here
+  // Floor 1: valve 2 on a ledge, past thorns on the floor.
+  .island(248, 250, TOWER_VALVES[1].row + 1).put(245, TOWER_FLOORS[1], '^').put(246, TOWER_FLOORS[1], '^')
+  .coins(245, 246, TOWER_FLOORS[1] - 2)
+  // Floor 2: valve 3 on a higher ledge, a step on the way, thorns under them.
+  .island(245, 246, 14).island(249, 250, TOWER_VALVES[2].row + 1)
+  .put(247, TOWER_FLOORS[2], '^').put(248, TOWER_FLOORS[2], '^')
   .ground(257, COLS - 1, CLIFF_TOP) // the clifftop, the exit on it
-  .put(258, 9, '4') // a squirrel on the clifftop's edge, throwing down the climb
-  // Secret 3: a room under the clifftop, above the water: a trapdoor on the clifftop, its hatch seen,
-  // a ladder down through it.
+  .put(258, 9, '4') // a squirrel on the clifftop's edge
+  // Secret 3: a room under the clifftop: a trapdoor on the clifftop, its hatch seen, a ladder down
+  // through it.
   .hollow(259, 266, 12, 14).put(263, 14, 'T').put(266, 14, '*').coins(259, 260, 14)
   .hollow(261, 262, 11, 11).trapdoor(261, 262, CLIFF_TOP).ladder(262, CLIFF_TOP, 14)
   .put(272, 9, 'E');
@@ -195,8 +200,7 @@ level.rock([{ cols: [32, 34], rows: [15, 31] }], { foot: 'water' }) // the first
   .rock([{ cols: [69, 77], rows: [10, 31] }], { foot: 'water' }) // the riverside cliff, over its pool, clear of secret 2's cave (its side and its plants reach past it)
   .rock([{ cols: [78, 90], rows: [12, 28] }]) // its top the ruined arch's floor
   .rock([{ cols: [132, 142], rows: [14, 24] }]) // its top the high route's end, its ladder down
-  .rock([{ cols: [223, 229], rows: [14, 33] }], { foot: 'water' }) // the depths' waterfall, the key on its top
-  .rock([{ cols: [249, 257], rows: [CLIFF_TOP, CLIFF_FOOT - 1] }]); // the exit's cliff behind the right tower, on behind the clifftop's wavy edge (no sky between), its top the clifftop's start
+  .rock([{ cols: [223, 229], rows: [14, 33] }], { foot: 'water' }); // the depths' waterfall, the key on its top
 
 // The Grand Dam's puzzle, for tests/adventure-dam.test.js: the valley's floor row, its water's
 // stages, and the far tower's checkpoint, reached only with all three.
@@ -298,8 +302,6 @@ export const AUTUMN_DAM_LEVEL = {
     { picture: 'post-candle', col: 260, row: 14, glow: true },
     { picture: 'drawbridge', col: 261, row: 10, inGround: true, dy: -61 }, // its trapdoor's hatch, on the clifftop
     { picture: 'drawbridge', col: 262, row: 10, inGround: true, dy: -61 },
-    { picture: 'big-tree', col: 240, row: 30, back: true },
-    { picture: 'boulder-big', col: 245, row: 33, inGround: true },
     { picture: 'boulder-small', col: 270, row: 20, inGround: true },
     { picture: 'boulder-big', col: 280, row: 27, inGround: true },
     { picture: 'exit-sign', col: 279, row: 9 }, // the portal's own cat statues flank it
@@ -317,12 +319,6 @@ export const AUTUMN_DAM_LEVEL = {
     { col: 233, width: 3, top: 25, bottom: 33 },
     { col: 210, width: 2, top: 19, bottom: 23 }, // and the islands over them
     { col: 218, width: 2, top: 17, bottom: 23 },
-    { col: 245, width: 2, top: 29, bottom: CLIFF_FOOT - 1 }, // the exit's two towers of islands
-    { col: 245, width: 2, top: 23, bottom: 27 },
-    { col: 245, width: 2, top: 17, bottom: 21 },
-    { col: 250, width: 2, top: 26, bottom: CLIFF_FOOT - 1 },
-    { col: 250, width: 2, top: 20, bottom: 24 },
-    { col: 250, width: 2, top: 14, bottom: 18 },
   ],
   // The waterfall gap's pool; the pool at the riverside cliff's foot; the wheel's pool; the dam's
   // valley, rising a stage with each lever; the flooded depths.
@@ -331,12 +327,11 @@ export const AUTUMN_DAM_LEVEL = {
     { cols: [70, 75], bottom: 31, surface: 28 },
     { cols: [101, 136], bottom: 32, surface: 29 },
     { cols: [150, 190], bottom: VALLEY_FLOOR - 1, surface: LOW_WATER, stages: STAGES },
-    // The depths: when he reaches the exit's cliff (from, on its foot or over it: not from secret 3's
-    // cave under it), the dam bursts, and this water floods up
-    // behind him, over the cliff's foot and into its room, to just under the exit's ledge: climb!
-    { cols: [207, 256], bottom: 33, surface: 32, flood: { from: 238, above: CLIFF_FOOT - 1, top: 20, rowsPerSecond: 0.7 } },
+    { cols: [207, 236], bottom: 33, surface: 32 }, // the depths
   ],
   levers: DAM_LEVERS,
+  // The Pressure Tower's race against Rocco (data/adventure/pressureTower.js).
+  tower: { floors: TOWER_FLOORS, pix: PIX_SHAFT, rocco: ROCCO_SHAFT, levers: TOWER_VALVES, tank: { cols: [245, 248], rows: [26, 29] }, start: 240 },
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
@@ -371,7 +366,7 @@ export const AUTUMN_DAM_LEVEL = {
     { col: 70, text: 'Swim! Up to stroke, out at the top' },
     { col: 146, text: 'The Grand Dam!\nRide the raft: Sidi works the levers' },
     { col: 161, text: 'Rings on the water: a fish!\nShoot it, or step back on the raft' }, // past the first rock, before the first fish
-    { col: 238, text: 'The dam is bursting!\nClimb to the exit!' },
+    { col: 238, text: 'The Pressure Tower!\nPull a valve, then ride your lift up' },
   ],
   places: {
     damStart: { col: 4, row: 26 },
@@ -380,6 +375,6 @@ export const AUTUMN_DAM_LEVEL = {
     valley: { col: 146, row: 19 }, // the dam's left tower, by lever 1 and its checkpoint
     damFront: { col: 151, row: 19 }, // the step at the ladder's top, over the raft, in front of the Grand Dam
     depths: { col: 194, row: 19 }, // the far tower's top
-    damExit: { col: 239, row: CLIFF_FOOT - 1 }, // the exit's cliff foot
+    tower: { col: 244, row: TOWER_FLOORS[0] }, // in the Pressure Tower, at its foot
   },
 };

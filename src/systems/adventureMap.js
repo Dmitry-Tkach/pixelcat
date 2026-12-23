@@ -12,6 +12,7 @@ import { poolProblems } from './adventure/pools.js';
 import { walkwayProblems } from './adventure/scaffoldLayout.js';
 import { masonryProblems } from './adventure/brickLayout.js';
 import { fishProblems } from '../data/adventure/fish.js';
+import { towerProblems } from '../data/adventure/pressureTower.js';
 
 export const TILE = 64;
 // How deep into a tile the cat can sink in one physics step and still be pushed back out. Phaser's
@@ -226,6 +227,7 @@ export function checkAdventureLevel(level) {
   errors.push(...poolProblems(level));
   errors.push(...walkwayProblems(level), ...masonryProblems(level));
   errors.push(...fishProblems(level));
+  errors.push(...towerProblems(level));
   // A locked portal (the Guardian Gate) opens only with the gold key, so the level needs one.
   if (level.portalLocked && count('key') < 1) errors.push('a locked portal needs a key, k');
   // A ladder's top must be on an island or the ground, so the cat has somewhere to step off.

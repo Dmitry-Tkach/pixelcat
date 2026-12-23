@@ -53,6 +53,8 @@ import { AdventureRuneStones } from '../systems/adventure/AdventureRuneStones.js
 import { AdventureScaffolds } from '../systems/adventure/AdventureScaffolds.js';
 import { AdventureBricks } from '../systems/adventure/AdventureBricks.js';
 import { AdventureFlood } from '../systems/adventure/AdventureFlood.js';
+import { AdventurePressureTower } from '../systems/adventure/AdventurePressureTower.js';
+import { towerLifts } from '../data/adventure/pressureTower.js';
 import { AdventureGiant } from '../systems/adventure/AdventureGiant.js';
 import { AdventureOwl } from '../systems/adventure/AdventureOwl.js';
 import { Footsteps } from '../systems/adventure/adventureFootsteps.js';
@@ -239,8 +241,11 @@ export class AdventureScene extends Phaser.Scene {
       leaves: this.layout.objects.filter((o) => o.type === 'leaves' || o.type === 'cracked'),
       floats: level.floats, // floating bridges, on the pools' water
       floatSurface: (i) => this.pools.pools[i]?.surfaceY ?? null,
+      lifts: towerLifts(level.tower), // the Pressure Tower's lift, Pix's (data/adventure/pressureTower.js)
+      liftTop: (i) => this.tower?.liftTop(i) ?? null,
       canLand: () => !this.holdingOn,
     });
+    this.tower = level.tower ? new AdventurePressureTower(this, level.tower, { art: this.art, platforms: this.platforms, fellOut: () => this.fellOut() }) : null;
     this.traps.addColliders(this.cat, this.enemies, () => !this.holdingOn);
     // Pterodactyls (data/adventure/birds.js): they dive at him on solid ground, or, for one that
     // takes riders, on a wheel's seat too; never in the air or climbing.
@@ -1428,6 +1433,7 @@ export class AdventureScene extends Phaser.Scene {
     this.cat.body.reset(this.respawnAt.x, this.respawnAt.y - 80);
     this.cat.moveVelocity = 0;
     this.platforms.respawned(); // a raft back at its start
+    this.tower?.respawned(); // the tower's race, unless won, from the start
     for (const bird of this.birds) bird.sleepAgain(this.respawnAt.x); // none waiting, awake, over him
     this.giant.respawned();
     this.owlFight?.cancel();
@@ -1610,6 +1616,7 @@ export class AdventureScene extends Phaser.Scene {
       this.bossBar.update(ms, this.boss.brain.healthShare);
     }
     this.platforms.update(ms);
+    this.tower?.update(ms, this.cat);
     this.drawbridges.update(this.cat, this.moves.bullets.getChildren(), this.moves.beam?.sprite);
     this.showHintsAt();
     this.fish.update(ms, this.cat, this.moves.bullets.getChildren());

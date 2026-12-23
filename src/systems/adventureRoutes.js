@@ -148,6 +148,12 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   // he stands on it, a row over the surface, at this stage's height.
   const pools = level.pools ?? [];
   const deadly = (c, r) => { const pool = poolAt(pools, c, r, stage); return pool !== null && !swimsIn(pool); };
+  // The Pressure Tower's lift (data/adventure/pressureTower.js) carries him from its foot to its top:
+  // every cell up its shaft, as a moving log's path is.
+  if (level.tower) {
+    const { pix, floors } = level.tower;
+    for (const cell of moverCells({ col: pix.col, row: floors[0] + 1, width: pix.width, up: floors[0] - floors.at(-1) })) logs.add(cell);
+  }
   // A raft (a float with rocks) carries him as far as it drifts at this stage (pools.js raftReach).
   for (const float of level.floats ?? []) {
     const surface = poolSurface(pools[float.pool], stage);
