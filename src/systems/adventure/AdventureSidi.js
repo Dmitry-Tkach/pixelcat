@@ -66,8 +66,15 @@ export class AdventureSidi {
     scene.events.once('shutdown', () => key.off('down', onHelp));
     // The help button: it shows when the help key would send her to do something, and works as the key.
     this.button = new AdventureSidiButton(scene, () => this.helpNow()?.label ?? null, onHelp);
-    // Already finished once: her scene jobs were done before he got there.
-    if (!this.playScenes) for (const job of this.jobs.list) if (job.scene) this.jobs.act(job, true);
+    // Already finished once: her scene jobs were done before he got there; but one that starts
+    // something (the Rising Shaft's water) waits for him, and she does it by herself as he gets there.
+    if (!this.playScenes) {
+      for (const job of this.jobs.list) {
+        if (!job.scene) continue;
+        if (job.starts) job.auto = { when: job.scene.when };
+        else this.jobs.act(job, true);
+      }
+    }
   }
 
   /** Pix is there: she starts beside him, and he can stand on what she makes. canLand: he can land now. */

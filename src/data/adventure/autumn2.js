@@ -353,9 +353,15 @@ export const AUTUMN_DAM_LEVEL = {
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 242, to: 244, pool: 5, steer: true, range: SHAFT_COLS, aground: SHAFT_FOOT + 1 }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
-  // And the Rising Shaft's lever, on Rocco's beam by the pipe, as he's in the tower (on its floor, or
-  // on the raft lying a tile over it).
-  sidi: { jobs: [...leverJobs, { kind: 'lever', col: 251, row: 4, starts: 'shaft', side: 1, auto: { when: { cols: SHAFT_COLS, rows: [SHAFT_FOOT - 1, SHAFT_FOOT] } } }] },
+  // And the Rising Shaft's lever, on Rocco's beam by the pipe: a scene (the owner: the camera must
+  // show her), as he's in the tower, the door shut behind him (on its floor, or on the raft lying a
+  // tile over it). The camera glides up to Rocco on his beam and Sidi at the lever, the pipe
+  // gushing, and back down to Pix: the water rises once it's back (systems/adventure/
+  // AdventureRisingShaft.js).
+  sidi: { jobs: [...leverJobs, {
+    kind: 'lever', col: 251, row: 4, starts: 'shaft', side: 1,
+    scene: { when: { cols: [SHAFT_COLS[0] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 248, row: 7.5 } },
+  }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on
   // the third, all three on the last), clear of where he waits for Sidi; and in the depths between

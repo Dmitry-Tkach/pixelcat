@@ -82,12 +82,15 @@ describe("The Hidden Dam's Rising Shaft", () => {
     expect(raft.aground).toBe(pool.bottom + 1); // on the floor's row
   });
 
-  it('has Sidi start it as soon as he is in, on the floor or the raft', () => {
+  it('has Sidi start it in a scene (the camera shows her) once he is in, past the door, floor or raft', () => {
     const job = dam.sidi.jobs.find((j) => j.starts === 'shaft');
     const raft = dam.floats.find((f) => f.steer);
-    expect(job.auto.when.rows).toEqual([raft.aground - 2, raft.aground - 1]); // his feet on the raft, on the floor
+    expect(job.scene.when.rows).toEqual([raft.aground - 2, raft.aground - 1]); // his feet on the raft, on the floor
+    expect(job.scene.when.cols[0]).toBeGreaterThan(dam.shaft.door.cols[1] + 1); // the door's shut by then
+    // The shot looks at the lever and the pipe: both in view at the tower's zoom.
+    const zoom = dam.camera.zones[0].zoom, halfRows = 720 / zoom / 64 / 2;
+    for (const row of [job.row, dam.shaft.pipe.row, dam.shaft.beamRow]) expect(Math.abs(row - job.scene.look.row)).toBeLessThan(halfRows - 1);
   });
-
   it('drowns him in the filling water only once it is over his head', () => {
     const shaftPool = dam.pools[dam.shaft.pool];
     const body = { top: 1900, bottom: 1984 };

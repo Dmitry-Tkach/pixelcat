@@ -33,7 +33,6 @@
 //   their run (px a second); everyMs: their wait for the next stone (from `from` to the top).
 export const SHAFT = {
   leadMs: 700,
-  tauntMs: 2600, // Rocco's taunt, this long after the water comes (the first line is the warning)
   restartMs: 2500,
   rowsPerSecond: 0.6,
   steer: 260,

@@ -56,7 +56,9 @@ export class AdventureRisingShaft {
     this.hint = hint;
     this.pool = pools.pools[def.pool];
     this.surface = level.pools[def.pool].surface;
-    this.state = 'still'; // 'still' (waiting for the lever), 'coming' (the pipe gurgling), 'rising', 'top' (Rocco gone)
+    // 'still' (waiting for the lever), 'coming' (the pipe gurgling), 'pouring' (gushing, while the
+    // camera's still up on Sidi's scene), 'rising', 'top' (Rocco gone)
+    this.state = 'still';
     this.levered = false;
     this.ms = 0;
     this.stones = [];
@@ -192,17 +194,20 @@ export class AdventureRisingShaft {
     this.raftLook?.setPosition(raft.body.center.x, raft.body.top - RAFT_LOOK.top).setVisible(raft.body.enable);
     if (this.door && !this.door.locked && cat.body.left > this.door.inside && cat.body.bottom > this.door.bottom - this.door.h) this.lockDoor(cat);
     // The water comes whether he's on the raft or not: he sees it rising round him, and gets on.
+    // It gushes (seen in Sidi's scene, if one's playing), and rises once the camera's back on Pix.
     if (this.state === 'coming' && (this.waitMs -= ms) <= 0) {
-      this.state = 'rising';
-      this.ms = 0;
-      this.taunted = false;
-      this.hint(SHAFT_LINES.flood, 2000);
+      this.state = 'pouring';
       this.showPour(1);
       this.scene.audio.playSfx('splash');
+      if (this.scene.shots.playing) this.hint(SHAFT_LINES.start, 2000); // Rocco, seen up there with Sidi
     }
-    if (this.state === 'rising' && !this.taunted && this.ms > SHAFT.tauntMs) {
-      this.taunted = true;
-      this.hint(SHAFT_LINES.start, 2400);
+    if (this.state === 'pouring') {
+      this.placePour(ms);
+      if (!this.scene.shots.playing) {
+        this.state = 'rising';
+        this.ms = 0;
+        this.hint(SHAFT_LINES.flood, 2000);
+      }
     }
     if (this.state === 'rising') {
       this.ms += ms;
