@@ -46,7 +46,7 @@ describe('The Rising Shaft rules', () => {
   });
 
   it("keeps the helpers' stones coming as often, though they go to the pile and back", () => {
-    expect(pileWait(1, 1000)).toBe(helperWait(1) - 1000);
+    expect(pileWait(1, 500)).toBe(helperWait(1) - 500);
     expect(pileWait(1, 99999)).toBe(SHAFT.helpers.pileMinMs);
   });
 
@@ -145,12 +145,17 @@ describe("The Hidden Dam's Rising Shaft", () => {
     const { stair, pile, away } = dam.shaft;
     const ground = (col, row) => dam.map[row][col] === '#' && dam.map[row - 1][col] === '.';
     expect(ground(stair.cols[1], stair.bottom)).toBe(true); // the stair's foot on the clifftop
-    expect(ground(pile.col, pile.row)).toBe(true);
-    expect(ground(away, pile.row)).toBe(true); // they run off along it
+    expect(ground(away, stair.bottom)).toBe(true); // they run off along it
     for (let r = stair.top - 2; r < stair.top; r++) expect(dam.map[r][dam.shaft.pillars.right.cols[0]]).toBe('.'); // the doorway's open
     expect(shaftProblems(dam)).toEqual([]);
     const way = shaftWay(dam.shaft, 64, 105);
     expect(way.route[0]).toEqual(way.pile);
+    // The pile on the landing, close to Rocco: between the doorway and the stair's top.
+    expect(way.pile.y).toBe(dam.shaft.beamRow * 64);
+    expect(way.pile.x).toBeGreaterThan(way.landing.left + 30);
+    expect(way.pile.x).toBeLessThan(way.landing.right - 30);
+    expect(pathLength(way.route)).toBeLessThan(4 * 64);
+    expect(way.out.at(-1)).toEqual(way.away);
     expect(way.route.at(-1).y).toBe(dam.shaft.beamRow * 64); // in on the beam, where Rocco walks
     expect(way.route.at(-1).x).toBeLessThan(dam.shaft.pillars.right.cols[0] * 64 + 64);
   });

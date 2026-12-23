@@ -323,8 +323,8 @@ export class AdventureRisingShaft {
     }
   }
 
-  // A helper: waiting at the stone pile with a stone, up the stair and in along the beam with it,
-  // or back along the beam and down the stair for another.
+  // A helper: waiting at the stone pile with a stone, in through the doorway and along the beam
+  // with it, or back along the beam and out to the pile for another.
   helping(t, ms, u, warnMs, cat, raft) {
     const step = SHAFT.helpers.speed * (ms / 1000);
     if (t.state === 'pile') {
@@ -335,7 +335,7 @@ export class AdventureRisingShaft {
       t.s = 0;
     }
     if (t.state === 'up' || t.state === 'down') {
-      // On the stair's way: up with a stone on his shoulder (drawn in his frames), or down without.
+      // Between the pile and the doorway: in with a stone on his shoulder (drawn in his frames), or out without.
       const up = t.state === 'up';
       t.s = Math.max(0, Math.min(this.wayLength, t.s + (up ? step : -step)));
       this.placeOnWay(t, t.s, up ? 1 : -1);
@@ -606,17 +606,12 @@ export class AdventureRisingShaft {
     }
   }
 
-  // A runner's way off (px points): from where he is, along the beam to the doorway (if he's on it),
-  // down the stair (whatever of it is still ahead of him), and away along the clifftop.
+  // A runner's way off (px points): from where he is, along the beam to the doorway (if he's still
+  // inside), along the landing, down the stair and away along the clifftop.
   wayOut(t) {
-    const [pile, foot, top, inside] = this.way.route;
+    const [inside, ...rest] = this.way.out;
     const here = { x: t.look.x, y: t.look.y };
-    const onWay = t.kind === 'helper' && (t.state === 'up' || t.state === 'down' || t.state === 'pile');
-    if (!onWay) return [here, inside, top, foot, this.way.away];
-    const toFoot = pathLength([pile, foot]), toTop = toFoot + pathLength([foot, top]);
-    if (t.s > toTop) return [here, top, foot, this.way.away];
-    if (t.s > toFoot) return [here, foot, this.way.away];
-    return [here, this.way.away];
+    return here.x > inside.x + 1 ? [here, ...rest] : [here, inside, ...rest];
   }
 
   // Each frame at the top: the runners along their way off, and gone at its end.
@@ -648,12 +643,17 @@ export class AdventureRisingShaft {
   // ----- The look -----
 
   // Rocco's and his helpers' way (shaftDressing.js shaftWay), until the owner draws it: a wooden
-  // stair from the doorway on the beam down to the clifftop, and the stone pile at its foot, of the
-  // owner's stones.
+  // landing outside the doorway on the beam, the stone pile on it (the owner's stones), and a
+  // stair from it down to the clifftop.
   makeWay() {
     const { scene, way } = this;
     const { top, foot } = way.stair;
     const g = scene.add.graphics().setDepth(STAIR.depth);
+    // The landing: its boards, and a post under its outer end, down to the clifftop.
+    const { landing } = way;
+    g.fillStyle(STAIR.dark).fillRect(landing.left, landing.y, top.x - landing.left, 14);
+    g.fillStyle(STAIR.light).fillRect(landing.left, landing.y + 2, top.x - landing.left, 8);
+    g.fillStyle(STAIR.dark).fillRect(landing.left + 14, landing.y + 14, 10, foot.y - landing.y - 14);
     const along = (k) => ({ x: top.x + (foot.x - top.x) * k, y: top.y + (foot.y - top.y) * k });
     // Its posts, under the top and at the foot; its steps; its two sides.
     g.fillStyle(STAIR.dark).fillRect(top.x, top.y, 12, foot.y - top.y).fillRect(foot.x - 16, foot.y - 30, 12, 30);

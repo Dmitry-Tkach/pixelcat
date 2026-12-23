@@ -26,18 +26,19 @@
 //   It's whole again when Pix is back at the checkpoint.
 // stone: how often Rocco drops one (ms between, from the foot to the top: quicker as he rises), how
 //   long he holds it up first, its shadow showing where it'll land (warnMs, likewise), how hard it
-//   falls (px a second, a second), and its size (px across: the biggest; the owner's stones are
+//   falls (px a second, a second: slow, the owner's wish, so there's time to see them coming, but
+//   many of them), and its size (px across: the biggest; the owner's stones are
 //   big and small, data/adventure/towerTrapArt.js). Each drops straight down from where
 //   it's held, so its shadow never moves.
 //   gapMs: no two stones let go closer together than this, so there's always a way out between them.
 // rocco: how fast he walks along his beam after Pix (px a second); run: how fast he and his helpers
 //   run off at the end (out the doorway, down the stair and away).
 // helpers: Rocco's two helper rats (the owner's picture, images/previews/tower-trap.png): from
-//   `from` of the way up (0 the foot, 1 the top) they come from the stone pile outside, up the
-//   stair and in along the beam, each with a stone, stop over a spot a little to one side of Pix
+//   `from` of the way up (0 the foot, 1 the top) they come from the stone pile on the landing
+//   outside the doorway (close to Rocco) and in along the beam, each with a stone, stop over a spot a little to one side of Pix
 //   (lead px: one left, one right, to box him in), hold it up (the stone's warning) and drop it,
-//   then run back down for another. speed: their run (px a second); everyMs: the time between
-//   their stones (from `from` to the top: their trip up and back is taken off their wait at the
+//   then run back for another. speed: their run (px a second); everyMs: the time between
+//   their stones (from `from` to the top: their trip there and back is taken off their wait at the
 //   pile, never under pileMinMs).
 // decoy: Sidi buzzing round Rocco's head (the help key, data/adventure/sidiBrain.js 'distract'):
 //   for `ms` no one starts a new stone (stones already held up still drop); she hovers `above` rows
@@ -49,9 +50,9 @@ export const SHAFT = {
   steer: 260,
   raftHits: 3,
   shelfHits: 1,
-  stone: { everyMs: [2400, 1300], warnMs: [1000, 550], gravity: 1500, size: 56, gapMs: 450 },
+  stone: { everyMs: [1700, 900], warnMs: [1000, 550], gravity: 800, size: 56, gapMs: 350 },
   rocco: { speed: 200, run: 330 },
-  helpers: { count: 2, from: 0.35, speed: 300, everyMs: [2600, 1600], lead: 110, pileMinMs: 400 },
+  helpers: { count: 2, from: 0.35, speed: 300, everyMs: [1900, 1100], lead: 110, pileMinMs: 300 },
   decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },
 };
 

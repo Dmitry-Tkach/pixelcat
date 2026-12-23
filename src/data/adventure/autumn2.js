@@ -342,12 +342,13 @@ export const AUTUMN_DAM_LEVEL = {
     pipe: { col: 253, row: 5.3 }, // its mouth's cell (under the beam, out of the pillar over Pix's doorway)
     pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT - 3 }, right: { cols: [255, 256], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR], keep: [256] } },
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on
-    // the beam, a wooden stair outside, down from its sill (`top`: the beam's row) to the clifftop
-    // (`bottom`: its row), its foot at the right of `cols`; the stones they bring, in a pile at the
-    // stair's foot (`pile`: its middle's cell, on its ground row); and, at the top, where they run
-    // off to along the clifftop (`away`: a column), out of sight.
-    stair: { cols: [257, 260], top: 4, bottom: CLIFF_TOP },
-    pile: { col: 263, row: CLIFF_TOP },
+    // the beam, a wooden landing outside it, on the beam's level (`top`: its row), out to the
+    // stair's top (the left of `cols`), and the stair down to the clifftop (`bottom`: its row), its
+    // foot at the right of `cols`; the stones they bring, in a pile on the landing, close to Rocco
+    // (the owner's wish; `pile`: its middle's column); and, at the top, where they run off to
+    // along the clifftop (`away`: a column), out of sight.
+    stair: { cols: [260, 263], top: 4, bottom: CLIFF_TOP },
+    pile: { col: 258 },
     away: 287,
     // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
     // walls between the shelves, ivy over the pillars' tops (col, row: each picture's top middle).

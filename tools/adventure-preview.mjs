@@ -323,7 +323,7 @@ if (level.shaft) {
     if (level.shaft.stair) {
       const way = shaftWay(level.shaft, TILE, (await sizeOf('shaft-pillar')).w);
       const { top, foot } = way.stair;
-      comps.push(svg(`<path d="M${px(top.x / TILE)} ${px(top.y / TILE)} L${px(foot.x / TILE)} ${px(foot.y / TILE)}" stroke="#7a5232" stroke-width="${Math.max(3, 14 * SCALE)}"/>`));
+      comps.push(svg(`<path d="M${px(way.landing.left / TILE)} ${px(top.y / TILE)} L${px(top.x / TILE)} ${px(top.y / TILE)} L${px(foot.x / TILE)} ${px(foot.y / TILE)}" stroke="#7a5232" stroke-width="${Math.max(3, 14 * SCALE)}" fill="none"/>`));
       for (const [dx, big] of [[-34, true], [16, true], [-8, false]]) comps.push(await piece(big ? 'shaft-stone-big' : 'shaft-stone-small', way.pile.x + dx, way.pile.y, 0.5, 1));
     }
     if (pipe && existsSync(art('shaft-pipe-bend'))) {

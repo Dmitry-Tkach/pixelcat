@@ -62,21 +62,30 @@ export function shaftShelves(level, tile) {
 }
 
 /**
- * Rocco's and his helpers' way (level.shaft.stair, pile, away), in px: the stair (its top, at the
- * pillar's outer face on the beam's level, and its foot on the clifftop), the pile (its middle, on
- * the ground), where they run off to (`away`), and their route between the pile and the beam
- * (`route`: the pile, the stair's foot and top, and in through the doorway to the pillar's inner
- * face, on the beam: their feet's points). `pillarW`: the pillar picture's width.
+ * Rocco's and his helpers' way (level.shaft.stair, pile, away), in px, their feet's points: the
+ * landing outside the doorway on the beam (from the pillar's outer face to the stair's top, on the
+ * beam's level), the stair (its top and its foot, on the clifftop), the stone pile (its middle, on
+ * the landing: close to Rocco, the owner's wish), where they run off to (`away`, on the clifftop),
+ * the helpers' route from the pile in to the pillar's inner face on the beam (`route`), and the way
+ * out at the end, from there (`out`: the doorway, the stair's top and foot, away).
+ * `pillarW`: the pillar picture's width.
  */
 export function shaftWay(shaft, tile, pillarW) {
   const right = shaft.pillars.right;
   const middle = (right.cols[0] + right.cols[1] + 1) / 2 * tile;
   const { stair, pile } = shaft;
-  const top = { x: stair.cols[0] * tile, y: stair.top * tile };
+  const y = stair.top * tile;
+  const top = { x: stair.cols[0] * tile, y };
   const foot = { x: (stair.cols[1] + 1) * tile, y: stair.bottom * tile };
-  const pileAt = { x: (pile.col + 0.5) * tile, y: pile.row * tile };
-  const inside = { x: middle - pillarW / 2, y: stair.top * tile };
-  return { stair: { top, foot }, pile: pileAt, away: { x: (shaft.away + 0.5) * tile, y: pileAt.y }, route: [pileAt, foot, top, inside] };
+  const pileAt = { x: (pile.col + 0.5) * tile, y };
+  const inside = { x: middle - pillarW / 2, y };
+  const away = { x: (shaft.away + 0.5) * tile, y: foot.y };
+  return {
+    landing: { left: middle + pillarW / 2, right: top.x, y },
+    stair: { top, foot }, pile: pileAt, away,
+    route: [pileAt, inside],
+    out: [inside, top, foot, away],
+  };
 }
 
 export function shaftDressing(level, sizes, tile) {
