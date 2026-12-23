@@ -184,3 +184,17 @@ export function strikeDiveMs(strike = SIDI_STRIKE) {
   return ((strike.hitFrame - 1) / sidiTiming('Lunge').fps) * 1000;
 }
 
+
+// ----- Watching her at work -----
+
+// While she does a job by herself, the camera shows her and Pix: px of view kept under his feet.
+export const SIDI_WATCH = { feetRoom: 24 };
+
+/**
+ * Where the camera keeps its middle (px, up and down) to show both Sidi (`top`, over her head) and
+ * Pix (`feet`, his feet), in a view `viewH` px high: halfway between them; if they don't both fit,
+ * as high as it can go with his feet still in view (he's the one being played).
+ */
+export function sidiWatchMiddle(top, feet, viewH, watch = SIDI_WATCH) {
+  return Math.max((top + feet) / 2, feet + watch.feetRoom - viewH / 2);
+}

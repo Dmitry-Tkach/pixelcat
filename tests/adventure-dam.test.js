@@ -7,6 +7,7 @@ import { HERO_JUMP } from '../src/data/adventure/heroJump.js';
 import { DAM_PUZZLE } from '../src/data/adventure/autumn2.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { poolSurface, raftLimit, raftReach } from '../src/systems/adventure/pools.js';
+import { sidiWatchMiddle } from '../src/systems/adventure/sidiPlan.js';
 
 // The Hidden Dam's puzzle (the owner's raft): the raft drifts while he rides it, to a rock sticking
 // out of the water; there Sidi pulls a lever on the dam's top, the water rises a stage, and the raft
@@ -20,7 +21,7 @@ const raft = dam.floats[0];
 const valley = dam.pools[raft.pool];
 const surfaceAt = (stage) => poolSurface(valley, stage);
 // Where he must be for Sidi to pull lever i: her job's scene spot.
-const spotOf = (i) => dam.sidi.jobs.find((job) => job.pulls === i).scene.when;
+const spotOf = (i) => dam.sidi.jobs.find((job) => job.pulls === i).auto.when;
 const inSpot = (routes, { cols, rows }) => {
   for (let c = cols[0]; c <= cols[1]; c++) for (let r = rows[0]; r <= rows[1]; r++) if (routes.reached.has(`${c},${r}`)) return true;
   return false;
@@ -58,6 +59,17 @@ describe("The Hidden Dam's raft and Sidi's levers", () => {
     DAM_PUZZLE.rocks.forEach((rock, i) => {
       expect(rock.top, `rock ${i + 1} out`).toBeLessThan(surfaceAt(i)); // a row or more out
       expect(rock.top - surfaceAt(i + 1), `rock ${i + 1} under`).toBeGreaterThanOrEqual(2); // his feet past WATER.wadePx
+    });
+  });
+
+  it("doesn't stop the game for Sidi, and keeps her in view with him as she pulls each lever", () => {
+    const VIEW_H = 720, SIDI_OVER_FEET = 120; // the view's height; her top over her feet (AdventureSidi)
+    dam.sidi.jobs.forEach((job, i) => {
+      expect(job.scene).toBeUndefined(); // no camera scene: the game goes on
+      const top = (job.row + 1) * TILE - SIDI_OVER_FEET, feet = surfaceAt(i) * TILE;
+      const middle = sidiWatchMiddle(top, feet, VIEW_H);
+      expect(top, `lever ${i + 1}: her top in view`).toBeGreaterThanOrEqual(middle - VIEW_H / 2);
+      expect(feet, `lever ${i + 1}: his feet in view`).toBeLessThanOrEqual(middle + VIEW_H / 2);
     });
   });
 

@@ -70,6 +70,7 @@ import { everUnderwater, poolDecor } from '../systems/adventure/poolDecor.js';
 import { AdventureMole } from '../entities/AdventureMole.js';
 import { ENEMIES } from '../data/adventure/enemies.js';
 import { cameraBottom } from '../systems/adventure/cameraFloor.js';
+import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
 
@@ -918,6 +919,8 @@ export class AdventureScene extends Phaser.Scene {
     // In a camera zone, the camera holds its middle where the zone says, to show a whole set piece.
     const frame = this.shots.frameY(cat);
     if (frame !== null) y = cat.y - frame;
+    const watched = this.sidi.watched(); // Sidi at work by herself: up to show her too (sidiWatchMiddle)
+    if (watched !== null) y = cat.y - sidiWatchMiddle(watched, cat.body.bottom, this.cameras.main.height / this.cameras.main.zoom);
     // Ahead of him: the way he's running, or standing, the way he faces.
     const x = -(running ? Math.sign(cat.moveVelocity) : (cat.flipX ? -1 : 1)) * LOOK.ahead;
     const ease = 1 - Math.exp(-ms / LOOK.easeMs);

@@ -95,10 +95,11 @@ export function adventureRoutes(level, options = {}) {
 }
 
 // Whether he gets lever i pulled: by reaching it, or, Sidi's (sidi: true), by reaching where she
-// pulls it for him (her job's scene spot, the cells he stands in).
+// pulls it for him (her job's spot, the cells he stands in).
 function leverReached(level, result, lever, i) {
   if (!lever.sidi) return result.nearReached(lever.col, lever.row, 1);
-  const when = level.sidi?.jobs?.find((job) => job.pulls === i)?.scene?.when;
+  const job = level.sidi?.jobs?.find((j) => j.pulls === i);
+  const when = job?.auto?.when ?? job?.scene?.when;
   if (!when) return false;
   for (let c = when.cols[0]; c <= when.cols[1]; c++) for (let r = when.rows[0]; r <= when.rows[1]; r++) if (result.reached.has(`${c},${r}`)) return true;
   return false;

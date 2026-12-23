@@ -14,10 +14,10 @@ import { ROPE, SIDI_ART, TREE_THICK, makeSidiStandIns, makeSidiTree } from './si
 //       cells up its trunk to a stake `rope.across` cells away; cut, it falls the other way (`falls`,
 //       -1 left or 1 right) and lies as a bridge Pix can walk on.
 //   `side`: 1 puts her on a job's left facing right, -1 on its right facing left.
-//   `scene: { when: { cols, rows }, look?, inTime? }`: a scene spot, played when Pix stands there.
-//     inTime: the job must wait for him to get there (a dam lever: the water would rise too soon).
-//     Once the level's been finished, scenes don't play, and their jobs are done before he comes;
-//     but an inTime one she still does when he's there, without the camera's scene (AdventureSidi).
+//   `scene: { when: { cols, rows }, look? }`: a scene spot, played when Pix stands there.
+//   `auto: { when: { cols, rows } }`: she does it by herself when Pix stands there, the game going
+//     on (no scene, he isn't stopped), every time; the camera keeps her in view (AdventureSidi
+//     watched). The Hidden Dam's levers: the owner didn't want the game stopped for them.
 //   `call: true`: a call spot, for the help key.
 const GATE_OPEN_MS = 700;
 const LEVER_TURN = { fromDeg: -40, toDeg: 40, ms: 250 };

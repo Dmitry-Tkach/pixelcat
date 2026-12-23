@@ -107,14 +107,17 @@ level.ground(93, 100, 24)
 // cross, and costs a heart. A short raft floats on it, by the left tower's ladder, and drifts right
 // while he stands on it (systems/adventure/pools.js floats, with rocks), until a rock sticking out
 // of the water stops it. There, Sidi flies up by herself and pulls a lever on the dam's top, over
-// its gate (a scene: the camera goes with her): the gate opens, the water rises a stage, the raft
+// its gate (the game going on: the owner didn't want it stopped; the camera rises to show her): the gate opens, the water rises a stage, the raft
 // rises over the rock and drifts on to the next. Three rocks, three levers; the last stage lifts it
 // level with the towers' tops, and it drifts to the far tower. On the way: fish leaping across its
 // path, and over the last stretch the far tower's dart statue firing along it and the owl. He falls
 // in: back to the checkpoint, the raft back at its start (the levers stay pulled). Before the last
 // lever the far tower is out of reach (tests/adventure-dam.test.js reads DAM_PUZZLE).
-const VALLEY_FLOOR = 31; // the valley's bed: its water starts a row deep, over it
-const STAGES = [27, 24, 20]; // the water's surface, a stage for each lever: at last level with the towers' tops (row 20)
+const VALLEY_FLOOR = 31; // the valley's bed
+// The water starts two rows deep (row 29), so the raft is near enough the dam's top for the camera
+// to show Sidi at the first lever and him on the raft together.
+const LOW_WATER = 29;
+const STAGES = [26, 23, 20]; // the water's surface, a stage for each lever: at last level with the towers' tops (row 20)
 const FAR_TOWER = { col: 194, row: 19 }; // the far tower's checkpoint
 // The raft: 3 cells wide, from column 152, by the ladder's foot; it drifts to column 190, by the far
 // tower. Each rock sticks up out of the water a stage before its lever (top over that surface), and
@@ -123,16 +126,12 @@ const RAFT = { from: 152, to: 154, end: 190 };
 // In front of the dam, clear of its gates where they can be (the tall last one past its right gate,
 // the second on the pier between the first two), so the doors and their water show. The last is far
 // from the far tower: no leap from it there, past the last lever (tests/adventure-dam.test.js).
-const ROCKS = [{ col: 160, top: 29 }, { col: 167, top: 26 }, { col: 176, top: 23 }];
+const ROCKS = [{ col: 160, top: 28 }, { col: 167, top: 25 }, { col: 176, top: 22 }];
 // Sidi's levers, on the dam's walkway (its top, row 20), each over the gate it opens.
-// Sidi's scenes at the levers: the camera's middle this many rows under the lever. The view is about
-// 11 rows high, so she (up to 2 rows over the lever's foot) and the gate's top both show. (Halfway
-// down to him, it was, and she was cut off at the top: the owner couldn't see her.)
-const SIDI_SCENE_LOOK = 2;
 const DAM_LEVERS = [{ col: 166, row: 19, sidi: true }, { col: 170, row: 19, sidi: true }, { col: 174, row: 19, sidi: true }];
 level.wall(143, 149, 20, ROWS - 1) // the left tower: up onto it from the walkway's end
   .ground(150, 190, VALLEY_FLOOR)
-  .island(150, 151, 20).ladder(150, 20, 29) // down the left tower's face to the raft, from a step by its top (the risen raft meets it)
+  .island(150, 151, 20).ladder(150, 20, LOW_WATER - 1) // down the left tower's face to the raft, from a step by its top (the risen raft meets it)
   .put(147, 19, 'C') // on the left tower
   .coins(152, 167, 17).coins(172, 185, 17) // over the raft at its last stage: jump for them as it drifts
   .bird('hover', 188, 17, { look: 'owl' }) // over the last stretch, out to the far tower: time it
@@ -201,16 +200,13 @@ level.rock([{ cols: [32, 34], rows: [15, 31] }], { foot: 'water' }) // the first
 
 // The Grand Dam's puzzle, for tests/adventure-dam.test.js: the valley's floor row, its water's
 // stages, and the far tower's checkpoint, reached only with all three.
-export const DAM_PUZZLE = { floor: VALLEY_FLOOR - 1, stages: STAGES, farTower: FAR_TOWER, raft: RAFT, rocks: ROCKS };
+export const DAM_PUZZLE = { floor: LOW_WATER, stages: STAGES, farTower: FAR_TOWER, raft: RAFT, rocks: ROCKS };
 
 // Sidi's lever jobs: lever i, pulled as the raft (him on it) reaches rock i, at the stage before it:
 // the three cells in front of the rock, on the raft's deck at that stage's water.
 const leverJobs = DAM_LEVERS.map((lever, i) => {
-  const surface = i ? STAGES[i - 1] : VALLEY_FLOOR - 1;
-  // The camera looks at her lever, a little under it (SIDI_SCENE_LOOK), so she shows whole as she
-  // lands and pulls it, with the gate opening under it.
-  const look = { col: lever.col + 0.5, row: lever.row + SIDI_SCENE_LOOK };
-  return { kind: 'lever', col: lever.col, row: lever.row, pulls: i, side: 1, scene: { when: { cols: [ROCKS[i].col - 3, ROCKS[i].col - 1], rows: [surface - 1, surface - 1] }, look, inTime: true } };
+  const surface = i ? STAGES[i - 1] : LOW_WATER;
+  return { kind: 'lever', col: lever.col, row: lever.row, pulls: i, side: 1, auto: { when: { cols: [ROCKS[i].col - 3, ROCKS[i].col - 1], rows: [surface - 1, surface - 1] } } };
 });
 
 export const AUTUMN_DAM_LEVEL = {
@@ -334,7 +330,7 @@ export const AUTUMN_DAM_LEVEL = {
     { cols: [32, 34], bottom: 31, surface: 29 },
     { cols: [70, 75], bottom: 31, surface: 28 },
     { cols: [101, 136], bottom: 32, surface: 29 },
-    { cols: [150, 190], bottom: VALLEY_FLOOR - 1, surface: VALLEY_FLOOR - 1, stages: STAGES },
+    { cols: [150, 190], bottom: VALLEY_FLOOR - 1, surface: LOW_WATER, stages: STAGES },
     // The depths: when he reaches the exit's cliff (from, on its foot or over it: not from secret 3's
     // cave under it), the dam bursts, and this water floods up
     // behind him, over the cliff's foot and into its room, to just under the exit's ledge: climb!
@@ -343,7 +339,7 @@ export const AUTUMN_DAM_LEVEL = {
   levers: DAM_LEVERS,
   // The raft (systems/adventure/pools.js floats, with rocks): on the valley's water, pool 3.
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }],
-  // Sidi pulls the dam's levers herself, as the raft reaches each rock (her scenes).
+  // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
   sidi: { jobs: leverJobs },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the
   // raft's way in the valley, one past each rock (none on the first ride, one on the second, two on
