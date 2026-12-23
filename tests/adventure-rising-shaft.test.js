@@ -134,7 +134,7 @@ describe("The Hidden Dam's Rising Shaft", () => {
 
   it('knows each shelf on the walls, and which one a stone hit: cover only once (it breaks)', () => {
     const shelves = shaftShelves(dam, 64);
-    expect(shelves).toHaveLength(4);
+    expect(shelves).toHaveLength(6);
     for (const shelf of shelves) expect(shelf.cells.every(([c, r]) => dam.map[r][c] === '=')).toBe(true);
     const [c, r] = shelves[1].cells[1];
     expect(shelfAt(shelves, c, r)).toBe(shelves[1]);
@@ -217,7 +217,7 @@ describe("The Rising Shaft's look", () => {
   });
 
   it('turns each island in the shaft into a shelf', () => {
-    expect(look.shelves.map((s) => s.cells.length)).toEqual([3, 3, 3, 3]);
+    expect(look.shelves.map((s) => s.cells.length)).toEqual([3, 3, 3, 3, 3, 3]);
     for (const s of look.shelves) expect(s.w).toBe(192);
   });
 });

@@ -165,7 +165,8 @@ level.ground(207, 236, 34) // the pool's bed
 // Rocco on his beam over the shaft, dropping stones: dodge them, for himself and the raft. At the
 // top Rocco runs off; he steps off onto the tower's wall and the clifftop, to the exit.
 const SHAFT_COLS = [240, 254]; // inside the tower
-const SHAFT_FOOT = 30; // the shaft's lowest row, over its floor (row 31): the water's first
+const SHAFT_FOOT = 36; // the shaft's lowest row, over its floor (row 37): the water's first; deep, the owner's wish
+const DOOR_ROWS = [28, 30]; // the doorway at the left pillar's foot, in from the depths (rows): he steps in and drops
 const SHAFT_TOP = 10; // where it stops: the raft's deck level with the wall's top and the clifftop
 const CLIFF_TOP = SHAFT_TOP; // he stands on row 9
 const TOWER_TOP = 0; // the tower's pillars and back wall go up to here: off the top of the view, as in the owner's picture
@@ -173,14 +174,17 @@ const TOP_DOOR = [6, 9]; // the doorway at the top of the right pillar, out to t
 const RATS_DOOR = [2, 3]; // the doorway over it, on Rocco's beam: his and his helpers' way in and out (rows)
 // Its walls are the owner's stone pillars (systems/adventure/shaftDressing.js), so plain ground
 // (fill), with no brick kit's masonry under them.
-level.ground(237, 256, SHAFT_FOOT + 1)
-  .fill(238, 239, TOWER_TOP, SHAFT_FOOT - 3) // the left pillar: its door at the foot
+level.ground(237, 239, DOOR_ROWS[1] + 1) // the doorway's sill, and the left pillar under it
+  .ground(240, 256, SHAFT_FOOT + 1) // the shaft's floor, deep under it
+  .fill(238, 239, TOWER_TOP, DOOR_ROWS[0] - 1) // the left pillar, over its doorway
   .fill(255, 256, TOWER_TOP, RATS_DOOR[0] - 1) // the right one, round its two doorways at the top
   .fill(255, 256, RATS_DOOR[1] + 1, TOP_DOOR[0] - 1)
   .fill(255, 256, CLIFF_TOP, ROWS - 1) // and under it, into the clifftop
   .put(241, SHAFT_FOOT, 'C') // just inside (the door locks behind him): back here after a fall in
   // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
   // the raft for, before the water covers them; and under one, cover from one stone (it breaks it).
+  .island(240, 242, 34).coins(240, 242, 33) // the lowest, under the doorway: a step down as he drops in
+  .island(252, 254, 30).coins(252, 254, 29)
   .island(240, 242, 26).coins(240, 242, 25)
   .island(252, 254, 22).coins(252, 254, 21)
   .island(240, 242, 18).coins(240, 242, 17)
@@ -338,9 +342,9 @@ export const AUTUMN_DAM_LEVEL = {
   // foot, locking behind him; the pipe the water gushes from, out of the right pillar under the beam.
   shaft: {
     pool: 5, cols: SHAFT_COLS, top: SHAFT_TOP, beamRow: 4, towerTop: TOWER_TOP,
-    door: { cols: [238, 239], rows: [SHAFT_FOOT - 2, SHAFT_FOOT] },
+    door: { cols: [238, 239], rows: DOOR_ROWS },
     pipe: { col: 253, row: 5.3 }, // its mouth's cell (under the beam, out of the pillar over Pix's doorway)
-    pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT - 3 }, right: { cols: [255, 256], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR], keep: [256] } },
+    pillars: { left: { cols: [238, 239], bottom: SHAFT_FOOT, doors: [DOOR_ROWS] }, right: { cols: [255, 256], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR], keep: [256] } },
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on
     // the beam, a wooden landing outside it, on the beam's level (`top`: its row), out to the
     // stair's top (the left of `cols`), and the stair down to the clifftop (`bottom`: its row), its
@@ -357,6 +361,7 @@ export const AUTUMN_DAM_LEVEL = {
       { art: 'shaft-flag', col: 243.2, row: 0.3 }, { art: 'shaft-flag', col: 251.8, row: 0.3 },
       { art: 'shaft-lantern', col: 240.6, row: 11.2 }, { art: 'shaft-lantern', col: 254.4, row: 16.2 },
       { art: 'shaft-lantern', col: 240.6, row: 20.6 }, { art: 'shaft-lantern', col: 254.4, row: 25.2 },
+      { art: 'shaft-lantern', col: 254.4, row: 33.2 },
       { art: 'shaft-ivy', col: 239.4, row: 0, front: true }, { art: 'shaft-ivy', col: 255.6, row: 0, front: true, flip: true },
       { art: 'shaft-ivy', col: 240.5, row: 0.2 },
     ],
@@ -414,6 +419,6 @@ export const AUTUMN_DAM_LEVEL = {
     valley: { col: 146, row: 19 }, // the dam's left tower, by lever 1 and its checkpoint
     damFront: { col: 151, row: 19 }, // the step at the ladder's top, over the raft, in front of the Grand Dam
     depths: { col: 194, row: 19 }, // the far tower's top
-    tower: { col: 238, row: SHAFT_FOOT }, // the Rising Shaft's door
+    tower: { col: 238, row: DOOR_ROWS[1] }, // the Rising Shaft's door
   },
 };
