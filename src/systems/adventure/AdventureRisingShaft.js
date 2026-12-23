@@ -504,7 +504,7 @@ export class AdventureRisingShaft {
 }
 
 // Rocco, his helpers and his stones, until the owner draws them: a rat in a purple coat and a dark
-// hat; small brown rats in red bandanas; a rough grey stone.
+// hat; small brown rats, bare-headed; a rough grey stone.
 function makeStandIns(scene) {
   if (!scene.textures.exists(HELPER.key)) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
@@ -515,7 +515,6 @@ function makeStandIns(scene) {
     g.fillStyle(0x8a5e3b).fillCircle(w * 0.55, h - 46, 12); // head
     g.fillStyle(0x8a5e3b).fillTriangle(w * 0.62, h - 50, w * 0.98, h - 44, w * 0.62, h - 38); // snout
     g.fillStyle(0xd99a9a).fillCircle(w * 0.38, h - 56, 5); // ear
-    g.fillStyle(0xd23b2a).fillRect(w * 0.3, h - 60, w * 0.5, 7); // the red bandana
     g.fillStyle(0x111111).fillCircle(w * 0.68, h - 49, 2); // eye
     g.generateTexture(HELPER.key, w, h);
     g.destroy();
