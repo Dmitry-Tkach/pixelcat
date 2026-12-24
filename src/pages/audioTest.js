@@ -11,6 +11,7 @@ import { SOUNDS } from '../data/sounds.js';
 import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
 import { TRANSCRIBED } from '../data/adventure/towerTrapSynth.js';
 import { playToneCopy } from '../audio/adventureToneCopy.js';
+import { HEARD_NOTES } from '../data/adventure/towerTrapNotes.js';
 
 const SEAM_BEFORE = 5; // s before a loop's end the seam jump starts
 const FADE_SECONDS = 3;
@@ -55,7 +56,7 @@ on('playTrack', async () => {
     audio.stopMusic();
     audio.fadeMusic(audio.settings.music ? 0.55 : 0);
     status('Loading Tone.js…');
-    toneCopy = await playToneCopy(audio.ctx, audio.musicBus, TRANSCRIBED, { loop: ADVENTURE_RECORDINGS['tower-trap'].loop });
+    toneCopy = await playToneCopy(audio.ctx, audio.musicBus, HEARD_NOTES, TRANSCRIBED, { loop: ADVENTURE_RECORDINGS['tower-trap'].loop });
     status("Playing the Tone.js copy of the tower tune");
     return;
   }

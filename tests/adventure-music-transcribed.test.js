@@ -24,18 +24,36 @@ describe("the tower's tune, as the game synth's notes", () => {
 });
 
 describe("the tower's tune, played by Tone.js", async () => {
-  const { toneEvents, TONE_COPY } = await import('../src/audio/adventureToneCopy.js');
-  const track = { start: 0.5, stepSeconds: 0.1, parts: [{ instrument: 'lead', bars: ['E4 . B4+G4 .'] }, { instrument: 'kick', bars: ['. x . .'] }] };
+  const { scoreEvents, noteRole, TONE_COPY } = await import('../src/audio/adventureToneCopy.js');
+  const { HEARD_NOTES } = await import('../src/data/adventure/towerTrapNotes.js');
 
-  it('puts every note at its step\'s time, chords together and drum hits without a pitch', () => {
-    expect(toneEvents(track)).toEqual([
-      { time: 0.5, part: 'lead', notes: ['E4'] },
-      { time: 0.7, part: 'lead', notes: ['B4', 'G4'] },
-      { time: 0.6, part: 'kick', notes: null },
-    ]);
+  it('gives each heard note its role by pitch and length', () => {
+    expect(noteRole([0, 0.2, 45])).toBe('bass');
+    expect(noteRole([0, 1.2, 64])).toBe('theme');
+    expect(noteRole([0, 0.2, 69])).toBe('high');
+    expect(noteRole([0, 0.2, 59])).toBe('mid');
   });
 
-  it('has an instrument for every part of the copy', () => {
-    for (const part of TRANSCRIBED.parts) expect(TONE_COPY[part.instrument], part.instrument).toBeDefined();
+  it('plays every heard note at its own time, and the grid copy\'s drums, in time order', () => {
+    const drums = { start: 0.5, stepSeconds: 0.1, parts: [{ instrument: 'kick', bars: ['. x . .'] }, { instrument: 'lead', bars: ['E4 . . .'] }] };
+    const events = scoreEvents([[0.2, 0.01, 69, 0.95], [0.7, 3, 64, 0.1]], drums);
+    expect(events.map((e) => [e.time, e.part])).toEqual([[0.2, 'high'], [0.6, 'kick'], [0.7, 'theme']]);
+    expect(events[0].pitch).toBeCloseTo(440);
+    expect(events[0].length).toBe(TONE_COPY.length.shortest);
+    expect(events[0].velocity).toBe(1);
+    expect(events[2].length).toBe(TONE_COPY.length.longest);
+    expect(events[2].velocity).toBe(TONE_COPY.loudness.softest);
+  });
+
+  it('has the notes Basic Pitch heard, in order, each a playable note', () => {
+    expect(HEARD_NOTES.length).toBeGreaterThan(1000);
+    for (let i = 0; i < HEARD_NOTES.length; i++) {
+      const [start, length, pitch, loudness] = HEARD_NOTES[i];
+      if (i) expect(start).toBeGreaterThanOrEqual(HEARD_NOTES[i - 1][0]);
+      expect(length).toBeGreaterThan(0);
+      expect(pitch).toBeGreaterThanOrEqual(21);
+      expect(pitch).toBeLessThanOrEqual(108);
+      expect(loudness).toBeGreaterThan(0);
+    }
   });
 });
