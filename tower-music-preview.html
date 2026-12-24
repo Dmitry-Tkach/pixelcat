@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The tower's tune: the owner's and the game synth's</title>
+  <style>
+    body { margin: 0; padding: 24px; font: 16px system-ui, sans-serif; background: #1d2433; color: #eef; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    p { color: #9ab; margin: 0 0 18px; max-width: 640px; }
+    .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    button { font: inherit; padding: 8px 16px; border: 1px solid #456; border-radius: 8px; background: #2b3550; color: #eef; cursor: pointer; }
+    button.on { background: #e0752d; border-color: #e0752d; color: #fff; }
+    label { color: #9ab; }
+    #time { font-variant-numeric: tabular-nums; color: #fff; min-width: 60px; }
+    .mix { display: flex; flex-direction: column; gap: 6px; }
+  </style>
+</head>
+<body>
+  <h1>The tower's tune</h1>
+  <p>Your recording, and the game's synth playing what it heard in it (tools/adventure-music-transcribe.mjs).
+    Pick where to start, then play either one; switching keeps the place.</p>
+  <div class="bar">
+    <button id="yours">Your tune</button>
+    <button id="synth">Game synth</button>
+    <button id="stop">Stop</button>
+    <span id="time">0:00</span>
+  </div>
+  <div class="bar">
+    <label>Start at <select id="from"></select></label>
+  </div>
+  <div class="bar mix" id="parts"></div>
+  <script type="module" src="/src/pages/towerMusicPreview.js"></script>
+</body>
+</html>
