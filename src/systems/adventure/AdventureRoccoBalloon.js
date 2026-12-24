@@ -61,6 +61,11 @@ export class RoccoBalloon {
     this.expected = Infinity; // how many are coming (expect())
   }
 
+  /** How long (ms) it's been rising: 0 until its rope's cut and it's away. */
+  get risingFor() {
+    return this.state === 'rising' ? this.riseMs : this.state === 'gone' ? Infinity : 0;
+  }
+
   /** How many rats are on their way to it: once they're all in, the rope's cut. */
   expect(count) {
     if (this.ready) this.expected = count;

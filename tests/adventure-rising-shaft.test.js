@@ -7,6 +7,7 @@ import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { readAdventureMap } from '../src/systems/adventureMap.js';
 import { balloonRise, boardArc } from '../src/systems/adventure/roccoBalloon.js';
+import { ropeSpan, ropeY } from '../src/systems/adventure/ropes.js';
 import { ROCCO } from '../src/data/adventure/rocco.js';
 import { RAT_HELPER } from '../src/data/adventure/ratHelper.js';
 
@@ -178,16 +179,21 @@ describe("The Hidden Dam's Rising Shaft", () => {
     expect(SHAFT.shelfHits).toBe(1);
   });
 
-  it("gives Rocco and his helpers their way: a doorway on the beam, the stair down to the ground, the pile on it", () => {
-    const { stair, pile, away } = dam.shaft;
-    const ground = (col, row) => dam.map[row][col] === '#' && dam.map[row - 1][col] === '.';
-    expect(ground(stair.cols[1], stair.bottom)).toBe(true); // the stair's foot on the clifftop
-    expect(ground(away, stair.bottom)).toBe(true); // they run off along it
-    for (let r = stair.top - 2; r < stair.top; r++) expect(dam.map[r][dam.shaft.pillars.right.cols[0]]).toBe('.'); // the doorway's open
+  it("gives Rocco and his helpers their way: a doorway on the beam, their own balcony, the pile on it", () => {
+    const { ratsBalcony, balcony, away } = dam.shaft;
+    expect(ratsBalcony.row).toBe(dam.shaft.beamRow);
+    expect(away).toBe(ratsBalcony.cols[1]); // they run off to its end
+    for (let r = ratsBalcony.row - 2; r < ratsBalcony.row; r++) expect(dam.map[r][dam.shaft.pillars.right.cols[0]]).toBe('.'); // the doorway's open
+    // A picture only, high over Pix's: no tiles, no one else stands on it.
+    for (let c = ratsBalcony.cols[0]; c <= ratsBalcony.cols[1]; c++) expect(dam.map[ratsBalcony.row][c]).toBe('.');
+    expect(ratsBalcony.row).toBeLessThan(balcony.row - 2);
     expect(shaftProblems(dam)).toEqual([]);
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, ratsBalcony: { ...ratsBalcony, row: ratsBalcony.row + 1 } } })).not.toEqual([]);
     const way = shaftWay(dam.shaft, 64, 105);
     expect(way.route[0]).toEqual(way.pile);
-    // The pile on the landing, close to Rocco: between the doorway and the stair's top.
+    expect(way.out).toEqual([way.route.at(-1), way.away]); // out the doorway, along it to its end
+    expect(way.away.y).toBe(ratsBalcony.row * 64); // up there: not down to the ground
+    // The pile on their balcony, close to Rocco.
     expect(way.pile.y).toBe(dam.shaft.beamRow * 64);
     expect(way.pile.x).toBeGreaterThan(way.landing.left + 30);
     expect(way.pile.x).toBeLessThan(way.landing.right - 30);
@@ -257,8 +263,9 @@ describe("The Rising Shaft's look", () => {
     expect(right[2].top).toBe((out[1] + 1) * 64);
     const hidden = look.pillars.flatMap((p) => p.cells.map(([c, r]) => `${c},${r}`));
     for (const [first, last] of [rats, out]) for (let r = first; r <= last; r++) expect(hidden).not.toContain(`${inner},${r}`);
-    expect(hidden).toContain(`${outer},12`); // open sky beside it now: the whole wall is the picture
-    expect(hidden).toContain(`${inner},12`);
+    const under = out[1] + 3; // under Pix's doorway
+    expect(hidden).toContain(`${outer},${under}`); // open sky beside it now: the whole wall is the picture
+    expect(hidden).toContain(`${inner},${under}`);
   });
 
   it("knows the plants and vines on each shelf, so they fall with it", () => {
@@ -271,17 +278,21 @@ describe("The Rising Shaft's look", () => {
   });
 
   it('puts a stone balcony outside the top doorways, with open sky under it, down to the land', () => {
-    const { balcony, stair } = dam.shaft;
+    const { balcony, ratsBalcony } = dam.shaft;
     const map = dam.map;
     for (let c = balcony.cols[0]; c <= balcony.cols[1]; c++) {
       expect(map[balcony.row][c]).toBe('#');
       expect(map[balcony.row + 1][c]).toBe('.'); // sky under it
     }
     const stones = shaftBalcony(dam.shaft, 64, 113, 120);
-    expect(stones.y).toBe(stair.bottom * 64);
+    expect(stones.y).toBe(balcony.row * 64);
     expect(stones.left).toBeLessThan(balcony.cols[0] * 64); // tucked behind the pillar: no gap
     expect(stones.blocks.at(-1) + 120).toBeGreaterThanOrEqual(stones.right);
     expect(stones.corbels.length).toBeGreaterThan(0);
+    // Rocco's, laid the same way, up on the beam's row.
+    const theirs = shaftBalcony(dam.shaft, 64, 113, 120, ratsBalcony);
+    expect(theirs.y).toBe(ratsBalcony.row * 64);
+    expect(theirs.left).toBe(stones.left);
     expect(shaftProblems(dam)).toEqual([]);
   });
 
@@ -414,12 +425,26 @@ describe("the Rising Shaft: Rocco's balloon", () => {
     expect(more.dx).toBeCloseTo(-more.dy * 0.4);
   });
 
-  it('hangs off the balcony\'s end, and they run off to its end to jump in', () => {
+  it("waits off the end of Rocco's own balcony, up high, and they run off to its end to jump in", () => {
     expect(shaftProblems(dam)).toEqual([]);
-    const { balcony } = dam.shaft;
-    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, balloon: { col: balcony.cols[1] + 2, row: balcony.row } } })).toHaveLength(1); // too close
-    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, balloon: { col: balcony.cols[1] + 4, row: balcony.row - 1 } } })).toHaveLength(1); // over the floor
-    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, away: balcony.cols[1] - 2 } })).not.toEqual([]);
+    const { ratsBalcony: rats, balcony } = dam.shaft;
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, balloon: { col: rats.cols[1] + 2, row: rats.row } } })).toHaveLength(1); // too close
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, balloon: { col: rats.cols[1] + 4, row: rats.row - 1 } } }).join()).toContain('under Rocco\'s balcony\'s floor'); // over the floor
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, away: rats.cols[1] - 2 } })).not.toEqual([]);
+    // Over Pix's balcony, not down by it.
+    expect(dam.shaft.balloon.row).toBeLessThan(balcony.row - 3);
+  });
+
+  it("hangs clear of the zip line: its basket over the rope, all the way across", () => {
+    const zip = dam.ropes[0];
+    const span = ropeSpan(zip, dam.world);
+    const { rimX, rimY } = SHAFT_FIT.balloon;
+    const x = dam.shaft.balloon.col * 64, bottom = dam.shaft.balloon.row * 64 + (560 - rimY); // its basket's bottom (560: measured)
+    for (const dx of [-rimX, 0, 325 - rimX]) {
+      const at = x + dx;
+      if (at < span.x1 || at > span.x2) continue;
+      expect(ropeY(span, at, at, 0)).toBeGreaterThan(bottom);
+    }
   });
 
   it('is split so the rats stand in its basket, and it fits the room', async () => {

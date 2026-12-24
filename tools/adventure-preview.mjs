@@ -332,22 +332,22 @@ if (level.shaft) {
       const own = (await sizeOf('gate-door')).h;
       comps.push(await at(await scaled(art('gate-door'), Math.min(1, h / own)), (door.cols[0] + door.cols[1] + 1) / 2 * TILE, (door.rows[1] + 1) * TILE, 0.5, 1));
     }
-    // Rocco's and his helpers' way (as AdventureRisingShaft.makeWay draws it): the stair, and the
-    // stone pile at its foot.
-    if (level.shaft.stair) {
+    // Rocco's and his helpers' way (as AdventureRisingShaft.makeWay draws it): the stone pile on
+    // their balcony.
+    if (level.shaft.ratsBalcony) {
       const way = shaftWay(level.shaft, TILE, (await sizeOf('shaft-pillar')).w);
-      const { top, foot } = way.stair;
-      comps.push(svg(`<path d="M${px(way.landing.left / TILE)} ${px(top.y / TILE)} L${px(top.x / TILE)} ${px(top.y / TILE)} L${px(foot.x / TILE)} ${px(foot.y / TILE)}" stroke="#7a5232" stroke-width="${Math.max(3, 14 * SCALE)}" fill="none"/>`));
       for (const [dx, big] of [[-34, true], [16, true], [-8, false]]) comps.push(await piece(big ? 'shaft-stone-big' : 'shaft-stone-small', way.pile.x + dx, way.pile.y, 0.5, 1));
-      // The balcony (as AdventureRisingShaft.makeBalcony lays it): the pillar's foot stones, side by
-      // side; its corbels are left out here.
-      const block = await sizeOf('shaft-pillar-foot');
-      const balcony = shaftBalcony(level.shaft, TILE, (await sizeOf('shaft-pillar')).w, block.w);
-      if (balcony) for (const x of balcony.blocks) comps.push(await piece('shaft-pillar-foot', x, balcony.y, 0, 0));
-      // Rocco's balloon, tied off its end (as AdventureRoccoBalloon lays it): its rope left out here.
-      const { balloon } = level.shaft;
-      if (balloon && existsSync(art('rocco-balloon'))) comps.push(await piece('rocco-balloon', balloon.col * TILE - SHAFT_FIT.balloon.rimX, balloon.row * TILE - SHAFT_FIT.balloon.rimY, 0, 0));
     }
+    // The balconies, Pix's and Rocco's (as AdventureRisingShaft.makeBalcony lays them): the pillar's
+    // foot stones, side by side; their corbels are left out here.
+    const block = await sizeOf('shaft-pillar-foot');
+    for (const deck of [level.shaft.balcony, level.shaft.ratsBalcony]) {
+      const stones = deck && shaftBalcony(level.shaft, TILE, (await sizeOf('shaft-pillar')).w, block.w, deck);
+      if (stones) for (const x of stones.blocks) comps.push(await piece('shaft-pillar-foot', x, stones.y, 0, 0));
+    }
+    // Rocco's balloon, tied off his balcony's end (as AdventureRoccoBalloon lays it): its rope left out here.
+    const { balloon } = level.shaft;
+    if (balloon && existsSync(art('rocco-balloon'))) comps.push(await piece('rocco-balloon', balloon.col * TILE - SHAFT_FIT.balloon.rimX, balloon.row * TILE - SHAFT_FIT.balloon.rimY, 0, 0));
     if (pipe && existsSync(art('shaft-pipe-bend'))) {
       // As the game lays it (AdventureRisingShaft.makePipe): one piece, the bend, out of the pillar.
       const at = shaftPipe(level.shaft, { 'shaft-pillar': await sizeOf('shaft-pillar'), 'shaft-pipe-bend': await sizeOf('shaft-pipe-bend') }, TILE, SHAFT_FIT);

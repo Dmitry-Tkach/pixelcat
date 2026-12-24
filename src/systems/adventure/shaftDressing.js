@@ -74,43 +74,41 @@ export function onShelf(shelf, { x, y, hang }, tile) {
 }
 
 /**
- * Rocco's and his helpers' way (level.shaft.stair, pile, away), in px, their feet's points: the
- * landing outside the doorway on the beam (from the pillar's outer face to the stair's top, on the
- * beam's level), the stair (its top and its foot, on the clifftop), the stone pile (its middle, on
- * the landing: close to Rocco, the owner's wish), where they run off to (`away`, on the clifftop),
- * the helpers' route from the pile in to the pillar's inner face on the beam (`route`), and the way
- * out at the end, from there (`out`: the doorway, the stair's top and foot, away).
+ * Rocco's and his helpers' way (level.shaft.ratsBalcony, pile, away), in px, their feet's points:
+ * their own balcony outside the doorway on the beam, on its level (the owner's wish: from the
+ * pillar's outer face to its end), the stone pile on it (its middle: close to Rocco, the owner's
+ * wish), where they run off to at the end (`away`, by its end, where Rocco's balloon waits), the
+ * helpers' route from the pile in to the pillar's inner face on the beam (`route`), and the way out
+ * at the end, from there (`out`: the doorway, away).
  * `pillarW`: the pillar picture's width.
  */
 export function shaftWay(shaft, tile, pillarW) {
   const right = shaft.pillars.right;
   const middle = (right.cols[0] + right.cols[1] + 1) / 2 * tile;
-  const { stair, pile } = shaft;
-  const y = stair.top * tile;
-  const top = { x: stair.cols[0] * tile, y };
-  const foot = { x: (stair.cols[1] + 1) * tile, y: stair.bottom * tile };
+  const { ratsBalcony, pile } = shaft;
+  const y = ratsBalcony.row * tile;
   const pileAt = { x: (pile.col + 0.5) * tile, y };
   const inside = { x: middle - pillarW / 2, y };
-  const away = { x: (shaft.away + 0.5) * tile, y: foot.y };
+  const away = { x: (shaft.away + 0.5) * tile, y };
   return {
-    landing: { left: middle + pillarW / 2, right: top.x, y },
-    stair: { top, foot }, pile: pileAt, away,
+    landing: { left: middle + pillarW / 2, right: (ratsBalcony.cols[1] + 1) * tile, y },
+    pile: pileAt, away,
     route: [pileAt, inside],
-    out: [inside, top, foot, away],
+    out: [inside, away],
   };
 }
 
 /**
- * The stone balcony outside the tower's top doorways (level.shaft.balcony: { cols, row }), with open
- * sky round it and under it (the owner's wish): Pix walks out onto it, and Rocco's stair comes down
- * onto it. In px: its top (`y`, where he stands), its left (tucked `tuck` px in behind the right
+ * A stone balcony outside the tower's right pillar (`balcony`: { cols, row }; Pix's, level.shaft.
+ * balcony, by default, or Rocco's, its ratsBalcony), with open sky round it and under it (the
+ * owner's wish): Pix walks out onto his, Rocco's gang wait on theirs, by their balloon. In px: its top (`y`, where he stands), its left (tucked `tuck` px in behind the right
  * pillar's picture, so no gap shows) and right ends, its stone blocks' left edges (the pillar's foot
  * picture, `blockW` px wide, side by side, as many as cover it), and the corbels under it (their
  * middles: under every `corbelEvery`th joint between the blocks, holding it up).
  * `pillarW`: the pillar picture's width; `blockW`: the block picture's.
  */
-export function shaftBalcony(shaft, tile, pillarW, blockW) {
-  const { balcony, pillars } = shaft;
+export function shaftBalcony(shaft, tile, pillarW, blockW, balcony = shaft.balcony) {
+  const { pillars } = shaft;
   if (!balcony) return null;
   const middle = (pillars.right.cols[0] + pillars.right.cols[1] + 1) / 2 * tile;
   const left = middle + pillarW / 2 - BALCONY_LOOK.tuck;

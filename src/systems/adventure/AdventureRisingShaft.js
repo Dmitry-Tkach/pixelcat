@@ -50,19 +50,25 @@ const THROWERS = { walkAbove: 25, shoutMs: 1800, pileApart: 44 };
 // At the end of their way off (the balcony's end), they jump into Rocco's balloon (level.shaft.balloon,
 // AdventureRoccoBalloon.js) and float away. With no balloon, they leap off in a panic: up at `up` px a second, on at their run, falling under `gravity`, turning `spin` degrees a
 // second, till they've fallen `gone` px (out of sight).
-// Where the balloon's rope is tied: px in from the balcony's end, and up from its floor.
-const BALLOON_TIE = { inset: 8, up: 40 };
+// Where the balloon's rope is tied: px in from Rocco's balcony's end, and down from its floor (on its
+// edge stone).
+const BALLOON_TIE = { inset: 6, down: 10 };
+// Their getaway, shown (the owner's wish: they fly away, up): the camera glides over in `panMs` to
+// (col, row: from Rocco's balcony's middle to the balloon `toward` of the way, on its row), zoomed
+// to `zoom` (all of it in sight: the balloon, their balcony and Pix's), Pix waiting, as in the
+// opening; till the balloon's been rising `watchMs`, or `maxMs` at most. Jump skips it.
+const ESCAPE = { panMs: 900, toward: 0.6, zoom: 0.7, watchMs: 1600, maxMs: 12000 };
 const LEAP = { up: -380, gravity: 1400, spin: 260, gone: 900 };
-// Their way out (the stair, shaftDressing.js shaftWay), until the owner draws it: a wooden stair
-// drawn in code (its two sides, `side` px thick, and a step every `step` px down); and the stone
-// pile, made of the owner's stones (towerTrapArt.js): each [x, y from the ground, big] in px.
-const STAIR = { side: 9, step: 30, tread: 8, wood: 0x7a5232, dark: 0x4a301b, light: 0xa77a4c, depth: 2.2 };
+// The stone pile on Rocco's balcony (shaftDressing.js shaftWay), made of the owner's stones
+// (towerTrapArt.js): each [x, y from its floor, big] in px; over the balcony's stones.
+const PILE_DEPTH = 2.27;
 const PILE = [[-34, 0, true], [16, 0, true], [-8, -30, false], [40, -6, false], [-56, -4, false], [6, -52, false]];
-// The stone balcony outside the top doorways (shaftDressing.js shaftBalcony): the owner's pillar foot
-// stones side by side, behind the stair's foot and Rocco's helpers running along it; under it,
-// stepped stone corbels drawn in code in the stones' colours, until the owner draws a balcony: each
-// step [width, height] in px, top to bottom.
-const BALCONY = { depth: 2.25, block: 'shaft-pillar-foot', steps: [[46, 18], [32, 14], [18, 12]], stone: 0xb39a85, light: 0xd2bba0, dark: 0x2b211c };
+// The stone balconies outside the right pillar's doorways, Pix's and Rocco's (shaftDressing.js
+// shaftBalcony): the owner's pillar foot stones side by side, behind Rocco's helpers running along
+// them; under them, stepped stone corbels drawn in code in the stones' colours, until the owner draws
+// a balcony: each step [width, height] in px, top to bottom. Without the owner's stones, a plain
+// slab `slab` px thick.
+const BALCONY = { depth: 2.25, slab: 40, block: 'shaft-pillar-foot', steps: [[46, 18], [32, 14], [18, 12]], stone: 0xb39a85, light: 0xd2bba0, dark: 0x2b211c };
 const STONE_KEY = 'shaft-stone'; // the stand-in's: the owner's are shaft-stone-big and -small
 // The owner's raft over the platform's: top: how far (px) its picture's top is over the deck's (its
 // iron bands stick up; lying on the floor, its deck a tile up, its picture's bottom is on the
@@ -133,11 +139,11 @@ export class AdventureRisingShaft {
     // Everyone who drops stones: Rocco, then his helpers (off the beam's right end until they come).
     this.minX = c0 * TILE + 32;
     this.maxX = (c1 + 1) * TILE - 32;
-    // Their way in and out: the doorway on the beam, the stair outside, the stone pile at its foot.
+    // Their way in and out: the doorway on the beam, their balcony outside, the stone pile on it.
     const pillarW = this.drawn ? scene.textures.get(scene.art('shaft-pillar')).getSourceImage().width : 2 * TILE;
     this.way = shaftWay(def, TILE, pillarW);
     this.wayLength = pathLength(this.way.route);
-    this.inside = this.way.route.at(-1).x; // the pillar's inner face, on the beam: where the stair's way comes in
+    this.inside = this.way.route.at(-1).x; // the pillar's inner face, on the beam: where their balcony's way comes in
     this.makeWay();
     this.makeBalcony();
     this.makeBalloon();
@@ -390,6 +396,7 @@ export class AdventureRisingShaft {
     }
     if (this.state === 'top') this.fleeing(ms);
     this.balloon?.update(ms);
+    this.watchEscape(ms);
     this.fall(ms, cat, raft);
   }
 
@@ -804,7 +811,7 @@ export class AdventureRisingShaft {
     if (this.pour) this.scene.tweens.add({ targets: Object.values(this.pour).filter(Boolean), alpha: 0, duration: POUR.fadeMs });
     for (const t of this.throwers) for (const look of [t.held?.look, t.held?.shadow]) look?.destroy();
     this.hint(line, 2600);
-    // Everyone runs off: out the doorway, down the stair and away along the clifftop.
+    // Everyone runs off: out the doorway, along their balcony to Rocco's balloon.
     for (const t of this.throwers) {
       t.held = null;
       t.shoutMs = 0; // no shout or laugh ends mid-run, standing him still
@@ -816,10 +823,31 @@ export class AdventureRisingShaft {
       this.act(t, 'Run');
     }
     this.balloon?.expect(this.throwers.length);
+    this.showEscape();
+  }
+
+  // The camera shows their getaway (ESCAPE), when there's a balloon to see.
+  showEscape() {
+    const { scene, balloon } = this;
+    const rats = this.def.ratsBalcony;
+    if (!balloon?.ready || !rats || scene.shots.playing) return;
+    const from = (rats.cols[0] + rats.cols[1] + 1) / 2;
+    scene.shots.play({ look: { col: from + (this.def.balloon.col - from) * ESCAPE.toward, row: rats.row }, panMs: ESCAPE.panMs, holdMs: 0 });
+    this.escapeShot = scene.shots.hold(null, 0, () => { this.escapeShot = false; }, ESCAPE.zoom);
+    this.escapeMs = 0;
+  }
+
+  // Each frame of it: over once the balloon's been rising long enough (or it's gone on too long).
+  watchEscape(ms) {
+    if (!this.escapeShot) return;
+    this.escapeMs += ms;
+    if (this.balloon.risingFor < ESCAPE.watchMs && this.escapeMs < ESCAPE.maxMs) return;
+    this.escapeShot = false;
+    this.scene.shots.release();
   }
 
   // A runner's way off (px points): from where he is, along the beam to the doorway (if he's still
-  // inside), along the landing, down the stair and away along the clifftop.
+  // inside), along their balcony to its end, by the balloon.
   wayOut(t) {
     const [inside, ...rest] = this.way.out;
     const here = { x: t.look.x, y: t.look.y };
@@ -866,55 +894,45 @@ export class AdventureRisingShaft {
 
   // ----- The look -----
 
-  // Rocco's and his helpers' way (shaftDressing.js shaftWay), until the owner draws it: a wooden
-  // landing outside the doorway on the beam, the stone pile on it (the owner's stones), and a
-  // stair from it down to the clifftop.
+  // The stone pile on Rocco's balcony (shaftDressing.js shaftWay), of the owner's stones (the
+  // stand-in's, without them).
   makeWay() {
     const { scene, way } = this;
-    const { top, foot } = way.stair;
-    const g = scene.add.graphics().setDepth(STAIR.depth);
-    // The landing: its boards, and a post under its outer end, down to the clifftop.
-    const { landing } = way;
-    g.fillStyle(STAIR.dark).fillRect(landing.left, landing.y, top.x - landing.left, 14);
-    g.fillStyle(STAIR.light).fillRect(landing.left, landing.y + 2, top.x - landing.left, 8);
-    g.fillStyle(STAIR.dark).fillRect(landing.left + 14, landing.y + 14, 10, foot.y - landing.y - 14);
-    const along = (k) => ({ x: top.x + (foot.x - top.x) * k, y: top.y + (foot.y - top.y) * k });
-    // Its posts, under the top and at the foot; its steps; its two sides.
-    g.fillStyle(STAIR.dark).fillRect(top.x, top.y, 12, foot.y - top.y).fillRect(foot.x - 16, foot.y - 30, 12, 30);
-    const steps = Math.floor((foot.y - top.y) / STAIR.step);
-    for (let i = 1; i <= steps; i++) {
-      const a = along((i - 0.5) / steps), b = along(i / steps);
-      g.fillStyle(STAIR.dark).fillRect(a.x - 2, b.y - STAIR.tread - 1, b.x - a.x + 10, STAIR.tread + 2);
-      g.fillStyle(STAIR.light).fillRect(a.x, b.y - STAIR.tread, b.x - a.x + 6, STAIR.tread - 2);
-    }
-    for (const [dy, colour] of [[0, STAIR.dark], [2, STAIR.wood]]) {
-      g.lineStyle(STAIR.side - dy, colour).lineBetween(top.x, top.y + 4 + dy, foot.x, foot.y + dy);
-    }
-    // The pile, of the owner's stones (the stand-in's, without them).
     const names = ['shaft-stone-big', 'shaft-stone-small'].map((n) => scene.art(n));
     for (const [dx, dy, big] of PILE) {
       const key = scene.textures.exists(names[big ? 0 : 1]) ? names[big ? 0 : 1] : STONE_KEY;
-      scene.add.image(way.pile.x + dx, way.pile.y + dy, key).setOrigin(0.5, 1).setDepth(STAIR.depth + 0.01);
+      scene.add.image(way.pile.x + dx, way.pile.y + dy, key).setOrigin(0.5, 1).setDepth(PILE_DEPTH);
     }
   }
 
   // The stone balcony outside the top doorways (shaftDressing.js shaftBalcony): what he stands on
   // is its tiles (hidden: level.hiddenTiles), the picture the owner's stones, corbels under them.
-  // Rocco's balloon, tied off the balcony's end (level.shaft.balloon: its basket's rim's middle, in
-  // tiles), its rope tied by the balcony's end, on the zip line's pole.
+  // Rocco's balloon, tied off his balcony's end (level.shaft.balloon: its basket's rim's middle, in
+  // tiles), its rope tied to the balcony's last stone.
   makeBalloon() {
-    const { balloon, balcony } = this.def;
-    if (!balloon || !balcony) return;
+    const { balloon, ratsBalcony: rats } = this.def;
+    if (!balloon || !rats) return;
     this.balloon = new RoccoBalloon(this.scene, { x: balloon.col * TILE, y: balloon.row * TILE },
-      { x: (balcony.cols[1] + 1) * TILE - BALLOON_TIE.inset, y: balcony.row * TILE - BALLOON_TIE.up });
+      { x: (rats.cols[1] + 1) * TILE - BALLOON_TIE.inset, y: rats.row * TILE + BALLOON_TIE.down });
   }
 
   makeBalcony() {
+    for (const balcony of [this.def.balcony, this.def.ratsBalcony]) if (balcony) this.balconyLook(balcony);
+  }
+
+  balconyLook(balcony) {
     const { scene } = this;
     const key = scene.art(BALCONY.block);
-    if (!this.def.balcony || !scene.textures.exists(key)) return;
+    if (!scene.textures.exists(key)) {
+      // The stand-in: a plain slab (Pix's stands on its tiles, Rocco's gang on this).
+      const pillarW = 2 * TILE;
+      const look = shaftBalcony(this.def, TILE, pillarW, TILE, balcony);
+      scene.add.rectangle(look.left, look.y, look.right - look.left, BALCONY.slab, BALCONY.stone).setOrigin(0, 0)
+        .setStrokeStyle(2, BALCONY.dark).setDepth(BALCONY.depth);
+      return;
+    }
     const { width: blockW, height: blockH } = scene.textures.get(key).getSourceImage();
-    const look = shaftBalcony(this.def, TILE, scene.textures.get(scene.art('shaft-pillar')).getSourceImage().width, blockW);
+    const look = shaftBalcony(this.def, TILE, scene.textures.get(scene.art('shaft-pillar')).getSourceImage().width, blockW, balcony);
     for (const x of look.blocks) scene.add.image(x, look.y, key).setOrigin(0, 0).setDepth(BALCONY.depth);
     const g = scene.add.graphics().setDepth(BALCONY.depth - 0.01);
     for (const x of look.corbels) {

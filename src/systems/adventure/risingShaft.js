@@ -149,8 +149,8 @@ export function pointAlong(points, s) {
 
 /**
  * A helper's wait at the stone pile (ms) at progress u: his wait between stones (helperWait), less
- * the time his trip up the stair and back takes (`tripMs`), so his stones come as often as before
- * the stair; never under `pileMinMs`.
+ * the time his trip in from the pile and back takes (`tripMs`), so his stones come as often as before
+ * the pile was outside; never under `pileMinMs`.
  */
 export function pileWait(u, tripMs, rules = SHAFT) {
   return Math.max(rules.helpers.pileMinMs, helperWait(u, rules) - tripMs);

@@ -13,9 +13,11 @@
 //   cols: [from, to]: the shaft's inside, where the raft and Rocco go;
 //   top: the row the water stops at (its raft then level with the way out);
 //   beamRow: the row of the beam Rocco walks on, over the shaft (drawn only: no one stands on it);
-//   stair, pile, away: Rocco's and his helpers' way in and out (systems/adventure/shaftDressing.js
-//     shaftWay): a doorway in the right pillar on the beam, a stair outside down to the ground, the
-//     stone pile at its foot, and where they run off to at the end;
+//   ratsBalcony, pile, away, balloon: Rocco's and his helpers' way in and out (systems/adventure/
+//     shaftDressing.js shaftWay): a doorway in the right pillar on the beam, their own balcony
+//     outside it, on the beam's row (a picture: no one else stands on it), the stone pile on it,
+//     where they run off to at the end (its end), and Rocco's balloon waiting there, that they fly
+//     away in (AdventureRoccoBalloon.js);
 //   and Sidi's lever is her job (with starts: 'shaft'), outside, away from Rocco.
 
 // leadMs: from the lever to the water gushing (the pipe gurgles first); restartMs: likewise, after
@@ -36,7 +38,7 @@
 //   from where he aims (on his side of it), and throws no further across than `reach` px. Its
 //   shadow is where it'll land, and stays there.
 // rocco: how fast he walks along his beam after Pix (px a second); run: how fast he and his helpers
-//   run off at the end (out the doorway, down the stair and away).
+//   run off at the end (out the doorway, along their balcony to the balloon).
 // helpers: Rocco's helper rats (`count`: three, the owner's wish) (the owner's picture, images/previews/tower-trap.png): from
 //   `from` of the way up (0 the foot, 1 the top) they come from the stone pile on the landing
 //   outside the doorway (close to Rocco) and in along the beam, each with a stone, aim at a spot a little to one side of Pix
@@ -90,27 +92,37 @@ export function shaftProblems(level) {
   if (!raft) errors.push('the shaft needs a raft: a float on its pool with steer: true');
   if (!(shaft.cols[0] >= pool.cols[0] && shaft.cols[1] <= pool.cols[1])) errors.push("the shaft's columns must be inside its pool's");
   const doors = shaft.pillars?.right?.doors ?? [];
-  if (!shaft.stair || !shaft.pile || shaft.away === undefined) errors.push("Rocco and his helpers need their way: the shaft's stair, pile and away");
-  else if (!doors.some(([first, last]) => last === shaft.stair.top - 1 && last - first >= 1)) errors.push("the right pillar needs a doorway on the beam (its last row over the stair's top), at least 2 rows tall");
-  // The balcony (a picture over its tiles): from the right pillar out past the stair's foot and
-  // where they run off to, on the stair's foot's row; its tiles hidden, so no ground shows or grows.
-  const balcony = shaft.balcony;
-  if (balcony && shaft.stair) {
-    const { cols: [from, to], row } = balcony;
-    if (from !== shaft.pillars.right.cols[1] + 1) errors.push("the balcony must start right beside the right pillar");
-    if (row !== shaft.stair.bottom) errors.push("the balcony must be on the stair's foot's row");
-    if (to < shaft.stair.cols[1] + 1 || to < shaft.away) errors.push("the balcony must reach past the stair's foot and where they run off to");
-    if (!(level.hiddenTiles ?? []).some((h) => h.row === row && h.cols[0] <= from && h.cols[1] >= to)) errors.push("the balcony's tiles must be hidden (level.hiddenTiles): its picture is what shows");
+  const pillarEnd = shaft.pillars?.right?.cols[1] + 1;
+  // Rocco's balcony: beside the right pillar, on the beam's row, the doorway over it; the pile on it,
+  // and where they run off to, its end.
+  const rats = shaft.ratsBalcony;
+  if (!rats || !shaft.pile || shaft.away === undefined) errors.push("Rocco and his helpers need their way: the shaft's ratsBalcony, pile and away");
+  else {
+    if (rats.row !== shaft.beamRow) errors.push("Rocco's balcony must be on the beam's row");
+    if (rats.cols[0] !== pillarEnd) errors.push("Rocco's balcony must start right beside the right pillar");
+    if (!doors.some(([first, last]) => last === rats.row - 1 && last - first >= 1)) errors.push("the right pillar needs a doorway on the beam (its last row over Rocco's balcony), at least 2 rows tall");
+    if (shaft.pile.col < rats.cols[0] || shaft.pile.col > rats.cols[1]) errors.push("the stone pile must be on Rocco's balcony");
+    if (shaft.away !== rats.cols[1]) errors.push("they run off to the end of Rocco's balcony, where his balloon waits");
     // Rocco's balloon (systems/adventure/AdventureRoccoBalloon.js; `col`, `row`: its basket's rim's
-    // middle, in tiles): tied off the balcony's end, out in the open sky, its rim a little under the
-    // balcony's floor, so they jump down into it from where they run off to.
+    // middle, in tiles): tied off his balcony's end, out in the open sky, its rim a little under the
+    // balcony's floor, so they jump down into it; and all of it under the map's top.
     const balloon = shaft.balloon;
     if (balloon) {
-      const edge = to + 1, floor = row;
-      if (shaft.away !== to) errors.push("with a balloon, they run off to the balcony's end, to jump into it");
-      if (balloon.col < edge + BALLOON_REACH.clear || balloon.col > edge + BALLOON_REACH.far) errors.push(`the balloon's basket must hang ${BALLOON_REACH.clear} to ${BALLOON_REACH.far} tiles past the balcony's end`);
-      if (balloon.row < floor || balloon.row > floor + BALLOON_REACH.below) errors.push(`the balloon's rim must be up to ${BALLOON_REACH.below} tiles under the balcony's floor`);
+      const edge = rats.cols[1] + 1, floor = rats.row;
+      if (balloon.col < edge + BALLOON_REACH.clear || balloon.col > edge + BALLOON_REACH.far) errors.push(`the balloon's basket must hang ${BALLOON_REACH.clear} to ${BALLOON_REACH.far} tiles past Rocco's balcony's end`);
+      if (balloon.row < floor || balloon.row > floor + BALLOON_REACH.below) errors.push(`the balloon's rim must be up to ${BALLOON_REACH.below} tiles under Rocco's balcony's floor`);
+      if (balloon.row < BALLOON_REACH.overRim) errors.push(`the balloon's rim must be at least ${BALLOON_REACH.overRim} rows down: its balloon over it, under the map's top`);
     }
+  }
+  // Pix's balcony (a picture over its tiles): from the right pillar out, under his doorway; its tiles
+  // hidden, so no ground shows or grows.
+  const balcony = shaft.balcony;
+  if (balcony) {
+    const { cols: [from, to], row } = balcony;
+    if (from !== pillarEnd) errors.push("the balcony must start right beside the right pillar");
+    if (!doors.some(([, last]) => last === row - 1)) errors.push("the balcony must be under a doorway in the right pillar");
+    if (rats && !(rats.row < row - 2)) errors.push("Rocco's balcony must be over Pix's, clear of his head");
+    if (!(level.hiddenTiles ?? []).some((h) => h.row === row && h.cols[0] <= from && h.cols[1] >= to)) errors.push("the balcony's tiles must be hidden (level.hiddenTiles): its picture is what shows");
   }
   return errors;
 }
@@ -118,4 +130,5 @@ export function shaftProblems(level) {
 // Where the balloon can hang (tiles): its basket's middle this far past the balcony's end, at least
 // (its basket's half width and a gap, for the rope it's tied by) and at most (a jump they make), and
 // its rim up to this far under the balcony's floor.
-export const BALLOON_REACH = { clear: 2.5, far: 4.5, below: 2 };
+// overRim: rows its balloon stands over its rim (469 px of 64, and a little).
+export const BALLOON_REACH = { clear: 2.5, far: 4.5, below: 2, overRim: 7.6 };
