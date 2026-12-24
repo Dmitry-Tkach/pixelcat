@@ -376,9 +376,10 @@ export const AUTUMN_DAM_LEVEL = {
         { art: 'shaft-lantern', col: 244.8, row: 27.2 }, { art: 'shaft-lantern', col: 250.2, row: 27.2 },
         { art: 'shaft-ivy', col: 239.4, row: 12, front: true }, { art: 'shaft-ivy', col: 255.6, row: 4, front: true, flip: true },
       ] },
-    // The pipe: out of the left wall, just under Sidi's lever (the owner's wish), so the water comes
-    // from beside what she turned (row: its arm's middle, under the lever's bracket).
-    pipe: { wall: 'left', row: 8.25 },
+    // The pipe: out of the left wall, Sidi's lever standing on it (the owner's wish), so the water
+    // comes from what she turned (row: its arm's middle; its top, 5 px over the picture's top's
+    // 27 px over it, a couple of px into the lever's foot, on row 6's floor).
+    pipe: { wall: 'left', row: 7.3 },
     pillars: { left: { cols: [293, 294], bottom: SHAFT_FOOT }, right: { cols: [310, 311], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR] } },
     balcony: BALCONY, // its stones (shaftDressing.js shaftBalcony): its tiles hidden (hiddenTiles)
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on
@@ -408,13 +409,13 @@ export const AUTUMN_DAM_LEVEL = {
   floats: [{ ...RAFT, pool: 3, rocks: ROCKS }, { from: 298, to: 300, pool: 5, steer: true, range: SHAFT_COLS, aground: SHAFT_FOOT + 1 }],
   // Sidi pulls the dam's levers herself, as the raft reaches each rock, the game going on.
   // And the Rising Shaft's lever: high on the tower's left wall, under the beam, across from
-  // Rocco's doorway (the owner's choice), on a stone bracket she stands on (`bracket`). A scene
+  // Rocco's doorway (the owner's choice), standing on the pipe the water comes from. A scene
   // (the camera must show her), as he's in the tower, the door shut behind him (on its floor, or on
   // the raft lying a tile over it): she flies straight up to it and turns it; the camera shows her
   // there, Rocco on his beam and the pipe, and goes back down to Pix: the water rises once it's
   // back (systems/adventure/AdventureRisingShaft.js).
   sidi: { jobs: [...leverJobs, {
-    kind: 'lever', col: SHAFT_COLS[0], row: 6, starts: 'shaft', side: -1, bracket: true,
+    kind: 'lever', col: SHAFT_COLS[0], row: 6, starts: 'shaft', side: -1,
     scene: { when: { cols: [IN_DOOR.cols[1] + 2, SHAFT_COLS[1]], rows: [SHAFT_FOOT - 1, SHAFT_FOOT] }, look: { col: 302, row: 6 } },
   }] },
   // Fish leaping out of the water (data/adventure/fish.js), leaping from it as it is: up through the

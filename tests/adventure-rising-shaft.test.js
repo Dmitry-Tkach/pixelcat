@@ -118,7 +118,6 @@ describe("The Hidden Dam's Rising Shaft", () => {
     expect(job.col).toBe(dam.shaft.cols[0]); // by the left wall, inside
     expect(job.row).toBeGreaterThan(dam.shaft.beamRow); // under the beam
     expect(job.row).toBeLessThan(dam.shaft.top - 2); // over the water's top: dry when it's full
-    expect(job.bracket).toBe(true); // she stands on its bracket
     expect(dam.map[job.row][job.col]).toBe('.');
     // From where the scene starts (his feet's cell, inside) to beside the lever: no tile in the way.
     const solid = (x, y) => (dam.map[Math.floor(y / 64)]?.[Math.floor(x / 64)] ?? '.') === '#';
@@ -301,7 +300,7 @@ describe('the Rising Shaft: its door and pipe', () => {
     expect(columnSpan(bend, Math.round(SHAFT_FIT.bend.mouthX))[1]).toBeGreaterThanOrEqual(SHAFT_FIT.bend.mouthY - 2); // its mouth's bottom
   });
 
-  it('lays the pipe in one piece, out of the left wall under the lever, its water clear of the lanterns', async () => {
+  it('lays the pipe in one piece, out of the left wall, the lever on it, its water clear of the lanterns', async () => {
     const [pillar, bend] = await Promise.all(['shaft-pillar', 'shaft-pipe-bend'].map(alphaOf));
     const at = shaftPipe(dam.shaft, { 'shaft-pillar': { w: pillar.w }, 'shaft-pipe-bend': { w: bend.w } }, 64, SHAFT_FIT);
     const face = (dam.shaft.pillars.left.cols[0] + dam.shaft.pillars.left.cols[1] + 1) / 2 * 64 + pillar.w / 2;
@@ -310,9 +309,16 @@ describe('the Rising Shaft: its door and pipe', () => {
     expect(at.mouth.x).toBeGreaterThan(face); // its mouth is out over the shaft
     expect(at.mouth.x).toBeLessThan((dam.shaft.cols[1] + 1) * 64);
     expect(at.mouth.y).toBeLessThan(dam.shaft.top * 64); // over the water's highest
-    // Under Sidi's lever and its bracket (its slab, then its wedge, up to 50 px under her feet).
+    // Sidi's lever stands on it: its foot on the pipe's arm's top (5 px under the picture's top), a
+    // couple of px into it, at most.
     const lever = dam.sidi.jobs.find((j) => j.starts === 'shaft');
-    expect(at.bend.y).toBeGreaterThan((lever.row + 1) * 64 + 50);
+    expect(lever.bracket).toBeUndefined();
+    const armTop = at.bend.y + 5;
+    expect((lever.row + 1) * 64 - armTop).toBeGreaterThanOrEqual(0);
+    expect((lever.row + 1) * 64 - armTop).toBeLessThanOrEqual(4);
+    const leverX = (lever.col + 0.5) * 64;
+    expect(leverX).toBeGreaterThan(at.bend.x + 20); // over the arm, clear of the collar in the wall
+    expect(leverX).toBeLessThan(at.mouth.x);
     // No lantern in the water pouring from it (the pour 64 px wide; a lantern ~40).
     for (const d of dam.shaft.decor.filter((d) => d.art === 'shaft-lantern')) expect(Math.abs(d.col * 64 - at.mouth.x)).toBeGreaterThan(32 + 20);
   });
