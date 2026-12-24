@@ -56,7 +56,6 @@ import { AdventureFlood } from '../systems/adventure/AdventureFlood.js';
 import { AdventureRisingShaft } from '../systems/adventure/AdventureRisingShaft.js';
 import { AdventureGiant } from '../systems/adventure/AdventureGiant.js';
 import { AdventureOwl } from '../systems/adventure/AdventureOwl.js';
-import { Footsteps } from '../systems/adventure/adventureFootsteps.js';
 import { SPIKE_SEED, spikePicture, spikesOf } from '../data/adventure/spikes.js';
 import { AdventurePools } from '../systems/adventure/AdventurePools.js';
 import { AdventureSwimming } from '../systems/adventure/AdventureSwimming.js';
@@ -293,7 +292,10 @@ export class AdventureScene extends Phaser.Scene {
     // hangs from is one list for the rest of the scene (systems/adventure/AdventureGrips.js).
     this.swings = new AdventureSwings(this, this.cat, level.swings ?? []);
     this.grips = new AdventureGrips([this.ropes, this.swings], { onCatch: () => this.moves.caught() });
-    this.footsteps = new Footsteps(); // his light, soft footsteps
+    // A sound for each jump (the owner's wish, 2026-12-24, instead of footsteps): every jump goes
+    // through the cat's own (ropes and swings too), which tells of it.
+    this.cat.on('jump', () => this.audio.playSfx('jump'));
+    this.cat.on('doubleJump', () => this.audio.playSfx('doubleJump'));
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises
     // Fish leaping out of the water: they hurt the cat, and a round knocks one out (data/adventure/fish.js).
@@ -1610,8 +1612,6 @@ export class AdventureScene extends Phaser.Scene {
     // swinging rope swings him.
     this.grips.update(ms, { canGrab: !this.cat.onGround && !this.holdingOn && !this.moves.isFiringSpecial, still: this.shots.playing || this.celebrateMs > 0 });
     this.moves.update(ms, { canAct: !this.holdingOn && !this.shots.playing && !(this.celebrateMs > 0) });
-    const step = this.footsteps.update(ms / 1000, { onGround: this.cat.onGround, speed: this.cat.body.velocity.x, busy: this.holdingOn || this.cat.isSliding || this.moves.isDashing || this.swimming.active });
-    if (step) this.audio.playSfx(step.sfx, step.volume);
     for (const enemy of this.enemies.getChildren()) {
       if (!this.sidi.holds(enemy, ms)) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms); // stunned by her bomb, it stays still
     }

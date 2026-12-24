@@ -155,20 +155,6 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'sine', at: 0.08, from: 760, to: 1500, duration: 0.035, gain: 0.06, attack: 0.003 },
   ],
 
-  // The cat's footsteps (systems/adventure/adventureFootsteps.js): the owner's wish, a light, soft "tap,
-  // tap, tap", his paws on the ground: a gentle, rounded pat (round 1.1 kHz, still where a laptop's
-  // speakers play it), easing in over a few thousandths of a second rather than clicking, a faint
-  // wooden "tok" in it, a little different for each foot. The game plays them softly
-  // (adventureFootsteps.js's volume).
-  pawStepLeft: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 1250, sweepTo: 800, q: 1.4, duration: 0.05, gain: 0.722, attack: 0.006 },
-    { wave: 'sine', from: 620, to: 430, duration: 0.035, gain: 0.034, attack: 0.005 },
-  ],
-  pawStepRight: [
-    { kind: 'noise', filter: 'bandpass', cutoff: 1100, sweepTo: 720, q: 1.4, duration: 0.05, gain: 0.765, attack: 0.006 },
-    { wave: 'sine', from: 580, to: 400, duration: 0.035, gain: 0.034, attack: 0.005 },
-  ],
-
   // ----- The Storm Owl's (systems/adventure/owlSounds.js says when): soft, feathery, cartoon; its voice is
   // recorded (data/adventure/voices.js). Their loudness measured (RMS over their sounding part) and set
   // by their part: its big moments (shot, burst) about -21 dB, its attacks' tells and whooshes -24 to
