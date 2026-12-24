@@ -11,6 +11,11 @@ export function nextStoryShot(order, id) {
   return i >= 0 && i < order.length - 1 ? order[i + 1] : null;
 }
 
+/** The story's music (STORY_MUSIC's) a shot plays under, or null for none. */
+export function storyMusicFor(music, id) {
+  return music.find((m) => m.shots.includes(id)) ?? null;
+}
+
 /** The scene that plays a shot: a book's in the book scene, the others in the parallax one. */
 export function storySceneFor(shot) {
   return shot.book ? 'AdventureStoryBook' : 'AdventureStory';

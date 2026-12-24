@@ -489,3 +489,11 @@ export const STORY_OPENING = [
   'village-day', 'talking-at-the-rune', 'way-to-the-wizard',
   'the-legend', 'the-legend-book', 'the-news', 'piece-found', 'the-decision',
 ];
+
+// The opening's music (systems/adventure/AdventureStoryRun.js): each recorded tune
+// (data/adventure/recordings.js) and the shots it plays over. It starts with the first of them, fades
+// out (`fadeOut` seconds) at a shot that isn't one of them, or when the story's over or skipped.
+export const STORY_MUSIC = [
+  // The owner's village tune: their 33 s, for the 32.5 s of the three village shots.
+  { tune: 'story-village', shots: ['village-day', 'talking-at-the-rune', 'way-to-the-wizard'], fadeOut: 1.5 },
+];

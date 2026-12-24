@@ -99,3 +99,29 @@ describe('a tune playing', () => {
     expect(tune.position()).toBeCloseTo(60);
   });
 });
+
+describe('a tune played once', () => {
+  const fakeCtx = () => {
+    const sources = [];
+    return {
+      sources,
+      currentTime: 0,
+      decodeAudioData: () => new Promise(() => {}),
+      createBufferSource: () => { const s = { connect() {}, disconnect() {}, start() {}, stop() {} }; sources.push(s); return s; },
+    };
+  };
+
+  it("doesn't loop, goes no further than its end, and is over there", () => {
+    const ctx = fakeCtx();
+    const tune = new AdventureTune(ctx, {}, { file: 'nowhere-once.m4a', once: true });
+    tune.buffer = { duration: 33 };
+    tune.play();
+    expect(ctx.sources[0].loop).toBe(false);
+    ctx.currentTime = 40;
+    expect(tune.position()).toBe(33);
+    ctx.sources[0].onended();
+    expect(tune.state).toBe('stopped');
+    tune.stop(); // already over: nothing to stop
+    expect(tune.state).toBe('stopped');
+  });
+});
