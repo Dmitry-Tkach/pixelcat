@@ -36,14 +36,20 @@ on('fade', () => { audio.fadeOutMusic(FADE_SECONDS); status(`Fading out over ${F
 on('stop', () => { audio.stopMusic(); status('Stopped'); });
 
 // ----- Composed music -----
+// The tracks, and the synth's copy of the tower's tune (at its own pace: the bpm box is left out).
+const COPY = 'tower-trap (synth copy)';
+el('track').append(new Option(COPY, COPY));
 for (const track of Object.keys(MUSIC_TRACKS)) el('track').append(new Option(track, track));
+el('track').onchange = () => { el('bpm').disabled = el('track').value === COPY; };
+el('track').onchange();
 on('playTrack', () => {
+  if (el('track').value === COPY) return playCopy();
   audio.startMusic({ track: el('track').value, bpm: +el('bpm').value });
   audio.setDanger(el('danger').checked);
   status(`Playing ${el('track').value} at ${el('bpm').value} bpm`);
 });
 el('danger').onchange = () => audio.setDanger(el('danger').checked);
-on('playCopy', () => {
+function playCopy() {
   // As startMusic does, with the copy's own track (one step a tick of the tune).
   audio.stopRecording();
   audio.setDanger(false);
@@ -53,7 +59,7 @@ on('playCopy', () => {
   audio.playing = true;
   audio.track = 'tower synth copy';
   status("Playing the synth's copy of the tower tune");
-});
+}
 
 // ----- Recorded tunes and sounds -----
 const playingTune = (file) => (audio.recording?.file === file ? audio.recording.tune : null);
