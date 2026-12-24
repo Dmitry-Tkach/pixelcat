@@ -5,6 +5,18 @@
 export const TAIL = 0.5;
 
 /**
+ * The samples (16-bit) made `dB` louder. Refuses to make them so loud they'd clip, as that would
+ * crackle: a boost has to leave room under the loudest one.
+ */
+export function louder(samples, dB) {
+  const k = 10 ** (dB / 20);
+  let peak = 0;
+  for (const v of samples) peak = Math.max(peak, Math.abs(v));
+  if (peak * k > 32767) throw new Error(`a boost of ${dB} dB would clip (its loudest is ${(20 * Math.log10(peak / 32768)).toFixed(1)} dB)`);
+  return Int16Array.from(samples, (v) => Math.round(v * k));
+}
+
+/**
  * The music (16-bit samples, interleaved, `channels`, at `rate`) cut at its loop's end (`end`,
  * seconds), its last `fade` seconds blended, equal-power, into what comes just before `start`: so at
  * the end it's the music from just before the loop's start, and jumping back to `start` goes on as

@@ -125,3 +125,17 @@ describe('a tune played once', () => {
     expect(tune.state).toBe('stopped');
   });
 });
+
+describe('a sound made louder', () => {
+  it('scales every sample, and refuses a boost that would clip', async () => {
+    const { louder } = await import('../tools/musicLoop.mjs');
+    expect([...louder(Int16Array.from([100, -200, 0]), 20)]).toEqual([1000, -2000, 0]);
+    expect(() => louder(Int16Array.from([20000]), 6)).toThrow();
+  });
+
+  it("gives the forest level its sound, and each level's sound is one there is", () => {
+    expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-1').ambience).toBe('forest');
+    expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-2').ambience).toBe('forestFalls');
+    for (const level of ADVENTURE_LEVELS) if (level.ambience) expect(ADVENTURE_SOUNDS[level.ambience], level.id).toBeDefined();
+  });
+});

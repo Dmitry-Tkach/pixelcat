@@ -190,6 +190,9 @@ export const WOOD_LEVEL = {
   hearts: 3,
   // Water in its bottomless gaps, its surface a row under the forest floor (data/adventure/water.js).
   water: { row: FLOOR + 1 },
+  // The forest's own sound under the music, all through the level (the owner's, 2026-12-24;
+  // data/adventure/recordings.js ADVENTURE_SOUNDS).
+  ambience: 'forest',
   // No moods (data/adventure/moods.js): the owner didn't like the light changing from one part of
   // the level to the next, so it's the same all through.
   map: level.rows(),

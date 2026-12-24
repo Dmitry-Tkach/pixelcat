@@ -145,6 +145,9 @@ export const WOOD_MILL_LEVEL = {
   hint: 'Mill Falls\nRide the wheels: shoot a green hub to turn it back',
   // Water in the river's gaps, its surface a row under the bank (data/adventure/water.js).
   water: { row: FLOOR + 1 },
+  // The forest by its falls, under the music, all through the level (the owner's, 2026-12-24;
+  // data/adventure/recordings.js ADVENTURE_SOUNDS).
+  ambience: 'forestFalls',
   map: level.rows(),
   pitThorns: level.pitThorns(), // the little wheel's dip (section 2)
   movers: level.movers(),

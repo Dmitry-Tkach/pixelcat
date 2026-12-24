@@ -24,13 +24,31 @@ export const ADVENTURE_RECORDINGS = {
 };
 
 // The adventure's recorded sounds that go on (the owner's own, as audio files): looped as the tunes
-// are, played through the game's sound volume (not the music's), at `volume` (0 to 1).
+// are, played through the game's sound volume (not the music's), at `volume` (0 to 1). `boost`: dB
+// its copy is made louder by, for a file recorded too quietly (tools/adventure-music.mjs).
 export const ADVENTURE_SOUNDS = {
   // The water pouring into the Rising Shaft, from the pipe Sidi opens, till it's full.
   waterfall: {
     source: 'images/audio/waterfall-sound.mp3',
     file: 'assets/adventure/sounds/waterfall.m4a',
     loop: { start: 2, end: 28.9, fade: 1.5 },
+    volume: 0.6,
+  },
+  // The forest's birds and leaves, all through the forest level (wood-1's `ambience`). The owner's
+  // file is very quiet (21 dB under the waterfall's), so its copy is made louder.
+  forest: {
+    source: 'images/audio/forest-sound-ambilight.mp3',
+    file: 'assets/adventure/sounds/forest.m4a',
+    loop: { start: 3.5, end: 109, fade: 3 },
+    boost: 15,
+    volume: 0.8,
+  },
+  // The forest by its waterfall, all through Mill Falls (wood-2's `ambience`): 1.5 minutes of the
+  // owner's 4.8, looped, to keep the game light.
+  forestFalls: {
+    source: 'images/audio/forest-water-ambilight.mp3',
+    file: 'assets/adventure/sounds/forest-falls.m4a',
+    loop: { start: 4, end: 100, fade: 3 },
     volume: 0.6,
   },
 };

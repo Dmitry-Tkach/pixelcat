@@ -75,6 +75,7 @@ import { cameraBottom } from '../systems/adventure/cameraFloor.js';
 import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
+import { ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
 import { AdventureDoors } from '../systems/adventure/AdventureDoors.js';
 import { areaBox } from '../systems/adventure/areas.js';
 
@@ -377,15 +378,22 @@ export class AdventureScene extends Phaser.Scene {
     }
   }
 
+  // The level's music, and its own sound under it, if it has one (`ambience`: the forest's).
+  startLevelSound() {
+    this.audio.startMusic(this.level.music);
+    const sound = ADVENTURE_SOUNDS[this.level.ambience];
+    if (sound) this.audio.startAmbience(this.level.ambience, sound, sound.volume);
+  }
+
   // Browsers only allow sound after a key press or a click, so the music waits for the first one.
   startMusicSoon() {
     if (this.audio.ctx) {
-      this.audio.startMusic(this.level.music);
+      this.startLevelSound();
       return;
     }
     const start = () => {
       this.audio.unlock();
-      if (this.playing) this.audio.startMusic(this.level.music);
+      if (this.playing) this.startLevelSound();
     };
     this.input.keyboard.once('keydown', start);
     this.input.once('pointerdown', start);
