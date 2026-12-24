@@ -61,11 +61,11 @@ function pieces(data, W, H) {
   return found;
 }
 
-/** A sheet's frames, row by row: { [move]: [piece, ...] } left to right. */
+/** A sheet's frames, row by row: [[piece, ...], ...] (each row's left to right). */
 function framesOf(all, H, rows) {
   const band = H / rows.length;
   const rowOf = (p) => Math.min(rows.length - 1, Math.floor((p.top + p.bottom) / 2 / band));
-  const out = {};
+  const out = [];
   for (const [i, { move, frames }] of rows.entries()) {
     const inRow = all.filter((p) => rowOf(p) === i).sort((a, b) => b.pixels.length - a.pixels.length);
     const its = inRow.slice(0, frames);
@@ -83,7 +83,7 @@ function framesOf(all, H, rows) {
         console.log(`  ${move}: left out a piece of ${extra.pixels.length} px at ${extra.left}, ${extra.top}`);
       }
     }
-    out[move] = its.sort((a, b) => a.left - b.left);
+    out[i] = its.sort((a, b) => a.left - b.left);
   }
   return out;
 }
@@ -175,7 +175,12 @@ export async function cutCharacter(ch) {
     const { data, info } = await sharp(join(folder, `${sheet.file}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     for (let i = 3; i < data.length; i += 4) if (data[i] < FAINT) data[i - 3] = data[i - 2] = data[i - 1] = data[i] = 0;
     const frames = framesOf(pieces(data, info.width, info.height), info.height, sheet.rows);
-    for (const move of Object.keys(frames)) found[move] = { data, W: info.width, list: frames[move], drawn: sheet.drawn ?? 1 };
+    // A move's rows (a sheet may draw one in two), its frames one after the other.
+    sheet.rows.forEach(({ move, cut }, i) => {
+      if (cut === false) return;
+      if (found[move]) found[move].list.push(...frames[i]);
+      else found[move] = { data, W: info.width, list: [...frames[i]], drawn: sheet.drawn ?? 1 };
+    });
     sheets.push(sheet.file);
   }
   // It stands `height` tall in its standing frame; a sheet it's drawn smaller in (drawn) is scaled more.
@@ -198,7 +203,7 @@ export async function cutCharacter(ch) {
   mkdirSync(join(folder, 'preview'), { recursive: true });
   await review(cut, ch, join(folder, 'preview', 'cut.png'));
   const lift = ch.anims.Lift;
-  if (lift) {
+  if (lift && !ch.hands) { // the stone drawn in its frames (one with `hands` has the game's in them)
     const held = await stoneIn(cut[lift.move][lift.frames.at(-1) - 1], ch);
     const said = held ? `${JSON.stringify({ x: held.x, up: held.up })} (${held.pixels} px)` : 'not found';
     console.log(`  the stone held up (holds): ${said}${held && (held.x !== ch.holds?.x || held.up !== ch.holds?.up) ? '  <- not what its data says' : ''}`);

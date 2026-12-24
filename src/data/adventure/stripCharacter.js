@@ -7,13 +7,17 @@
 //   frame: { w, h, feet, middle }: every frame is this size, its feet on row `feet`, the middle of
 //     its body (not its tail or arms) on column `middle`;
 //   height: how tall it stands in its frame (px, feet to the top of its head or hat);
-//   sheets: [{ file, drawn?, rows: [{ move, frames }] }]: the owner's sheets, each with a move a row
-//     (top to bottom), its frames left to right; drawn: how big it's drawn in that sheet, against the
-//     sheet it stands in (1 if as big: ChatGPT draws a little bigger or smaller each time);
+//   sheets: [{ file, drawn?, rows: [{ move, frames, cut? }] }]: the owner's sheets, each with a move
+//     a row (top to bottom), its frames left to right; drawn: how big it's drawn in that sheet,
+//     against the sheet it stands in (1 if as big: ChatGPT draws a little bigger or smaller each
+//     time); cut: false for a row no longer used (a newer sheet has it), found but not cut; a move
+//     drawn in two rows is named in both, its frames one after the other;
 //   stand: { move, frame }: the frame it stands straight in, the one it's scaled by;
 //   anims: { [name]: { move, frames: [n, ...], fps, loop } }: what it plays, from its cut frames;
 //   holds: { x, up }: where the stone it holds up is, in its last Lift frame, from its feet's point
-//     (facing right). tools/cutCharacter.mjs measures it.
+//     (facing right). tools/cutCharacter.mjs measures it, when it's drawn in its frames;
+//   hands: { [anim]: [{ x, up }, ...] }: for one drawn with empty hands, where the game's stone
+//     goes in each frame of its Lift (and Throw), likewise (measured from the cut frames).
 // tools/cutCharacter.mjs cuts the sheets, npm run assets prepares the frames,
 // scenes/adventureLoading.js loads them and makes the animations.
 
@@ -23,7 +27,8 @@ export function stripCharacter(id, def) {
     id,
     ...def,
     // Its cut moves, and how many frames each has.
-    moves: Object.fromEntries(def.sheets.flatMap((sheet) => sheet.rows.map(({ move, frames }) => [move, frames]))),
+    moves: def.sheets.flatMap((sheet) => sheet.rows).filter((row) => row.cut !== false)
+      .reduce((moves, { move, frames }) => ({ ...moves, [move]: (moves[move] ?? 0) + frames }), {}),
     // Its picture's place: its feet row and middle column as a fraction of its frame (its origin).
     origin: { x: def.frame.middle / def.frame.w, y: def.frame.feet / def.frame.h },
     frameKey: (move, frame) => `${id}-${move.toLowerCase()}-${frame}`,

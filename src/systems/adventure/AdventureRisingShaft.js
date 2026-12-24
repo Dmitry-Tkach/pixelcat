@@ -376,7 +376,7 @@ export class AdventureRisingShaft {
         continue;
       }
       if (t.kind === 'rocco') {
-        if (this.shouting(t, ms)) continue;
+        if (this.shouting(t, ms) || this.laughing(t, ms)) continue;
         const was = t.look.x;
         t.look.x = roccoStep(t.look.x, throwStand(cat.x, t.look.x, this.minX, this.maxX), ms); // a little to one side, to throw at him
         const speed = Math.abs(t.look.x - was) / (ms / 1000);
@@ -477,16 +477,25 @@ export class AdventureRisingShaft {
   // his frames: the game's stone, where his is, shows as he lets it go); its shadow shows where
   // it'll land.
   lift(t, warnMs, raft, targetX) {
-    const look = this.stoneLook().setVisible(false);
-    const { holds } = t.ch;
+    const look = this.stoneLook().setVisible(Boolean(t.ch.hands)); // in his hands, if they're drawn empty
     if (Math.abs(targetX - t.look.x) > 1) t.look.setFlipX(targetX < t.look.x);
-    const x = t.look.x + (t.look.flipX ? -holds.x : holds.x);
-    look.setPosition(x, t.look.y - holds.up);
     this.act(t, 'Lift');
+    const { x, y } = this.stoneAt(t);
+    look.setPosition(x, y);
     const shadow = this.scene.add.ellipse(x, this.landY(x, raft), look.displayWidth * 1.2, 12, LOOK.shadow, 0.45).setDepth(DEPTH.shadow);
     t.held = { look, shadow, ms: warnMs, targetX };
     const { ms } = this.aimThrow(t.held, raft);
     this.scene.tweens.add({ targets: shadow, scaleX: { from: 0.4, to: 1 }, duration: warnMs + ms });
+  }
+
+  // Where the stone he's lifting is now: in his hands, frame by frame (his `hands`), for one drawn
+  // with empty hands (Rocco); else over his head (`holds`), where it's drawn in his frames.
+  stoneAt(t) {
+    const { hands, holds } = t.ch;
+    const lifting = t.look.anims.currentAnim?.key === t.ch.animKey('Lift');
+    const frame = (t.look.anims.currentFrame?.index ?? 1) - 1;
+    const at = hands ? (lifting ? hands.Lift[Math.min(frame, hands.Lift.length - 1)] : hands.Lift.at(-1)) : holds;
+    return { x: t.look.x + (t.look.flipX ? -at.x : at.x), y: t.look.y - at.up };
   }
 
   // A held stone's throw, from his hands at its target (throwSpeed), and its shadow where its curve
@@ -506,6 +515,10 @@ export class AdventureRisingShaft {
   holding(t, ms, raft) {
     const { held } = t;
     held.ms -= ms;
+    if (t.ch.hands) { // up with his hands
+      const { x, y } = this.stoneAt(t);
+      held.look.setPosition(x, y);
+    }
     const { vx, vy } = this.aimThrow(held, raft); // the raft's moving, the water rising
     if (held.ms > 0 || !dropAllowed(this.sinceDrop)) return;
     t.held = null;
@@ -527,6 +540,22 @@ export class AdventureRisingShaft {
     t.shoutMs = THROWERS.shoutMs;
     t.look.setFlipX(false);
     this.act(t, 'Shout');
+  }
+
+  // A stone's hit Pix or the raft: Rocco laughs, if he's free to (not holding one up, not talking).
+  laugh() {
+    const t = this.roccoT;
+    if (!t.ch.anims.Laugh || this.state !== 'rising' || t.held || t.shoutMs > 0 || t.throwMs > 0) return;
+    t.laughMs = t.ch.animMs('Laugh');
+    this.act(t, 'Laugh');
+  }
+
+  // Each frame while he laughs; then he stands. Whether he's laughing.
+  laughing(t, ms) {
+    if (!(t.laughMs > 0)) return false;
+    t.laughMs -= ms;
+    if (t.laughMs <= 0) this.act(t, 'Stand');
+    return true;
   }
 
   // Each frame while he shouts; then he stands. Whether he's shouting.
@@ -555,6 +584,7 @@ export class AdventureRisingShaft {
       t.held = null;
       t.throwMs = 0;
       t.shoutMs = 0;
+      t.laughMs = 0;
       if (t.kind === 'rocco') {
         t.waitMs = SHAFT.stone.everyMs[0];
         this.act(t, 'Stand');
@@ -588,6 +618,7 @@ export class AdventureRisingShaft {
       const b = cat.body;
       if (x + r > b.left && x - r < b.right && y + r > b.top && y - r < b.bottom) {
         this.hurt(x);
+        this.laugh();
         this.shatter(stone);
       } else if (raft.body.enable && y + r >= raft.body.top && x > raft.body.left && x < raft.body.right) {
         this.crack(raft, x);
@@ -667,6 +698,7 @@ export class AdventureRisingShaft {
 
   crack(raft, x) {
     const { scene } = this;
+    this.laugh();
     this.hitsLeft = crackRaft(this.hitsLeft);
     scene.audio.playSfx('islandCrack');
     scene.effects.dust(x, raft.body.top, 5);
@@ -727,7 +759,8 @@ export class AdventureRisingShaft {
     // Everyone runs off: out the doorway, down the stair and away along the clifftop.
     for (const t of this.throwers) {
       t.held = null;
-      t.shoutMs = 0; // no shout ends mid-run, standing him still
+      t.shoutMs = 0; // no shout or laugh ends mid-run, standing him still
+      t.laughMs = 0;
       t.throwMs = 0;
       t.flee = this.wayOut(t);
       t.fleeS = 0;
