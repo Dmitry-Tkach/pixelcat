@@ -87,6 +87,9 @@ const FLY = { ghostEveryMs: 40, ghostMs: 240, ghostAlpha: 0.4, ghostShrink: 0.7,
 // the owner's wish, the pour covers the door under the pipe), behind the rising water (1.95).
 // sound: its sound while it pours (data/adventure/recordings.js ADVENTURE_SOUNDS).
 const POUR = { width: 64, depth: 1.75, fadeMs: 800, sound: 'waterfall' };
+// The tower's tune, at the top (the owner's wish): it fades out over `endFadeS` seconds; the room's
+// quiet after it, till he's out of it (the level's music back).
+const TUNE = { endFadeS: 3 };
 // The pipe (level.shaft.pipe): the owner's bend, out of its pillar and down to its mouth
 // (shaftDressing.js shaftPipe places it: one piece, the owner's wish), or, without their art, a
 // stand-in drawn in code: an iron pipe out of the pillar, `reach` px along, bending down to its
@@ -171,20 +174,22 @@ export class AdventureRisingShaft {
   }
 
   // The tower's tune plays while he's in its room, once it's begun (the door shut behind him, or the
-  // water coming); out of the room, the level's own music comes back. Checked against what's playing,
+  // water coming), till the top, where it fades away (TUNE); out of the room, the level's own music
+  // comes back. Checked against what's playing,
   // not remembered: the music starts only at the first key (browsers), as the level's; and nothing
   // plays once the level's stopped it (lost, won).
   // The water's sound the same way: while it pours in (gushing, rising), he in the room.
   playTune(cat) {
     const { audio } = this.scene;
-    if (!audio.ctx || !audio.playing) return;
+    if (!audio.ctx || (!audio.playing && !this.quiet)) return;
     const here = areaAt(this.level, Math.floor(cat.body.center.x / TILE), Math.floor(cat.body.center.y / TILE));
     const inRoom = here === this.room;
     if (this.tune) {
-      const on = inRoom && (this.door?.locked || this.state !== 'still');
+      const on = inRoom && (this.door?.locked || this.state !== 'still') && this.state !== 'top';
       const playing = audio.track === this.tune.file;
       if (on && !playing) audio.startRecording(this.tune);
-      else if (!on && playing && this.level.music) audio.startMusic(this.level.music);
+      else if (playing && !on && inRoom) { audio.fadeOutMusic(TUNE.endFadeS); this.quiet = true; } // the top: it fades away
+      else if ((playing || this.quiet) && !inRoom) { this.quiet = false; if (this.level.music) audio.startMusic(this.level.music); }
     }
     if (this.water) {
       const pouring = inRoom && (this.state === 'pouring' || this.state === 'rising');

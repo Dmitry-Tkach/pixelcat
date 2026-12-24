@@ -106,6 +106,18 @@ export class AudioManager {
     this.track = recording.file;
   }
 
+  // The music fades out, slowly, over `seconds`, and stops: nothing plays after it (the adventure's
+  // Rising Shaft, its top reached), till a tune's started again.
+  fadeOutMusic(seconds) {
+    if (!this.ctx || !this.playing) return;
+    const { recording } = this;
+    this.recording = null;
+    this.playing = false;
+    this.track = null;
+    this.fadeMusic(0, seconds);
+    setTimeout(() => { recording?.tune.stop(); if (!this.playing) this.sequencer.halt(); }, seconds * 1500);
+  }
+
   stopRecording() {
     this.recording?.tune.stop();
     this.recording = null;
