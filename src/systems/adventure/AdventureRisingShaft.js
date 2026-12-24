@@ -21,12 +21,13 @@ import { arcLanding, crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, p
 // (strip characters: data/adventure/rocco.js, ratHelper.js).
 
 // The opening, after Sidi turns the lever (the owner's wish), while her scene's camera is up there:
-// it glides over to Rocco and his gang (`panMs`), the helpers raise their stones at the pile and
-// Rocco shouts down at Pix (for `lineMs`), then he lifts the first stone and throws it; `afterMs`
-// after it's gone, the camera goes back down to Pix and the climb begins. Close in on them (the
-// owner's wish): `zoom` 1, as drawn, never bigger; its middle `toward` of the way from Rocco to the
-// stone pile (nearer him, his gang still in view) and `lookUp` rows over the beam.
-const INTRO = { panMs: 900, lineMs: 2200, afterMs: 500, zoom: 1, toward: 0.4, lookUp: 0.5 };
+// it glides over to Rocco and his gang (`panMs`); Rocco shouts down at Pix (`lineMs`), then calls
+// his gang (`rallyMs`), who raise their stones at the pile; he laughs (his Laugh, once), then lifts
+// the first stone and throws it; `afterMs` after it's gone, the camera goes back down to Pix and the
+// climb begins. Close in on them (the owner's wish): `zoom` 1.2 (a little over the art's own size,
+// the owner's choice over keeping it at 1); its middle `toward` of the way from Rocco to the stone
+// pile (nearer him, his gang still in view) and `lookUp` rows over the beam.
+const INTRO = { panMs: 900, lineMs: 2400, rallyMs: 2000, afterMs: 700, zoom: 1.2, toward: 0.4, lookUp: 0.5 };
 
 // Back to front: the wall, its decorations, the beam, Rocco's helpers and Rocco, the pillars (in
 // front of the ground's tiles, 2, and of Rocco, who runs off behind one), the raft, the ivy over the
@@ -266,17 +267,33 @@ export class AdventureRisingShaft {
     const after = (ms, then) => this.introTimers.push(scene.time.delayedCall(ms, then));
     this.introTimers = [];
     this.intro = true;
-    after(INTRO.panMs, () => {
+    const laughMs = rocco.ch.anims.Laugh ? rocco.ch.animMs('Laugh') : 0;
+    let at = INTRO.panMs;
+    after(at, () => { // down at Pix
       this.hint(SHAFT_LINES.start, INTRO.lineMs);
       this.shout(rocco);
-      for (const t of helpers) this.act(t, 'Lift'); // stones up: the gang, ready
+      rocco.look.setFlipX(scene.cat.x < rocco.look.x); // facing Pix, down there
+      rocco.shoutMs = INTRO.lineMs;
     });
-    after(INTRO.panMs + INTRO.lineMs, () => {
+    at += INTRO.lineMs;
+    after(at, () => { // to his gang: stones up, ready
+      rocco.look.setFlipX(this.way.pile.x < rocco.look.x);
+      this.hint(SHAFT_LINES.rally, INTRO.rallyMs);
+      this.act(rocco, 'Shout');
+      rocco.shoutMs = INTRO.rallyMs;
+      for (const t of helpers) this.act(t, 'Lift');
+    });
+    at += INTRO.rallyMs;
+    after(at, () => {
       rocco.shoutMs = 0;
+      if (laughMs) this.act(rocco, 'Laugh');
+    });
+    at += laughMs;
+    after(at, () => {
       this.lift(rocco, SHAFT.stone.warnMs[0], this.platforms.steeredRaft, scene.cat.x); // at Pix
       for (const t of helpers) this.act(t, 'Wait');
     });
-    const thrown = INTRO.panMs + INTRO.lineMs + SHAFT.stone.warnMs[0] + rocco.ch.animMs('Throw') + INTRO.afterMs;
+    const thrown = at + SHAFT.stone.warnMs[0] + rocco.ch.animMs('Throw') + INTRO.afterMs;
     after(thrown, () => {
       this.endIntro();
       scene.shots.release();

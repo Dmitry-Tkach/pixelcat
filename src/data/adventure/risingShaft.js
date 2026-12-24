@@ -66,6 +66,7 @@ export const SHAFT_LINES = {
   locked: 'The door slammed shut!',
   flood: 'Water! Get on the raft!',
   start: 'Rocco: "You will never get out of this tower!"',
+  rally: 'Rocco: "Come on, guys, let\'s do it!"',
   helpers: 'Rocco: "Boys! More rocks!"',
   lastHelper: 'Rocco: "Everybody! ROCKS!"',
   decoy: 'Rocco: "Shoo! Get away from me, you pest!"',
