@@ -212,3 +212,13 @@ describe("the stone guardian's sounds", async () => {
     expect(sounds.laughMs).toBeGreaterThan(3456); // his laugh is never over itself
   });
 });
+
+describe("the Rootbreaker's sounds", async () => {
+  const { ROOTBREAKER } = await import('../src/data/adventure/rootbreaker.js');
+  const { TRAPS } = await import('../src/data/adventure/traps.js');
+
+  it("are the stone guardian's: his roar, laugh and music", () => {
+    const { roar, laugh, music } = TRAPS.wood.guardian.sounds;
+    expect(ROOTBREAKER.sounds).toMatchObject({ roar, laugh, music });
+  });
+});

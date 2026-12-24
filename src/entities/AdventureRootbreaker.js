@@ -4,6 +4,7 @@ import {
 } from '../data/adventure/rootbreaker.js';
 import { TILE } from '../systems/adventureMap.js';
 import { landsFromAbove } from '../systems/adventurePlatformLanding.js';
+import { AdventureStoneVoice } from '../systems/adventure/AdventureStoneVoice.js';
 
 // The Rootbreaker, played (data/adventure/rootbreaker.js for his rules and numbers). He's his own
 // boss, nothing like the troll: he stands behind his arena and never walks; his fists, big mossy
@@ -41,7 +42,8 @@ export class AdventureRootbreaker {
   constructor(scene, { col, floor, arena, cat, onHurtCat, onDefeated, onShake }) {
     this.scene = scene;
     this.cat = cat;
-    this.onHurtCat = onHurtCat;
+    this.voice = new AdventureStoneVoice(scene, ROOTBREAKER.sounds);
+    this.onHurtCat = (fromX) => this.voice.hits(onHurtCat, fromX); // he laughs when it costs a heart
     this.onDefeated = onDefeated;
     this.onShake = onShake;
     this.x = col * TILE + TILE / 2;
@@ -299,6 +301,7 @@ export class AdventureRootbreaker {
 
   start() {
     this.started = true;
+    this.voice.startMusic();
     this.roar(1200, 0.01);
     this.state = 'rest';
     this.stateMs = ROOTBREAKER.restMs * 1.5;
@@ -330,7 +333,7 @@ export class AdventureRootbreaker {
   // A roar: his mouth wide, the screen shaking, moss and pebbles falling off him.
   roar(ms, strength) {
     this.setFace('blast', ms);
-    this.scene.audio.playSfx('guardianRoar');
+    this.voice.roar();
     this.scene.cameras.main.shake(ms, strength);
     this.debris(10);
   }
