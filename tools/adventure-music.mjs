@@ -1,4 +1,4 @@
-// Makes the copies of the adventure's recorded music the game plays (data/adventure/recordings.js):
+// Makes the copies of the adventure's recorded music and sounds the game plays (data/adventure/recordings.js):
 // each owner's file cut at its loop's end, its last moments blended into what comes just before the
 // loop's start (so the jump back is never heard), and made into AAC at RECORDING_KBPS, in public/.
 // The owner's file is only read. Uses macOS's own afconvert (to read the owner's file and to write
@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADVENTURE_RECORDINGS, RECORDING_KBPS } from '../src/data/adventure/recordings.js';
+import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS, RECORDING_KBPS } from '../src/data/adventure/recordings.js';
 import { readWav, wavBytes } from './wavFile.mjs';
 import { looped } from './musicLoop.mjs';
 
@@ -18,7 +18,7 @@ const RATE = 44100;
 const hasAfconvert = (() => { try { execFileSync('which', ['afconvert'], { stdio: 'ignore' }); return true; } catch { return false; } })();
 const dataFile = join(ROOT, 'src', 'data', 'adventure', 'recordings.js');
 
-for (const [name, { source, file, loop }] of Object.entries(ADVENTURE_RECORDINGS)) {
+for (const [name, { source, file, loop }] of Object.entries({ ...ADVENTURE_RECORDINGS, ...ADVENTURE_SOUNDS })) {
   const from = join(ROOT, source), to = join(ROOT, 'public', file);
   if (!existsSync(from)) { console.log(`${name}: no ${source} yet`); continue; }
   const newest = Math.max(statSync(from).mtimeMs, statSync(dataFile).mtimeMs, statSync(fileURLToPath(import.meta.url)).mtimeMs);

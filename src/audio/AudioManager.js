@@ -12,6 +12,7 @@ const SOUND_LEVEL = 0.9;
 const FADE_SECONDS = 0.06;
 const DANGER_FADE_SECONDS = 0.5;
 const RECORDING_FADE_SECONDS = 1.2; // a recorded tune comes in gently over this
+const AMBIENCE_FADE_SECONDS = 0.8; // a sound that goes on (the adventure's) comes and goes over this
 
 function loadSettings() {
   try {
@@ -30,6 +31,7 @@ export class AudioManager {
     this.ctx = null;
     this.playing = false;
     this.track = null; // the tune playing now, if any
+    this.ambience = new Map(); // sounds that go on, by name (startAmbience)
     document.addEventListener('visibilitychange', () => this.handleVisibility());
   }
 
@@ -84,6 +86,7 @@ export class AudioManager {
     if (!this.ctx) return;
     this.sequencer.halt();
     this.stopRecording();
+    for (const name of [...this.ambience.keys()]) this.stopAmbience(name);
     this.fadeMusic(0);
   }
 
@@ -108,10 +111,31 @@ export class AudioManager {
     this.recording = null;
   }
 
+  // A recorded sound that goes on, looped (`recording`: its file and loop, at `volume`; the
+  // adventure's, data/adventure/recordings.js), through the sounds' own volume, faded in. It pauses
+  // and stops with the music: the game's, paused or over.
+  startAmbience(name, recording, volume = 1) {
+    if (!this.ctx || this.ambience.has(name)) return;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.soundBus);
+    gain.gain.setTargetAtTime(volume, this.ctx.currentTime, AMBIENCE_FADE_SECONDS / 3);
+    this.ambience.set(name, { gain, tune: new AdventureTune(this.ctx, gain, recording) });
+  }
+
+  stopAmbience(name) {
+    const sound = this.ambience.get(name);
+    if (!sound) return;
+    this.ambience.delete(name);
+    sound.gain.gain.setTargetAtTime(0, this.ctx.currentTime, AMBIENCE_FADE_SECONDS / 3);
+    setTimeout(() => { sound.tune.stop(); sound.gain.disconnect(); }, AMBIENCE_FADE_SECONDS * 1500);
+  }
+
   pauseMusic() {
     if (!this.ctx || !this.playing) return;
     this.sequencer.halt();
     this.recording?.tune.pause();
+    for (const { tune } of this.ambience.values()) tune.pause();
     this.fadeMusic(0);
   }
 
@@ -120,6 +144,7 @@ export class AudioManager {
     this.fadeMusic(this.settings.music ? MUSIC_LEVEL : 0);
     if (this.recording) this.recording.tune.resume();
     else this.sequencer.run();
+    for (const { tune } of this.ambience.values()) tune.resume();
   }
 
   // Brings in the tense extra layer while the owner is close.

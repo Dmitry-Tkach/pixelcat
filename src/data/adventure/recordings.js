@@ -16,5 +16,17 @@ export const ADVENTURE_RECORDINGS = {
   },
 };
 
+// The adventure's recorded sounds that go on (the owner's own, as audio files): looped as the tunes
+// are, played through the game's sound volume (not the music's), at `volume` (0 to 1).
+export const ADVENTURE_SOUNDS = {
+  // The water pouring into the Rising Shaft, from the pipe Sidi opens, till it's full.
+  waterfall: {
+    source: 'images/audio/waterfall-sound.mp3',
+    file: 'assets/adventure/sounds/waterfall.m4a',
+    loop: { start: 2, end: 28.9, fade: 1.5 },
+    volume: 0.6,
+  },
+};
+
 // The copies' quality: AAC at this many kbit a second (the owner's wish: lighter; still good music).
 export const RECORDING_KBPS = 96;

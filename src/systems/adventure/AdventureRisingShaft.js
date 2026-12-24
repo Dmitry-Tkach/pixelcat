@@ -9,7 +9,7 @@ import { ROCCO } from '../../data/adventure/rocco.js';
 import { arcLanding, crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stonePace, throwSpeed, throwStand } from './risingShaft.js';
 import { RoccoBalloon } from './AdventureRoccoBalloon.js';
 import { areaAt } from './areas.js';
-import { ADVENTURE_RECORDINGS } from '../../data/adventure/recordings.js';
+import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../../data/adventure/recordings.js';
 import { AdventureTune } from '../../audio/adventureTune.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
@@ -85,7 +85,8 @@ const FLY = { ghostEveryMs: 40, ghostMs: 240, ghostAlpha: 0.4, ghostShrink: 0.7,
 // The water pouring in while it rises: from the pipe's mouth down to the water, as wide as `width`
 // (px), the world's waterfall pictures (fall-middle, fall-splash). In front of the doors (DOOR.depth:
 // the owner's wish, the pour covers the door under the pipe), behind the rising water (1.95).
-const POUR = { width: 64, depth: 1.75, fadeMs: 800 };
+// sound: its sound while it pours (data/adventure/recordings.js ADVENTURE_SOUNDS).
+const POUR = { width: 64, depth: 1.75, fadeMs: 800, sound: 'waterfall' };
 // The pipe (level.shaft.pipe): the owner's bend, out of its pillar and down to its mouth
 // (shaftDressing.js shaftPipe places it: one piece, the owner's wish), or, without their art, a
 // stand-in drawn in code: an iron pipe out of the pillar, `reach` px along, bending down to its
@@ -164,20 +165,33 @@ export class AdventureRisingShaft {
     this.room = areaAt(level, def.cols[0], def.top);
     this.tune = ADVENTURE_RECORDINGS[def.music] ?? null;
     if (this.tune) AdventureTune.preload(this.tune.file); // fetched now, to be ready in the tower
+    // And the water's sound, while it pours in (the owner's).
+    this.water = ADVENTURE_SOUNDS[POUR.sound] ?? null;
+    if (this.water) AdventureTune.preload(this.water.file);
   }
 
   // The tower's tune plays while he's in its room, once it's begun (the door shut behind him, or the
   // water coming); out of the room, the level's own music comes back. Checked against what's playing,
   // not remembered: the music starts only at the first key (browsers), as the level's; and nothing
   // plays once the level's stopped it (lost, won).
+  // The water's sound the same way: while it pours in (gushing, rising), he in the room.
   playTune(cat) {
     const { audio } = this.scene;
-    if (!this.tune || !audio.ctx || !audio.playing) return;
+    if (!audio.ctx || !audio.playing) return;
     const here = areaAt(this.level, Math.floor(cat.body.center.x / TILE), Math.floor(cat.body.center.y / TILE));
-    const on = here === this.room && (this.door?.locked || this.state !== 'still');
-    const playing = audio.track === this.tune.file;
-    if (on && !playing) audio.startRecording(this.tune);
-    else if (!on && playing && this.level.music) audio.startMusic(this.level.music);
+    const inRoom = here === this.room;
+    if (this.tune) {
+      const on = inRoom && (this.door?.locked || this.state !== 'still');
+      const playing = audio.track === this.tune.file;
+      if (on && !playing) audio.startRecording(this.tune);
+      else if (!on && playing && this.level.music) audio.startMusic(this.level.music);
+    }
+    if (this.water) {
+      const pouring = inRoom && (this.state === 'pouring' || this.state === 'rising');
+      const sounding = audio.ambience.has(POUR.sound);
+      if (pouring && !sounding) audio.startAmbience(POUR.sound, this.water, this.water.volume);
+      else if (!pouring && sounding) audio.stopAmbience(POUR.sound);
+    }
   }
 
   // ----- The door and the pipe -----

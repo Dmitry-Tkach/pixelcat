@@ -1,7 +1,8 @@
 // One of the adventure's recorded tunes (data/adventure/recordings.js) playing: its opening once,
 // then its loop over and over, with no gap, as game music is (a decoded sound, looped by the browser
 // to the sample; an audio element can't loop part of a file, and leaves a gap at its end). Paused,
-// it remembers where it was. AudioManager plays it through the music's own volume.
+// it remembers where it was. AudioManager plays it through the music's own volume (a tune), or the
+// sounds' (a sound that goes on: the water pouring in).
 
 // Each tune's file, fetched once (it's needed whole to be looped), and decoded once.
 const files = new Map();

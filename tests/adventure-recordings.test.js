@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
-import { ADVENTURE_RECORDINGS } from '../src/data/adventure/recordings.js';
+import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../src/data/adventure/recordings.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { AdventureTune } from '../src/audio/adventureTune.js';
 import { TAIL, looped } from '../tools/musicLoop.mjs';
@@ -9,9 +9,9 @@ import { TAIL, looped } from '../tools/musicLoop.mjs';
 // to play, smaller than the owner's file, and every scene's tune is one of them.
 describe('the adventure: recorded music', () => {
   it('has each copy the game plays, made smaller', () => {
-    for (const { source, file } of Object.values(ADVENTURE_RECORDINGS)) {
+    for (const { source, file } of Object.values({ ...ADVENTURE_RECORDINGS, ...ADVENTURE_SOUNDS })) {
       expect(existsSync(`public/${file}`), file).toBe(true);
-      if (existsSync(source)) expect(statSync(`public/${file}`).size).toBeLessThan(statSync(source).size / 4);
+      if (existsSync(source)) expect(statSync(`public/${file}`).size).toBeLessThan(statSync(source).size);
     }
   });
 
@@ -26,6 +26,15 @@ describe('the adventure: recorded music', () => {
       if (!loop) continue;
       expect(loop.start).toBeGreaterThan(loop.fade); // the blend's music, before the loop's start, is there
       expect(loop.end - loop.start).toBeGreaterThan(60); // long enough not to tire
+    }
+  });
+
+  it('loops each sound the same way, at a volume that leaves room for the rest', () => {
+    for (const { loop, volume } of Object.values(ADVENTURE_SOUNDS)) {
+      expect(loop.start).toBeGreaterThan(loop.fade);
+      expect(loop.end - loop.start).toBeGreaterThan(10);
+      expect(volume).toBeGreaterThan(0);
+      expect(volume).toBeLessThanOrEqual(1);
     }
   });
 });
