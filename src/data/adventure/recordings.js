@@ -44,6 +44,15 @@ export const ADVENTURE_RECORDINGS = {
     loop: { start: 48.85, end: 114.971, fade: 1.6 },
     loudness: -8.4,
   },
+  // The stone guardian's music (wood-1's end, from when he wakes: the owner's, 2026-12-24). Its
+  // opening once, then 1:00.6 to 2:40.4 over and over (the loop finder's best over the whole tune:
+  // notes 0.96, beats over the fade 0.43).
+  'stone-guardian': {
+    source: 'images/audio/stone-guardian/stone-guardian.mp3',
+    file: 'assets/adventure/music/stone-guardian.m4a',
+    loop: { start: 60.6, end: 160.418, fade: 1.6 },
+    loudness: -16.4,
+  },
   // The opening story's, in the village (data/adventure/storyOpening.js STORY_MUSIC): the owner's
   // 33 s, made for its three village shots, played once (it ends by itself).
   'story-village': {
@@ -99,6 +108,21 @@ export const ADVENTURE_EFFECTS = {
     volume: 0.8,
     vary: 0.06,
     standIn: 'splash',
+  },
+  // The stone guardian's roar as he wakes, and his laugh when he hits the cat (the owner's,
+  // 2026-12-24). The roar starts after 0.7 s of quiet in the owner's file: trimmed away.
+  stoneRoar: {
+    source: 'images/audio/stone-guardian/roar.mp3',
+    file: 'assets/adventure/sounds/stone-roar.m4a',
+    trim: { quiet: -40, tail: -60, fadeMs: 300 },
+    volume: 1,
+    standIn: 'guardianRoar',
+  },
+  stoneLaugh: {
+    source: 'images/audio/stone-guardian/laugn.mp3',
+    file: 'assets/adventure/sounds/stone-laugh.m4a',
+    trim: { quiet: -40, tail: -60, fadeMs: 200 },
+    volume: 0.9,
   },
 };
 

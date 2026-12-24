@@ -199,3 +199,17 @@ describe('every recorded tune as loud as the others', async () => {
     expect(recordingVolume(ADVENTURE_RECORDINGS['owl-level'])).toBeLessThan(0.5);
   });
 });
+
+describe("the stone guardian's sounds", async () => {
+  const { TRAPS } = await import('../src/data/adventure/traps.js');
+  const { ADVENTURE_EFFECTS } = await import('../src/data/adventure/recordings.js');
+
+  it('names a tune and recorded effects that exist', () => {
+    const guardian = Object.values(TRAPS).map((world) => world.guardian).find(Boolean);
+    const { sounds } = guardian;
+    expect(ADVENTURE_RECORDINGS[sounds.music].loop.end).toBeGreaterThan(ADVENTURE_RECORDINGS[sounds.music].loop.start);
+    expect(ADVENTURE_EFFECTS[sounds.roar]).toBeDefined();
+    expect(ADVENTURE_EFFECTS[sounds.laugh]).toBeDefined();
+    expect(sounds.laughMs).toBeGreaterThan(3456); // his laugh is never over itself
+  });
+});
