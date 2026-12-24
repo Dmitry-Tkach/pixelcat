@@ -29,7 +29,7 @@
 //      Secret 3: a room under the clifftop, by a trapdoor on it: the gold chest and a crystal.
 import { mapBuilder } from './mapBuilder.js';
 
-const COLS = 326; // the level's 290, and the Rising Shaft's tower, a room of its own, past them
+const COLS = 383; // the level's 290, and the Rising Shaft's tower, a room of its own, past them, with its zip line down
 const ROWS = 54; // the level's 40, and the tower's height
 
 const level = mapBuilder(COLS, ROWS);
@@ -178,19 +178,20 @@ const TOWER_TOP = 0; // the tower's pillars and back wall go up to here: off the
 const TOP_DOOR = [6, 9]; // the doorway at the top of the right pillar, out to the balcony (rows): 4 tall (the owner's wish)
 const RATS_DOOR = [2, 3]; // the doorway over it, on Rocco's beam: his and his helpers' way in and out (rows)
 // Outside the top doorways, a stone balcony on the tower (the owner's wish: open sky round the
-// tower, all the way down): he steps out onto it, Rocco's stair comes down onto it, and it runs on to
-// the room's edge, where he goes back out to the level.
-const BALCONY = { cols: [SHAFT_COLS[1] + 3, COLS - 1], row: CLIFF_TOP };
+// tower, all the way down): he steps out onto it, Rocco's stair comes down onto it, and at its end a
+// zip line takes him down to the land far below (the owner's wish), where he walks on, out to the
+// level beside the tower.
+const BALCONY = { cols: [SHAFT_COLS[1] + 3, 321], row: CLIFF_TOP };
+const ZIP = { from: [BALCONY.cols[1], CLIFF_TOP - 1, 'tall'], to: [COLS - 7, SHAFT_FOOT, 'tall'] }; // tall poles: his feet clear of the land till its end
+const OUT_ROW = 30; // outside, beside the tower, he stands on the ground (row 31), as he does in front of it
 const IN_DOOR = { cols: [SHAFT_COLS[0], SHAFT_COLS[0] + 1], rows: [SHAFT_FOOT - 2, SHAFT_FOOT] }; // the door inside, on the back wall: he comes in at it
-level.ground(237, 256, FRONT.door.rows[1] + 1) // in front of the tower: its front is a picture, behind him
-  .fill(255, 256, 0, FRONT.door.rows[1]) // but its right pillar's a wall: the clifftop's edge, beside it
-  .ground(257, MAIN.cols[1], CLIFF_TOP) // the clifftop, the exit on it
-  .put(258, 9, '4') // a squirrel on the clifftop's edge
-  // Secret 3: a room under the clifftop: a trapdoor on the clifftop, its hatch seen, a ladder down
-  // through it.
-  .hollow(259, 266, 12, 14).put(263, 14, 'T').put(266, 14, '*').coins(259, 260, 14)
-  .hollow(261, 262, 11, 11).trapdoor(261, 262, CLIFF_TOP).ladder(262, CLIFF_TOP, 14)
-  .put(272, 9, 'E');
+level.ground(237, MAIN.cols[1], FRONT.door.rows[1] + 1) // in front of the tower, and beside it, where he comes down to (the zip line), the exit there
+  .fill(255, 256, 0, FRONT.door.rows[1]) // its front is a picture behind him, but its right pillar's a wall: no way past but through it
+  .put(258, OUT_ROW, '4') // a squirrel by the tower
+  // Secret 3: a room under the ground: a trapdoor on it, its hatch seen, a ladder down through it.
+  .hollow(259, 266, OUT_ROW + 3, OUT_ROW + 5).put(263, OUT_ROW + 5, 'T').put(266, OUT_ROW + 5, '*').coins(259, 260, OUT_ROW + 5)
+  .hollow(261, 262, OUT_ROW + 2, OUT_ROW + 2).trapdoor(261, 262, OUT_ROW + 1).ladder(262, OUT_ROW + 1, OUT_ROW + 5)
+  .put(272, OUT_ROW, 'E');
 // The tower's inside: rock between it and the level; its walls the owner's stone pillars
 // (systems/adventure/shaftDressing.js), so plain ground (fill), with no brick kit's masonry. Beside
 // it, open sky, down to the land it stands on.
@@ -198,8 +199,9 @@ level.fill(MAIN.cols[1] + 1, SHAFT_COLS[1] + 2, 0, ROWS - 1)
   .ground(SHAFT_COLS[0], SHAFT_COLS[1], SHAFT_FOOT + 1) // the shaft, down to its floor
   .hollow(SHAFT_COLS[1] + 1, SHAFT_COLS[1] + 2, RATS_DOOR[0], RATS_DOOR[1]) // the right pillar's two doorways
   .hollow(SHAFT_COLS[1] + 1, SHAFT_COLS[1] + 2, TOP_DOOR[0], TOP_DOOR[1])
-  .ground(BALCONY.cols[0], BALCONY.cols[1], SHAFT_FOOT + 1) // outside it, the land it stands on, far below (first: ground clears what's over it)
-  .fill(BALCONY.cols[0], BALCONY.cols[1], BALCONY.row, BALCONY.row) // and the balcony (shaft.balcony): on, out to the level's
+  .ground(BALCONY.cols[0], COLS - 1, SHAFT_FOOT + 1) // outside it, the land it stands on, far below (first: ground clears what's over it)
+  .fill(BALCONY.cols[0], BALCONY.cols[1], BALCONY.row, BALCONY.row) // and the balcony (shaft.balcony)
+  .rope(ZIP.from, ZIP.to) // the zip line down from its end (data/adventure/ropes.js), to walk on out to the level's
   .put(IN_DOOR.cols[1] + 1, SHAFT_FOOT, 'C') // where he comes in, beside the door (it shuts behind him): back here after a fall in
   // Shelves on its walls, left and right by turns (the owner's picture): coins on them to hop off
   // the raft for, before the water covers them; and under one, cover from one stone (it breaks it).
@@ -317,15 +319,14 @@ export const AUTUMN_DAM_LEVEL = {
     { picture: 'hang-lantern', col: 234, row: 25, hang: true, glow: true },
     { picture: 'fence-2', col: 220, row: 15 },
     // 6. Dam Exit.
-    { picture: 'crystal-purple', col: 259, row: 14 }, // in secret 3's room, above the water
-    { picture: 'crystal-purple', col: 265, row: 14 },
-    { picture: 'post-candle', col: 260, row: 14, glow: true },
-    { picture: 'drawbridge', col: 261, row: 10, inGround: true, dy: -61 }, // its trapdoor's hatch, on the clifftop
-    { picture: 'drawbridge', col: 262, row: 10, inGround: true, dy: -61 },
-    { picture: 'boulder-small', col: 270, row: 20, inGround: true },
-    { picture: 'boulder-big', col: 280, row: 27, inGround: true },
-    { picture: 'exit-sign', col: 279, row: 9 }, // the portal's own cat statues flank it
-    { picture: 'big-tree', col: 285, row: 9, back: true },
+    { picture: 'crystal-purple', col: 259, row: OUT_ROW + 5 }, // in secret 3's room
+    { picture: 'crystal-purple', col: 265, row: OUT_ROW + 5 },
+    { picture: 'post-candle', col: 260, row: OUT_ROW + 5, glow: true },
+    { picture: 'drawbridge', col: 261, row: OUT_ROW + 1, inGround: true, dy: -61 }, // its trapdoor's hatch, on the ground
+    { picture: 'drawbridge', col: 262, row: OUT_ROW + 1, inGround: true, dy: -61 },
+    { picture: 'boulder-big', col: 280, row: OUT_ROW + 1, inGround: true },
+    { picture: 'exit-sign', col: 279, row: OUT_ROW }, // the portal's own cat statues flank it
+    { picture: 'big-tree', col: 285, row: OUT_ROW, back: true },
   ],
   // Earth pillars under the islands, each in its island's middle, as in the owner's picture.
   columns: [
@@ -360,7 +361,7 @@ export const AUTUMN_DAM_LEVEL = {
   areas: [{ id: 'level', ...MAIN }, { id: 'tower', cols: ROOM.cols, rows: [0, ROWS - 1] }],
   doors: [
     { at: { cols: FRONT.door.cols, row: FRONT.door.rows[1] }, to: { col: IN_DOOR.cols[1] + 1, row: SHAFT_FOOT } },
-    { at: { cols: [COLS - 3, COLS - 1], row: CLIFF_TOP - 1 }, to: { col: FRONT.cols[1] + 1, row: CLIFF_TOP - 1 } },
+    { at: { cols: [COLS - 3, COLS - 1], row: SHAFT_FOOT }, to: { col: FRONT.cols[1] + 2, row: OUT_ROW } },
   ],
   // The Rising Shaft (data/adventure/risingShaft.js): pool 5; Rocco's beam over it; its door at the
   // foot, locking behind him; the pipe the water gushes from, out of the right pillar under the beam.
@@ -390,7 +391,7 @@ export const AUTUMN_DAM_LEVEL = {
     // along the balcony (`away`: a column), out of sight.
     stair: { cols: [315, 318], top: 4, bottom: CLIFF_TOP },
     pile: { col: 313 },
-    away: COLS - 1,
+    away: BALCONY.cols[1], // and off its end: they leap (AdventureRisingShaft.fleeing)
     // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
     // walls between the shelves (the left ones out of the water pouring from the pipe), ivy over the
     // pillars' tops (col, row: each picture's top middle).
@@ -442,14 +443,16 @@ export const AUTUMN_DAM_LEVEL = {
     { col: 227, top: 14, bottom: 32, width: 80 },
   ],
   dam: { col: 170, row: 30 },
-  secrets: [{ cols: [0, 1], rows: [27, 29] }, { cols: [0, 15], rows: [28, 32] }, { cols: [50, 66], rows: [28, 33] }, { cols: [259, 266], rows: [11, 14] }],
-  caves: [{ cols: [0, 15], rows: [27, 32] }, { cols: [50, 66], rows: [28, 33] }, { cols: [259, 266], rows: [11, 14] }],
+  secrets: [{ cols: [0, 1], rows: [27, 29] }, { cols: [0, 15], rows: [28, 32] }, { cols: [50, 66], rows: [28, 33] }, { cols: [259, 266], rows: [OUT_ROW + 2, OUT_ROW + 5] }],
+  caves: [{ cols: [0, 15], rows: [27, 32] }, { cols: [50, 66], rows: [28, 33] }, { cols: [259, 266], rows: [OUT_ROW + 2, OUT_ROW + 5] }],
+  ropes: level.ropes(), // the zip line down from the tower's balcony
   hintsAt: [
     { col: 70, text: 'Swim! Up to stroke, out at the top' },
     { col: 146, text: 'The Grand Dam!\nRide the raft: Sidi works the levers' },
     { col: 161, text: 'Rings on the water: a fish!\nShoot it, or step back on the raft' }, // past the first rock, before the first fish
     { col: 237, text: 'Into the tower!' },
     { col: 298, text: 'Arrows steer the raft: dodge the stones' }, // inside the tower
+    { col: 318, text: 'Jump up to the rope and zip down it!' }, // on the balcony
   ],
   places: {
     damStart: { col: 4, row: 26 },
@@ -459,5 +462,6 @@ export const AUTUMN_DAM_LEVEL = {
     damFront: { col: 151, row: 19 }, // the step at the ladder's top, over the raft, in front of the Grand Dam
     depths: { col: 194, row: 19 }, // the far tower's top
     tower: { col: 240, row: FRONT.door.rows[1] }, // in front of the Rising Shaft's tower
+    balcony: { col: 316, row: CLIFF_TOP - 1 }, // on the tower's balcony, by the zip line
   },
 };

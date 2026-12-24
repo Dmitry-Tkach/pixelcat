@@ -44,6 +44,10 @@ const SHELF = { shakeMs: 160, shake: 3, fall: 420, spin: 25, fallMs: 900, cracke
 // (ms) Rocco shouts his lines (the taunt, calling his helpers); how far apart (px) the helpers wait
 // at the stone pile.
 const THROWERS = { walkAbove: 25, shoutMs: 1800, pileApart: 44 };
+// At the end of their way off (the balcony's end, the zip line taking Pix down), they leap off in a
+// panic: up at `up` px a second, on at their run, falling under `gravity`, turning `spin` degrees a
+// second, till they've fallen `gone` px (out of sight).
+const LEAP = { up: -380, gravity: 1400, spin: 260, gone: 900 };
 // Their way out (the stair, shaftDressing.js shaftWay), until the owner draws it: a wooden stair
 // drawn in code (its two sides, `side` px thick, and a step every `step` px down); and the stone
 // pile, made of the owner's stones (towerTrapArt.js): each [x, y from the ground, big] in px.
@@ -781,6 +785,7 @@ export class AdventureRisingShaft {
       t.throwMs = 0;
       t.flee = this.wayOut(t);
       t.fleeS = 0;
+      t.leap = null;
       this.act(t, 'Run');
     }
   }
@@ -793,14 +798,24 @@ export class AdventureRisingShaft {
     return here.x > inside.x + 1 ? [here, ...rest] : [here, inside, ...rest];
   }
 
-  // Each frame at the top: the runners along their way off, and gone at its end.
+  // Each frame at the top: the runners along their way off, and at its end off the balcony (LEAP),
+  // till they're out of sight.
   fleeing(ms) {
+    const dt = ms / 1000;
     for (const t of this.throwers) {
       if (!t.flee || !t.look.visible) continue;
-      t.fleeS += SHAFT.rocco.run * (ms / 1000);
+      if (t.leap) {
+        t.leap.vy += LEAP.gravity * dt;
+        t.look.x += t.leap.vx * dt;
+        t.look.y += t.leap.vy * dt;
+        t.look.angle += LEAP.spin * dt * Math.sign(t.leap.vx);
+        if (t.look.y - t.leap.fromY > LEAP.gone) t.look.setVisible(false);
+        continue;
+      }
+      t.fleeS += SHAFT.rocco.run * dt;
       const at = pointAlong(t.flee, t.fleeS);
       t.look.setPosition(at.x, at.y).setFlipX(at.dir < 0);
-      if (t.fleeS >= pathLength(t.flee)) t.look.setVisible(false);
+      if (t.fleeS >= pathLength(t.flee)) t.leap = { vx: SHAFT.rocco.run * (t.look.flipX ? -1 : 1), vy: LEAP.up, fromY: t.look.y };
     }
   }
 
