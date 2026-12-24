@@ -8,6 +8,8 @@ import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
 import { arcLanding, crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stonePace, throwSpeed, throwStand } from './risingShaft.js';
 import { RoccoBalloon } from './AdventureRoccoBalloon.js';
+import { areaAt } from './areas.js';
+import { ADVENTURE_RECORDINGS } from '../../data/adventure/recordings.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
@@ -150,6 +152,24 @@ export class AdventureRisingShaft {
     const mouth = this.makePipe();
     this.makePour(level, mouth);
     this.makeDoor();
+    // Its own tune (level.shaft.music, data/adventure/recordings.js), while he's in the tower's room.
+    this.level = level;
+    this.room = areaAt(level, def.cols[0], def.top);
+    this.tune = ADVENTURE_RECORDINGS[def.music] ?? null;
+  }
+
+  // The tower's tune plays while he's in its room, once it's begun (the door shut behind him, or the
+  // water coming); out of the room, the level's own music comes back. Checked against what's playing,
+  // not remembered: the music starts only at the first key (browsers), as the level's; and nothing
+  // plays once the level's stopped it (lost, won).
+  playTune(cat) {
+    const { audio } = this.scene;
+    if (!this.tune || !audio.ctx || !audio.playing) return;
+    const here = areaAt(this.level, Math.floor(cat.body.center.x / TILE), Math.floor(cat.body.center.y / TILE));
+    const on = here === this.room && (this.door?.locked || this.state !== 'still');
+    const playing = audio.track === this.tune.file;
+    if (on && !playing) audio.startRecording(this.tune.file);
+    else if (!on && playing && this.level.music) audio.startMusic(this.level.music);
   }
 
   // ----- The door and the pipe -----
@@ -336,6 +356,7 @@ export class AdventureRisingShaft {
     if (!raft) return;
     this.raftLook?.setPosition(raft.body.center.x, raft.body.top - RAFT_LOOK.top).setVisible(raft.body.enable);
     if (this.door && !this.door.locked && cat.body.left > this.door.inside && cat.body.bottom > this.door.bottom - this.door.h) this.lockDoor(cat);
+    this.playTune(cat);
     // The water comes whether he's on the raft or not: he sees it rising round him, and gets on.
     // It gushes (seen in Sidi's scene, if one's playing), and rises once the camera's back on Pix.
     if (this.state === 'coming' && (this.waitMs -= ms) <= 0) {

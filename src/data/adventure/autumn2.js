@@ -381,6 +381,7 @@ export const AUTUMN_DAM_LEVEL = {
     // comes from what she turned (row: its arm's middle; its top, 5 px over the picture's top's
     // 27 px over it, a couple of px into the lever's foot, on row 6's floor).
     pipe: { wall: 'left', row: 7.3 },
+    music: 'tower-trap', // the owner's tune for it (data/adventure/recordings.js), in its room
     pillars: { left: { cols: [293, 294], bottom: SHAFT_FOOT }, right: { cols: [310, 311], bottom: SHAFT_FOOT, doors: [RATS_DOOR, TOP_DOOR] } },
     balcony: BALCONY, // its stones (shaftDressing.js shaftBalcony): its tiles hidden (hiddenTiles)
     // Rocco's and his helpers' way (the owner's wish: not in and out of the wall): the doorway on

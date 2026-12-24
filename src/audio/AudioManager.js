@@ -10,6 +10,7 @@ const DANGER_LEVEL = 0.8;
 const SOUND_LEVEL = 0.9;
 const FADE_SECONDS = 0.06;
 const DANGER_FADE_SECONDS = 0.5;
+const RECORDING_FADE_SECONDS = 1.2; // a recorded tune comes in gently over this
 
 function loadSettings() {
   try {
@@ -66,6 +67,7 @@ export class AudioManager {
 
   startMusic({ track, bpm }) {
     if (!this.ctx) return;
+    this.stopRecording();
     if (!this.tracks.has(track)) this.tracks.set(track, compileTrack(MUSIC_TRACKS[track]));
     this.setDanger(false);
     this.fadeMusic(this.settings.music ? MUSIC_LEVEL : 0);
@@ -80,19 +82,50 @@ export class AudioManager {
     this.track = null;
     if (!this.ctx) return;
     this.sequencer.halt();
+    this.stopRecording();
     this.fadeMusic(0);
+  }
+
+  // A recorded tune (an audio file at `url`, looped), in place of a composed one: the adventure's
+  // scenes with a tune of their own (data/adventure/recordings.js). It streams, through the music's
+  // own volume, so the music setting, pausing and stopping work on it as on the others.
+  startRecording(url) {
+    if (!this.ctx || this.recording?.url === url) return;
+    this.sequencer.halt();
+    this.stopRecording();
+    const element = new Audio(url);
+    element.loop = true;
+    const node = this.ctx.createMediaElementSource(element);
+    node.connect(this.musicBus);
+    this.recording = { url, element, node };
+    this.setDanger(false);
+    this.musicBus.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.musicBus.gain.value = 0;
+    this.fadeMusic(this.settings.music ? MUSIC_LEVEL : 0, RECORDING_FADE_SECONDS);
+    element.play().catch(() => {});
+    this.playing = true;
+    this.track = url;
+  }
+
+  stopRecording() {
+    if (!this.recording) return;
+    this.recording.element.pause();
+    this.recording.node.disconnect();
+    this.recording = null;
   }
 
   pauseMusic() {
     if (!this.ctx || !this.playing) return;
     this.sequencer.halt();
+    if (this.recording) { this.recording.element.pause(); this.recording.paused = true; }
     this.fadeMusic(0);
   }
 
   resumeMusic() {
     if (!this.ctx || !this.playing) return;
     this.fadeMusic(this.settings.music ? MUSIC_LEVEL : 0);
-    this.sequencer.run();
+    if (this.recording) { this.recording.paused = false; this.recording.element.play().catch(() => {}); }
+    else this.sequencer.run();
   }
 
   // Brings in the tense extra layer while the owner is close.
@@ -101,14 +134,14 @@ export class AudioManager {
     this.dangerBus.gain.setTargetAtTime(active ? DANGER_LEVEL : 0, this.ctx.currentTime, DANGER_FADE_SECONDS / 3);
   }
 
-  fadeMusic(level) {
-    this.musicBus.gain.setTargetAtTime(level, this.ctx.currentTime, FADE_SECONDS / 3);
+  fadeMusic(level, seconds = FADE_SECONDS) {
+    this.musicBus.gain.setTargetAtTime(level, this.ctx.currentTime, seconds / 3);
   }
 
   toggleMusic() {
     this.settings.music = !this.settings.music;
     this.saveSettings();
-    if (this.ctx && this.sequencer.isRunning) this.fadeMusic(this.settings.music ? MUSIC_LEVEL : 0);
+    if (this.ctx && (this.sequencer.isRunning || this.recording)) this.fadeMusic(this.settings.music ? MUSIC_LEVEL : 0);
   }
 
   toggleSound() {
@@ -130,5 +163,10 @@ export class AudioManager {
     if (!this.ctx) return;
     if (document.hidden) this.ctx.suspend().catch(() => {});
     else this.ctx.resume().catch(() => {});
+    // A recorded tune would go on silently while hidden: it waits instead.
+    if (this.recording && this.playing && !this.recording.paused) {
+      if (document.hidden) this.recording.element.pause();
+      else this.recording.element.play().catch(() => {});
+    }
   }
 }
