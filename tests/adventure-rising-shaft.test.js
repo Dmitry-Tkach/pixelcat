@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
-import { crackRaft, dropAllowed, outOfShaft, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
+import { arcLanding, crackRaft, dropAllowed, outOfShaft, throwSpeed, throwStand, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
 import { onShelf, shaftBalcony, shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
 import { areaAt, areaBox, areaProblems, doorAt } from '../src/systems/adventure/areas.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
@@ -15,6 +15,30 @@ describe('The Rising Shaft rules', () => {
     expect(shaftWater(30, 10, 5000)).toBeCloseTo(30 - 5 * SHAFT.rowsPerSecond);
     expect(shaftWater(30, 10, 1e6)).toBe(10);
     expect(shaftProgress(30, 10, 20)).toBeCloseTo(0.5);
+  });
+
+  it('throws each stone forward and down at its target, in a curve, not straight down', () => {
+    const { gravity, throw: t } = SHAFT.stone;
+    // From 100 px left of the target, 500 px over where it lands: it gets there, as gravity bends it.
+    const speed = throwSpeed(0, 100, 500);
+    expect(speed.vx).toBeGreaterThan(0);
+    expect(speed.vy).toBe(t.down);
+    const s = speed.ms / 1000;
+    expect(speed.vx * s).toBeCloseTo(100);
+    expect(speed.vy * s + (gravity * s * s) / 2).toBeCloseTo(500);
+    // Never further across than its reach.
+    expect(Math.abs(throwSpeed(0, 5000, 500).vx * (throwSpeed(0, 5000, 500).ms / 1000))).toBeCloseTo(t.reach);
+    // Its curve comes down where it was aimed, on what's there (here a floor 500 px down).
+    const land = arcLanding({ x: 0, y: 0 }, speed, (x, y) => y >= 500, SHAFT, 1);
+    expect(land.x).toBeGreaterThan(95);
+    expect(land.x).toBeLessThan(105);
+  });
+
+  it('has the thrower stand a little to his side of where he aims, on the beam', () => {
+    const { aside } = SHAFT.stone.throw;
+    expect(throwStand(500, 900, 0, 1000)).toBe(500 + aside); // coming from the right
+    expect(throwStand(500, 100, 0, 1000)).toBe(500 - aside); // from the left
+    expect(throwStand(980, 990, 0, 1000)).toBe(1000); // kept on the beam
   });
 
   it('knows when Pix is out of the shaft (they stop throwing and run then)', () => {

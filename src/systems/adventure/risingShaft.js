@@ -31,7 +31,47 @@ export function stonePace(u, rules = SHAFT) {
 
 /** How long a stone takes to fall `px` (ms), from still. */
 export function stoneFallMs(px, rules = SHAFT) {
-  return Math.sqrt((2 * Math.max(0, px)) / rules.stone.gravity) * 1000;
+  const g = rules.stone.gravity, down = rules.stone.throw?.down ?? 0;
+  return ((-down + Math.sqrt(down * down + 2 * g * Math.max(0, px))) / g) * 1000;
+}
+
+/**
+ * Where a thrower stands to throw at `targetX` (px), coming from `fromX`: `aside` px from it, on
+ * his side (the right, if he's right over it), kept on the beam (minX to maxX).
+ */
+export function throwStand(targetX, fromX, minX, maxX, rules = SHAFT) {
+  const side = fromX < targetX ? -1 : 1;
+  return Math.max(minX, Math.min(maxX, targetX + side * rules.stone.throw.aside));
+}
+
+/**
+ * A stone thrown from (x, y) at `targetX`, landing `drop` px under the hand: its speed as it's let
+ * go (px a second: vx across, vy down) and how long (ms) it takes to land. No further across than
+ * `reach`.
+ */
+export function throwSpeed(x, targetX, drop, rules = SHAFT) {
+  const { reach, down } = rules.stone.throw;
+  const dx = Math.max(-reach, Math.min(reach, targetX - x));
+  const ms = Math.max(1, stoneFallMs(drop, rules));
+  return { vx: dx / (ms / 1000), vy: down, ms };
+}
+
+/**
+ * Where a stone thrown from `from` ({ x, y }) at `speed` ({ vx, vy }) lands, under `gravity`: the
+ * first point on its curve where `hits(x, y)` (a shelf, the raft, the water), stepped `stepMs` at a
+ * time, for at most `maxMs`. { x, y, ms }.
+ */
+export function arcLanding(from, speed, hits, rules = SHAFT, stepMs = 16, maxMs = 10000) {
+  const g = rules.stone.gravity;
+  let { x, y } = from, vy = speed.vy;
+  for (let ms = 0; ms <= maxMs; ms += stepMs) {
+    if (hits(x, y)) return { x, y, ms };
+    const dt = stepMs / 1000;
+    vy += g * dt;
+    x += speed.vx * dt;
+    y += vy * dt;
+  }
+  return { x, y, ms: maxMs };
 }
 
 /** Where the raft is after steering (its left, px): `dir` -1, 0 or 1, kept between minX and maxX. */

@@ -29,15 +29,18 @@
 //   his Lift move, the owner's wish: they throw without waiting), how hard it falls (px a second, a
 //   second: slow, the owner's wish, so there's time to see them coming, its shadow still showing,
 //   but many of them), and its size (px across: the biggest; the owner's stones are
-//   big and small, data/adventure/towerTrapArt.js). Each drops straight down from where
-//   it's held, so its shadow never moves.
+//   big and small, data/adventure/towerTrapArt.js).
 //   gapMs: no two stones let go closer together than this, so there's always a way out between them.
+//   throw: each is thrown, not dropped (the owner's wish): forward at where it's aimed and `down`
+//   (px a second) to start, gravity bending its way into a curve; the thrower stands `aside` px
+//   from where he aims (on his side of it), and throws no further across than `reach` px. Its
+//   shadow is where it'll land, and stays there.
 // rocco: how fast he walks along his beam after Pix (px a second); run: how fast he and his helpers
 //   run off at the end (out the doorway, down the stair and away).
 // helpers: Rocco's helper rats (`count`: three, the owner's wish) (the owner's picture, images/previews/tower-trap.png): from
 //   `from` of the way up (0 the foot, 1 the top) they come from the stone pile on the landing
-//   outside the doorway (close to Rocco) and in along the beam, each with a stone, stop over a spot a little to one side of Pix
-//   (lead px: one left, one right, to box him in; the third, `wide` times as far, on the left), hold it up (the stone's warning) and drop it,
+//   outside the doorway (close to Rocco) and in along the beam, each with a stone, aim at a spot a little to one side of Pix
+//   (lead px: one left, one right, to box him in; the third, `wide` times as far, on the left), hold it up (the stone's warning) and throw it,
 //   then run back for another. speed: their run (px a second); everyMs: the time between
 //   their stones (from `from` to the top: their trip there and back is taken off their wait at the
 //   pile, never under pileMinMs).
@@ -52,7 +55,7 @@ export const SHAFT = {
   steer: 260,
   raftHits: 3,
   shelfHits: 1,
-  stone: { everyMs: [600, 300], warnMs: [500, 500], gravity: 160, size: 56, gapMs: 350 },
+  stone: { everyMs: [600, 300], warnMs: [500, 500], gravity: 160, size: 56, gapMs: 350, throw: { down: 80, aside: 110, reach: 200 } },
   rocco: { speed: 200, run: 330 },
   helpers: { count: 3, from: 0.35, lastFrom: 0.6, speed: 400, everyMs: [1000, 500], lead: 110, wide: 2.2, pileMinMs: 150 },
   decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },

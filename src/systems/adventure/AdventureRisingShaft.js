@@ -6,7 +6,7 @@ import { onShelf, shaftBalcony, shaftDressing, shaftPipe, shaftShelves, shaftWay
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
-import { crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stoneFallMs, stonePace } from './risingShaft.js';
+import { arcLanding, crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stonePace, throwSpeed, throwStand } from './risingShaft.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
@@ -273,7 +273,7 @@ export class AdventureRisingShaft {
     });
     after(INTRO.panMs + INTRO.lineMs, () => {
       rocco.shoutMs = 0;
-      this.lift(rocco, SHAFT.stone.warnMs[0], this.platforms.steeredRaft);
+      this.lift(rocco, SHAFT.stone.warnMs[0], this.platforms.steeredRaft, scene.cat.x); // at Pix
       for (const t of helpers) this.act(t, 'Wait');
     });
     const thrown = INTRO.panMs + INTRO.lineMs + SHAFT.stone.warnMs[0] + rocco.ch.animMs('Throw') + INTRO.afterMs;
@@ -378,13 +378,13 @@ export class AdventureRisingShaft {
       if (t.kind === 'rocco') {
         if (this.shouting(t, ms)) continue;
         const was = t.look.x;
-        t.look.x = roccoStep(t.look.x, Math.max(this.minX, Math.min(this.maxX, cat.x)), ms);
+        t.look.x = roccoStep(t.look.x, throwStand(cat.x, t.look.x, this.minX, this.maxX), ms); // a little to one side, to throw at him
         const speed = Math.abs(t.look.x - was) / (ms / 1000);
         if (speed > THROWERS.walkAbove) t.look.setFlipX(t.look.x < was);
         else t.look.setFlipX(cat.x < t.look.x);
         this.act(t, speed > THROWERS.walkAbove ? 'Walk' : 'Stand');
         t.waitMs -= ms;
-        if (t.waitMs <= 0) { t.waitMs = everyMs; this.lift(t, warnMs, raft); }
+        if (t.waitMs <= 0) { t.waitMs = everyMs; this.lift(t, warnMs, raft, cat.x); }
       } else if (t.i < helpersAt(u)) {
         this.helping(t, ms, u, warnMs, cat, raft);
       }
@@ -416,15 +416,17 @@ export class AdventureRisingShaft {
       }
       return;
     }
-    // Along the beam: in to his spot by Pix, or back to the doorway.
+    // Along the beam: in to where he throws at his spot by Pix (a little to one side of it), or back
+    // to the doorway.
     this.act(t, t.state === 'in' ? 'Carry' : 'Run');
-    const target = t.state === 'in' ? helperAim(cat.x, t.i, this.minX, this.maxX) : this.inside;
+    const aim = helperAim(cat.x, t.i, this.minX, this.maxX);
+    const target = t.state === 'in' ? throwStand(aim, t.look.x, this.minX, this.maxX) : this.inside;
     t.look.x += Math.max(-step, Math.min(step, target - t.look.x));
     t.look.setFlipX(target < t.look.x || (t.state === 'in' && Math.abs(target - t.look.x) < 1 && cat.x < t.look.x));
     if (Math.abs(target - t.look.x) > 1) return;
     if (t.state === 'in') {
       t.state = 'back';
-      this.lift(t, warnMs, raft);
+      this.lift(t, warnMs, raft, aim);
     } else {
       t.state = 'down';
       t.s = this.wayLength;
@@ -471,28 +473,44 @@ export class AdventureRisingShaft {
     return { x, y: this.roccoY - above * TILE, faceX: this.rocco.x, sway, swayMs, ms, restMs };
   }
 
-  // He stops and lifts a stone over his head (drawn in his frames: the game's stone, where his is,
-  // shows as he lets it go); its shadow shows where it'll land.
-  lift(t, warnMs, raft) {
+  // He stops, turns to where he'll throw (`targetX`, px) and lifts a stone over his head (drawn in
+  // his frames: the game's stone, where his is, shows as he lets it go); its shadow shows where
+  // it'll land.
+  lift(t, warnMs, raft, targetX) {
     const look = this.stoneLook().setVisible(false);
     const { holds } = t.ch;
+    if (Math.abs(targetX - t.look.x) > 1) t.look.setFlipX(targetX < t.look.x);
     const x = t.look.x + (t.look.flipX ? -holds.x : holds.x);
     look.setPosition(x, t.look.y - holds.up);
     this.act(t, 'Lift');
     const shadow = this.scene.add.ellipse(x, this.landY(x, raft), look.displayWidth * 1.2, 12, LOOK.shadow, 0.45).setDepth(DEPTH.shadow);
-    this.scene.tweens.add({ targets: shadow, scaleX: { from: 0.4, to: 1 }, duration: warnMs + stoneFallMs(raft.body.top - this.roccoY) });
-    t.held = { look, shadow, ms: warnMs };
+    t.held = { look, shadow, ms: warnMs, targetX };
+    const { ms } = this.aimThrow(t.held, raft);
+    this.scene.tweens.add({ targets: shadow, scaleX: { from: 0.4, to: 1 }, duration: warnMs + ms });
   }
 
-  // Holding it up, still; when the warning's over (and the last stone's far enough gone), he lets go.
+  // A held stone's throw, from his hands at its target (throwSpeed), and its shadow where its curve
+  // comes down (arcLanding: on a shelf in its way, the raft or the water). Its speed and fall time.
+  aimThrow(held, raft) {
+    const { look, targetX } = held;
+    const speed = throwSpeed(look.x, targetX, this.landY(targetX, raft) - look.y);
+    const under = (this.def.beamRow + 1) * TILE; // the beam's no tiles to hit
+    const hits = (x, y) => (y > under && this.scene.groundLayer.getTileAtWorldXY(x, y))
+      || (raft.body.enable && x > raft.body.left && x < raft.body.right && y >= raft.body.top) || y >= this.pool.surfaceY;
+    const land = arcLanding({ x: look.x, y: look.y }, speed, hits);
+    held.shadow.setPosition(land.x, this.landY(land.x, raft));
+    return speed;
+  }
+
+  // Holding it up, still; when the warning's over (and the last stone's far enough gone), he throws.
   holding(t, ms, raft) {
     const { held } = t;
     held.ms -= ms;
-    held.shadow.setY(this.landY(held.look.x, raft));
+    const { vx, vy } = this.aimThrow(held, raft); // the raft's moving, the water rising
     if (held.ms > 0 || !dropAllowed(this.sinceDrop)) return;
     t.held = null;
     this.sinceDrop = 0;
-    this.stones.push({ look: held.look.setVisible(true), shadow: held.shadow, vy: 0, ghostMs: 0, dustMs: 0 });
+    this.stones.push({ look: held.look.setVisible(true), shadow: held.shadow, vx, vy, ghostMs: 0, dustMs: 0 });
     this.act(t, 'Throw');
     t.throwMs = t.ch.animMs('Throw');
   }
@@ -562,6 +580,7 @@ export class AdventureRisingShaft {
     for (const stone of [...this.stones]) {
       const r = stone.look.displayWidth * 0.42; // a little inside its round edge
       stone.vy += SHAFT.stone.gravity * dt;
+      stone.look.x += stone.vx * dt;
       stone.look.y += stone.vy * dt;
       stone.look.angle += 240 * dt;
       this.flying(stone, ms);
