@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { VIEW, easedZoom, layerOf } from './cameraLayers.js';
+import { VIEW, easedZoom, layerOf, sortsOwnLayer } from './cameraLayers.js';
 
 // The adventure's cameras, for a level whose camera zooms (cameraLayers.js, cameraZooms: the Rising
 // Shaft's tower). The level's own camera (the scene's main camera) zooms out, so it shows more of
@@ -55,7 +55,7 @@ export class AdventureCameras {
   sortPending() {
     if (!this.pending.size) return;
     for (const object of this.pending) {
-      if (!object.scene) continue; // gone already
+      if (!object.scene || !sortsOwnLayer(object)) continue; // gone already, or drawn by its container
       const layer = layerOf(object);
       for (const [name, camera] of Object.entries(this.layers)) {
         if (name === layer) object.cameraFilter &= ~camera.id;
