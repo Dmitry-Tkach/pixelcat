@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../src/data/adventure/recordings.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { AdventureTune } from '../src/audio/adventureTune.js';
@@ -137,5 +137,29 @@ describe('a sound made louder', () => {
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-1').ambience).toBe('forest');
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-2').ambience).toBe('forestFalls');
     for (const level of ADVENTURE_LEVELS) if (level.ambience) expect(ADVENTURE_SOUNDS[level.ambience], level.id).toBeDefined();
+  });
+});
+
+describe('a recorded sound effect', () => {
+  it('is trimmed of its quiet start and end, faded in and out', async () => {
+    const { trimmed } = await import('../tools/musicLoop.mjs');
+    // One channel, 1000 samples a second: quiet, 50 loud samples, quiet.
+    const samples = Int16Array.from({ length: 300 }, (_, i) => (i >= 100 && i < 150 ? 16000 : 10));
+    const out = trimmed(samples, 1, 1000, { quiet: -40, tail: -60, fadeMs: 10 });
+    expect(out.length).toBe(50);
+    expect(out[0]).toBe(0); // faded in
+    expect(out[25]).toBe(16000);
+    expect(out[49]).toBe(0); // faded out
+    expect(() => trimmed(Int16Array.from([1, 2, 3]), 1, 1000, { quiet: -40, tail: -60, fadeMs: 10 })).toThrow();
+  });
+
+  it('has its copy, a stand-in that exists, and the stones in the tower splash with it', async () => {
+    const { ADVENTURE_EFFECTS } = await import('../src/data/adventure/recordings.js');
+    const { SOUNDS } = await import('../src/data/sounds.js');
+    for (const [name, effect] of Object.entries(ADVENTURE_EFFECTS)) {
+      expect(existsSync(`public/${effect.file}`), name).toBe(true);
+      if (effect.standIn) expect(SOUNDS[effect.standIn], name).toBeDefined();
+    }
+    expect(readFileSync('src/systems/adventure/AdventureRisingShaft.js', 'utf8')).toContain("'stoneSplash'");
   });
 });

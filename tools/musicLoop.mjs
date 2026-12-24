@@ -5,6 +5,31 @@
 export const TAIL = 0.5;
 
 /**
+ * A sound effect (16-bit samples, interleaved, `channels`, at `rate`) from where it first gets louder
+ * than `quiet` dB to where it last is louder than `tail` dB, its last `fadeMs` faded out (and its
+ * first few ms faded in), so it starts at once and ends without a click.
+ */
+export function trimmed(samples, channels, rate, { quiet, tail, fadeMs }) {
+  const frames = samples.length / channels;
+  const level = (f) => { let m = 0; for (let c = 0; c < channels; c++) m = Math.max(m, Math.abs(samples[f * channels + c])); return m / 32768; };
+  const over = (dB) => 10 ** (dB / 20);
+  let first = 0;
+  while (first < frames && level(first) <= over(quiet)) first++;
+  let last = frames - 1;
+  while (last > first && level(last) <= over(tail)) last--;
+  if (first >= last) throw new Error(`nothing louder than ${quiet} dB in it`);
+  const out = samples.slice(first * channels, (last + 1) * channels);
+  const n = out.length / channels, fadeIn = Math.min(n, Math.round(rate * 0.004)), fadeOut = Math.min(n, Math.round(rate * fadeMs / 1000));
+  for (let f = 0; f < n; f++) {
+    let k = 1;
+    if (f < fadeIn) k = f / fadeIn;
+    if (f >= n - fadeOut) k = Math.min(k, (n - 1 - f) / fadeOut);
+    if (k < 1) for (let c = 0; c < channels; c++) out[f * channels + c] = Math.round(out[f * channels + c] * k);
+  }
+  return out;
+}
+
+/**
  * The samples (16-bit) made `dB` louder. Refuses to make them so loud they'd clip, as that would
  * crackle: a boost has to leave room under the loudest one.
  */

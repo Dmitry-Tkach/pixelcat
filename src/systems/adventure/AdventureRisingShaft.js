@@ -705,7 +705,7 @@ export class AdventureRisingShaft {
         this.shatter(stone); // on a shelf: it breaks (cover only once)
         this.hitShelf(x, y + r);
       } else if (y >= this.pool.surfaceY) {
-        this.scene.pools.splash(this.pool, x);
+        this.scene.pools.splash(this.pool, x, 'stoneSplash'); // the owner's recorded splash
         this.shatter(stone, false);
       }
     }

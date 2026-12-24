@@ -53,5 +53,23 @@ export const ADVENTURE_SOUNDS = {
   },
 };
 
+// The adventure's recorded sound effects (the owner's own, as audio files): played once, in place of
+// the game's made-up sound of the same name, if it has one (audio/adventureEffects.js). Each copy is
+// trimmed (`trim`): from where it first gets louder than `quiet` dB, to where it last is louder than
+// `tail` dB, faded there, so it starts the moment it's played and ends without a click. `volume`: 0
+// to 1. `vary`: how much each play may be higher or lower (a share), so it's never quite the same.
+// `standIn`: the made-up sound played till it's loaded.
+export const ADVENTURE_EFFECTS = {
+  // A stone falling into the Rising Shaft's water (the owner's, 2026-12-24).
+  stoneSplash: {
+    source: 'images/audio/trap-tower/splash.mp3',
+    file: 'assets/adventure/sounds/stone-splash.m4a',
+    trim: { quiet: -40, tail: -60, fadeMs: 120 },
+    volume: 0.8,
+    vary: 0.06,
+    standIn: 'splash',
+  },
+};
+
 // The copies' quality: AAC at this many kbit a second (the owner's wish: lighter; still good music).
 export const RECORDING_KBPS = 96;

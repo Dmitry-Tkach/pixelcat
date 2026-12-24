@@ -2,6 +2,7 @@ import { MUSIC_TRACKS } from '../data/music.js';
 import { SOUNDS } from '../data/sounds.js';
 import { MusicSequencer } from './MusicSequencer.js';
 import { AdventureTune } from './adventureTune.js';
+import { AdventureEffects } from './adventureEffects.js';
 import { compileTrack } from './notes.js';
 import { playLayers } from './synth.js';
 
@@ -60,11 +61,16 @@ export class AudioManager {
     this.dangerBus = bus(0, this.musicBus);
     this.soundBus = bus(this.settings.sound ? SOUND_LEVEL : 0);
     this.sequencer = new MusicSequencer(ctx, { music: this.musicBus, danger: this.dangerBus });
+    this.effects = new AdventureEffects(ctx, this.soundBus); // the adventure's recorded ones
   }
 
   // volume: 0 to 1, for a sound heard from further off.
+  // A recorded one (the adventure's, audio/adventureEffects.js) plays in place of a made-up one.
   playSfx(name, volume = 1) {
     if (!this.ctx || !this.settings.sound) return;
+    if (this.effects.has(name)) { this.effects.play(name, volume); return; }
+    name = this.effects.standIn(name) ?? name; // a recorded one not loaded yet: its stand-in
+    if (!SOUNDS[name]) return;
     const layers = volume === 1 ? SOUNDS[name] : SOUNDS[name].map((layer) => ({ ...layer, gain: layer.gain * volume }));
     playLayers(this.ctx, this.soundBus, this.ctx.currentTime, layers);
   }

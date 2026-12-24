@@ -6,7 +6,7 @@
 import { AudioManager } from '../audio/AudioManager.js';
 import { MUSIC_TRACKS } from '../data/music.js';
 import { SOUNDS } from '../data/sounds.js';
-import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
+import { ADVENTURE_EFFECTS, ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
 
 const SEAM_BEFORE = 5; // s before a loop's end the seam jump starts
 const FADE_SECONDS = 3;
@@ -86,7 +86,7 @@ for (const [id, rec] of Object.entries(ADVENTURE_SOUNDS)) {
 setInterval(() => readouts.forEach((r) => r()), 200);
 
 // ----- Sound effects -----
-const sounds = Object.keys(SOUNDS).map((id) => {
+const sounds = [...Object.keys(ADVENTURE_EFFECTS), ...Object.keys(SOUNDS)].map((id) => {
   const b = button(id, () => { audio.playSfx(id); status(`Sound: ${id}`); });
   el('sounds').append(b);
   return [id, b];
