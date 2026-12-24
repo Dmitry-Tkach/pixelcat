@@ -63,19 +63,20 @@ export const SHAFT = {
   decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },
 };
 
-// What Rocco says (his stand-in until his art).
+// The Rising Shaft's lines: what Rocco says, in a speech bubble over his head ({ who, text }:
+// systems/adventure/AdventureSpeech.js), and the hints, on the screen (plain words).
 export const SHAFT_LINES = {
   locked: 'The door slammed shut!',
   flood: 'Water! Get on the raft!',
-  start: 'Rocco: "You will never get out of this tower!"',
-  rally: 'Rocco: "Come on, guys, let\'s do it!"',
-  helpers: 'Rocco: "Boys! More rocks!"',
-  lastHelper: 'Rocco: "Everybody! ROCKS!"',
-  decoy: 'Rocco: "Shoo! Get away from me, you pest!"',
+  start: { who: 'rocco', text: 'You will never get out of this tower!' },
+  rally: { who: 'rocco', text: "Come on, guys, let's do it!" },
+  helpers: { who: 'rocco', text: 'Boys! More rocks!' },
+  lastHelper: { who: 'rocco', text: 'Everybody! ROCKS!' },
+  decoy: { who: 'rocco', text: 'Shoo! Get away from me, you pest!' },
   cracked: 'Your raft is cracking!',
   broke: 'Your raft broke!',
-  end: 'Rocco: "Out of rocks?! Next time, cat!"',
-  escaped: 'Rocco: "He got out! RUN!"',
+  end: { who: 'rocco', text: 'Out of rocks?! Next time, cat!' },
+  escaped: { who: 'rocco', text: 'He got out! RUN!' },
 };
 
 // What's wrong with a level's shaft, as messages.

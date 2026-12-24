@@ -105,14 +105,16 @@ const DOOR = { arch: 'shaft-door-arch', leaf: 'shaft-door-leaf', dark: 'shaft-do
 
 export class AdventureRisingShaft {
   // art: the level's pictures. pools: the scene's AdventurePools. platforms: its platforms (the
-  // raft). hurt(fromX): a stone on Pix. hint(text, ms): a line on screen.
-  constructor(scene, level, { pools, platforms, hurt, hint }) {
+  // raft). hurt(fromX): a stone on Pix. hint(text, ms): a line on screen. say(who, speaker, text,
+  // ms): a line in a speech bubble over `speaker`'s head.
+  constructor(scene, level, { pools, platforms, hurt, hint, say }) {
     const def = level.shaft;
     this.scene = scene;
     this.def = def;
     this.platforms = platforms;
     this.hurt = hurt;
-    this.hint = hint;
+    // Each line (SHAFT_LINES): a hint on the screen, or Rocco's, in a bubble over his head.
+    this.hint = (line, ms) => (typeof line === 'string' ? hint(line, ms) : say(line.who, this.roccoT.look, line.text, ms));
     this.pool = pools.pools[def.pool];
     this.surface = level.pools[def.pool].surface;
     // 'still' (waiting for the lever), 'coming' (the pipe gurgling), 'pouring' (gushing, while the

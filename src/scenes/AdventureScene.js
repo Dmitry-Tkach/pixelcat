@@ -76,6 +76,7 @@ import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
 import { ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
+import { AdventureSpeech } from '../systems/adventure/AdventureSpeech.js';
 import { AdventureDoors } from '../systems/adventure/AdventureDoors.js';
 import { areaBox } from '../systems/adventure/areas.js';
 
@@ -249,7 +250,7 @@ export class AdventureScene extends Phaser.Scene {
     });
     // The Rising Shaft (data/adventure/risingShaft.js): Rocco's stones as the raft rises.
     this.doors = new AdventureDoors(this, level, { warp: (x, feet, face) => this.warpCat(x, feet, face) }); // between its areas (systems/adventure/areas.js)
-    this.shaft = level.shaft ? new AdventureRisingShaft(this, level, { pools: this.pools, platforms: this.platforms, hurt: (fromX) => this.hurt(fromX), hint: (text, ms) => this.showHint(text, ms) }) : null;
+    this.shaft = level.shaft ? new AdventureRisingShaft(this, level, { pools: this.pools, platforms: this.platforms, hurt: (fromX) => this.hurt(fromX), hint: (text, ms) => this.showHint(text, ms), say: (who, speaker, text, ms) => this.say(who, speaker, text, ms) }) : null;
     this.traps.addColliders(this.cat, this.enemies, () => !this.holdingOn);
     // Pterodactyls (data/adventure/birds.js): they dive at him on solid ground, or, for one that
     // takes riders, on a wheel's seat too; never in the air or climbing.
@@ -873,6 +874,8 @@ export class AdventureScene extends Phaser.Scene {
     // The minigun's ammo belt, once he has it: every kind he carries, the one he's firing lit up.
     this.ammoBelt = new AdventureAmmoBelt(this);
     this.hint = new AdventureHintBox(this, 100, GAME.WIDTH);
+    // The characters' speech bubbles, over their heads (systems/adventure/AdventureSpeech.js).
+    this.speech = new AdventureSpeech(this, 99);
     // The game menu's button, in the top right corner (ui/adventureGameMenu.js). Esc and P open it too.
     this.menuButton = addMenuButton(this, () => this.togglePause());
     this.showHint(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal\nX claw · Shift dash · C beam · find the minigun to shoot`, 4200);
@@ -880,6 +883,11 @@ export class AdventureScene extends Phaser.Scene {
 
   showHint(text, ms = 2200) {
     this.hint.show(text, ms);
+  }
+
+  // `who` (a speaker's name: 'rocco', 'sidi') says `text` for `ms`, in a bubble over `speaker` (a sprite).
+  say(who, speaker, text, ms = 2200) {
+    this.speech.say(who, speaker, text, ms);
   }
 
   updateHud() {
@@ -1646,6 +1654,7 @@ export class AdventureScene extends Phaser.Scene {
     this.owl.update(ms, this.cat);
     this.owlFight?.update(ms, this.cat);
     this.updateLook(ms);
+    this.speech.update(); // after the camera's moved
     this.updateWater(ms);
     if (this.cat.body.top > this.areaBox().bottom + FALL_OUT_BELOW) this.fellOut();
   }

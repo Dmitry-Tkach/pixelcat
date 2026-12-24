@@ -258,9 +258,9 @@ export class AdventureSidi {
       this.perform[best.action.id](best.target.ref);
     } else if (wanted) {
       const seconds = this.bombs.secondsLeft(wanted.action.cost);
-      this.scene.showHint(`Sidi: "I'm ready in ${seconds} second${seconds === 1 ? '' : 's'}!"`, 1400);
+      this.scene.say('sidi', this.sprite, `I'm ready in ${seconds} second${seconds === 1 ? '' : 's'}!`, 1400);
     } else {
-      this.scene.showHint(this.restUntil > this.scene.time.now ? 'Sidi: "Give me a moment to catch my breath!"' : 'Sidi: "Nothing for me to do here!"', 1400);
+      this.scene.say('sidi', this.sprite, this.restUntil > this.scene.time.now ? 'Give me a moment to catch my breath!' : 'Nothing for me to do here!', 1400);
     }
   }
 
