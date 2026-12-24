@@ -7,7 +7,9 @@ import { TILE } from '../adventureMap.js';
 //     the top and bottom, and he waits, as in a film. Each plays once (not again after a fall).
 //     { when: { cols: [from, to], rows: [from, to] }, look: { col, row }, panMs, holdMs }
 //     A shot can carry onStart (which may return how long it needs, ms) and onSkip, for what
-//     happens in it (Sidi's scenes, AdventureSidi.js).
+//     happens in it (Sidi's scenes, AdventureSidi.js). Something set going in a shot can keep it
+//     going longer, and move the camera on (hold), until it's over (release): the Rising Shaft's
+//     opening, Rocco and his gang, after Sidi's lever.
 //   zones: while the cat is in a zone's cells, the camera holds its middle at `middleRow` (a row,
 //     fractions allowed), instead of looking below him, to show a whole set piece; or, with zoom,
 //     zooms out (below 1) to show more round him (the scene's cameras: AdventureCameras.js).
@@ -83,8 +85,31 @@ export class AdventureCameraShots {
   skip() {
     if (!this.playing || this.returning || this.scene.time.now - this.startedAt < SKIP_AFTER_MS) return;
     for (const timer of this.timers) timer.remove();
+    this.returning = true; // nothing its skip sets going holds it (hold)
+    const held = this.held;
+    this.held = null;
+    held?.();
     this.playing.onSkip?.();
     this.goBack(SKIP_BACK_MS);
+  }
+
+  // Keeps the shot playing past its own end, the camera gliding on to `look` (px, its middle; or
+  // where it is) over `ms`, until release(); `onSkip`, if it's skipped first. Whether it could (a
+  // shot is playing, not already on its way back).
+  hold(look, ms, onSkip) {
+    if (!this.playing || this.returning) return false;
+    for (const timer of this.timers) timer.remove();
+    this.timers = [];
+    if (look) this.scene.cameras.main.pan(look.x, look.y, ms, 'Sine.easeInOut');
+    this.held = onSkip ?? (() => {});
+    return true;
+  }
+
+  // What held the shot is over: back to him.
+  release() {
+    if (!this.held) return;
+    this.held = null;
+    if (this.playing && !this.returning) this.goBack(this.playing.panMs);
   }
 
   // The bars slide in from the top and bottom of the screen, and out again.

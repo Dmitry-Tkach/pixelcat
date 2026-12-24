@@ -20,6 +20,13 @@ import { crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, p
 // towerTrapArt.js, placed by systems/adventure/shaftDressing.js), and so are Rocco and his helpers
 // (strip characters: data/adventure/rocco.js, ratHelper.js).
 
+// The opening, after Sidi turns the lever (the owner's wish), while her scene's camera is up there:
+// it glides over to Rocco and his gang (`panMs`), the helpers raise their stones at the pile and
+// Rocco shouts down at Pix (for `lineMs`), then he lifts the first stone and throws it; `afterMs`
+// after it's gone, the camera goes back down to Pix and the climb begins. `lookUp`: how far (rows)
+// over the beam the camera looks, to show them and the stone pile beside them.
+const INTRO = { panMs: 900, lineMs: 2200, afterMs: 500, lookUp: 0.5 };
+
 // Back to front: the wall, its decorations, the beam, Rocco's helpers and Rocco, the pillars (in
 // front of the ground's tiles, 2, and of Rocco, who runs off behind one), the raft, the ivy over the
 // pillars' tops, the shadows and the stones.
@@ -245,6 +252,48 @@ export class AdventureRisingShaft {
   leverPulled() {
     this.levered = true;
     this.coming(SHAFT.leadMs);
+    this.startIntro();
+  }
+
+  // The opening (INTRO): only while Sidi's scene has the camera up here (not when it's skipped, or
+  // when her scenes don't play).
+  startIntro() {
+    const { scene, roccoT: rocco } = this;
+    const look = { x: (rocco.look.x + this.way.pile.x) / 2, y: this.roccoY - INTRO.lookUp * TILE };
+    if (!scene.shots.hold(look, INTRO.panMs, () => this.endIntro())) return;
+    const helpers = this.throwers.filter((t) => t.kind !== 'rocco');
+    const after = (ms, then) => this.introTimers.push(scene.time.delayedCall(ms, then));
+    this.introTimers = [];
+    this.intro = true;
+    after(INTRO.panMs, () => {
+      this.hint(SHAFT_LINES.start, INTRO.lineMs);
+      this.shout(rocco);
+      for (const t of helpers) this.act(t, 'Lift'); // stones up: the gang, ready
+    });
+    after(INTRO.panMs + INTRO.lineMs, () => {
+      rocco.shoutMs = 0;
+      this.lift(rocco, SHAFT.stone.warnMs[0], this.platforms.steeredRaft);
+      for (const t of helpers) this.act(t, 'Wait');
+    });
+    const thrown = INTRO.panMs + INTRO.lineMs + SHAFT.stone.warnMs[0] + rocco.ch.animMs('Throw') + INTRO.afterMs;
+    after(thrown, () => {
+      this.endIntro();
+      scene.shots.release();
+    });
+  }
+
+  // The opening's over (or skipped): they're back as they were, Rocco's next stone a while off.
+  endIntro() {
+    if (!this.intro) return;
+    this.intro = false;
+    for (const timer of this.introTimers) timer.remove();
+    const rocco = this.roccoT;
+    for (const look of [rocco.held?.look, rocco.held?.shadow]) look?.destroy();
+    rocco.held = null;
+    rocco.shoutMs = 0;
+    rocco.waitMs = SHAFT.stone.everyMs[0];
+    this.act(rocco, 'Stand');
+    for (const t of this.throwers) if (t.kind !== 'rocco') this.act(t, 'Wait');
   }
 
   // The water's on its way: it gushes in `ms`.
@@ -266,10 +315,6 @@ export class AdventureRisingShaft {
       this.state = 'pouring';
       this.showPour(1);
       this.scene.audio.playSfx('splash');
-      if (this.scene.shots.playing) { // Rocco, seen up there with Sidi, shouts down at Pix
-        this.hint(SHAFT_LINES.start, 2000);
-        this.shout(this.roccoT);
-      }
     }
     if (this.state === 'pouring') {
       this.placePour(ms);
@@ -290,6 +335,11 @@ export class AdventureRisingShaft {
       else this.throwing(ms, shaftProgress(this.surface, this.def.top, row), cat, raft);
     }
     if (this.state !== 'rising') this.shouting(this.roccoT, ms);
+    // The opening: Rocco holding the first stone up, then letting it go (INTRO).
+    if (this.intro) {
+      if (this.roccoT.held) this.holding(this.roccoT, ms, raft);
+      else if (this.roccoT.throwMs > 0) this.roccoT.throwMs -= ms;
+    }
     if (this.state === 'top') this.fleeing(ms);
     this.fall(ms, cat, raft);
   }

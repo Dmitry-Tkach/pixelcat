@@ -62,7 +62,7 @@ export const SHAFT = {
 export const SHAFT_LINES = {
   locked: 'The door slammed shut!',
   flood: 'Water! Get on the raft!',
-  start: 'Rocco: "Going up, kitty? Have some rocks!"',
+  start: 'Rocco: "You will never get out of this tower!"',
   helpers: 'Rocco: "Boys! More rocks!"',
   lastHelper: 'Rocco: "Everybody! ROCKS!"',
   decoy: 'Rocco: "Shoo! Get away from me, you pest!"',
