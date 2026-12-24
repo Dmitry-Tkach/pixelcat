@@ -71,8 +71,9 @@ const BITS = { count: 4, spread: 46, rise: 28, ms: 520 };
 // over `dustMs`, in the stones' colours). The copies are kept and used again, for the slow Mac.
 const FLY = { ghostEveryMs: 40, ghostMs: 240, ghostAlpha: 0.4, ghostShrink: 0.7, dustEveryMs: 70, dustMs: 520, dustScale: [0.25, 0.5], dustTints: [0xb9a58c, 0x8d8478, 0xd8c8b0] };
 // The water pouring in while it rises: from the pipe's mouth down to the water, as wide as `width`
-// (px), the world's waterfall pictures (fall-middle, fall-splash).
-const POUR = { width: 64, depth: 1.62, fadeMs: 800 };
+// (px), the world's waterfall pictures (fall-middle, fall-splash). In front of the doors (DOOR.depth:
+// the owner's wish, the pour covers the door under the pipe), behind the rising water (1.95).
+const POUR = { width: 64, depth: 1.75, fadeMs: 800 };
 // The pipe (level.shaft.pipe): the owner's bend, out of its pillar and down to its mouth
 // (shaftDressing.js shaftPipe places it: one piece, the owner's wish), or, without their art, a
 // stand-in drawn in code: an iron pipe out of the pillar, `reach` px along, bending down to its
