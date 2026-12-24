@@ -52,6 +52,11 @@ const STONE_KEY = 'shaft-stone'; // the stand-in's: the owner's are shaft-stone-
 const RAFT_LOOK = { top: 2, inset: 8, art: ['shaft-raft', 'shaft-raft-cracked', 'shaft-raft-broken'] };
 // The bits a stone breaks into: how many, how far they fly (px), how long (ms).
 const BITS = { count: 4, spread: 46, rise: 28, ms: 520 };
+// A falling stone's flight (the owner's wish): a trail of fading copies of it behind it, like a
+// blur (one every `ghostEveryMs`, fading from `ghostAlpha` and shrinking to `ghostShrink` of its
+// size over `ghostMs`), and dust coming off it (a mote every `dustEveryMs`, drifting up as it fades
+// over `dustMs`, in the stones' colours). The copies are kept and used again, for the slow Mac.
+const FLY = { ghostEveryMs: 40, ghostMs: 240, ghostAlpha: 0.4, ghostShrink: 0.7, dustEveryMs: 70, dustMs: 520, dustScale: [0.25, 0.5], dustTints: [0xb9a58c, 0x8d8478, 0xd8c8b0] };
 // The water pouring in while it rises: from the pipe's mouth down to the water, as wide as `width`
 // (px), the world's waterfall pictures (fall-middle, fall-splash).
 const POUR = { width: 64, depth: 1.62, fadeMs: 800 };
@@ -434,7 +439,7 @@ export class AdventureRisingShaft {
     if (held.ms > 0 || !dropAllowed(this.sinceDrop)) return;
     t.held = null;
     this.sinceDrop = 0;
-    this.stones.push({ look: held.look.setVisible(true), shadow: held.shadow, vy: 0 });
+    this.stones.push({ look: held.look.setVisible(true), shadow: held.shadow, vy: 0, ghostMs: 0, dustMs: 0 });
     this.act(t, 'Throw');
     t.throwMs = t.ch.animMs('Throw');
   }
@@ -506,6 +511,7 @@ export class AdventureRisingShaft {
       stone.vy += SHAFT.stone.gravity * dt;
       stone.look.y += stone.vy * dt;
       stone.look.angle += 240 * dt;
+      this.flying(stone, ms);
       const { x, y } = stone.look;
       const b = cat.body;
       if (x + r > b.left && x - r < b.right && y + r > b.top && y - r < b.bottom) {
@@ -614,6 +620,29 @@ export class AdventureRisingShaft {
     stone.look.destroy();
     stone.shadow.destroy();
     this.stones.splice(this.stones.indexOf(stone), 1);
+  }
+
+  // A falling stone's trail and dust (FLY).
+  flying(stone, ms) {
+    const { scene } = this;
+    const { look } = stone;
+    stone.ghostMs -= ms;
+    if (stone.ghostMs <= 0) {
+      stone.ghostMs += FLY.ghostEveryMs;
+      const ghost = (this.ghosts ??= []).pop() ?? scene.add.image(0, 0, look.texture.key).setDepth(DEPTH.stone - 0.01);
+      ghost.setTexture(look.texture.key).setPosition(look.x, look.y).setAngle(look.angle).setScale(look.scaleX).setAlpha(FLY.ghostAlpha).setVisible(true);
+      scene.tweens.add({ targets: ghost, alpha: 0, scale: look.scaleX * FLY.ghostShrink, duration: FLY.ghostMs,
+        onComplete: () => this.ghosts.push(ghost.setVisible(false)) });
+    }
+    stone.dustMs -= ms;
+    if (stone.dustMs <= 0) {
+      stone.dustMs += FLY.dustEveryMs;
+      this.dust ??= scene.add.particles(0, 0, 'fx-dot', {
+        emitting: false, lifespan: FLY.dustMs, speedX: { min: -20, max: 20 }, speedY: { min: -40, max: -10 },
+        scale: { start: FLY.dustScale[1], end: FLY.dustScale[0] }, alpha: { start: 0.7, end: 0 }, tint: FLY.dustTints,
+      }).setDepth(DEPTH.stone - 0.02);
+      this.dust.emitParticleAt(look.x + (Math.random() - 0.5) * look.displayWidth * 0.5, look.y - look.displayHeight * 0.3);
+    }
   }
 
   // The water's at the top: Rocco, out of stones, runs off along his beam and away.
