@@ -23,9 +23,10 @@ import { crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, p
 // The opening, after Sidi turns the lever (the owner's wish), while her scene's camera is up there:
 // it glides over to Rocco and his gang (`panMs`), the helpers raise their stones at the pile and
 // Rocco shouts down at Pix (for `lineMs`), then he lifts the first stone and throws it; `afterMs`
-// after it's gone, the camera goes back down to Pix and the climb begins. `lookUp`: how far (rows)
-// over the beam the camera looks, to show them and the stone pile beside them.
-const INTRO = { panMs: 900, lineMs: 2200, afterMs: 500, lookUp: 0.5 };
+// after it's gone, the camera goes back down to Pix and the climb begins. Close in on them (the
+// owner's wish): `zoom` 1, as drawn, never bigger; its middle `toward` of the way from Rocco to the
+// stone pile (nearer him, his gang still in view) and `lookUp` rows over the beam.
+const INTRO = { panMs: 900, lineMs: 2200, afterMs: 500, zoom: 1, toward: 0.4, lookUp: 0.5 };
 
 // Back to front: the wall, its decorations, the beam, Rocco's helpers and Rocco, the pillars (in
 // front of the ground's tiles, 2, and of Rocco, who runs off behind one), the raft, the ivy over the
@@ -259,8 +260,8 @@ export class AdventureRisingShaft {
   // when her scenes don't play).
   startIntro() {
     const { scene, roccoT: rocco } = this;
-    const look = { x: (rocco.look.x + this.way.pile.x) / 2, y: this.roccoY - INTRO.lookUp * TILE };
-    if (!scene.shots.hold(look, INTRO.panMs, () => this.endIntro())) return;
+    const look = { x: rocco.look.x + (this.way.pile.x - rocco.look.x) * INTRO.toward, y: this.roccoY - INTRO.lookUp * TILE };
+    if (!scene.shots.hold(look, INTRO.panMs, () => this.endIntro(), INTRO.zoom)) return;
     const helpers = this.throwers.filter((t) => t.kind !== 'rocco');
     const after = (ms, then) => this.introTimers.push(scene.time.delayedCall(ms, then));
     this.introTimers = [];

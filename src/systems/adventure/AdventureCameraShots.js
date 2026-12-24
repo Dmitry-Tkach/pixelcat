@@ -88,20 +88,22 @@ export class AdventureCameraShots {
     this.returning = true; // nothing its skip sets going holds it (hold)
     const held = this.held;
     this.held = null;
+    this.heldZoom = undefined;
     held?.();
     this.playing.onSkip?.();
     this.goBack(SKIP_BACK_MS);
   }
 
   // Keeps the shot playing past its own end, the camera gliding on to `look` (px, its middle; or
-  // where it is) over `ms`, until release(); `onSkip`, if it's skipped first. Whether it could (a
-  // shot is playing, not already on its way back).
-  hold(look, ms, onSkip) {
+  // where it is) over `ms`, and to `zoom` if given (closer in, say), until release(); `onSkip`, if
+  // it's skipped first. Whether it could (a shot is playing, not already on its way back).
+  hold(look, ms, onSkip, zoom) {
     if (!this.playing || this.returning) return false;
     for (const timer of this.timers) timer.remove();
     this.timers = [];
     if (look) this.scene.cameras.main.pan(look.x, look.y, ms, 'Sine.easeInOut');
     this.held = onSkip ?? (() => {});
+    this.heldZoom = zoom;
     return true;
   }
 
@@ -109,6 +111,7 @@ export class AdventureCameraShots {
   release() {
     if (!this.held) return;
     this.held = null;
+    this.heldZoom = undefined;
     if (this.playing && !this.returning) this.goBack(this.playing.panMs);
   }
 
@@ -135,8 +138,10 @@ export class AdventureCameraShots {
     return zone ? zone.middleRow * TILE : null;
   }
 
-  // How far the camera zooms (1 as drawn), in the zone he's in; 1 outside zones that zoom.
+  // How far the camera zooms (1 as drawn): a held shot's own (hold), or the zone he's in's; 1
+  // outside zones that zoom.
   zoomAt(cat) {
+    if (this.heldZoom !== undefined) return this.heldZoom;
     const { col, row } = cellOf(cat);
     return this.zones.find((z) => z.zoom !== undefined && inside(z, col, row))?.zoom ?? 1;
   }

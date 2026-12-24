@@ -61,6 +61,18 @@ describe('camera shots held by what happens in them', () => {
     expect(heldBySkip).toBe(false);
   });
 
+  it('zooms as the held shot asks, and back to the zone once released', () => {
+    const scene = fakeScene();
+    const zones = [{ cols: [0, 9], rows: [0, 9], zoom: 0.7 }];
+    const shots = new AdventureCameraShots(scene, { shots: [SHOT], zones }, () => {}, () => ({ x: 0, y: 0 }));
+    const cat = { x: 64, body: { bottom: 128 } };
+    shots.play(shots.shots[0]);
+    shots.hold(null, 0, null, 1);
+    expect(shots.zoomAt(cat)).toBe(1);
+    shots.release();
+    expect(shots.zoomAt(cat)).toBe(0.7);
+  });
+
   it("can't be held when no shot is playing", () => {
     const shots = new AdventureCameraShots(fakeScene(), {}, () => {}, () => ({ x: 0, y: 0 }));
     expect(shots.hold(null, 0)).toBe(false);
