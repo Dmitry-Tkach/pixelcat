@@ -14,6 +14,13 @@ export const ADVENTURE_RECORDINGS = {
     file: 'assets/adventure/music/tower-trap.m4a',
     loop: { start: 32.51, end: 159.341, fade: 1.6 },
   },
+  // The forest level's music (wood-1, Into the Roots: the owner's, 2026-12-24). It doesn't repeat
+  // itself anywhere a loop could join unheard (tools/adventure-music-loop.mjs found nothing close),
+  // and it ends with a fade-out of its own: so the whole tune loops, as a song on repeat.
+  'forest-level': {
+    source: 'images/audio/forest-level/anbilight-sound.mp3',
+    file: 'assets/adventure/music/forest-level.m4a',
+  },
   // The opening story's, in the village (data/adventure/storyOpening.js STORY_MUSIC): the owner's
   // 33 s, made for its three village shots, played once (it ends by itself).
   'story-village': {

@@ -12,7 +12,9 @@ import { HERO_JUMP } from './heroJump.js';
 import { AUTUMN_ART } from './autumnArt.js';
 
 export const ADVENTURE_LEVELS = [
-  { ...WOOD_LEVEL, music: { track: 'village', bpm: 112 }, sky: '#8fd18f' },
+  // A level's music: one of the game's composed tracks (data/music.js, at its bpm), or one of the
+  // owner's recorded tunes (`recording`, data/adventure/recordings.js).
+  { ...WOOD_LEVEL, music: { recording: 'forest-level' }, sky: '#8fd18f' },
   { ...WOOD_MILL_LEVEL, music: { track: 'village', bpm: 122 }, sky: '#9fdc9a' },
   { ...WOOD_HEART_LEVEL, music: { track: 'chase', bpm: 126 }, sky: '#7fc98a' },
   { ...AUTUMN_VILLAGE_LEVEL, music: { track: 'village', bpm: 116 }, sky: '#f2c890' },

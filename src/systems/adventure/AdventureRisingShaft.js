@@ -191,7 +191,7 @@ export class AdventureRisingShaft {
       const playing = audio.track === this.tune.file;
       if (on && !playing) audio.startRecording(this.tune);
       else if (playing && !on && inRoom) { audio.fadeOutMusic(TUNE.endFadeS); this.quiet = true; } // the top: it fades away
-      else if ((playing || this.quiet) && !inRoom) { this.quiet = false; if (this.level.music) audio.startMusic(this.level.music); }
+      else if ((playing || this.quiet) && !inRoom) { this.quiet = false; this.scene.startLevelMusic(); }
     }
     if (this.water) {
       const pouring = inRoom && (this.state === 'pouring' || this.state === 'rising');

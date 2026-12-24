@@ -75,7 +75,7 @@ import { cameraBottom } from '../systems/adventure/cameraFloor.js';
 import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
-import { ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
+import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
 import { AdventureSpeech } from '../systems/adventure/AdventureSpeech.js';
 import { AdventureDoors } from '../systems/adventure/AdventureDoors.js';
 import { areaBox } from '../systems/adventure/areas.js';
@@ -379,9 +379,16 @@ export class AdventureScene extends Phaser.Scene {
     }
   }
 
+  // The level's music: a composed track, or one of the owner's recorded tunes (`recording`).
+  startLevelMusic() {
+    const { music } = this.level;
+    if (music?.recording) this.audio.startRecording(ADVENTURE_RECORDINGS[music.recording]);
+    else if (music) this.audio.startMusic(music);
+  }
+
   // The level's music, and its own sound under it, if it has one (`ambience`: the forest's).
   startLevelSound() {
-    this.audio.startMusic(this.level.music);
+    this.startLevelMusic();
     const sound = ADVENTURE_SOUNDS[this.level.ambience];
     if (sound) this.audio.startAmbience(this.level.ambience, sound, sound.volume);
   }

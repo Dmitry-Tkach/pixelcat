@@ -18,6 +18,7 @@ describe('the adventure: recorded music', () => {
   it('knows every tune a level asks for', () => {
     for (const level of ADVENTURE_LEVELS) {
       if (level.shaft?.music) expect(ADVENTURE_RECORDINGS[level.shaft.music], level.id).toBeDefined();
+      if (level.music?.recording) expect(ADVENTURE_RECORDINGS[level.music.recording], level.id).toBeDefined();
     }
   });
 
@@ -161,5 +162,13 @@ describe('a recorded sound effect', () => {
       if (effect.standIn) expect(SOUNDS[effect.standIn], name).toBeDefined();
     }
     expect(readFileSync('src/systems/adventure/AdventureRisingShaft.js', 'utf8')).toContain("'stoneSplash'");
+  });
+});
+
+describe("the forest level's music", () => {
+  it('is the owner\'s recorded tune, played whole, over and over', () => {
+    const forest = ADVENTURE_LEVELS.find((l) => l.id === 'wood-1');
+    expect(forest.music).toEqual({ recording: 'forest-level' });
+    expect(ADVENTURE_RECORDINGS['forest-level'].loop).toBeUndefined(); // the whole tune
   });
 });
