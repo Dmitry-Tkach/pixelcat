@@ -47,7 +47,7 @@ describe('The Rising Shaft rules', () => {
   });
 
   it("keeps the helpers' stones coming as often, though they go to the pile and back", () => {
-    expect(pileWait(1, 500)).toBe(helperWait(1) - 500);
+    expect(pileWait(1, 200)).toBe(helperWait(1) - 200);
     expect(pileWait(1, 99999)).toBe(SHAFT.helpers.pileMinMs);
   });
 
