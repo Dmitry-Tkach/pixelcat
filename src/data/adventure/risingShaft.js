@@ -25,9 +25,10 @@
 //   the last breaks it and it falls (the owner's wish: cover once, never a safe place to wait in).
 //   It's whole again when Pix is back at the checkpoint.
 // stone: how often Rocco drops one (ms between, from the foot to the top: quicker as he rises), how
-//   long he holds it up first, its shadow showing where it'll land (warnMs, likewise), how hard it
-//   falls (px a second, a second: slow, the owner's wish, so there's time to see them coming, but
-//   many of them), and its size (px across: the biggest; the owner's stones are
+//   long he holds it up first, its shadow showing where it'll land (warnMs, likewise: no longer than
+//   his Lift move, the owner's wish: they throw without waiting), how hard it falls (px a second, a
+//   second: slow, the owner's wish, so there's time to see them coming, its shadow still showing,
+//   but many of them), and its size (px across: the biggest; the owner's stones are
 //   big and small, data/adventure/towerTrapArt.js). Each drops straight down from where
 //   it's held, so its shadow never moves.
 //   gapMs: no two stones let go closer together than this, so there's always a way out between them.
@@ -51,7 +52,7 @@ export const SHAFT = {
   steer: 260,
   raftHits: 3,
   shelfHits: 1,
-  stone: { everyMs: [600, 300], warnMs: [1000, 550], gravity: 400, size: 56, gapMs: 350 },
+  stone: { everyMs: [600, 300], warnMs: [500, 500], gravity: 250, size: 56, gapMs: 350 },
   rocco: { speed: 200, run: 330 },
   helpers: { count: 3, from: 0.35, lastFrom: 0.6, speed: 400, everyMs: [1000, 500], lead: 110, wide: 2.2, pileMinMs: 150 },
   decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },

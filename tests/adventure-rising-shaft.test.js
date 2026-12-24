@@ -17,10 +17,11 @@ describe('The Rising Shaft rules', () => {
     expect(shaftProgress(30, 10, 20)).toBeCloseTo(0.5);
   });
 
-  it('drops stones quicker, with less warning, nearer the top', () => {
+  it('drops stones quicker nearer the top, held up no longer than it takes to lift them', () => {
     const low = stonePace(0), high = stonePace(1);
     expect(high.everyMs).toBeLessThan(low.everyMs);
-    expect(high.warnMs).toBeLessThan(low.warnMs);
+    expect(high.warnMs).toBeLessThanOrEqual(low.warnMs);
+    expect(low.warnMs).toBeLessThanOrEqual(500); // the owner's wish: they throw without waiting
   });
 
   it('gives him time to steer clear of every stone: its warning and fall move the raft past it', () => {
