@@ -21,6 +21,14 @@ export const ADVENTURE_RECORDINGS = {
     source: 'images/audio/forest-level/anbilight-sound.mp3',
     file: 'assets/adventure/music/forest-level.m4a',
   },
+  // The owl level's music (autumn-3, the Storm Owl's: the owner's, 2026-12-24). It repeats itself
+  // every 66.1 s: its opening once, then 0:48.85 to 1:54.97 over and over (the loop finder's best:
+  // notes 0.93, beats over the fade 0.91).
+  'owl-level': {
+    source: 'images/audio/autumn-level/owl-ambilight-sound.mp3',
+    file: 'assets/adventure/music/owl-level.m4a',
+    loop: { start: 48.85, end: 114.971, fade: 1.6 },
+  },
   // The opening story's, in the village (data/adventure/storyOpening.js STORY_MUSIC): the owner's
   // 33 s, made for its three village shots, played once (it ends by itself).
   'story-village': {

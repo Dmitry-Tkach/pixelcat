@@ -172,3 +172,11 @@ describe("the forest level's music", () => {
     expect(ADVENTURE_RECORDINGS['forest-level'].loop).toBeUndefined(); // the whole tune
   });
 });
+
+describe("the owl level's music", () => {
+  it("is the owner's recorded tune, looping where it repeats", () => {
+    const owl = ADVENTURE_LEVELS.find((l) => l.id === 'autumn-3');
+    expect(owl.music).toEqual({ recording: 'owl-level' });
+    expect(ADVENTURE_RECORDINGS['owl-level'].loop.end - ADVENTURE_RECORDINGS['owl-level'].loop.start).toBeCloseTo(66.1, 1);
+  });
+});

@@ -19,7 +19,7 @@ export const ADVENTURE_LEVELS = [
   { ...WOOD_HEART_LEVEL, music: { track: 'chase', bpm: 126 }, sky: '#7fc98a' },
   { ...AUTUMN_VILLAGE_LEVEL, music: { track: 'village', bpm: 116 }, sky: '#f2c890' },
   { ...AUTUMN_DAM_LEVEL, music: { track: 'village', bpm: 120 }, sky: '#f2c890' },
-  { ...AUTUMN_STORM_LEVEL, music: { track: 'chase', bpm: 124 }, sky: '#f2c890' },
+  { ...AUTUMN_STORM_LEVEL, music: { recording: 'owl-level' }, sky: '#f2c890' },
 ];
 
 // Every image a world uses, by its name in public/assets/adventure/<world>.
