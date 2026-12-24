@@ -344,6 +344,9 @@ if (level.shaft) {
       const block = await sizeOf('shaft-pillar-foot');
       const balcony = shaftBalcony(level.shaft, TILE, (await sizeOf('shaft-pillar')).w, block.w);
       if (balcony) for (const x of balcony.blocks) comps.push(await piece('shaft-pillar-foot', x, balcony.y, 0, 0));
+      // Rocco's balloon, tied off its end (as AdventureRoccoBalloon lays it): its rope left out here.
+      const { balloon } = level.shaft;
+      if (balloon && existsSync(art('rocco-balloon'))) comps.push(await piece('rocco-balloon', balloon.col * TILE - SHAFT_FIT.balloon.rimX, balloon.row * TILE - SHAFT_FIT.balloon.rimY, 0, 0));
     }
     if (pipe && existsSync(art('shaft-pipe-bend'))) {
       // As the game lays it (AdventureRisingShaft.makePipe): one piece, the bend, out of the pillar.

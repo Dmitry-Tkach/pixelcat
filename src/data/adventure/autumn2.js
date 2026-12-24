@@ -391,7 +391,8 @@ export const AUTUMN_DAM_LEVEL = {
     // along the balcony (`away`: a column), out of sight.
     stair: { cols: [315, 318], top: 4, bottom: CLIFF_TOP },
     pile: { col: 313 },
-    away: BALCONY.cols[1], // and off its end: they leap (AdventureRisingShaft.fleeing)
+    away: BALCONY.cols[1], // and at its end they jump into Rocco's balloon (the owner's wish), tied off it:
+    balloon: { col: BALCONY.cols[1] + 4, row: CLIFF_TOP + 1.85 }, // its basket's rim's middle (AdventureRoccoBalloon.js)
     // As in the owner's picture: the window over Rocco's beam, a flag each side, lanterns down the
     // walls between the shelves (the left ones out of the water pouring from the pipe), ivy over the
     // pillars' tops (col, row: each picture's top middle).

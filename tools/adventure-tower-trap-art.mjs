@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DOOR_PIPE_SHEET, SHAFT_BITS, TOWER_TRAP_PIECES, TOWER_TRAP_SHEET } from '../src/data/adventure/towerTrapArt.js';
+import { BALLOON_SHEET, DOOR_PIPE_SHEET, SHAFT_BITS, TOWER_TRAP_PIECES, TOWER_TRAP_SHEET } from '../src/data/adventure/towerTrapArt.js';
 import { blobs } from './sheetPieces.mjs';
 import { crop, looped } from './kitPieces.mjs';
 
@@ -31,6 +31,12 @@ const STONE_REACH = 7;
 const SMOOTH = 12;
 const EDGE = 3;
 const DARK = { r: 26, g: 19, b: 16 };
+// The balloon's basket split (a piece's `basket`): in each column of its rim's box, the basket's
+// dark inside is a run of INSIDE brightness (at least INSIDE.run px tall, going down); the rim's
+// front edge starts where it ends. The edge is smoothed (the middle value over EDGE_SMOOTH columns
+// each way), and a column where no inside shows (a rope over the rim) takes its neighbours' line.
+const INSIDE = { from: 25, to: 100, run: 12 };
+const EDGE_SMOOTH = 10;
 
 // Each sheet, read and cleared of haze; a sheet not drawn yet is left out (its pieces keep their
 // stand-ins in the game).
@@ -113,7 +119,47 @@ function doorPart(p, part) {
   return { pixels: out, w: p.w, h: p.h };
 }
 
-const sheets = { parts: await readSheet(join(ROOT, TOWER_TRAP_SHEET)), 'door-pipe': await readSheet(join(ROOT, DOOR_PIPE_SHEET)) };
+// The balloon's basket's front wall (BASKET above): its drawing with all but what's under the rim's
+// front edge cleared. `rim` is the box looked in, in the drawing's px.
+function basketFront(p, [x0, x1, y0, y1]) {
+  const lum = (x, y) => { const i = (y * p.w + x) * 4; return p.pixels[i + 3] < 128 ? -1 : (p.pixels[i] + p.pixels[i + 1] + p.pixels[i + 2]) / 3; };
+  const edge = [];
+  for (let x = x0; x <= x1; x++) {
+    let run = 0, found = null;
+    for (let y = y0; y <= y1 && found === null; y++) {
+      const l = lum(x, y);
+      if (l >= INSIDE.from && l <= INSIDE.to) run++;
+      else { if (run >= INSIDE.run) found = y; run = 0; }
+    }
+    edge.push(found);
+  }
+  // Gaps take the line between the found columns either side (or the nearest, at the ends).
+  const known = edge.map((y, i) => (y === null ? null : i)).filter((i) => i !== null);
+  if (known.length < edge.length / 3) throw new Error(`the basket's rim wasn't found in ${[x0, x1, y0, y1]}`);
+  const filled = edge.map((y, i) => {
+    if (y !== null) return y;
+    const before = known.filter((k) => k < i).at(-1), after = known.find((k) => k > i);
+    if (before === undefined) return edge[after];
+    if (after === undefined) return edge[before];
+    return edge[before] + (edge[after] - edge[before]) * (i - before) / (after - before);
+  });
+  const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+  const smooth = filled.map((_, i) => Math.round(middle(filled.slice(Math.max(0, i - EDGE_SMOOTH), i + EDGE_SMOOTH + 1))));
+  const out = Buffer.from(p.pixels);
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const front = x >= x0 && x <= x1 && y >= smooth[x - x0];
+    if (!front) out[(y * p.w + x) * 4 + 3] = 0;
+  }
+  const mid = Math.round((x0 + x1) / 2);
+  console.log(`rocco-balloon-front: the rim's front edge at y ${smooth[mid - x0]} in the middle (x ${mid}), ${known.length} of ${edge.length} columns found`);
+  return { pixels: out, w: p.w, h: p.h };
+}
+
+const sheets = {
+  parts: await readSheet(join(ROOT, TOWER_TRAP_SHEET)),
+  'door-pipe': await readSheet(join(ROOT, DOOR_PIPE_SHEET)),
+  balloon: await readSheet(join(ROOT, BALLOON_SHEET)),
+};
 if (!sheets.parts) {
   console.log('No tower-trap.png yet: the Rising Shaft keeps its stand-ins');
 } else {
@@ -121,10 +167,11 @@ if (!sheets.parts) {
 
   // The piece's own pixels, cropped to its drawing (plus PAD), from its box: across only (`keep`
   // 'rows': its top and bottom kept as cut; 'cols': its sides), for a part of a longer piece.
-  const trimmed = (p, keep) => {
-    let x0 = p.w, y0 = p.h, x1 = -1, y1 = -1;
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
-      if (p.pixels[(y * p.w + x) * 4 + 3] < 128) continue;
+  // `like`: crop to another drawing's box instead (the basket's front, to the whole balloon's).
+  const trimmed = (p, keep, like = p) => {
+    let x0 = like.w, y0 = like.h, x1 = -1, y1 = -1;
+    for (let y = 0; y < like.h; y++) for (let x = 0; x < like.w; x++) {
+      if (like.pixels[(y * like.w + x) * 4 + 3] < 128) continue;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
     if (keep === 'rows') { y0 = PAD; y1 = p.h - 1 - PAD; }
@@ -190,6 +237,13 @@ if (!sheets.parts) {
       continue;
     }
     let piece = crop(sheet, x, y, w, h);
+    if (def.basket) {
+      // Both parts cut to the whole drawing's box, so they line up.
+      const whole = piece;
+      if (def.basket === 'front') piece = basketFront(piece, def.rim);
+      await saved(trimmed(piece, undefined, whole), name, def.scale);
+      continue;
+    }
     if (def.door) piece = doorPart(piece, def.door);
     // A box cut through a piece (the pillar's, the beam's, the pipe's parts) keeps its cut edges:
     // only its own sides are trimmed, across it. The door's three parts keep the whole door's box,

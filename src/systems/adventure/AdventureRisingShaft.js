@@ -7,6 +7,7 @@ import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
 import { arcLanding, crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stonePace, throwSpeed, throwStand } from './risingShaft.js';
+import { RoccoBalloon } from './AdventureRoccoBalloon.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
@@ -44,9 +45,11 @@ const SHELF = { shakeMs: 160, shake: 3, fall: 420, spin: 25, fallMs: 900, cracke
 // (ms) Rocco shouts his lines (the taunt, calling his helpers); how far apart (px) the helpers wait
 // at the stone pile.
 const THROWERS = { walkAbove: 25, shoutMs: 1800, pileApart: 44 };
-// At the end of their way off (the balcony's end, the zip line taking Pix down), they leap off in a
-// panic: up at `up` px a second, on at their run, falling under `gravity`, turning `spin` degrees a
+// At the end of their way off (the balcony's end), they jump into Rocco's balloon (level.shaft.balloon,
+// AdventureRoccoBalloon.js) and float away. With no balloon, they leap off in a panic: up at `up` px a second, on at their run, falling under `gravity`, turning `spin` degrees a
 // second, till they've fallen `gone` px (out of sight).
+// Where the balloon's rope is tied: px in from the balcony's end, and up from its floor.
+const BALLOON_TIE = { inset: 8, up: 40 };
 const LEAP = { up: -380, gravity: 1400, spin: 260, gone: 900 };
 // Their way out (the stair, shaftDressing.js shaftWay), until the owner draws it: a wooden stair
 // drawn in code (its two sides, `side` px thick, and a step every `step` px down); and the stone
@@ -135,6 +138,7 @@ export class AdventureRisingShaft {
     this.inside = this.way.route.at(-1).x; // the pillar's inner face, on the beam: where the stair's way comes in
     this.makeWay();
     this.makeBalcony();
+    this.makeBalloon();
     this.throwers = [
       { kind: 'rocco', look: this.rocco, ch: ROCCO },
       ...Array.from({ length: SHAFT.helpers.count }, (_, i) => ({
@@ -364,6 +368,7 @@ export class AdventureRisingShaft {
       else if (this.roccoT.throwMs > 0) this.roccoT.throwMs -= ms;
     }
     if (this.state === 'top') this.fleeing(ms);
+    this.balloon?.update(ms);
     this.fall(ms, cat, raft);
   }
 
@@ -789,6 +794,7 @@ export class AdventureRisingShaft {
       t.leap = null;
       this.act(t, 'Run');
     }
+    this.balloon?.expect(this.throwers.length);
   }
 
   // A runner's way off (px points): from where he is, along the beam to the doorway (if he's still
@@ -816,7 +822,9 @@ export class AdventureRisingShaft {
       t.fleeS += SHAFT.rocco.run * dt;
       const at = pointAlong(t.flee, t.fleeS);
       t.look.setPosition(at.x, at.y).setFlipX(at.dir < 0);
-      if (t.fleeS >= pathLength(t.flee)) t.leap = { vx: SHAFT.rocco.run * (t.look.flipX ? -1 : 1), vy: LEAP.up, fromY: t.look.y };
+      if (t.fleeS < pathLength(t.flee)) continue;
+      if (this.balloon?.ready) { this.balloon.board(t); t.flee = null; } // into the basket: the balloon has him now
+      else t.leap = { vx: SHAFT.rocco.run * (t.look.flipX ? -1 : 1), vy: LEAP.up, fromY: t.look.y };
     }
   }
 
@@ -871,6 +879,15 @@ export class AdventureRisingShaft {
 
   // The stone balcony outside the top doorways (shaftDressing.js shaftBalcony): what he stands on
   // is its tiles (hidden: level.hiddenTiles), the picture the owner's stones, corbels under them.
+  // Rocco's balloon, tied off the balcony's end (level.shaft.balloon: its basket's rim's middle, in
+  // tiles), its rope tied by the balcony's end, on the zip line's pole.
+  makeBalloon() {
+    const { balloon, balcony } = this.def;
+    if (!balloon || !balcony) return;
+    this.balloon = new RoccoBalloon(this.scene, { x: balloon.col * TILE, y: balloon.row * TILE },
+      { x: (balcony.cols[1] + 1) * TILE - BALLOON_TIE.inset, y: balcony.row * TILE - BALLOON_TIE.up });
+  }
+
   makeBalcony() {
     const { scene } = this;
     const key = scene.art(BALCONY.block);

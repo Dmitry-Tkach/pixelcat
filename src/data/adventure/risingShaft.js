@@ -101,6 +101,21 @@ export function shaftProblems(level) {
     if (row !== shaft.stair.bottom) errors.push("the balcony must be on the stair's foot's row");
     if (to < shaft.stair.cols[1] + 1 || to < shaft.away) errors.push("the balcony must reach past the stair's foot and where they run off to");
     if (!(level.hiddenTiles ?? []).some((h) => h.row === row && h.cols[0] <= from && h.cols[1] >= to)) errors.push("the balcony's tiles must be hidden (level.hiddenTiles): its picture is what shows");
+    // Rocco's balloon (systems/adventure/AdventureRoccoBalloon.js; `col`, `row`: its basket's rim's
+    // middle, in tiles): tied off the balcony's end, out in the open sky, its rim a little under the
+    // balcony's floor, so they jump down into it from where they run off to.
+    const balloon = shaft.balloon;
+    if (balloon) {
+      const edge = to + 1, floor = row;
+      if (shaft.away !== to) errors.push("with a balloon, they run off to the balcony's end, to jump into it");
+      if (balloon.col < edge + BALLOON_REACH.clear || balloon.col > edge + BALLOON_REACH.far) errors.push(`the balloon's basket must hang ${BALLOON_REACH.clear} to ${BALLOON_REACH.far} tiles past the balcony's end`);
+      if (balloon.row < floor || balloon.row > floor + BALLOON_REACH.below) errors.push(`the balloon's rim must be up to ${BALLOON_REACH.below} tiles under the balcony's floor`);
+    }
   }
   return errors;
 }
+
+// Where the balloon can hang (tiles): its basket's middle this far past the balcony's end, at least
+// (its basket's half width and a gap, for the rope it's tied by) and at most (a jump they make), and
+// its rim up to this far under the balcony's floor.
+export const BALLOON_REACH = { clear: 2.5, far: 4.5, below: 2 };

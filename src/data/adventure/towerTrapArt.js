@@ -6,6 +6,9 @@
 export const TOWER_TRAP_SHEET = 'images/levels/autumn/tower-trap/tower-trap.png';
 // The owner's second sheet: the tower's door and the pipe the water pours from.
 export const DOOR_PIPE_SHEET = 'images/levels/autumn/tower-trap/door-pipe.png';
+// The owner's balloon (2026-12-24): Rocco's gang get away in it at the end (systems/adventure/
+// AdventureRoccoBalloon.js). One drawing, its basket drawn empty.
+export const BALLOON_SHEET = 'images/levels/autumn/tower-trap/balloon.png';
 
 // Each piece: box: where it is on the sheet [x, y, w, h] (px); scale: how big it's shown, of its
 // drawing (never over 1: art isn't shown bigger than drawn); and how it's made:
@@ -15,7 +18,12 @@ export const DOOR_PIPE_SHEET = 'images/levels/autumn/tower-trap/door-pipe.png';
 //   sheet: 'door-pipe': from the second sheet (DOOR_PIPE_SHEET), not the first;
 //   door: the door's drawing split in three: 'arch' (its stone arch, always there), 'leaf' (the
 //     wooden door, which swings shut) and 'dark' (the doorway's dark inside, the leaf's shape);
-//   across: true: a cut through a longer piece, its sides kept as cut (the pipe: repeated).
+//   across: true: a cut through a longer piece, its sides kept as cut (the pipe: repeated);
+//   sheet: 'balloon': from the balloon's drawing (BALLOON_SHEET);
+//   basket: the balloon split, so the rats stand IN its basket: 'all' (the whole drawing, behind
+//     them) and 'front' (only the basket's front wall, from its rim's front edge down, over them),
+//     both cut to one box, so they line up. `rim` [x0, x1, y0, y1]: where the tool looks for the
+//     rim's front edge, in the drawing's px: the basket's dark inside ends on it.
 // The pipe is cut from the middle of its straight piece, from one iron band to the next, so it
 // repeats to any length; its bend ends in the mouth the water pours from; its flange is where it
 // comes out of the pillar. The door is shown 3 tiles tall, as its doorway is.
@@ -47,6 +55,8 @@ export const TOWER_TRAP_PIECES = {
   'shaft-pipe': { sheet: 'door-pipe', box: [1001, 205, 274, 180], scale: 0.3, across: true },
   'shaft-pipe-bend': { sheet: 'door-pipe', box: [790, 478, 380, 440], scale: 0.3 },
   'shaft-pipe-flange': { sheet: 'door-pipe', box: [1285, 505, 210, 310], scale: 0.3 },
+  'rocco-balloon': { sheet: 'balloon', box: [0, 0, 1024, 1536], scale: 0.4, basket: 'all' },
+  'rocco-balloon-front': { sheet: 'balloon', box: [0, 0, 1024, 1536], scale: 0.4, basket: 'front', rim: [200, 830, 1120, 1215] },
 };
 
 // Where the door's and the pipe's pictures meet, in their own pixels as cut (measured from them;
@@ -54,10 +64,13 @@ export const TOWER_TRAP_PIECES = {
 // - the door: the wooden door's hinge side (its leftmost column: it swings shut from there);
 // - the bend (the pipe, one piece, the owner's wish: out of the pillar, its straight piece and
 //   flange no longer shown): its arm's middle, and its mouth's middle and bottom (where the water
-//   pours from).
+//   pours from);
+// - the balloon (both its parts, cut to one box): its basket's rim's middle, where its front edge
+//   is (the rats stand in the basket from there).
 export const SHAFT_FIT = {
   door: { hinge: 28 },
   bend: { arm: 27, mouthX: 31, mouthY: 114 },
+  balloon: { rimX: 162, rimY: 469 },
 };
 
 // How many stone bits the sheet has (shaft-bit-1 to -N): the tool checks it finds them all.

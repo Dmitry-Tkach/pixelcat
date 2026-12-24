@@ -6,6 +6,9 @@ import { areaAt, areaBox, areaProblems, doorAt } from '../src/systems/adventure/
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { readAdventureMap } from '../src/systems/adventureMap.js';
+import { balloonRise, boardArc } from '../src/systems/adventure/roccoBalloon.js';
+import { ROCCO } from '../src/data/adventure/rocco.js';
+import { RAT_HELPER } from '../src/data/adventure/ratHelper.js';
 
 // The Rising Shaft (data/adventure/risingShaft.js): the water rises steadily, the raft is steered
 // across the shaft, Rocco's stones come quicker as Pix rises but always with a warning he can dodge.
@@ -383,5 +386,53 @@ describe('areas and doors', () => {
     expect(areaProblems({ ...level, doors: [{ at: { cols: [3, 3], row: 1 }, to: { col: 2, row: 1 } }] })).toHaveLength(1); // the same area
     expect(areaProblems({ ...level, doors: [{ at: { cols: [3, 3], row: 1 }, to: { col: 7, row: 2 } }] })).toHaveLength(1); // in the ground
     expect(areaProblems({ ...level, areas: [...level.areas, { id: 'c', cols: [4, 6], rows: [0, 0] }] }).length).toBeGreaterThan(0);
+  });
+});
+
+// Rocco's balloon (systems/adventure/AdventureRoccoBalloon.js): the gang get away in it at the end.
+describe("the Rising Shaft: Rocco's balloon", () => {
+  const dam = ADVENTURE_LEVELS.find((level) => level.id === 'autumn-2');
+
+  it('jumps each rat into the basket in a curve, from where he is to his place', () => {
+    const from = { x: 0, y: 600 }, to = { x: 200, y: 680 };
+    expect(boardArc(from, to, 0, 70)).toEqual(from);
+    const end = boardArc(from, to, 1, 70);
+    expect(end.x).toBeCloseTo(to.x);
+    expect(end.y).toBeCloseTo(to.y);
+    // His highest: 70 px over the higher end (the balcony's), never lower than that.
+    let top = Infinity;
+    for (let k = 0; k <= 1; k += 0.01) top = Math.min(top, boardArc(from, to, k, 70).y);
+    expect(top).toBeCloseTo(530, 0);
+  });
+
+  it('rises slowly at first, then steadily, drifting on as it goes', () => {
+    const rules = { accel: 80, top: 190, drift: 0.4 };
+    expect(balloonRise(0, rules)).toEqual({ dx: 0, dy: -0 });
+    const early = balloonRise(1000, rules), later = balloonRise(10000, rules), more = balloonRise(11000, rules);
+    expect(early.dy).toBeCloseTo(-40);
+    expect(later.dy - more.dy).toBeCloseTo(190); // its top speed, a second
+    expect(more.dx).toBeCloseTo(-more.dy * 0.4);
+  });
+
+  it('hangs off the balcony\'s end, and they run off to its end to jump in', () => {
+    expect(shaftProblems(dam)).toEqual([]);
+    const { balcony } = dam.shaft;
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, balloon: { col: balcony.cols[1] + 2, row: balcony.row } } })).toHaveLength(1); // too close
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, balloon: { col: balcony.cols[1] + 4, row: balcony.row - 1 } } })).toHaveLength(1); // over the floor
+    expect(shaftProblems({ ...dam, shaft: { ...dam.shaft, away: balcony.cols[1] - 2 } })).not.toEqual([]);
+  });
+
+  it('is split so the rats stand in its basket, and it fits the room', async () => {
+    const [back, front] = await Promise.all(['rocco-balloon', 'rocco-balloon-front'].map(alphaOf));
+    expect([front.w, front.h]).toEqual([back.w, back.h]); // one box: they line up
+    const { rimX, rimY } = SHAFT_FIT.balloon;
+    // Its front wall starts at the rim's front edge, in the middle: nothing of it above.
+    expect(Math.abs(columnSpan(front, rimX)[0] - rimY)).toBeLessThanOrEqual(3);
+    expect(columnSpan(back, rimX)[0]).toBeLessThan(rimY - 300); // the whole balloon over it, in the other
+    // Deep enough: Rocco and his helpers stand on nothing over its bottom, their heads over its rim.
+    const depth = columnSpan(front, rimX - 40)[1] - rimY; // beside its middle: the cut rope hangs under that
+    for (const ch of [ROCCO, RAT_HELPER]) expect(ch.height - 64).toBeLessThan(depth);
+    // In the room, under its top.
+    expect(dam.shaft.balloon.row * 64 - rimY).toBeGreaterThan(0);
   });
 });
