@@ -27,6 +27,9 @@ const inSpot = (routes, { cols, rows }) => {
   return false;
 };
 
+
+// How long the route tests may take (ms): each finds every way through the level at each stage.
+const ROUTES_MS = 20000;
 describe("The Hidden Dam's raft and Sidi's levers", () => {
   it("leaves the levers to Sidi: on the dam's top, each over the gate it opens", () => {
     const { gates } = damLayout(dam.dam, { w: DAM_ART.width, h: 0 }, TILE);
@@ -44,7 +47,7 @@ describe("The Hidden Dam's raft and Sidi's levers", () => {
     for (const stage of [0, 1, 2]) expect(reaches(at(stage), CLIFF), `stage ${stage}`).toBe(false);
     expect(reaches(at(3), CLIFF)).toBe(true);
     expect(adventureRoutes(dam).stage).toBe(3); // and the checker, pulling them as he gets there, ends there
-  });
+  }, ROUTES_MS); // routes over the whole level, at each stage: a little over the usual 5 s on the owner's Mac
 
   it('stops at each rock until its lever, and passes it once the water has risen', () => {
     DAM_PUZZLE.rocks.forEach((rock, i) => {
