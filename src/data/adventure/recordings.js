@@ -65,14 +65,14 @@ export const ADVENTURE_SOUNDS = {
     loop: { start: 2, end: 28.9, fade: 1.5 },
     volume: 0.6,
   },
-  // The forest's birds and leaves, all through the forest level (wood-1's `ambience`). The owner's
-  // file is very quiet (21 dB under the waterfall's), so its copy is made louder.
+  // The forest's birds and leaves, all through the forest level (wood-1's `ambience`): the owner's
+  // second take (2026-12-24). Looped between two quiet moments, before its fade at the end; as soft
+  // under the music as the first take was (its copy about -33 dB).
   forest: {
-    source: 'images/audio/forest-sound-ambilight.mp3',
+    source: 'images/audio/forest-sound-ambilight-2.mp3',
     file: 'assets/adventure/sounds/forest.m4a',
-    loop: { start: 3.5, end: 109, fade: 3 },
-    boost: 15,
-    volume: 0.8,
+    loop: { start: 5.5, end: 51, fade: 3 },
+    volume: 0.3,
   },
   // The forest by its waterfall, all through Mill Falls (wood-2's `ambience`): 1.5 minutes of the
   // owner's 4.8, looped, to keep the game light.
