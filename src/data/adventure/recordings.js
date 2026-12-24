@@ -1,11 +1,20 @@
 // The adventure's recorded music (the owner's own tunes, as audio files), for scenes that have a tune
 // of their own instead of the level's composed one (data/music.js). Each: `source`, the owner's file
-// (never changed); `file`, the copy the game plays (public/), made smaller by
-// tools/adventure-music.mjs (part of npm run assets) at RECORDING_KBPS.
+// (never changed); `file`, the copy the game plays (public/), made by tools/adventure-music.mjs (part
+// of npm run assets) at RECORDING_KBPS; and `loop`, as game music is: its opening plays once, then
+// the part from `start` to `end` (seconds) over and over, with no gap (audio/adventureTune.js). The
+// copy ends at `end`: what's after it is never heard. Over its last `fade` seconds the tool blends it
+// into what comes just before `start`, so the jump back is never heard (the owner's tunes don't
+// repeat exactly, sample for sample). Loop points are found by tools/adventure-music-loop.mjs.
 export const ADVENTURE_RECORDINGS = {
   // The Rising Shaft's (autumn-2): from the tower's door shutting behind Pix till he's out of the room.
-  'tower-trap': { source: 'images/audio/tower-trap.mp3', file: 'assets/adventure/music/tower-trap.m4a' },
+  // Its build-up once, then 0:32.5 to 2:39.3 (the owner's 5 minutes shortened, their wish).
+  'tower-trap': {
+    source: 'images/audio/tower-trap.mp3',
+    file: 'assets/adventure/music/tower-trap.m4a',
+    loop: { start: 32.51, end: 159.341, fade: 1.6 },
+  },
 };
 
-// The copies' quality: AAC at this many kbit a second, good for music, a third of the owner's file's size.
-export const RECORDING_KBPS = 128;
+// The copies' quality: AAC at this many kbit a second (the owner's wish: lighter; still good music).
+export const RECORDING_KBPS = 96;

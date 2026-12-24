@@ -1,23 +1,42 @@
 // Makes the copies of the adventure's recorded music the game plays (data/adventure/recordings.js):
-// each owner's file made into AAC at RECORDING_KBPS, smaller to download, in public/. The owner's file
-// is only read. Uses macOS's own afconvert; elsewhere, or with no change to the owner's file since the
-// copy was made, the copy is kept as it is.
+// each owner's file cut at its loop's end, its last moments blended into what comes just before the
+// loop's start (so the jump back is never heard), and made into AAC at RECORDING_KBPS, in public/.
+// The owner's file is only read. Uses macOS's own afconvert (to read the owner's file and to write
+// the copy); elsewhere, or with nothing changed since the copy was made, the copy is kept as it is.
 // Run: node tools/adventure-music.mjs (part of npm run assets).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADVENTURE_RECORDINGS, RECORDING_KBPS } from '../src/data/adventure/recordings.js';
+import { readWav, wavBytes } from './wavFile.mjs';
+import { looped } from './musicLoop.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const RATE = 44100;
 const hasAfconvert = (() => { try { execFileSync('which', ['afconvert'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+const dataFile = join(ROOT, 'src', 'data', 'adventure', 'recordings.js');
 
-for (const [name, { source, file }] of Object.entries(ADVENTURE_RECORDINGS)) {
+for (const [name, { source, file, loop }] of Object.entries(ADVENTURE_RECORDINGS)) {
   const from = join(ROOT, source), to = join(ROOT, 'public', file);
   if (!existsSync(from)) { console.log(`${name}: no ${source} yet`); continue; }
-  if (existsSync(to) && statSync(to).mtimeMs >= statSync(from).mtimeMs) { console.log(`${name}: up to date`); continue; }
+  const newest = Math.max(statSync(from).mtimeMs, statSync(dataFile).mtimeMs, statSync(fileURLToPath(import.meta.url)).mtimeMs);
+  if (existsSync(to) && statSync(to).mtimeMs >= newest) { console.log(`${name}: up to date`); continue; }
   if (!hasAfconvert) { console.log(`${name}: afconvert (macOS) is needed to make ${file}: kept as it is`); continue; }
   mkdirSync(dirname(to), { recursive: true });
-  execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', String(RECORDING_KBPS * 1000), from, to]);
-  console.log(`${name}: ${(statSync(from).size / 1e6).toFixed(1)} MB -> ${(statSync(to).size / 1e6).toFixed(1)} MB`);
+  const work = mkdtempSync(join(tmpdir(), 'adventure-music-'));
+  try {
+    let input = from;
+    if (loop) {
+      execFileSync('afconvert', ['-f', 'WAVE', '-d', `LEI16@${RATE}`, from, join(work, 'whole.wav')]);
+      const { samples, channels } = readWav(readFileSync(join(work, 'whole.wav')));
+      writeFileSync(join(work, 'looped.wav'), wavBytes(looped(samples, channels, RATE, loop), channels, RATE));
+      input = join(work, 'looped.wav');
+    }
+    execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', String(RECORDING_KBPS * 1000), input, to]);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  console.log(`${name}: ${(statSync(from).size / 1e6).toFixed(1)} MB -> ${(statSync(to).size / 1e6).toFixed(1)} MB${loop ? `, looping ${loop.start} s to ${loop.end} s` : ''}`);
 }

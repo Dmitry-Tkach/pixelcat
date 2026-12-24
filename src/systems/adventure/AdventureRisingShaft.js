@@ -10,6 +10,7 @@ import { arcLanding, crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, p
 import { RoccoBalloon } from './AdventureRoccoBalloon.js';
 import { areaAt } from './areas.js';
 import { ADVENTURE_RECORDINGS } from '../../data/adventure/recordings.js';
+import { AdventureTune } from '../../audio/adventureTune.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
@@ -162,6 +163,7 @@ export class AdventureRisingShaft {
     this.level = level;
     this.room = areaAt(level, def.cols[0], def.top);
     this.tune = ADVENTURE_RECORDINGS[def.music] ?? null;
+    if (this.tune) AdventureTune.preload(this.tune.file); // fetched now, to be ready in the tower
   }
 
   // The tower's tune plays while he's in its room, once it's begun (the door shut behind him, or the
@@ -174,7 +176,7 @@ export class AdventureRisingShaft {
     const here = areaAt(this.level, Math.floor(cat.body.center.x / TILE), Math.floor(cat.body.center.y / TILE));
     const on = here === this.room && (this.door?.locked || this.state !== 'still');
     const playing = audio.track === this.tune.file;
-    if (on && !playing) audio.startRecording(this.tune.file);
+    if (on && !playing) audio.startRecording(this.tune);
     else if (!on && playing && this.level.music) audio.startMusic(this.level.music);
   }
 

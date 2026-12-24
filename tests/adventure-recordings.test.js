@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
 import { ADVENTURE_RECORDINGS } from '../src/data/adventure/recordings.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
+import { AdventureTune } from '../src/audio/adventureTune.js';
+import { TAIL, looped } from '../tools/musicLoop.mjs';
 
 // The adventure's recorded music (data/adventure/recordings.js): each tune's copy is there for the game
 // to play, smaller than the owner's file, and every scene's tune is one of them.
@@ -9,7 +11,7 @@ describe('the adventure: recorded music', () => {
   it('has each copy the game plays, made smaller', () => {
     for (const { source, file } of Object.values(ADVENTURE_RECORDINGS)) {
       expect(existsSync(`public/${file}`), file).toBe(true);
-      if (existsSync(source)) expect(statSync(`public/${file}`).size).toBeLessThan(statSync(source).size);
+      if (existsSync(source)) expect(statSync(`public/${file}`).size).toBeLessThan(statSync(source).size / 4);
     }
   });
 
@@ -17,5 +19,74 @@ describe('the adventure: recorded music', () => {
     for (const level of ADVENTURE_LEVELS) {
       if (level.shaft?.music) expect(ADVENTURE_RECORDINGS[level.shaft.music], level.id).toBeDefined();
     }
+  });
+
+  it('loops each tune after its opening, its fade inside it', () => {
+    for (const { loop } of Object.values(ADVENTURE_RECORDINGS)) {
+      if (!loop) continue;
+      expect(loop.start).toBeGreaterThan(loop.fade); // the blend's music, before the loop's start, is there
+      expect(loop.end - loop.start).toBeGreaterThan(60); // long enough not to tire
+    }
+  });
+});
+
+describe('a tune made ready to loop', () => {
+  // One channel, 10 samples a second: a ramp, so every sample says where it's from.
+  const rate = 10;
+  const music = Int16Array.from({ length: 100 }, (_, i) => i * 100);
+  const loop = { start: 3, end: 8, fade: 1 };
+  const out = looped(music, 1, rate, loop);
+
+  it('ends at the loop, with the loop\'s start after it, and keeps its opening as it was', () => {
+    expect(out.length).toBe((loop.end + TAIL) * rate);
+    expect([...out.subarray(0, 70)]).toEqual([...music.subarray(0, 70)]);
+    expect([...out.subarray(80)]).toEqual([...music.subarray(30, 35)]); // the tail: the loop's start
+  });
+
+  it('blends its last moments into the music just before the loop\'s start', () => {
+    // Its last sample is all the one just before the loop's start (sample 29): jumping back to 30 goes on.
+    expect(out[79]).toBe(music[29]);
+    // On the way, a blend of the two: between them.
+    expect(out[75]).toBeLessThan(music[75]);
+    expect(out[75]).toBeGreaterThan(music[25]);
+  });
+
+  it('refuses a loop outside the music', () => {
+    expect(() => looped(music, 1, rate, { start: 0.5, end: 8, fade: 1 })).toThrow();
+    expect(() => looped(music, 1, rate, { start: 3, end: 20, fade: 1 })).toThrow();
+  });
+});
+
+describe('a tune playing', () => {
+  // A stand-in for the browser's sound: a clock, and sources that do nothing.
+  const fakeCtx = () => ({
+    currentTime: 0,
+    decodeAudioData: () => new Promise(() => {}),
+    createBufferSource: () => ({ connect() {}, disconnect() {}, start() {}, stop() {} }),
+  });
+
+  it('plays its opening once, then goes round its loop', () => {
+    const ctx = fakeCtx();
+    const tune = new AdventureTune(ctx, {}, { file: 'nowhere.m4a', loop: { start: 30, end: 150 } });
+    tune.buffer = { duration: 150.5 };
+    tune.play();
+    ctx.currentTime = 20;
+    expect(tune.position()).toBeCloseTo(20); // in its opening
+    ctx.currentTime = 160;
+    expect(tune.position()).toBeCloseTo(40); // past its end: round again from 30
+  });
+
+  it('goes on from where it was paused', () => {
+    const ctx = fakeCtx();
+    const tune = new AdventureTune(ctx, {}, { file: 'nowhere.m4a', loop: { start: 30, end: 150 } });
+    tune.buffer = { duration: 150.5 };
+    tune.play();
+    ctx.currentTime = 50;
+    tune.pause();
+    expect(tune.offset).toBeCloseTo(50);
+    ctx.currentTime = 500; // a long pause
+    tune.resume();
+    ctx.currentTime = 510;
+    expect(tune.position()).toBeCloseTo(60);
   });
 });
