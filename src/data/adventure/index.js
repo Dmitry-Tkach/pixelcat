@@ -15,7 +15,7 @@ export const ADVENTURE_LEVELS = [
   // A level's music: one of the game's composed tracks (data/music.js, at its bpm), or one of the
   // owner's recorded tunes (`recording`, data/adventure/recordings.js).
   { ...WOOD_LEVEL, music: { recording: 'forest-level' }, sky: '#8fd18f' },
-  { ...WOOD_MILL_LEVEL, music: { track: 'village', bpm: 122 }, sky: '#9fdc9a' },
+  { ...WOOD_MILL_LEVEL, music: { recording: 'forest-level' }, sky: '#9fdc9a' }, // the forest's tune too (the owner's wish)
   { ...WOOD_HEART_LEVEL, music: { track: 'chase', bpm: 126 }, sky: '#7fc98a' },
   { ...AUTUMN_VILLAGE_LEVEL, music: { track: 'village', bpm: 116 }, sky: '#f2c890' },
   { ...AUTUMN_DAM_LEVEL, music: { track: 'village', bpm: 120 }, sky: '#f2c890' },

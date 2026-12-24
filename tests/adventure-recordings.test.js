@@ -167,8 +167,7 @@ describe('a recorded sound effect', () => {
 
 describe("the forest level's music", () => {
   it('is the owner\'s recorded tune, played whole, over and over', () => {
-    const forest = ADVENTURE_LEVELS.find((l) => l.id === 'wood-1');
-    expect(forest.music).toEqual({ recording: 'forest-level' });
+    for (const id of ['wood-1', 'wood-2']) expect(ADVENTURE_LEVELS.find((l) => l.id === id).music, id).toEqual({ recording: 'forest-level' });
     expect(ADVENTURE_RECORDINGS['forest-level'].loop).toBeUndefined(); // the whole tune
   });
 });
