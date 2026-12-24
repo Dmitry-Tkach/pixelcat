@@ -10,6 +10,7 @@ import { MUSIC_TRACKS } from '../data/music.js';
 import { SOUNDS } from '../data/sounds.js';
 import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
 import { TRANSCRIBED } from '../data/adventure/towerTrapSynth.js';
+import { playToneCopy } from '../audio/adventureToneCopy.js';
 
 const SEAM_BEFORE = 5; // s before a loop's end the seam jump starts
 const FADE_SECONDS = 3;
@@ -28,22 +29,36 @@ const showSwitches = () => {
 };
 showSwitches();
 const on = (id, fn) => { el(id).onclick = () => { audio.unlock(); fn(); showSwitches(); }; };
-on('music', () => audio.toggleMusic());
+on('music', () => { audio.toggleMusic(); if (toneCopy) audio.fadeMusic(audio.settings.music ? 0.55 : 0); });
 on('sound', () => audio.toggleSound());
-on('pause', () => { audio.pauseMusic(); status('Paused'); });
+on('pause', () => { stopTone(); audio.pauseMusic(); status('Paused'); });
 on('resume', () => { audio.resumeMusic(); status('Playing'); });
 on('fade', () => { audio.fadeOutMusic(FADE_SECONDS); status(`Fading out over ${FADE_SECONDS} s`); });
-on('stop', () => { audio.stopMusic(); status('Stopped'); });
+on('stop', () => { stopTone(); audio.stopMusic(); status('Stopped'); });
 
 // ----- Composed music -----
-// The tracks, and the synth's copy of the tower's tune (at its own pace: the bpm box is left out).
+// The tracks, and the copies of the tower's tune: the game's synth's, and Tone.js's (richer
+// instruments, a room round them; audio/adventureToneCopy.js), both at its own pace (the bpm box is
+// left out), looping as the game's recording does.
 const COPY = 'tower-trap (synth copy)';
-el('track').append(new Option(COPY, COPY));
+const TONE = 'tower-trap (Tone.js copy)';
+el('track').append(new Option(TONE, TONE), new Option(COPY, COPY));
+let toneCopy = null;
+const stopTone = () => { toneCopy?.stop(); toneCopy = null; };
 for (const track of Object.keys(MUSIC_TRACKS)) el('track').append(new Option(track, track));
-el('track').onchange = () => { el('bpm').disabled = el('track').value === COPY; };
+el('track').onchange = () => { el('bpm').disabled = [COPY, TONE].includes(el('track').value); };
 el('track').onchange();
-on('playTrack', () => {
+on('playTrack', async () => {
+  stopTone();
   if (el('track').value === COPY) return playCopy();
+  if (el('track').value === TONE) {
+    audio.stopMusic();
+    audio.fadeMusic(audio.settings.music ? 0.55 : 0);
+    status('Loading Tone.js…');
+    toneCopy = await playToneCopy(audio.ctx, audio.musicBus, TRANSCRIBED, { loop: ADVENTURE_RECORDINGS['tower-trap'].loop });
+    status("Playing the Tone.js copy of the tower tune");
+    return;
+  }
   audio.startMusic({ track: el('track').value, bpm: +el('bpm').value });
   audio.setDanger(el('danger').checked);
   status(`Playing ${el('track').value} at ${el('bpm').value} bpm`);
@@ -70,7 +85,7 @@ for (const [id, rec] of Object.entries(ADVENTURE_RECORDINGS)) {
   t.className = 'time';
   el('tunes').append(row(
     name(id),
-    button('Play', () => { audio.startRecording(rec); status(`Playing ${id}`); }),
+    button('Play', () => { stopTone(); audio.startRecording(rec); status(`Playing ${id}`); }),
     button(`Hear the loop's seam (${SEAM_BEFORE} s before it)`, () => {
       if (!playingTune(rec.file)) audio.startRecording(rec);
       const go = () => (playingTune(rec.file)?.buffer ? jump(playingTune(rec.file), rec.loop.end - SEAM_BEFORE) : setTimeout(go, 100));
