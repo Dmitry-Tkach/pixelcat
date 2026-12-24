@@ -3,6 +3,7 @@ import { SOUNDS } from '../data/sounds.js';
 import { MusicSequencer } from './MusicSequencer.js';
 import { AdventureTune } from './adventureTune.js';
 import { AdventureEffects } from './adventureEffects.js';
+import { recordingVolume } from '../data/adventure/recordings.js';
 import { compileTrack } from './notes.js';
 import { playLayers } from './synth.js';
 
@@ -108,6 +109,7 @@ export class AudioManager {
     this.sequencer.halt();
     this.stopRecording();
     const gain = this.ctx.createGain();
+    gain.gain.value = recordingVolume(recording); // every tune as loud as the others
     gain.connect(this.musicBus);
     this.recording = { file: recording.file, gain, tune: new AdventureTune(this.ctx, gain, recording) };
     this.setDanger(false);

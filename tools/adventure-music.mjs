@@ -27,6 +27,7 @@ for (const [name, { source, file, loop, boost, trim }] of Object.entries({ ...AD
   if (!hasAfconvert) { console.log(`${name}: afconvert (macOS) is needed to make ${file}: kept as it is`); continue; }
   mkdirSync(dirname(to), { recursive: true });
   const work = mkdtempSync(join(tmpdir(), 'adventure-music-'));
+  let loudness;
   try {
     let input = from;
     if (loop || boost || trim) {
@@ -39,8 +40,14 @@ for (const [name, { source, file, loop, boost, trim }] of Object.entries({ ...AD
       input = join(work, 'looped.wav');
     }
     execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', String(RECORDING_KBPS * 1000), input, to]);
+    // Its loudness (RMS, dB), for its `loudness` in recordings.js.
+    execFileSync('afconvert', ['-f', 'WAVE', '-d', `LEI16@${RATE}`, to, join(work, 'copy.wav')]);
+    const { samples: copy } = readWav(readFileSync(join(work, 'copy.wav')));
+    let sum = 0;
+    for (const v of copy) sum += (v / 32768) ** 2;
+    loudness = (10 * Math.log10(sum / copy.length)).toFixed(1);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  console.log(`${name}: ${(statSync(from).size / 1e6).toFixed(1)} MB -> ${(statSync(to).size / 1e6).toFixed(1)} MB${loop ? `, looping ${loop.start} s to ${loop.end} s` : ''}${boost ? `, ${boost} dB louder` : ''}${trim ? ', trimmed' : ''}`);
+  console.log(`${name}: ${(statSync(from).size / 1e6).toFixed(1)} MB -> ${(statSync(to).size / 1e6).toFixed(1)} MB${loop ? `, looping ${loop.start} s to ${loop.end} s` : ''}${boost ? `, ${boost} dB louder` : ''}${trim ? ', trimmed' : ''}, loudness ${loudness} dB`);
 }

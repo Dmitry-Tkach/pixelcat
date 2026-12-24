@@ -180,3 +180,22 @@ describe("the owl level's music", () => {
     expect(ADVENTURE_RECORDINGS['owl-level'].loop.end - ADVENTURE_RECORDINGS['owl-level'].loop.start).toBeCloseTo(66.1, 1);
   });
 });
+
+describe('every recorded tune as loud as the others', async () => {
+  const { RECORDING_LOUDNESS, recordingVolume } = await import('../src/data/adventure/recordings.js');
+
+  it('brings each measured tune to the same loudness, never louder than it is', () => {
+    for (const [name, tune] of Object.entries(ADVENTURE_RECORDINGS)) {
+      expect(tune.loudness, name).toBeDefined();
+      const v = recordingVolume(tune);
+      expect(v).toBeLessThanOrEqual(1);
+      if (tune.loudness > RECORDING_LOUDNESS) expect(tune.loudness + 20 * Math.log10(v)).toBeCloseTo(RECORDING_LOUDNESS, 5);
+    }
+    expect(recordingVolume({ loudness: RECORDING_LOUDNESS - 5 })).toBe(1); // a quiet one isn't made louder
+    expect(recordingVolume({})).toBe(1);
+  });
+
+  it('plays the owl level\'s tune well under half as loud as it was', () => {
+    expect(recordingVolume(ADVENTURE_RECORDINGS['owl-level'])).toBeLessThan(0.5);
+  });
+});

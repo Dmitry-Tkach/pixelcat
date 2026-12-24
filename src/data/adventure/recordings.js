@@ -6,6 +6,18 @@
 // `once`, a tune made to end, played through once. The copy ends at `end`: what's after it is never heard. Over its last `fade` seconds the tool blends it
 // into what comes just before `start`, so the jump back is never heard (the owner's tunes don't
 // repeat exactly, sample for sample). Loop points are found by tools/adventure-music-loop.mjs.
+//
+// Every tune plays at the same loudness (RECORDING_LOUDNESS: the owner's wish, 2026-12-24, so the
+// game's sounds, shots and jumps, are heard over it): `loudness` is its own (its copy's, measured as
+// RMS, dB: tools/adventure-music.mjs prints it), and recordingVolume() brings it down to it.
+export const RECORDING_LOUDNESS = -16.5;
+
+/** The volume (0 to 1) that plays `recording` at RECORDING_LOUDNESS; 1 for one not measured, or quieter. */
+export function recordingVolume(recording) {
+  if (recording.loudness === undefined) return 1;
+  return Math.min(1, 10 ** ((RECORDING_LOUDNESS - recording.loudness) / 20));
+}
+
 export const ADVENTURE_RECORDINGS = {
   // The Rising Shaft's (autumn-2): from the tower's door shutting behind Pix till he's out of the room.
   // Its build-up once, then 0:32.5 to 2:39.3 (the owner's 5 minutes shortened, their wish).
@@ -13,6 +25,7 @@ export const ADVENTURE_RECORDINGS = {
     source: 'images/audio/tower-trap.mp3',
     file: 'assets/adventure/music/tower-trap.m4a',
     loop: { start: 32.51, end: 159.341, fade: 1.6 },
+    loudness: -11.7,
   },
   // The forest level's music (wood-1, Into the Roots: the owner's, 2026-12-24). It doesn't repeat
   // itself anywhere a loop could join unheard (tools/adventure-music-loop.mjs found nothing close),
@@ -20,6 +33,7 @@ export const ADVENTURE_RECORDINGS = {
   'forest-level': {
     source: 'images/audio/forest-level/anbilight-sound.mp3',
     file: 'assets/adventure/music/forest-level.m4a',
+    loudness: -12.9,
   },
   // The owl level's music (autumn-3, the Storm Owl's: the owner's, 2026-12-24). It repeats itself
   // every 66.1 s: its opening once, then 0:48.85 to 1:54.97 over and over (the loop finder's best:
@@ -28,6 +42,7 @@ export const ADVENTURE_RECORDINGS = {
     source: 'images/audio/autumn-level/owl-ambilight-sound.mp3',
     file: 'assets/adventure/music/owl-level.m4a',
     loop: { start: 48.85, end: 114.971, fade: 1.6 },
+    loudness: -8.4,
   },
   // The opening story's, in the village (data/adventure/storyOpening.js STORY_MUSIC): the owner's
   // 33 s, made for its three village shots, played once (it ends by itself).
@@ -35,6 +50,7 @@ export const ADVENTURE_RECORDINGS = {
     source: 'images/audio/story-willage.mp3',
     file: 'assets/adventure/music/story-village.m4a',
     once: true,
+    loudness: -15.1,
   },
 };
 
