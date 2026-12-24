@@ -69,6 +69,7 @@ export const SHAFT_LINES = {
   cracked: 'Your raft is cracking!',
   broke: 'Your raft broke!',
   end: 'Rocco: "Out of rocks?! Next time, cat!"',
+  escaped: 'Rocco: "He got out! RUN!"',
 };
 
 // What's wrong with a level's shaft, as messages.

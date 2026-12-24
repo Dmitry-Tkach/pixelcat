@@ -6,7 +6,7 @@ import { onShelf, shaftBalcony, shaftDressing, shaftPipe, shaftShelves, shaftWay
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
-import { crackRaft, dropAllowed, helperAim, helpersAt, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stoneFallMs, stonePace } from './risingShaft.js';
+import { crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stoneFallMs, stonePace } from './risingShaft.js';
 
 // The Rising Shaft in a level (data/adventure/risingShaft.js; its rules systems/adventure/
 // risingShaft.js): the water filling the shaft once Sidi has turned its lever and Pix is on the raft,
@@ -279,6 +279,8 @@ export class AdventureRisingShaft {
         this.hint(SHAFT_LINES.flood, 2000);
       }
     }
+    // He's got out before the water's at the top: they stop throwing and run, there and then.
+    if (this.state !== 'top' && outOfShaft(cat.body.center.x, this.def, TILE)) this.reachTop(SHAFT_LINES.escaped);
     if (this.state === 'rising') {
       this.ms += ms;
       const row = shaftWater(this.surface, this.def.top, this.ms);
@@ -645,12 +647,13 @@ export class AdventureRisingShaft {
     }
   }
 
-  // The water's at the top: Rocco, out of stones, runs off along his beam and away.
-  reachTop() {
+  // The water's at the top (or Pix is out of the shaft: `line`, what Rocco shouts): Rocco and his
+  // helpers stop throwing, and run off along the beam and away; the water stops.
+  reachTop(line = SHAFT_LINES.end) {
     this.state = 'top';
     if (this.pour) this.scene.tweens.add({ targets: Object.values(this.pour).filter(Boolean), alpha: 0, duration: POUR.fadeMs });
     for (const t of this.throwers) for (const look of [t.held?.look, t.held?.shadow]) look?.destroy();
-    this.hint(SHAFT_LINES.end, 2600);
+    this.hint(line, 2600);
     // Everyone runs off: out the doorway, down the stair and away along the clifftop.
     for (const t of this.throwers) {
       t.held = null;

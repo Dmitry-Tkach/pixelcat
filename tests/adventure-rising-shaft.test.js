@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
-import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
+import { crackRaft, dropAllowed, outOfShaft, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
 import { onShelf, shaftBalcony, shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
 import { areaAt, areaBox, areaProblems, doorAt } from '../src/systems/adventure/areas.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
@@ -15,6 +15,14 @@ describe('The Rising Shaft rules', () => {
     expect(shaftWater(30, 10, 5000)).toBeCloseTo(30 - 5 * SHAFT.rowsPerSecond);
     expect(shaftWater(30, 10, 1e6)).toBe(10);
     expect(shaftProgress(30, 10, 20)).toBeCloseTo(0.5);
+  });
+
+  it('knows when Pix is out of the shaft (they stop throwing and run then)', () => {
+    const shaft = ADVENTURE_LEVELS.find((level) => level.id === 'autumn-2').shaft;
+    const edge = (shaft.cols[1] + 1) * 64;
+    expect(outOfShaft(edge - 10, shaft, 64)).toBe(false); // still over the water
+    expect(outOfShaft(edge + 10, shaft, 64)).toBe(true); // in the doorway
+    expect(outOfShaft(shaft.balcony.cols[0] * 64 + 100, shaft, 64)).toBe(true); // on the balcony
   });
 
   it('drops stones quicker nearer the top, held up no longer than it takes to lift them', () => {

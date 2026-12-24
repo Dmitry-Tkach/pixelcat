@@ -7,6 +7,16 @@ export function shaftWater(surface, top, ms, rules = SHAFT) {
   return Math.max(top, surface - (ms / 1000) * rules.rowsPerSecond);
 }
 
+/**
+ * Whether Pix is out of the shaft (his middle, px): past its right edge, in the right pillar's
+ * doorway or out on the balcony (the pillar's solid under its doorways, and the left one's all
+ * wall). Then Rocco and his helpers stop throwing and run off at once (the owner's wish), however
+ * high the water is.
+ */
+export function outOfShaft(x, shaft, tile) {
+  return x > (shaft.cols[1] + 1) * tile;
+}
+
 /** How far up it is: 0 at its start, 1 at the top. */
 export function shaftProgress(surface, top, row) {
   return Math.max(0, Math.min(1, (surface - row) / (surface - top)));
