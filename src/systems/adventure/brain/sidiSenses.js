@@ -7,12 +7,11 @@ import { tagsOf } from './targetTags.js';
  * Her targets: the things near Pix she could do something to, as plain targets: { ref (the thing
  * itself), tags, x, y, distance (cells from Pix), neighbours (other enemies within `crowd` cells of
  * it) }. `things`: [{ ref, type, info, x, y, stunned }],
- * dead and frozen ones already left out. Further from Pix than `reach` cells, a thing isn't seen,
- * unless it says `always` (a set piece's, in view however far: the Rising Shaft's Rocco).
+ * dead and frozen ones already left out. Further from Pix than `reach` cells, a thing isn't seen.
  */
 export function senseTargets(pix, things, { tile, reach, crowd }) {
-  const near = things.map((t) => ({ ...t, distance: Math.hypot(t.x - pix.x, t.y - pix.y) / tile })).filter((t) => t.always || t.distance <= reach);
-  const enemies = near.filter((t) => t.type !== 'job' && t.type !== 'thrower');
+  const near = things.map((t) => ({ ...t, distance: Math.hypot(t.x - pix.x, t.y - pix.y) / tile })).filter((t) => t.distance <= reach);
+  const enemies = near.filter((t) => t.type !== 'job');
   return near.map((t) => ({
     ref: t.ref,
     tags: tagsOf(t),

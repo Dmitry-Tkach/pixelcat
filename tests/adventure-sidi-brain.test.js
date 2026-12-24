@@ -63,15 +63,6 @@ describe("Sidi's brain", () => {
   };
   const choice = (things, context) => decide(things, context).best?.action.id ?? null;
 
-  it("draws the Rising Shaft's Rocco off, however far up he is, and never fights him", () => {
-    const rocco = at(0, { type: 'thrower', y: -25 * TILE, always: true });
-    expect(choice([rocco])).toBe('distract');
-    expect(choice([rocco], { energy: 0 })).toBe('distract'); // free
-    expect(choice([rocco], { resting: true })).toBe(null); // not again until she's rested
-    expect(tagsOf({ type: 'thrower' })).toEqual(['thrower']); // no enemy: no strike, no bomb
-    expect(choice([{ ...rocco, always: false }])).toBe(null); // only a set piece's is seen from afar
-  });
-
   it('punches an enemy alone, and bombs a group', () => {
     expect(choice([walker(4)])).toBe('strike');
     expect(choice([walker(4), walker(5)])).toBe('bomb');
@@ -116,7 +107,7 @@ describe("Sidi's brain", () => {
     for (const action of SIDI_ACTIONS) {
       for (const { name } of action.considers ?? []) expect(SIDI_CONSIDERATIONS[name], `${action.id}: ${name}`).toBeTypeOf('function');
     }
-    expect(SIDI_ACTIONS.map((a) => a.id).sort()).toEqual(['bomb', 'decoy', 'distract', 'job', 'strike']);
+    expect(SIDI_ACTIONS.map((a) => a.id).sort()).toEqual(['bomb', 'decoy', 'job', 'strike']);
     expect(sidiAction('strike').label).toBe('Strike!');
   });
 });

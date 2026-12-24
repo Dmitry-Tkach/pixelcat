@@ -290,9 +290,6 @@ export class AdventureSidi {
     }
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     if (job) things.push({ ref: job, type: 'job', x: this.cat.x, y: this.cat.y });
-    // A set piece's thrower she can draw off (the Rising Shaft's Rocco): in view however far up.
-    const thrower = scene.shaft?.decoyTarget();
-    if (thrower) things.push({ ref: scene.shaft, type: 'thrower', x: thrower.x, y: thrower.y, always: true });
     return things;
   }
 
@@ -303,7 +300,6 @@ export class AdventureSidi {
       strike: (enemy) => this.startStrike(enemy),
       bomb: (enemy) => this.startBomb(enemy),
       decoy: (gunner) => this.startDecoy(gunner),
-      distract: (piece) => this.startDistract(piece),
     };
   }
 
@@ -509,6 +505,29 @@ export class AdventureSidi {
     });
   }
 
+  // ----- Guarding (a set piece's: the Rising Shaft's stones) -----
+
+  /** Whether she's free to guard Pix: the level playing, no camera shot, nothing else to do. */
+  canGuard() {
+    const { scene } = this;
+    return scene.playing && !scene.shots?.playing && !this.busy && !this.dizzy;
+  }
+
+  /** How long (ms) she'd take to punch something at `point`: her flight to above it, and her dive. */
+  strikeMs(point) {
+    const start = strikeStart(this.sprite.x, { x: point.x, top: point.y }, TILE);
+    return flightMs({ x: this.sprite.x, y: this.sprite.y }, start) + strikeDiveMs();
+  }
+
+  /**
+   * Punches something that moves (`spot()`: { x, top, middle } where it is now, or null once it's
+   * gone): her air strike's dive, following it. onHit(): what her fist does (true if it hit).
+   */
+  smash(spot, onHit) {
+    this.busy = 'strike';
+    this.dive(spot, onHit);
+  }
+
   // ----- The decoy -----
 
   startDecoy(gunner) {
@@ -524,28 +543,9 @@ export class AdventureSidi {
     });
   }
 
-  /**
-   * Draws a set piece's thrower off (the Rising Shaft's Rocco: piece.decoyPlan): she flies to its
-   * spot by his head and buzzes there, teasing, for its time; while she does (decoy, decoyFor),
-   * he shoos her and starts no stone. Then she rests, as after any decoy.
-   */
-  startDistract(piece) {
-    this.busy = 'decoy';
-    const plan = piece.decoyPlan(this.cat);
-    this.flyTo(plan, () => {
-      this.decoy = true;
-      this.decoyFor = piece;
-      this.face(plan.faceX - plan.x);
-      this.play('Cheer');
-      this.swayTween = this.scene.tweens.add({ targets: this.sprite, x: plan.x + plan.sway, duration: plan.swayMs / 2, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.after(plan.ms, () => this.endDecoy(plan.restMs));
-    });
-  }
-
   endDecoy(restMs = SIDI_HELP.decoy.restMs) {
     this.stopAll();
     this.decoy = false;
-    this.decoyFor = null;
     this.dizzy = false;
     this.sprite.setAngle(0);
     this.restUntil = this.scene.time.now + restMs;

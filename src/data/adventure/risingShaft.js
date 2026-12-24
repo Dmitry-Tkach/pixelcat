@@ -47,10 +47,11 @@
 //   their stones (from `from` to the top: their trip there and back is taken off their wait at the
 //   pile, never under pileMinMs).
 //   The last joins later, from `lastFrom` of the way up: it gets harder as he rises.
-// decoy: Sidi buzzing round Rocco's head (the help key, data/adventure/sidiBrain.js 'distract'):
-//   for `ms` no one starts a new stone (stones already held up still drop); she hovers `above` rows
-//   over the beam, `side` columns to his side, swaying `sway` px; then she rests `restMs`.
+// guard: Sidi guarding Pix (the owner's wish, 2026-12-24): every `everyMs` (from the water's start,
+//   then from each save) she punches a falling stone that would land on the raft or on Pix, the one
+//   landing soonest that she can still reach: her flight up and her dive, with `spareMs` to spare.
 export const SHAFT = {
+  guard: { everyMs: 5000, spareMs: 250 },
   leadMs: 700,
   restartMs: 2500,
   rowsPerSecond: 0.6,
@@ -60,7 +61,6 @@ export const SHAFT = {
   stone: { everyMs: [600, 300], warnMs: [500, 500], gravity: 160, size: 56, gapMs: 350, throw: { down: 80, aside: 110, reach: 200 } },
   rocco: { speed: 200, run: 330 },
   helpers: { count: 3, from: 0.35, lastFrom: 0.6, speed: 400, everyMs: [1000, 500], lead: 110, wide: 2.2, pileMinMs: 150 },
-  decoy: { ms: 3500, above: 2.2, side: 0.9, sway: 46, swayMs: 600, restMs: 7000 },
 };
 
 // The Rising Shaft's lines: what Rocco says, in a speech bubble over his head ({ who, text }:
@@ -72,11 +72,11 @@ export const SHAFT_LINES = {
   rally: { who: 'rocco', text: "Come on, guys, let's do it!" },
   helpers: { who: 'rocco', text: 'Boys! More rocks!' },
   lastHelper: { who: 'rocco', text: 'Everybody! ROCKS!' },
-  decoy: { who: 'rocco', text: 'Shoo! Get away from me, you pest!' },
   cracked: 'Your raft is cracking!',
   broke: 'Your raft broke!',
   end: { who: 'rocco', text: 'Out of rocks?! Next time, cat!' },
   escaped: { who: 'rocco', text: 'He got out! RUN!' },
+  saved: { who: 'sidi', text: 'Got it, Pix!' }, // her first save (SHAFT.guard)
 };
 
 // What's wrong with a level's shaft, as messages.

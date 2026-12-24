@@ -8,12 +8,10 @@
 //   shooter  it shoots (it can be drawn to shoot at a decoy)
 //   stunned  dizzy already
 //   job      one of Sidi's call spots
-//   thrower  a set piece's stone thrower (the Rising Shaft's Rocco): drawn off by a decoy, never
-//            fought (he's no enemy: no strike, no bomb)
 // A kind's data can add its own (`tags`, in its entry in data/adventure/enemies.js, gunners.js...).
 
 /**
- * The tags of a thing, from a plain description: { type ('walker', 'gunner', 'bird', 'job' or 'thrower'), info
+ * The tags of a thing, from a plain description: { type ('walker', 'gunner', 'bird' or 'job'), info
  * (its kind's data, if any), stunned }.
  */
 export function tagsOf({ type, info, stunned = false }) {
@@ -23,7 +21,6 @@ export function tagsOf({ type, info, stunned = false }) {
   if (type === 'gunner') tags.push('shooter');
   if (type === 'bird') tags.push('enemy', 'air', 'soft');
   if (type === 'job') tags.push('job');
-  if (type === 'thrower') tags.push('thrower');
   if (stunned) tags.push('stunned');
   for (const tag of info.tags ?? []) if (!tags.includes(tag)) tags.push(tag);
   return tags;
