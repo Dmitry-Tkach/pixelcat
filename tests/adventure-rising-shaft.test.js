@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHAFT, shaftProblems } from '../src/data/adventure/risingShaft.js';
 import { crackRaft, dropAllowed, helperAim, helpersAt, helperWait, pathLength, pileWait, pointAlong, roccoStep, shelfAt, shaftProgress, shaftWater, steerRaft, stoneFallMs, stonePace } from '../src/systems/adventure/risingShaft.js';
-import { shaftBalcony, shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
+import { onShelf, shaftBalcony, shaftShelves, shaftWay } from '../src/systems/adventure/shaftDressing.js';
 import { areaAt, areaBox, areaProblems, doorAt } from '../src/systems/adventure/areas.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
@@ -224,6 +224,15 @@ describe("The Rising Shaft's look", () => {
     for (const [first, last] of [rats, out]) for (let r = first; r <= last; r++) expect(hidden).not.toContain(`${inner},${r}`);
     expect(hidden).toContain(`${outer},12`); // open sky beside it now: the whole wall is the picture
     expect(hidden).toContain(`${inner},12`);
+  });
+
+  it("knows the plants and vines on each shelf, so they fall with it", () => {
+    const shelf = { cells: [[295, 18], [296, 18], [297, 18]] };
+    expect(onShelf(shelf, { x: 296 * 64 + 32 + 14, y: 18 * 64 + 6, hang: false }, 64)).toBe(true); // a plant on its top
+    expect(onShelf(shelf, { x: 295 * 64 + 20, y: 19 * 64 - 10, hang: true }, 64)).toBe(true); // a vine under it
+    expect(onShelf(shelf, { x: 298 * 64 + 32, y: 18 * 64 + 6, hang: false }, 64)).toBe(false); // beside it
+    expect(onShelf(shelf, { x: 296 * 64 + 32, y: 19 * 64 + 6, hang: false }, 64)).toBe(false); // a row under it
+    expect(onShelf(shelf, { x: 296 * 64 + 32, y: 18 * 64 - 10, hang: true }, 64)).toBe(false); // a vine from the row over it
   });
 
   it('puts a stone balcony outside the top doorways, with open sky under it, down to the land', () => {

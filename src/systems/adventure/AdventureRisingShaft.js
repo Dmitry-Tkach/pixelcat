@@ -2,7 +2,7 @@ import { TILE } from '../adventureMap.js';
 import { SHAFT, SHAFT_LINES } from '../../data/adventure/risingShaft.js';
 import { FLOAT } from './pools.js';
 import { WATERFALL } from '../../data/adventure/millArt.js';
-import { shaftBalcony, shaftDressing, shaftPipe, shaftShelves, shaftWay, towerFront } from './shaftDressing.js';
+import { onShelf, shaftBalcony, shaftDressing, shaftPipe, shaftShelves, shaftWay, towerFront } from './shaftDressing.js';
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
@@ -544,8 +544,21 @@ export class AdventureRisingShaft {
     scene.audio.playSfx('islandBreak');
     this.burst(shelf.x + shelf.w / 2, shelf.y + 10, BITS.count);
     if (!look) return;
-    scene.tweens.add({ targets: look, x: look.x + SHELF.shake, duration: SHELF.shakeMs / 4, yoyo: true, repeat: 1,
-      onComplete: () => scene.tweens.add({ targets: look, y: look.y + SHELF.fall, angle: (shelf.x < this.minX + TILE ? 1 : -1) * SHELF.spin, alpha: 0, duration: SHELF.fallMs, ease: 'Quad.easeIn' }) });
+    const carry = () => this.carryDecor(shelf);
+    scene.tweens.add({ targets: look, x: look.x + SHELF.shake, duration: SHELF.shakeMs / 4, yoyo: true, repeat: 1, onUpdate: carry,
+      onComplete: () => scene.tweens.add({ targets: look, y: look.y + SHELF.fall, angle: (shelf.x < this.minX + TILE ? 1 : -1) * SHELF.spin, alpha: 0, duration: SHELF.fallMs, ease: 'Quad.easeIn', onUpdate: carry }) });
+  }
+
+  // A shelf's plants and vines kept on it as it shakes, turns and falls: each where it grew on it,
+  // turned with it (`tilt`: AdventureAmbience sways it from there), and fading with it.
+  carryDecor(shelf) {
+    const look = shelf.picture;
+    const turn = look.rotation, cos = Math.cos(turn), sin = Math.sin(turn);
+    for (const d of shelf.decor ?? []) {
+      const dx = d.startX - look.startX, dy = d.startY - look.startY;
+      d.setPosition(look.x + dx * cos - dy * sin, look.y + dx * sin + dy * cos).setAlpha(look.alpha);
+      d.tilt = look.angle;
+    }
   }
 
   // Every shelf whole again, where it was (Pix is back at the checkpoint).
@@ -567,6 +580,10 @@ export class AdventureRisingShaft {
       if (!look) continue;
       scene.tweens.killTweensOf(look);
       look.setPosition(look.startX, look.startY).setAngle(0).setAlpha(1).clearTint();
+      for (const d of shelf.decor ?? []) {
+        d.setPosition(d.startX, d.startY).setAlpha(1);
+        d.tilt = 0;
+      }
     }
   }
 
@@ -734,6 +751,9 @@ export class AdventureRisingShaft {
       if (picture.width > shelf.w) picture.setScale(shelf.w / picture.width); // never bigger than drawn
       Object.assign(picture, { startX: picture.x, startY: picture.y }); // where it's mended to
       this.shelves[i].picture = picture;
+      // The plants and vines growing on it (the scene's decoration): they fall with it.
+      this.shelves[i].decor = (scene.decor ?? []).filter((d) => onShelf(shelf, d, TILE));
+      for (const d of this.shelves[i].decor) Object.assign(d, { startX: d.x, startY: d.y });
       for (const [c, r] of shelf.cells) scene.groundLayer.getTileAt(c, r)?.setVisible(false);
     });
     for (const d of decor) {

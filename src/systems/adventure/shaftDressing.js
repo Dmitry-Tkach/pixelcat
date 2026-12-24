@@ -63,6 +63,17 @@ export function shaftShelves(level, tile) {
 }
 
 /**
+ * Whether a piece of the level's own decoration (decorPlacement.js: { x, y, hang }, in px) grows
+ * on this shelf (shaftShelves: its cells): a plant on its top, or a vine under it. They fall with
+ * it when it breaks (the owner's wish), and come back with it. Plants stand on their cell's top,
+ * vines hang from its bottom, each a few px into it, and nudged across less than half a cell.
+ */
+export function onShelf(shelf, { x, y, hang }, tile) {
+  const col = Math.floor(x / tile), row = Math.round(y / tile) - (hang ? 1 : 0);
+  return shelf.cells.some(([c, r]) => c === col && r === row);
+}
+
+/**
  * Rocco's and his helpers' way (level.shaft.stair, pile, away), in px, their feet's points: the
  * landing outside the doorway on the beam (from the pillar's outer face to the stair's top, on the
  * beam's level), the stair (its top and its foot, on the clifftop), the stone pile (its middle, on
