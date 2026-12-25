@@ -24,8 +24,8 @@ level.put(2, 11, '@').put(5, 11, 'b').coins(7, 10, 10)
   .island(25, 31, 4).coins(27, 29, 3).put(30, 3, '*')
   .put(36, 11, 'p')
   // The gunners, on islands ahead.
-  .island(41, 43, 9).put(42, 8, '1')
-  .island(47, 49, 8).put(48, 7, '2')
+  .island(41, 43, 9).put(42, 8, '5')
+  .island(47, 49, 8).put(48, 7, '5')
   .coins(40, 50, 10)
   .put(57, 11, 'E');
 

@@ -85,9 +85,11 @@ const STANDS = new Set(['chest-locked', 'chest-open', 'chest-silver-locked', 'ch
 await shrinkPieces(WOOD, out, STANDS);
 // The elf archer's arrow (data/adventure/gunners.js), from the elves pack's puppet parts. The pack
 // drew it tilted: it's turned to point straight right (the game turns it toward the cat), by the
-// long axis of its pixels, then trimmed and shrunk to ARROW_LENGTH px.
+// long axis of its pixels, then trimmed and shrunk to ARROW_LENGTH px. A soft glow round it
+// (ARROW_GLOW) makes the thin arrow easy to see against the forest; the game adds a streak behind it.
 {
   const ARROW_LENGTH = 46;
+  const ARROW_GLOW = { radius: 4, color: [255, 236, 150], strength: 0.85 };
   const file = join(WORLDS, 'characters', 'elfs', '_SCML', '1', 'arrow.png');
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let n = 0, mx = 0, my = 0;
@@ -102,7 +104,31 @@ await shrinkPieces(WOOD, out, STANDS);
   const tilt = 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI; // its long axis, clockwise from right
   const level = await sharp(file).rotate(-tilt, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
   const trimmed = await sharp(level).trim({ threshold: 1 }).png().toBuffer();
-  await sharp(trimmed).resize({ width: ARROW_LENGTH }).png({ compressionLevel: 9 }).toFile(join(out, 'enemy-arrow.png'));
+  const small = await sharp(trimmed).resize({ width: ARROW_LENGTH }).extend({
+    top: ARROW_GLOW.radius, bottom: ARROW_GLOW.radius, left: ARROW_GLOW.radius, right: ARROW_GLOW.radius, background: { r: 0, g: 0, b: 0, alpha: 0 },
+  }).raw().toBuffer({ resolveWithObject: true });
+  const { data: px, info: size } = small;
+  const glowed = Buffer.alloc(px.length);
+  const r = ARROW_GLOW.radius;
+  for (let y = 0; y < size.height; y++) {
+    for (let x = 0; x < size.width; x++) {
+      // The glow: strongest beside the arrow, fading to nothing `radius` px away.
+      let near = 0;
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const xx = x + dx, yy = y + dy, d = Math.hypot(dx, dy);
+          if (xx < 0 || yy < 0 || xx >= size.width || yy >= size.height || d > r) continue;
+          near = Math.max(near, (px[(yy * size.width + xx) * 4 + 3] / 255) * (1 - d / (r + 1)));
+        }
+      }
+      const i = (y * size.width + x) * 4;
+      const glow = near * ARROW_GLOW.strength, art = px[i + 3] / 255;
+      const a = art + glow * (1 - art);
+      for (let c = 0; c < 3; c++) glowed[i + c] = a ? Math.round((px[i + c] * art + ARROW_GLOW.color[c] * glow * (1 - art)) / a) : 0;
+      glowed[i + 3] = Math.round(a * 255);
+    }
+  }
+  await sharp(glowed, { raw: { width: size.width, height: size.height, channels: 4 } }).png({ compressionLevel: 9 }).toFile(join(out, 'enemy-arrow.png'));
 }
 // The minigun the battle cat can find, in a power-up box: the gun is cut from the frame of him
 // standing with it, the barrel and the gold housing, without his paws and chin, which are grey,

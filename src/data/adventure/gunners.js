@@ -112,6 +112,9 @@ GUNNERS.elfArcher = {
   bullet: 'enemy-arrow',
   noFlash: true, // a bow: no muzzle flash
   throwSound: 'bowShot',
+  // A golden streak behind his arrow, so it's easy to see (systems/adventure/shotTrails.js); the
+  // arrow's picture glows too (tools/adventure-art.mjs).
+  trail: { color: 0xffe38a, everyMs: 18, lifeMs: 220, size: 0.45, alpha: 0.75 },
   hp: 2,
   stompable: true,
   anims: {

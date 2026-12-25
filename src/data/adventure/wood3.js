@@ -27,7 +27,7 @@ level.put(2, 33, '@').put(4, 33, '>').put(7, 33, 'b')
 // calm, then shakes and bites, so each bounce is timed. Built up:
 // (J1) one to play with, then one by a trunk, the only way over it; (J2) thorn pits,
 // crumbling leaves and a dart idol, a crystal on an arch a mushroom reaches; (J3) a breather in old ruins:
-// maces swinging under arches, a rifle gunner, a heart; (J4) mushrooms in a chain, high over water, a
+// maces swinging under arches, an elf archer, a heart; (J4) mushrooms in a chain, high over water, a
 // pterodactyl over the gap, a crystal on the chain and a secret one out of sight above.
 // Then the Rootbreaker's arena, and on to the Heart of the Tree.
 const thorns = (from, to) => { // a thorn pit in the ground: two cells deep, spikes at its bottom
@@ -63,13 +63,13 @@ level.put(88, 33, '%').put(89, 33, '%').put(90, 33, '%')
   .trap('angryMushroom', 103, 33).island(103, 106, 25).put(104, 24, '*');
 
 // ----- J3. Bell Ruins: a checkpoint, two maces swinging under ruined arches over firm ground, a heart,
-// and a rifle gunner on a low ruined tower, four cells up: he can be shot from a jump, or from up on
+// and an elf archer on a low ruined tower, four cells up: he can be shot from a jump, or from up on
 // the tower.
 level.put(110, 33, 'C')
   .island(118, 122, 27).trap('mace', 120, 28, { hanging: true, chain: 237, swingDeg: 30 })
   .island(130, 134, 27).trap('mace', 132, 28, { hanging: true, chain: 237, swingDeg: 30, phaseMs: 1600 })
   .put(126, 33, '+').coins(119, 121, 31).coins(131, 133, 31)
-  .island(137, 140, 30).put(138, 29, '3');
+  .island(137, 140, 30).put(138, 29, '5');
 
 // ----- J4. Spore Lift: a checkpoint, then a tall trunk, crossed by two mushrooms in a chain: one on the
 // ground to a branch, one on the branch to a branch above, by the trunk's top. Beyond it, water, as

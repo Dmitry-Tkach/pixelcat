@@ -75,6 +75,7 @@ import { cameraBottom } from '../systems/adventure/cameraFloor.js';
 import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
+import { trailShot } from '../systems/adventure/shotTrails.js';
 import { ADVENTURE_EFFECTS, ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
 import { AdventureSpeech } from '../systems/adventure/AdventureSpeech.js';
 import { AdventureDoors } from '../systems/adventure/AdventureDoors.js';
@@ -1343,6 +1344,7 @@ export class AdventureScene extends Phaser.Scene {
     bullet.body.setSize(ENEMY_BULLET.size, ENEMY_BULLET.size);
     this.physics.velocityFromRotation(angle, gunner.info.bulletSpeed, bullet.body.velocity);
     if (spinDeg) bullet.body.setAngularVelocity(spinDeg);
+    if (gunner.info.trail) trailShot(this, bullet, gunner.info.trail);
     bullet.startX = x;
     bullet.startY = y;
     if (noFlash) {
