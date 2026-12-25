@@ -220,9 +220,11 @@ describe("the Rootbreaker's sounds", async () => {
   const { ROOTBREAKER } = await import('../src/data/adventure/rootbreaker.js');
   const { TRAPS } = await import('../src/data/adventure/traps.js');
 
-  it("are the stone guardian's: his roar, laugh and music", () => {
+  it("have the stone guardian's roar and laugh, and music of his own", () => {
     const { roar, laugh, music } = TRAPS.wood.guardian.sounds;
-    expect(ROOTBREAKER.sounds).toMatchObject({ roar, laugh, music });
+    expect(ROOTBREAKER.sounds).toMatchObject({ roar, laugh });
+    expect(ROOTBREAKER.sounds.music).not.toBe(music);
+    expect(ADVENTURE_RECORDINGS[ROOTBREAKER.sounds.music]).toBeDefined();
   });
 });
 

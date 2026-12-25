@@ -71,6 +71,15 @@ export const ADVENTURE_RECORDINGS = {
     loop: { start: 60.6, end: 160.418, fade: 1.6 },
     loudness: -16.4,
   },
+  // The Rootbreaker's fight music (wood-3's boss, from the fight's start: the owner's, 2026-12-25).
+  // Its opening once, then 0:31.7 to 1:37.0 over and over (the loop finder's best over the whole
+  // tune: notes 0.87, beats over the fade 0.37).
+  rootbreaker: {
+    source: 'images/audio/stone-guardian/ambilight-sound.mp3',
+    file: 'assets/adventure/music/rootbreaker.m4a',
+    loop: { start: 31.74, end: 96.966, fade: 1.6 },
+    loudness: -9.8,
+  },
   // The opening story's, in the village (data/adventure/storyOpening.js STORY_MUSIC): the owner's
   // 33 s, made for its three village shots, played once (it ends by itself).
   'story-village': {
