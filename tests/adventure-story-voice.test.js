@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STORY_LEGEND } from '../src/data/adventure/storyLegend.js';
+import { LEGEND_VOICE, STORY_LEGEND } from '../src/data/adventure/storyLegend.js';
 import { STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
 import { STORY_VOICES } from '../src/data/adventure/storyVoices.js';
 import { BOOK_PAGE_REST, BOOK_VOICE_WAIT, bookTimes, bookVoices, pageSeconds } from '../src/systems/adventure/storyBook.js';
@@ -45,7 +45,7 @@ describe('the recorded voice', () => {
   });
 
   it('has every page of the book and the news recorded, each in the game', () => {
-    for (const page of STORY_LEGEND.pages) expect(page.voice, page.picture).toBe(page.picture);
+    for (const page of STORY_LEGEND.pages) expect(STORY_VOICES[page.picture], page.picture).toBeDefined();
     for (const name of Object.keys(STORY_VOICES)) {
       expect(existsSync(`public/assets/adventure/story/voice/${name}.mp3`), name).toBe(true);
       const { seconds, parts } = STORY_VOICES[name];
@@ -54,10 +54,17 @@ describe('the recorded voice', () => {
     }
   });
 
-  it('lets each page wait for its voice, which starts as the page has turned', () => {
-    const { pages } = bookTimes(STORY_LEGEND);
-    const voices = bookVoices(STORY_LEGEND);
-    STORY_LEGEND.pages.forEach((page, i) => {
+  it('tells the legend without its voice, as the owner chose: each page as long as its words', () => {
+    expect(LEGEND_VOICE).toBe(false);
+    for (const page of STORY_LEGEND.pages) expect(page.voice, page.picture).toBeUndefined();
+    expect(bookVoices(STORY_LEGEND)).toEqual([]);
+  });
+
+  it('lets each page of a voiced book wait for its voice, which starts as the page has turned', () => {
+    const book = { who: 'wizard', pages: STORY_LEGEND.pages.map((page) => ({ ...page, voice: page.picture })) };
+    const { pages } = bookTimes(book);
+    const voices = bookVoices(book);
+    book.pages.forEach((page, i) => {
       const { seconds } = STORY_VOICES[page.voice];
       expect(pageSeconds(page)).toBeCloseTo(BOOK_VOICE_WAIT + seconds + BOOK_PAGE_REST);
       expect(voices[i]).toEqual({ t: pages[i].start + BOOK_VOICE_WAIT, name: page.voice, seconds });
