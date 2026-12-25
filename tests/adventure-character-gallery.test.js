@@ -24,7 +24,7 @@ describe('the character gallery', () => {
       expect(c.scale, c.id).toBeGreaterThan(0);
       for (const v of [c.origin.x, c.origin.y]) expect(v, c.id).toBeGreaterThanOrEqual(0);
       expect(c.origin.y, c.id).toBeLessThanOrEqual(1);
-      if (!c.oak) expect(c.anims.length, c.id).toBeGreaterThan(0);
+      if (!c.oak && !c.pack) expect(c.anims.length, c.id).toBeGreaterThan(0);
     }
   });
 

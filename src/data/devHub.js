@@ -24,7 +24,7 @@ export const HUB_SECTIONS = [
   {
     title: 'Characters',
     items: [
-      { id: 'characters', label: 'Sprites', url: '/characters.html', about: 'Every character played as frames, at its size in the game, with all its moves.' },
+      { id: 'characters', label: 'Sprites', url: '/characters.html', about: 'Every character played as frames, at its size in the game, with all its moves; and the character packs\' characters not in the game yet.' },
       { id: 'puppets', label: 'Puppets', url: '/puppets.html', about: 'The characters built from parts: the Storm Owl and its little owls, the Rootbreaker.' },
       { id: 'cat-preview', label: 'Pix\'s moves', url: '/cat-preview.html', about: 'The hero cat\'s moves, on the Autumn world\'s ground.' },
       { id: 'sidi-preview', label: 'Sidi\'s moves', url: '/sidi-preview.html', about: 'Sidi\'s moves and whole jobs, beside Pix for size.' },

@@ -8,7 +8,8 @@
 // `key` is the game's own (scenes/adventureLoading.js, characterLoading.js make them); one the game
 // plays frame by frame in code (the biting traps, the birds) has `frames` ([{ key }]), `fps` and
 // `repeat` too, and the page makes it. The Walking Oak's frames are listed by a file the game loads
-// (`oak`: the page makes its animations from that).
+// (`oak`: the page makes its animations from that), and so are the packs' characters' (`pack`: their
+// list, pack-characters.json, made by tools/adventure-pack-characters.mjs).
 import { ADVENTURE_HERO, adventureKey } from './index.js';
 import { CHARACTERS, animKey } from '../characters.js';
 import { PAWS_FRAME } from './heroes.js';
@@ -19,9 +20,13 @@ import { GUNNERS, gunnerAnimKey, gunnerLayout } from './gunners.js';
 import { BOSSES, bossAnimKey, bossLayout } from './bosses.js';
 import { TRAPS } from './traps.js';
 import { PTERO_FRAMES, PTERO_LOOKS } from './birds.js';
+import { PACK_CHARACTERS, PACK_SOURCES } from './packCharacters.js';
 
-// The groups, in the order the page shows them.
-export const GALLERY_GROUPS = ['Heroes', 'Rocco and his gang', 'Enemies', 'Gunners', 'Creatures', 'Bosses'];
+// The groups, in the order the page shows them: the game's characters, then the character packs'
+// characters not in the game yet (data/adventure/packCharacters.js), by their groups.
+export const PACK_GROUP = (group) => `Not in the game yet: ${group}`;
+export const GALLERY_GROUPS = ['Heroes', 'Rocco and his gang', 'Enemies', 'Gunners', 'Creatures', 'Bosses',
+  ...[...new Set(PACK_SOURCES.map((p) => p.group))].map(PACK_GROUP)];
 
 // Names for the page, where the data has only an id (a kind not named here shows its id).
 const NAMES = {
@@ -94,5 +99,6 @@ export function galleryCharacters() {
     const l = bossLayout(kind);
     list.push({ id: kind, name: nameOf(kind), group: 'Bosses', anims: Object.keys(anims).map((a) => ({ name: a, key: bossAnimKey(kind, a) })), scale: 1, origin: { x: l.feetX / l.frameW, y: l.feetY / l.frameH } });
   }
+  for (const c of PACK_CHARACTERS) list.push({ id: c.id, name: c.name, group: PACK_GROUP(c.group), anims: [], pack: true, scale: 1, origin: { x: 0.5, y: 1 } });
   return list;
 }

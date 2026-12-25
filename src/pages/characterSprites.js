@@ -10,6 +10,7 @@ import { loadAdventureArt, makeAdventureAnims } from '../scenes/adventureLoading
 import { loadCharacters, makeCharacterAnims } from '../scenes/characterLoading.js';
 import { ADVENTURE_CHARACTERS } from '../scenes/AdventureBootScene.js';
 import { oakFrameKey } from '../data/adventure/giant.js';
+import { PACK_CHARACTERS, PACK_CHARACTERS_PATH, packAnimKey, packCharacterKey } from '../data/adventure/packCharacters.js';
 
 // The cards' look and room (px).
 const CARD = { minW: 210, pad: 18, gap: 16, labelH: 30, moveH: 22, ground: 0x6b4b2a, fill: 0x2b3550, line: 0x456 };
@@ -24,6 +25,13 @@ class CharacterSpritesScene extends Phaser.Scene {
     this.add.text(20, 20, 'Loading the game\'s art...', { ...TEXT, fontSize: '20px' });
     loadAdventureArt(this);
     loadCharacters(this, ADVENTURE_CHARACTERS);
+    // The packs' characters not in the game yet: their list, then each one's atlas in it.
+    this.load.once('filecomplete-json-pack-characters', (key, type, list) => {
+      for (const c of PACK_CHARACTERS) {
+        if (list[c.id]) this.load.multiatlas(packCharacterKey(c.id), `${PACK_CHARACTERS_PATH}/${c.id}.json`, PACK_CHARACTERS_PATH);
+      }
+    });
+    this.load.json('pack-characters', `${PACK_CHARACTERS_PATH}/pack-characters.json`);
   }
 
   create() {
@@ -41,6 +49,14 @@ class CharacterSpritesScene extends Phaser.Scene {
   // A character with its animations made: those the game plays in code, and the Walking Oak's, from
   // its frame list; only those whose pictures are here.
   ready(c) {
+    if (c.pack) {
+      const info = this.cache.json.get('pack-characters')?.[c.id];
+      if (!info || !this.textures.exists(packCharacterKey(c.id))) return { ...c, anims: [] };
+      const anims = Object.entries(info.moves).map(([move, { frames, fps, loop }]) => ({
+        name: move, key: packAnimKey(c.id, move), frames: Array.from({ length: frames }, (_, i) => ({ key: packCharacterKey(c.id), frame: `${move}-${i}` })), fps, repeat: loop ? -1 : 0,
+      }));
+      c = { ...c, anims, origin: { x: info.feet.x / info.frameW, y: info.feet.y / info.frameH } };
+    }
     if (c.oak) {
       const manifest = this.cache.json.get('oak-frames');
       if (!manifest) return { ...c, anims: [] };
@@ -51,7 +67,7 @@ class CharacterSpritesScene extends Phaser.Scene {
     }
     const anims = c.anims.filter((a) => {
       if (!a.frames) return this.anims.exists(a.key);
-      if (!a.frames.every((f) => this.textures.exists(f.key))) return false;
+      if (!a.frames.every((f) => this.textures.exists(f.key) && (f.frame === undefined || this.textures.get(f.key).has(f.frame)))) return false;
       if (!this.anims.exists(a.key)) this.anims.create({ key: a.key, frames: a.frames, frameRate: a.fps, repeat: a.repeat });
       return true;
     });

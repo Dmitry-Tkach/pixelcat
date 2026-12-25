@@ -1,0 +1,1737 @@
+{
+ "elf-1": {
+  "frameW": 265,
+  "frameH": 150,
+  "feet": {
+   "x": 65,
+   "y": 146
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "elf-2": {
+  "frameW": 155,
+  "frameH": 161,
+  "feet": {
+   "x": 57,
+   "y": 158
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "elf-3": {
+  "frameW": 234,
+  "frameH": 159,
+  "feet": {
+   "x": 59,
+   "y": 154
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "fairy-1": {
+  "frameW": 285,
+  "frameH": 177,
+  "feet": {
+   "x": 91,
+   "y": 154
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "fly": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "fly-attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "fairy-2": {
+  "frameW": 286,
+  "frameH": 176,
+  "feet": {
+   "x": 94,
+   "y": 154
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "fly": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "fly-attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "fairy-3": {
+  "frameW": 276,
+  "frameH": 180,
+  "feet": {
+   "x": 88,
+   "y": 150
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "fly": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "fly-attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "warrior-1": {
+  "frameW": 166,
+  "frameH": 151,
+  "feet": {
+   "x": 65,
+   "y": 141
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "warrior-2": {
+  "frameW": 159,
+  "frameH": 158,
+  "feet": {
+   "x": 62,
+   "y": 146
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "warrior-3": {
+  "frameW": 177,
+  "frameH": 149,
+  "feet": {
+   "x": 67,
+   "y": 141
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "wizard-1": {
+  "frameW": 263,
+  "frameH": 171,
+  "feet": {
+   "x": 67,
+   "y": 165
+  },
+  "moves": {
+   "idle": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "run": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "attack": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "wizard-2": {
+  "frameW": 203,
+  "frameH": 154,
+  "feet": {
+   "x": 57,
+   "y": 147
+  },
+  "moves": {
+   "idle": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "run": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "attack": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "wizard-3": {
+  "frameW": 223,
+  "frameH": 154,
+  "feet": {
+   "x": 60,
+   "y": 149
+  },
+  "moves": {
+   "idle": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "run": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "attack": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "knight-1": {
+  "frameW": 263,
+  "frameH": 158,
+  "feet": {
+   "x": 74,
+   "y": 141
+  },
+  "moves": {
+   "idle": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "run": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "attack": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "knight-2": {
+  "frameW": 179,
+  "frameH": 152,
+  "feet": {
+   "x": 63,
+   "y": 138
+  },
+  "moves": {
+   "idle": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "run": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "attack": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "knight-3": {
+  "frameW": 211,
+  "frameH": 158,
+  "feet": {
+   "x": 100,
+   "y": 139
+  },
+  "moves": {
+   "idle": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "run": {
+    "frames": 5,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "attack": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 5,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "orc-1": {
+  "frameW": 283,
+  "frameH": 211,
+  "feet": {
+   "x": 85,
+   "y": 204
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "orc-2": {
+  "frameW": 279,
+  "frameH": 196,
+  "feet": {
+   "x": 84,
+   "y": 189
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "orc-3": {
+  "frameW": 274,
+  "frameH": 206,
+  "feet": {
+   "x": 82,
+   "y": 196
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "troll-1": {
+  "frameW": 309,
+  "frameH": 242,
+  "feet": {
+   "x": 115,
+   "y": 238
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "troll-2": {
+  "frameW": 301,
+  "frameH": 237,
+  "feet": {
+   "x": 109,
+   "y": 229
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "troll-3": {
+  "frameW": 280,
+  "frameH": 223,
+  "feet": {
+   "x": 108,
+   "y": 219
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "big-troll-2": {
+  "frameW": 582,
+  "frameH": 441,
+  "feet": {
+   "x": 242,
+   "y": 412
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "big-troll-3": {
+  "frameW": 580,
+  "frameH": 431,
+  "feet": {
+   "x": 234,
+   "y": 408
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "die": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "hurt": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "jump": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   },
+   "run": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   },
+   "walk": {
+    "frames": 9,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "seller-1": {
+  "frameW": 277,
+  "frameH": 200,
+  "feet": {
+   "x": 134,
+   "y": 200
+  },
+  "moves": {
+   "animation": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "seller-2": {
+  "frameW": 277,
+  "frameH": 200,
+  "feet": {
+   "x": 134,
+   "y": 200
+  },
+  "moves": {
+   "animation": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "seller-3": {
+  "frameW": 277,
+  "frameH": 200,
+  "feet": {
+   "x": 134,
+   "y": 200
+  },
+  "moves": {
+   "animation": {
+    "frames": 10,
+    "fps": 12,
+    "loop": true
+   }
+  }
+ },
+ "cat-c1": {
+  "frameW": 88,
+  "frameH": 111,
+  "feet": {
+   "x": 49,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c2": {
+  "frameW": 89,
+  "frameH": 111,
+  "feet": {
+   "x": 49,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c4": {
+  "frameW": 89,
+  "frameH": 110,
+  "feet": {
+   "x": 53,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c5": {
+  "frameW": 98,
+  "frameH": 110,
+  "feet": {
+   "x": 53,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c6": {
+  "frameW": 154,
+  "frameH": 115,
+  "feet": {
+   "x": 66,
+   "y": 111
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c7": {
+  "frameW": 154,
+  "frameH": 115,
+  "feet": {
+   "x": 66,
+   "y": 111
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c9": {
+  "frameW": 124,
+  "frameH": 112,
+  "feet": {
+   "x": 53,
+   "y": 109
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c10": {
+  "frameW": 123,
+  "frameH": 111,
+  "feet": {
+   "x": 53,
+   "y": 108
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c11": {
+  "frameW": 99,
+  "frameH": 110,
+  "feet": {
+   "x": 54,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c12": {
+  "frameW": 100,
+  "frameH": 110,
+  "feet": {
+   "x": 55,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c14": {
+  "frameW": 97,
+  "frameH": 110,
+  "feet": {
+   "x": 53,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-c15": {
+  "frameW": 98,
+  "frameH": 110,
+  "feet": {
+   "x": 54,
+   "y": 107
+  },
+  "moves": {
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "shoot": {
+    "frames": 10,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ "cat-guardian": {
+  "frameW": 186,
+  "frameH": 132,
+  "feet": {
+   "x": 104,
+   "y": 129
+  },
+  "moves": {
+   "attack": {
+    "frames": 13,
+    "fps": 15,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   }
+  }
+ },
+ "cat-boxing": {
+  "frameW": 133,
+  "frameH": 111,
+  "feet": {
+   "x": 62,
+   "y": 107
+  },
+  "moves": {
+   "attack": {
+    "frames": 10,
+    "fps": 15,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   }
+  }
+ },
+ "zombie-1": {
+  "frameW": 189,
+  "frameH": 144,
+  "feet": {
+   "x": 85,
+   "y": 140
+  },
+  "moves": {
+   "attack": {
+    "frames": 13,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 15,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-2": {
+  "frameW": 205,
+  "frameH": 160,
+  "feet": {
+   "x": 107,
+   "y": 156
+  },
+  "moves": {
+   "attack": {
+    "frames": 13,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 15,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-3": {
+  "frameW": 193,
+  "frameH": 142,
+  "feet": {
+   "x": 96,
+   "y": 137
+  },
+  "moves": {
+   "attack": {
+    "frames": 13,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 15,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-4": {
+  "frameW": 184,
+  "frameH": 145,
+  "feet": {
+   "x": 78,
+   "y": 141
+  },
+  "moves": {
+   "attack": {
+    "frames": 13,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 15,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-8": {
+  "frameW": 219,
+  "frameH": 147,
+  "feet": {
+   "x": 78,
+   "y": 143
+  },
+  "moves": {
+   "attack": {
+    "frames": 13,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 15,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-boss-1": {
+  "frameW": 295,
+  "frameH": 210,
+  "feet": {
+   "x": 157,
+   "y": 202
+  },
+  "moves": {
+   "attack": {
+    "frames": 14,
+    "fps": 10,
+    "loop": false
+   },
+   "die": {
+    "frames": 13,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-boss-2": {
+  "frameW": 315,
+  "frameH": 240,
+  "feet": {
+   "x": 178,
+   "y": 225
+  },
+  "moves": {
+   "attack": {
+    "frames": 14,
+    "fps": 10,
+    "loop": false
+   },
+   "die": {
+    "frames": 13,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-boss-3": {
+  "frameW": 308,
+  "frameH": 235,
+  "feet": {
+   "x": 164,
+   "y": 225
+  },
+  "moves": {
+   "attack": {
+    "frames": 14,
+    "fps": 10,
+    "loop": false
+   },
+   "die": {
+    "frames": 13,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 12,
+    "fps": 10,
+    "loop": true
+   }
+  }
+ },
+ "zombie-boss-4": {
+  "frameW": 338,
+  "frameH": 212,
+  "feet": {
+   "x": 174,
+   "y": 194
+  },
+  "moves": {
+   "attack": {
+    "frames": 14,
+    "fps": 10,
+    "loop": false
+   },
+   "die": {
+    "frames": 14,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 13,
+    "fps": 15,
+    "loop": true
+   }
+  }
+ },
+ "zombie-boss-5": {
+  "frameW": 292,
+  "frameH": 253,
+  "feet": {
+   "x": 131,
+   "y": 236
+  },
+  "moves": {
+   "attack": {
+    "frames": 15,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 13,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 15,
+    "fps": 15,
+    "loop": true
+   }
+  }
+ },
+ "zombie-boss-6": {
+  "frameW": 266,
+  "frameH": 220,
+  "feet": {
+   "x": 137,
+   "y": 215
+  },
+  "moves": {
+   "attack": {
+    "frames": 15,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 13,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 15,
+    "fps": 15,
+    "loop": true
+   }
+  }
+ },
+ "zombie-boss-7": {
+  "frameW": 245,
+  "frameH": 203,
+  "feet": {
+   "x": 113,
+   "y": 201
+  },
+  "moves": {
+   "attack": {
+    "frames": 15,
+    "fps": 15,
+    "loop": false
+   },
+   "die": {
+    "frames": 13,
+    "fps": 8,
+    "loop": false
+   },
+   "idle": {
+    "frames": 10,
+    "fps": 15,
+    "loop": true
+   },
+   "walk": {
+    "frames": 15,
+    "fps": 15,
+    "loop": true
+   }
+  }
+ }
+}
