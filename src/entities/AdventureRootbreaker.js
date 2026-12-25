@@ -761,7 +761,7 @@ export class AdventureRootbreaker {
     this.scene.effects.dust(x - 90, this.floorY, 12);
     this.scene.effects.dust(x + 90, this.floorY, 12);
     this.flyStones(x, this.floorY, 7);
-    this.scene.audio.playSfx('smash');
+    this.scene.audio.playSfx(ROOTBREAKER.sounds.slam);
     this.scene.cameras.main.shake(280, 0.013);
     this.hitStop(ROOTBREAKER.hitStopMs);
     // A ring of dust along the floor both ways: only a look. Only the fist itself hurts.
@@ -860,7 +860,7 @@ export class AdventureRootbreaker {
     this.scene.time.delayedCall(raiseMs, () => {
       if (this.defeated || this.halted) return;
       this.setFace('blast', 500);
-      this.scene.audio.playSfx('smash');
+      this.scene.audio.playSfx(ROOTBREAKER.sounds.slam);
       this.scene.cameras.main.shake(600, 0.012);
       this.scene.effects.impact(this.x, top, 1.2);
       this.debris(8);
@@ -1027,7 +1027,7 @@ export class AdventureRootbreaker {
         st.ms = s.waitMs;
         this.scene.effects.dust(st.at.x, this.floorY, 8);
         this.flyStones(st.at.x, this.floorY, 3);
-        this.scene.audio.playSfx('smash');
+        this.scene.audio.playSfx(ROOTBREAKER.sounds.slam);
         this.scene.cameras.main.shake(160, 0.006);
       }
     } else if (st.state === 'wait') {

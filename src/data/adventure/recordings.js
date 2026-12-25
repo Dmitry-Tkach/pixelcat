@@ -136,6 +136,17 @@ export const ADVENTURE_EFFECTS = {
     volume: 1,
     standIn: 'guardianRoar',
   },
+  // The Rootbreaker's heavy blows: a fist on the floor, his fists clashing, a shoulder stone landing
+  // (the owner's, forest-level/boss, 2026-12-25). Its long rumble is cut short, so blows close together
+  // don't pile up.
+  stoneSlam: {
+    source: 'images/audio/forest-level/boss/hit.mp3',
+    file: 'assets/adventure/sounds/stone-slam.m4a',
+    trim: { quiet: -40, tail: -36, fadeMs: 400 },
+    volume: 0.4, // the owner's file is loud (its copy -10.9 dB): with the other sounds, not over them
+    vary: 0.05,
+    standIn: 'smash',
+  },
   stoneLaugh: {
     source: 'images/audio/stone-guardian/laugn.mp3',
     file: 'assets/adventure/sounds/stone-laugh.m4a',

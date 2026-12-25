@@ -225,3 +225,12 @@ describe("the Rootbreaker's sounds", async () => {
     expect(ROOTBREAKER.sounds).toMatchObject({ roar, laugh, music });
   });
 });
+
+describe("the Rootbreaker's heavy blows", async () => {
+  const { ROOTBREAKER } = await import('../src/data/adventure/rootbreaker.js');
+  const { ADVENTURE_EFFECTS } = await import('../src/data/adventure/recordings.js');
+
+  it("sound with the owner's recorded hit, the synth smash standing in until it's loaded", () => {
+    expect(ADVENTURE_EFFECTS[ROOTBREAKER.sounds.slam]).toMatchObject({ source: 'images/audio/forest-level/boss/hit.mp3', standIn: 'smash' });
+  });
+});
