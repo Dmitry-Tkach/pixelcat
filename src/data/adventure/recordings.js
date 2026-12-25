@@ -127,6 +127,25 @@ export const ADVENTURE_SOUNDS = {
 // to 1. `vary`: how much each play may be higher or lower (a share), so it's never quite the same.
 // `standIn`: the made-up sound played till it's loaded.
 export const ADVENTURE_EFFECTS = {
+  // The cat's jump and his landing (the owner's, 2026-12-25), in place of the made-up jump sound.
+  jumpUp: {
+    source: 'images/audio/jump-up.mp3',
+    file: 'assets/adventure/sounds/jump-up.m4a',
+    trim: { quiet: -40, tail: -60, fadeMs: 60 },
+    volume: 1, // soft already (its copy peaks at -15 dB): right for a sound heard at every jump
+    vary: 0.06,
+    standIn: 'jump',
+  },
+  jumpLand: {
+    source: 'images/audio/jump-landing.mp3',
+    file: 'assets/adventure/sounds/jump-land.m4a',
+    trim: { quiet: -40, tail: -60, fadeMs: 80 },
+    volume: 1, // soft already (its copy peaks at -19 dB)
+    vary: 0.06,
+    // Heard only when he lands falling at least this fast (px a second), so stepping down a little
+    // bump or riding a log is quiet.
+    fromFallSpeed: 300,
+  },
   // A stone falling into the Rising Shaft's water (the owner's, 2026-12-24).
   stoneSplash: {
     source: 'images/audio/trap-tower/splash.mp3',

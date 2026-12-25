@@ -75,7 +75,7 @@ import { cameraBottom } from '../systems/adventure/cameraFloor.js';
 import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
-import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
+import { ADVENTURE_EFFECTS, ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
 import { AdventureSpeech } from '../systems/adventure/AdventureSpeech.js';
 import { AdventureDoors } from '../systems/adventure/AdventureDoors.js';
 import { areaBox } from '../systems/adventure/areas.js';
@@ -294,10 +294,11 @@ export class AdventureScene extends Phaser.Scene {
     // hangs from is one list for the rest of the scene (systems/adventure/AdventureGrips.js).
     this.swings = new AdventureSwings(this, this.cat, level.swings ?? []);
     this.grips = new AdventureGrips([this.ropes, this.swings], { onCatch: () => this.moves.caught() });
-    // A sound for each jump (the owner's wish, 2026-12-24, instead of footsteps): every jump goes
-    // through the cat's own (ropes and swings too), which tells of it.
-    this.cat.on('jump', () => this.audio.playSfx('jump'));
-    this.cat.on('doubleJump', () => this.audio.playSfx('doubleJump'));
+    // A sound for each jump and landing (the owner's wish, 2026-12-24, instead of footsteps; their
+    // recordings, 2026-12-25): every jump goes through the cat's own (ropes and swings too), which tells of it.
+    this.cat.on('jump', () => this.audio.playSfx('jumpUp'));
+    this.cat.on('doubleJump', () => this.audio.playSfx('jumpUp'));
+    this.cat.on('land', () => { if (this.cat.fallSpeed >= ADVENTURE_EFFECTS.jumpLand.fromFallSpeed) this.audio.playSfx('jumpLand'); });
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises
     // Fish leaping out of the water: they hurt the cat, and a round knocks one out (data/adventure/fish.js).

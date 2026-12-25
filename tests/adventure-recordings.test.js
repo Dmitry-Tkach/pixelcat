@@ -238,3 +238,17 @@ describe("the Rootbreaker's heavy blows", async () => {
     expect(ADVENTURE_EFFECTS[ROOTBREAKER.sounds.rock]).toMatchObject({ source: 'images/audio/forest-level/boss/small-stone-attak.mp3', standIn: 'smash' });
   });
 });
+
+describe("the cat's jump and landing", async () => {
+  const { ADVENTURE_EFFECTS } = await import('../src/data/adventure/recordings.js');
+  const { existsSync } = await import('node:fs');
+  it("are the owner's recordings, ready for the game, the landing only after a real fall", () => {
+    for (const name of ['jumpUp', 'jumpLand']) {
+      const effect = ADVENTURE_EFFECTS[name];
+      expect(existsSync(`public/${effect.file}`), name).toBe(true);
+      expect(effect.volume).toBeLessThanOrEqual(1);
+    }
+    expect(ADVENTURE_EFFECTS.jumpUp.standIn).toBe('jump'); // the made-up jump, till it's loaded
+    expect(ADVENTURE_EFFECTS.jumpLand.fromFallSpeed).toBeGreaterThan(0);
+  });
+});
