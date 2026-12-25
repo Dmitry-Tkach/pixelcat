@@ -147,6 +147,24 @@ export const ADVENTURE_EFFECTS = {
     vary: 0.05,
     standIn: 'smash',
   },
+  // The Rootbreaker's arm breaking (the owner's, forest-level/boss, 2026-12-25), its rumble cut short.
+  stoneArmBreak: {
+    source: 'images/audio/forest-level/boss/arm-destroyed.mp3',
+    file: 'assets/adventure/sounds/stone-arm-break.m4a',
+    trim: { quiet: -40, tail: -36, fadeMs: 400 },
+    volume: 0.4, // as loud as his blows
+    standIn: 'shatter',
+  },
+  // His rockfall's rocks hitting the floor (the owner's, forest-level/boss, 2026-12-25): many at once,
+  // so each a little different (`vary`).
+  stoneRock: {
+    source: 'images/audio/forest-level/boss/small-stone-attak.mp3',
+    file: 'assets/adventure/sounds/stone-rock.m4a',
+    trim: { quiet: -40, tail: -60, fadeMs: 80 },
+    volume: 0.5,
+    vary: 0.1,
+    standIn: 'smash',
+  },
   stoneLaugh: {
     source: 'images/audio/stone-guardian/laugn.mp3',
     file: 'assets/adventure/sounds/stone-laugh.m4a',

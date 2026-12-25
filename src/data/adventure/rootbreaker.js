@@ -40,8 +40,9 @@ export const ROOTBREAKER = {
   // His voice and music: the stone guardian's (the owner's wish, 2026-12-24; AdventureStoneVoice.js).
   // His roar as he wakes, starts a phase and flinches; his laugh when he costs the cat a heart; his
   // music from the fight's start to the level's end.
-  // His heavy blows (slam): a fist on the floor, his fists clashing, a shoulder stone landing.
-  sounds: { roar: 'stoneRoar', laugh: 'stoneLaugh', laughMs: 4000, music: 'stone-guardian', slam: 'stoneSlam' },
+  // His heavy blows (slam): a fist on the floor, his fists clashing, a shoulder stone landing; an arm
+  // breaking (armBreak); his rockfall's rocks hitting the floor (rock).
+  sounds: { roar: 'stoneRoar', laugh: 'stoneLaugh', laughMs: 4000, music: 'stone-guardian', slam: 'stoneSlam', armBreak: 'stoneArmBreak', rock: 'stoneRock' },
   health: 60,
   // How he's shown: his body and face, his mouth's balls and the rocks, as shares of their drawn
   // size (his arms' size is arm.scale).

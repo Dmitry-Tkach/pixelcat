@@ -232,5 +232,7 @@ describe("the Rootbreaker's heavy blows", async () => {
 
   it("sound with the owner's recorded hit, the synth smash standing in until it's loaded", () => {
     expect(ADVENTURE_EFFECTS[ROOTBREAKER.sounds.slam]).toMatchObject({ source: 'images/audio/forest-level/boss/hit.mp3', standIn: 'smash' });
+    expect(ADVENTURE_EFFECTS[ROOTBREAKER.sounds.armBreak]).toMatchObject({ source: 'images/audio/forest-level/boss/arm-destroyed.mp3', standIn: 'shatter' });
+    expect(ADVENTURE_EFFECTS[ROOTBREAKER.sounds.rock]).toMatchObject({ source: 'images/audio/forest-level/boss/small-stone-attak.mp3', standIn: 'smash' });
   });
 });

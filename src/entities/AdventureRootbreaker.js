@@ -945,7 +945,7 @@ export class AdventureRootbreaker {
       if (landed) {
         this.scene.effects.dust(image.x, this.floorY, 6);
         this.flyStones(image.x, this.floorY, 4);
-        this.scene.audio.playSfx('smash');
+        this.scene.audio.playSfx(ROOTBREAKER.sounds.rock);
       }
       if (landed || gone) {
         image.destroy();
@@ -1121,7 +1121,7 @@ export class AdventureRootbreaker {
     this.flyStones(x, y, 10);
     this.scene.effects.dust(x, y, 14);
     this.scene.effects.impact(x, y, 1.3);
-    this.scene.audio.playSfx('shatter');
+    this.scene.audio.playSfx(ROOTBREAKER.sounds.armBreak);
     this.scene.cameras.main.shake(BREAK_SHAKE.ms, BREAK_SHAKE.strength);
     // The links drop to the floor and fade.
     for (const link of arm.links) {
