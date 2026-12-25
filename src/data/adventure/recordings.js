@@ -10,7 +10,7 @@
 // Every tune plays at the same loudness (RECORDING_LOUDNESS: the owner's wish, 2026-12-24, so the
 // game's sounds, shots and jumps, are heard over it): `loudness` is its own (its copy's, measured as
 // RMS, dB: tools/adventure-music.mjs prints it), and recordingVolume() brings it down to it.
-export const RECORDING_LOUDNESS = -23; // lowered twice by the owner: the effects still drowned at -15, then -16.5
+export const RECORDING_LOUDNESS = -20; // the owner's: lowered from -15 and -16.5 (the effects drowned), to -23, then a bit louder
 
 /** The volume (0 to 1) that plays `recording` at RECORDING_LOUDNESS; 1 for one not measured, or quieter. */
 export function recordingVolume(recording) {
