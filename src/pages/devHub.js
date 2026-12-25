@@ -2,7 +2,6 @@
 // the right the page picked, in a frame, or the document picked, as a page to read. What's open is in
 // the address (#<id>), so the browser's back button and a reload keep it. The search box filters
 // the menu. Only the page that's open runs: picking another unloads it (the owner's Mac is slow).
-import { marked } from 'marked';
 import { HUB_DOC_FILES, HUB_PLACES, HUB_SECTIONS, hubDoc } from '../data/devHub.js';
 
 // The documents, as text, loaded when one is opened: the guide and README, and docs/.
@@ -63,11 +62,20 @@ function showPage(item) {
   view.querySelector('button').onclick = () => { frame.src = item.url; };
 }
 
-// A document, as a page to read.
+// A document, as a page to read: its Markdown made a page by marked, loaded only now, so the menu
+// and the pages work even if it can't be (a dev server started before it was installed needs a
+// restart). Without it, the document's plain text.
 async function showDoc(doc) {
   view.innerHTML = '<div class="read"><article>Loading...</article></div>';
+  const article = view.querySelector('article');
   const text = await DOC_TEXT[doc.path]();
-  view.querySelector('article').innerHTML = marked.parse(text);
+  try {
+    const { marked } = await import('marked');
+    article.innerHTML = marked.parse(text);
+  } catch {
+    article.innerHTML = '<p><strong>Shown as plain text:</strong> restart the dev server (Ctrl+C, then npm run dev) to see it as a page.</p><pre></pre>';
+    article.querySelector('pre').textContent = text;
+  }
 }
 
 function open() {
