@@ -23,10 +23,11 @@ describe('the adventure: recorded music', () => {
   });
 
   it('loops each tune after its opening, its fade inside it', () => {
-    for (const { loop } of Object.values(ADVENTURE_RECORDINGS)) {
+    for (const [name, { loop, short }] of Object.entries(ADVENTURE_RECORDINGS)) {
       if (!loop) continue;
-      expect(loop.start).toBeGreaterThan(loop.fade); // the blend's music, before the loop's start, is there
-      expect(loop.end - loop.start).toBeGreaterThan(60); // long enough not to tire
+      expect(loop.start, name).toBeGreaterThan(loop.fade); // the blend's music, before the loop's start, is there
+      // Long enough not to tire; a short tune (`short`: the owner's is itself short) as long as it can.
+      expect(loop.end - loop.start, name).toBeGreaterThan(short ? 20 : 60);
     }
   });
 

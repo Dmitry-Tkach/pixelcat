@@ -50,7 +50,8 @@ export const ADVENTURE_RECORDINGS = {
     source: 'images/audio/forest-level/ambilight-sound-l3.mp3',
     file: 'assets/adventure/music/heart-of-the-tree.m4a',
     loop: { start: 8.92, end: 31.583, fade: 1.6 },
-    loudness: -20,
+    short: true, // the owner's tune is 40 s: its loop is under the usual 60
+    loudness: -18.8,
   },
   // The owl level's music (autumn-3, the Storm Owl's: the owner's, 2026-12-24). It repeats itself
   // every 66.1 s: its opening once, then 0:48.85 to 1:54.97 over and over (the loop finder's best:
