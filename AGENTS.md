@@ -24,16 +24,16 @@ page of its own, which loads only that game:
    grandma) through four worlds (City, Village, Farm, Sunset), with bosses (Crown Cat, Bomber Rat,
    Ginger Gunner). Scene: `src/scenes/GameScene.js`. Levels: `src/data/levels/`.
 2. **The adventure, "The Battle Cat":** a multi-direction platformer. The grey battle cat climbs,
-   fights and explores fantasy worlds, eight of them (see below).
+   fights and explores fantasy worlds, seven of them (see below).
    - **Scenes:** `AdventureBootScene` (loading), `AdventureMenuScene` (its menus) and
      `AdventureScene` (a level), in `src/scenes/`. Levels: `src/data/adventure/`.
    - **Built so far:** the Wood world's three levels: `wood-1` "Into the Roots", `wood-2` "Mill
      Falls" and `wood-3` "Heart of the Tree", with its boss, the Rootbreaker
      (`src/data/adventure/rootbreaker.js`); and the troll's fight in a test arena
      (`docs/adventure-boss-troll.md`). In development, `?at=rootbreaker` starts at his arena.
-   - **Planned:** 8 worlds of 3 levels, 24 in all, the third of each a boss level, on the road map in
-     `src/data/adventure/roadmap.js`: Wood, Autumn Forest, Graveyard, Crystal Caves, Ancient, Sky
-     Ruins, Execution Grounds, Medieval. Their tile packs are in `images/assets/worlds/`.
+   - **Planned:** 7 worlds of 3 levels, 21 in all, the third of each a boss level, on the road map in
+     `src/data/adventure/roadmap.js`: Forest Ruins, Rustic Village, Crystal Cavern, Bone Wastes, Dark
+     Fortress, Ancient Wilds, and the Sky Temple last. Their tile packs are in `images/assets/worlds/`.
    - **The road map** (Level Select) shows one world to a page, with arrows between them.
 
 They keep separate progress and share nothing but the home screen and the menus' look.

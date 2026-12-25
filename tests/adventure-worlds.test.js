@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ADVENTURE_ROADMAP, ADVENTURE_WORLDS, ROADMAP_LOOK, ROADMAP_PIECES } from '../src/data/adventure/roadmap.js';
+import { ADVENTURE_ROADMAP, ADVENTURE_WORLDS, ROADMAP_LOOK, ROADMAP_PIECES, ROADMAP_WORLD_ART, ROADMAP_WORLD_PIECES } from '../src/data/adventure/roadmap.js';
 import { roadmapLayout } from '../src/systems/adventure/roadmapLayout.js';
 import { adventureRoadmapPictures } from '../src/ui/adventureRoadmap.js';
 
 describe('the adventure\'s worlds', () => {
-  it('climbs through the owner\'s 8 worlds in order, 3 levels each', () => {
-    expect(ADVENTURE_WORLDS).toEqual(['Forest Ruins', 'Rustic Village', 'Graveyard', 'Crystal Cavern', 'Bone Wastes', 'Sky Temple', 'Dark Fortress', 'Ancient Wilds']);
+  it('climbs through the owner\'s 7 worlds in order, 3 levels each (no Graveyard; the Sky Temple last)', () => {
+    expect(ADVENTURE_WORLDS).toEqual(['Forest Ruins', 'Rustic Village', 'Crystal Cavern', 'Bone Wastes', 'Dark Fortress', 'Ancient Wilds', 'Sky Temple']);
     for (const world of ADVENTURE_WORLDS) expect(ADVENTURE_ROADMAP.filter((stop) => stop.world === world), world).toHaveLength(3);
-    expect(ADVENTURE_ROADMAP).toHaveLength(24);
+    expect(ADVENTURE_ROADMAP).toHaveLength(21);
   });
 
   it('keeps each world\'s levels together, on its island', () => {
@@ -18,13 +18,15 @@ describe('the adventure\'s worlds', () => {
 });
 
 describe('the road map', () => {
-  const layout = roadmapLayout(ROADMAP_LOOK, ROADMAP_PIECES, ADVENTURE_WORLDS.length);
+  const layout = roadmapLayout(ROADMAP_LOOK, ROADMAP_WORLD_PIECES, ADVENTURE_WORLDS.length);
   const levels = layout.worlds.flatMap((world) => world.levels);
 
   it('has every piece it shows', () => {
     for (const src of adventureRoadmapPictures()) expect(existsSync(`public/${src}`), src).toBe(true);
-    expect(ROADMAP_PIECES.islands).toHaveLength(ADVENTURE_WORLDS.length);
-    expect(ROADMAP_PIECES.titles).toHaveLength(ADVENTURE_WORLDS.length);
+    expect(ROADMAP_WORLD_PIECES.islands).toHaveLength(ADVENTURE_WORLDS.length);
+    expect(ROADMAP_WORLD_PIECES.titles).toHaveLength(ADVENTURE_WORLDS.length);
+    for (const world of ADVENTURE_WORLDS) expect(ROADMAP_PIECES.islands[ROADMAP_WORLD_ART[world] - 1], world).toBeDefined();
+    expect(Object.values(ROADMAP_WORLD_ART)).not.toContain(3); // the Graveyard's drawings
   });
 
   it('has a place for every level, inside the map', () => {

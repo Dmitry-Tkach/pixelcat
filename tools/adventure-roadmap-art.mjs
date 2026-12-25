@@ -11,16 +11,16 @@
 import sharp from 'sharp';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROADMAP_PIECES } from '../src/data/adventure/roadmap.js';
+import { ADVENTURE_WORLDS, ROADMAP_PIECES, worldArt } from '../src/data/adventure/roadmap.js';
 
 const CAT_IDLE = ROADMAP_PIECES.catIdle;
 
 const ATLAS = 'images/Adventure_Wide_Worlds_Separate_Titles/00_atlas_reference/full_asset_atlas_reference.png';
 const OUT = 'public/assets/ui/adventure-roadmap';
 
-// Each piece's box on the atlas: left, top, right, bottom. Worlds are numbered from the bottom of
-// the map, the first, as the road climbs.
-const PIECES = {
+// Each piece's box on the atlas: left, top, right, bottom. The worlds' pieces are numbered as in the
+// atlas (ROADMAP_WORLD_ART: its third, the Graveyard's, isn't on the map).
+const ATLAS_PIECES = {
   'island-1': [13, 41, 393, 259], 'island-2': [404, 27, 773, 259], 'island-3': [786, 12, 1153, 256],
   'island-4': [1165, 25, 1527, 251], 'island-5': [12, 267, 380, 448], 'island-6': [396, 257, 758, 458],
   'island-7': [770, 267, 1144, 453], 'island-8': [1147, 254, 1527, 457],
@@ -35,6 +35,15 @@ const PIECES = {
   cat: [22, 817, 195, 1011],
   'cloud-1': [1385, 939, 1515, 996], 'cloud-2': [1254, 943, 1373, 992],
 };
+// What's cut: the map's worlds' islands and titles (by their atlas numbers), and a badge for each
+// place on the map, 1 up: the atlas's badge of that number, recoloured to the badge of its world's
+// drawings (RECOLOUR), so each world keeps its colour, though the count skips the Graveyard.
+const PIECES = Object.fromEntries(Object.entries(ATLAS_PIECES).filter(([name]) => {
+  const [, kind, n] = name.match(/^(island|title|badge)-(\d)$/) ?? [];
+  if (!kind) return true;
+  return kind === 'badge' ? Number(n) <= ADVENTURE_WORLDS.length : ADVENTURE_WORLDS.some((_, i) => worldArt(i) === Number(n));
+}));
+const RECOLOUR = Object.fromEntries(ADVENTURE_WORLDS.map((_, i) => [`badge-${i + 1}`, `badge-${worldArt(i)}`]));
 const PAD = 4; // room kept round each piece, for its soft edge
 const SOLID = 40; // more opaque than this, a pixel belongs to a drawing
 const QUALITY = 88;
@@ -68,7 +77,50 @@ for (const file of readdirSync(OUT)) rmSync(join(OUT, file));
 const { data, info } = await sharp(ATLAS).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const W = info.width, H = info.height;
 const { label, middles } = drawings(data, W, H);
-for (const [name, [x0, y0, x1, y1]] of Object.entries(PIECES)) {
+
+// Colour, as hue (degrees), saturation and lightness (0 to 1).
+function hsl(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (d === 0) return [0, 0, l];
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
+}
+function rgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [r + m, g + m, b + m];
+}
+const COLOURED = 0.35; // more saturated than this, a pixel is the badge's colour (not its white number or dark outline)
+
+// A badge's colour: the mean hue, saturation and lightness of its coloured pixels (raw RGBA).
+function colourOf(px) {
+  let sx = 0, sy = 0, ss = 0, sl = 0, n = 0;
+  for (let p = 0; p < px.length; p += 4) {
+    if (px[p + 3] < 200) continue;
+    const [h, sat, l] = hsl(px[p] / 255, px[p + 1] / 255, px[p + 2] / 255);
+    if (sat < COLOURED || l < 0.15 || l > 0.9) continue;
+    sx += Math.cos(h * Math.PI / 180); sy += Math.sin(h * Math.PI / 180); ss += sat; sl += l; n += 1;
+  }
+  return { h: Math.atan2(sy, sx) * 180 / Math.PI, s: ss / n, l: sl / n };
+}
+
+// A badge recoloured to another's colour: each coloured pixel's hue turned, and its saturation and
+// lightness moved, by the difference between the two badges' colours; its number and outline kept.
+function recolour(px, from, to) {
+  for (let p = 0; p < px.length; p += 4) {
+    if (px[p + 3] === 0) continue;
+    const [h, sat, l] = hsl(px[p] / 255, px[p + 1] / 255, px[p + 2] / 255);
+    if (sat < COLOURED * 0.6) continue;
+    const [r, g, b] = rgb(((h + to.h - from.h) % 360 + 360) % 360, Math.min(1, sat * (to.s / from.s)), Math.min(1, Math.max(0, l + to.l - from.l)));
+    px[p] = Math.round(r * 255); px[p + 1] = Math.round(g * 255); px[p + 2] = Math.round(b * 255);
+  }
+  return px;
+}
+
+// A piece cut from the atlas, as raw RGBA: the drawings whose middle is in its box, and their soft
+// edges (not a neighbour's). Returns the pixels, with { w, h }.
+function cutPiece(name) {
+  const [x0, y0, x1, y1] = ATLAS_PIECES[name];
   const left = Math.max(0, x0 - PAD), top = Math.max(0, y0 - PAD);
   const w = Math.min(W, x1 + PAD + 1) - left, h = Math.min(H, y1 + PAD + 1) - top;
   const out = Buffer.alloc(w * h * 4);
@@ -81,6 +133,14 @@ for (const [name, [x0, y0, x1, y1]] of Object.entries(PIECES)) {
       data.copy(out, (y * w + x) * 4, p * 4, p * 4 + 4);
     }
   }
+  return Object.assign(out, { w, h });
+}
+
+for (const name of Object.keys(PIECES)) {
+  const out = cutPiece(name), { w, h } = out;
+  // A badge in its world's colour (RECOLOUR): that badge's, cut the same way, gives the colour.
+  const from = RECOLOUR[name];
+  if (from && from !== name) recolour(out, colourOf(out), colourOf(cutPiece(from)));
   await sharp(out, { raw: { width: w, height: h, channels: 4 } }).trim({ threshold: 0 })
     .webp({ quality: QUALITY, alphaQuality: 95 }).toFile(join(OUT, `${name}.webp`));
 }

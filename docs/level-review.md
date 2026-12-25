@@ -114,7 +114,7 @@ Never invent a problem. If you aren't sure, say so.
 - **Rewards and progress:**
   - coins, crystals, hearts, ammo crates, keys and chests (gold and silver);
   - checkpoints (flags), the start gate, and the portal at the end.
-- **Worlds:** 8 worlds of 3 levels; the third of each is a boss level. Their order and names are in
+- **Worlds:** 7 worlds of 3 levels; the third of each is a boss level. Their order and names are in
   `src/data/adventure/roadmap.js`.
 
 **The owner's goal:** levels that are **professional, and can stand next to the best platformers**.
