@@ -169,6 +169,7 @@ describe("the forest level's music", () => {
   it('is the owner\'s recorded tune, played whole, over and over', () => {
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-1').music).toEqual({ recording: 'forest-level' });
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-2').music).toEqual({ recording: 'mill-falls' });
+    expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-3').music).toEqual({ recording: 'heart-of-the-tree' });
     expect(ADVENTURE_RECORDINGS['forest-level'].loop).toBeUndefined(); // the whole tune
   });
 });
