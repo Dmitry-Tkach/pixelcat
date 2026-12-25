@@ -35,6 +35,14 @@ export const ADVENTURE_RECORDINGS = {
     file: 'assets/adventure/music/forest-level.m4a',
     loudness: -12.9,
   },
+  // Mill Falls' music (wood-2: the owner's, 2026-12-24). Its opening once, then 0:37.62 to 1:40.20
+  // over and over (the loop finder's best: notes 0.94, beats over the fade 1.00).
+  'mill-falls': {
+    source: 'images/audio/forest-level/ambilight-sound-l2.mp3',
+    file: 'assets/adventure/music/mill-falls.m4a',
+    loop: { start: 37.62, end: 100.197, fade: 1.6 },
+    loudness: -18.0,
+  },
   // The owl level's music (autumn-3, the Storm Owl's: the owner's, 2026-12-24). It repeats itself
   // every 66.1 s: its opening once, then 0:48.85 to 1:54.97 over and over (the loop finder's best:
   // notes 0.93, beats over the fade 0.91).
