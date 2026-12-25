@@ -18,7 +18,7 @@
 // Letters (see systems/adventureMap.js): # ground, = island, - bridge, H ladder, ^ spikes, o coin,
 // * crystal, + heart, k key, T chest, ? bonus block, B crate, X stone, C checkpoint, E portal,
 // @ start, w the minigun, a e z f h ammunition crates (standard, explosive, laser, freeze, fire), m rage
-// mushroom, enemies g goon, c cone head, v spiky, gunners 1 blaster, 2 ray gun, 3 rifle, and scenery
+// mushroom, enemies g goon, c cone head, v spiky, gunners 1 blaster, 2 ray gun, 3 rifle, 5 elf archer (this level's, the owner's choice), and scenery
 // R earth pillar (under a low island), b bush, p plant, s statue, > and / signs.
 import { mapBuilder } from './mapBuilder.js';
 
@@ -50,7 +50,7 @@ level.island(30, 36, 25).ladder(31, 25, 29).put(34, 26, 'R')
   // Crumbling leaves, met first here over the safe floor: a step between the two islands that
   // falls away once stood on. They come back over water at the end (section 7).
   .put(37, 23, '%').put(38, 23, '%')
-  .put(47, 29, '1').coins(47, 49, 28)
+  .put(47, 29, '5').coins(47, 49, 28)
   // The first mace, alone, over the safe floor under the minigun's island: met before the wave.
   .trap('mace', 42, 23, { hanging: true, chain: 300, swingDeg: 30 });
 
@@ -103,7 +103,7 @@ level.arc(51, 53, 13, 1).arc(59, 61, 13, 1); // coins over the gaps, for a jump 
 // on the first island's end, held up by a rope. Pix stops at the edge, and Sidi flies ahead and cuts the
 // rope: the tree falls across the water, and he walks over it. A crate of freeze rounds on the
 // first island, for the spiky enemy who holds the narrow middle island (he can't be stomped), a cone head
-// the last, and a blaster fires down from above. A crusher, met safely in the Root Path, hangs
+// the last, and an elf archer shoots down from above. A crusher, met safely in the Root Path, hangs
 // under the gunner's island and slams onto the first island. Above the spiky one, a step leads up to the
 // gunner's island, with a rage mushroom and a crystal.
 const FALLING_TREE = {
@@ -119,13 +119,13 @@ level.gap(70, 97)
   .island(91, 94, 27).put(93, 26, 'c').coins(95, 96, 26)
   .island(88, 89, 21) // the step up
   // The gunner's island starts past the tree's top, so the tree stands clear of it.
-  .island(80, 86, 17).put(84, 16, '1').put(82, 16, 'm').put(80, 16, '*').coins(81, 81, 16)
+  .island(80, 86, 17).put(84, 16, '5').put(82, 16, 'm').put(80, 16, '*').coins(81, 81, 16)
   // The way back down from up there, marked in coins: onto the step, then the last island.
   .put(87, 18, 'o').put(87, 19, 'o').put(90, 22, 'o').put(90, 24, 'o');
 
 // ----- 5. The Great Root: a checkpoint, a heart, crates of fire and freeze rounds, and the first dart idol,
 // alone on the floor, its darts reaching the foot of the ladder: time the climb. Then a tower of
-// islands zigzagging up, a goon and a cone head on the way, under a rifle gunner. The root's trunk, a wall
+// islands zigzagging up, a goon and a cone head on the way, under an elf archer. The root's trunk, a wall
 // from the canopy to the floor, means the climb is the only way on. Its top ledge, off the route,
 // has the key.
 // Freezing a trap is taught here: a fire crate, then a freeze crate, so freeze is what he's holding.
@@ -137,14 +137,14 @@ level.put(100, 29, 'C').put(102, 29, '+').put(99, 29, 'b').put(101, 29, 'h').put
   .island(104, 109, 18).put(105, 17, 'e').coins(107, 109, 17)
   .island(110, 115, 14).put(113, 13, 'c')
   .trap('mace', 112, 15, { hanging: true, chain: 300, swingDeg: 30 }) // swinging across the climb
-  .island(103, 108, 10).put(104, 9, '3').put(106, 9, 'k').put(102, 9, 'X')
+  .island(103, 108, 10).put(104, 9, '5').put(106, 9, 'k').put(102, 9, 'X')
   // The way down from the top ledge, and on up to the canopy, marked in coins.
   .put(109, 11, 'o').put(110, 12, 'o').put(116, 12, 'o').put(116, 11, 'o')
   .put(110, 29, 'g').trap('idol', 113, 29, { facing: -1 })
   .ground(117, 118, 11); // the trunk, under the canopy's first island: the floor below can't skip the climb
 
-// ----- 6. The Canopy: high islands and wide jumps. A laser crate to start, a cone head, and a
-// blaster at the far end of the chest's island, with a mace on a gallows swinging over the chest.
+// ----- 6. The Canopy: high islands and wide jumps. A laser crate to start, a cone head, and an
+// elf archer at the far end of the chest's island, with a mace on a gallows swinging over the chest.
 // Water under the jumps, crumbling leaves among them, so a miss costs a heart. The chest's mace can
 // be frozen (the freeze crate in the Great Root), to open the chest safely; its ice is a second way
 // up to the secret. Past them, a floor with a ladder back up, and a
@@ -152,7 +152,7 @@ level.put(100, 29, 'C').put(102, 29, '+').put(99, 29, 'b').put(101, 29, 'h').put
 level.island(117, 122, 10).put(118, 9, 'C').put(120, 9, 'z')
   .island(129, 131, 8).put(129, 7, 'c').arc(123, 126, 9, 2)
   .put(125, 10, '%').put(126, 10, '%') // crumbling leaves over the water, learnt over floor in Up the Roots
-  .island(133, 142, 11).ladder(134, 11, 29).put(142, 10, '1').put(137, 10, 'T')
+  .island(133, 142, 11).ladder(134, 11, 29).put(142, 10, '5').put(137, 10, 'T')
   .arc(132, 132, 9, 0).put(133, 10, 'o')
   .trap('mace', 139, 10, { facing: -1 }) // beside the gunner, over the chest: freeze it to open the chest in peace
   .coins(141, 142, 8)

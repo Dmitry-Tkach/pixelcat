@@ -11,6 +11,7 @@ describe('the character packs\' characters not in the game yet', () => {
     const dirs = PACK_CHARACTERS.map((c) => c.dir);
     for (const e of Object.values(ENEMIES)) if (e.source) expect(dirs.some((d) => d.endsWith(`/${e.source}`)), e.source).toBe(false);
     for (const g of Object.values(GUNNERS)) if (g.source) expect(dirs.some((d) => d.endsWith(`/Characters/${g.source}`)), g.source).toBe(false);
+    for (const g of Object.values(GUNNERS)) if (g.pack) expect(dirs.some((d) => d.endsWith(`/${g.pack.dir}`)), g.pack.dir).toBe(false);
     expect(dirs.some((d) => d.endsWith('/Troll1'))).toBe(false); // the troll boss
   });
 

@@ -93,6 +93,34 @@ export const GUNNERS = {
   },
 };
 
+// The Wood world's gunner, the elf archer (the owner's choice, 2026-12-25), from the elves pack
+// (images/assets/worlds/characters/elfs/_PNG/1): he stands, draws his bow and shoots an arrow at the
+// cat. `pack`: his frames are the pack's, one folder of all his moves, each file named <prefix><MOVE>_<n>,
+// so his anims name the pack's moves. His measurements are in the pack's 2000 x 1050 frames. The
+// pack drew the flown arrow into his last shoot frames: everything right of `clearRightOf` in them is
+// wiped, so only the game's arrow, aimed at the cat, flies. muzzle: the arrow's tip, drawn back.
+GUNNERS.elfArcher = {
+  pack: { dir: 'elfs/_PNG/1', prefix: 'Elf_01__' },
+  scale: 0.2,
+  crop: { x: 760, y: 300, w: 640, h: 550 },
+  body: { x: 880, y: 380, w: 230, h: 448 },
+  feet: 828,
+  muzzle: { x: 1290, y: 578 },
+  sees: { across: 9, up: 8 },
+  everyMs: 1900,
+  bulletSpeed: 520,
+  bullet: 'enemy-arrow',
+  noFlash: true, // a bow: no muzzle flash
+  throwSound: 'bowShot',
+  hp: 2,
+  stompable: true,
+  anims: {
+    idle: { move: 'IDLE', frames: 10, step: 1, fps: 10, repeat: -1 },
+    shoot: { move: 'ATTACK', frames: 10, step: 1, fps: 16, repeat: 0, fireFrame: 6, clearRightOf: 1292 },
+    dead: { move: 'DIE', frames: 10, step: 1, fps: 14, repeat: 0 },
+  },
+};
+
 // The muzzle flash, from the pack's ShootFx: 15 frames, the last empty. The flash starts at
 // `origin` in its frame and points right.
 export const FLASH = { folder: 'ShootFx', frames: 14, step: 2, fps: 24, scale: 0.35, size: { w: 249, h: 157 }, origin: { x: 25, y: 78 } };

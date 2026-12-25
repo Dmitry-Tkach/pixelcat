@@ -83,6 +83,27 @@ mkdirSync(out, { recursive: true });
 const STANDS = new Set(['chest-locked', 'chest-open', 'chest-silver-locked', 'chest-silver-open', 'portal', 'statue', 'bush-1', 'bush-2', 'plant-1', 'plant-2',
   'fence', 'sign-right', 'sign-up', 'rock', 'lantern', 'spike']);
 await shrinkPieces(WOOD, out, STANDS);
+// The elf archer's arrow (data/adventure/gunners.js), from the elves pack's puppet parts. The pack
+// drew it tilted: it's turned to point straight right (the game turns it toward the cat), by the
+// long axis of its pixels, then trimmed and shrunk to ARROW_LENGTH px.
+{
+  const ARROW_LENGTH = 46;
+  const file = join(WORLDS, 'characters', 'elfs', '_SCML', '1', 'arrow.png');
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let n = 0, mx = 0, my = 0;
+  for (let p = 0; p < info.width * info.height; p++) if (data[p * 4 + 3] > 128) { n++; mx += p % info.width; my += Math.floor(p / info.width); }
+  mx /= n; my /= n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (let p = 0; p < info.width * info.height; p++) {
+    if (data[p * 4 + 3] <= 128) continue;
+    const dx = p % info.width - mx, dy = Math.floor(p / info.width) - my;
+    sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+  }
+  const tilt = 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI; // its long axis, clockwise from right
+  const level = await sharp(file).rotate(-tilt, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const trimmed = await sharp(level).trim({ threshold: 1 }).png().toBuffer();
+  await sharp(trimmed).resize({ width: ARROW_LENGTH }).png({ compressionLevel: 9 }).toFile(join(out, 'enemy-arrow.png'));
+}
 // The minigun the battle cat can find, in a power-up box: the gun is cut from the frame of him
 // standing with it, the barrel and the gold housing, without his paws and chin, which are grey,
 // white or red.
@@ -172,7 +193,8 @@ for (const [name, layer] of [['back-far', '00'], ['back-near', '01']]) await bac
 const GANGSTA = join(ROOT, 'images', 'assets', 'worlds', 'characters', 'gangsta-cats', 'Png');
 const ATLAS_COLUMNS = 10;
 
-// frames: [{ name, file }]. crop: the part of each pack frame kept, which is resized to w x h.
+// frames: [{ name, file, clearRightOf }]. crop: the part of each pack frame kept, which is resized
+// to w x h. clearRightOf: a frame's pixels right of this column (the pack's px) are wiped first.
 async function writeAtlas(outDir, name, frames, crop, w, h) {
   const rows = Math.ceil(frames.length / ATLAS_COLUMNS);
   const atlas = { frames: {}, meta: { image: `${name}.png`, size: { w: w * Math.min(ATLAS_COLUMNS, frames.length), h: h * rows }, scale: '1' } };
@@ -183,12 +205,32 @@ async function writeAtlas(outDir, name, frames, crop, w, h) {
       frame: { x, y, w, h }, rotated: false, trimmed: false,
       spriteSourceSize: { x: 0, y: 0, w, h }, sourceSize: { w, h },
     };
-    const input = await sharp(frame.file).extract({ left: crop.x, top: crop.y, width: crop.w, height: crop.h }).resize(w, h).toBuffer();
+    const cut = sharp(frame.file).extract({ left: crop.x, top: crop.y, width: crop.w, height: crop.h });
+    const kept = frame.clearRightOf === undefined ? cut : sharp(await wipeRightOf(cut, frame.clearRightOf - crop.x), { raw: { width: crop.w, height: crop.h, channels: 4 } });
+    // (Cut, wiped, then resized: in one chain sharp would resize first.)
+    const input = await sharp(await kept.png().toBuffer()).resize(w, h).toBuffer();
     return { input, left: x, top: y };
   }));
   await sharp({ create: { width: atlas.meta.size.w, height: atlas.meta.size.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite(pieces).png({ compressionLevel: 9 }).toFile(join(outDir, `${name}.png`));
   writeFileSync(join(outDir, `${name}.json`), JSON.stringify(atlas));
+}
+
+// A picture's raw pixels, with everything right of column x made clear.
+async function wipeRightOf(image, x) {
+  const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let y = 0; y < info.height; y++) data.fill(0, (y * info.width + Math.max(0, x)) * 4, (y + 1) * info.width * 4);
+  return data;
+}
+
+// A gunner's frames of one anim from a character pack (gunner.pack: its folder, under the packs'
+// characters folder, and its files' prefix): every step-th of the move's files, in order.
+function characterPackFrames(gunner, anim, { move, frames: expected, step, clearRightOf }) {
+  const dir = join(WORLDS, 'characters', gunner.pack.dir);
+  const files = readdirSync(dir).filter((f) => f.startsWith(`${gunner.pack.prefix}${move}_`) && f.endsWith('.png')).sort();
+  if (files.length < expected) throw new Error(`${dir}: expected ${expected} ${move} frames, found ${files.length}`);
+  return files.slice(0, expected).filter((_, i) => i % step === 0)
+    .map((file, i) => ({ name: `${anim}-${i}`, file: join(dir, file), clearRightOf }));
 }
 
 // Every step-th file of a pack folder, checking it has as many as expected.
@@ -214,8 +256,9 @@ mkdirSync(gunnersOut, { recursive: true });
 for (const [kind, gunner] of Object.entries(GUNNERS)) {
   if (gunner.sheet) continue;
   const { frameW, frameH } = gunnerLayout(kind);
-  const frames = Object.entries(gunner.anims).flatMap(([anim, { folder, frames: count, step }]) =>
-    packFrames(join(GANGSTA, 'Characters', gunner.source, folder), count, step, anim));
+  const frames = Object.entries(gunner.anims).flatMap(([anim, info]) => (gunner.pack
+    ? characterPackFrames(gunner, anim, info)
+    : packFrames(join(GANGSTA, 'Characters', gunner.source, info.folder), info.frames, info.step, anim)));
   await writeAtlas(gunnersOut, kind, frames, gunner.crop, frameW, frameH);
 }
 // The explosion of an explosive round: only the middle of the pack's big frames, where it is.

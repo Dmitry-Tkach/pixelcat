@@ -1,49 +1,4 @@
 {
- "elf-1": {
-  "frameW": 265,
-  "frameH": 150,
-  "feet": {
-   "x": 65,
-   "y": 146
-  },
-  "moves": {
-   "attack": {
-    "frames": 10,
-    "fps": 12,
-    "loop": false
-   },
-   "die": {
-    "frames": 10,
-    "fps": 12,
-    "loop": false
-   },
-   "hurt": {
-    "frames": 10,
-    "fps": 12,
-    "loop": false
-   },
-   "idle": {
-    "frames": 10,
-    "fps": 12,
-    "loop": true
-   },
-   "jump": {
-    "frames": 10,
-    "fps": 12,
-    "loop": false
-   },
-   "run": {
-    "frames": 10,
-    "fps": 12,
-    "loop": true
-   },
-   "walk": {
-    "frames": 10,
-    "fps": 12,
-    "loop": true
-   }
-  }
- },
  "elf-2": {
   "frameW": 155,
   "frameH": 161,

@@ -2,7 +2,8 @@
 // prepared by tools/adventure-pack-characters.mjs, each as one atlas of all its moves, at its size in
 // the game (`height`: how tall it stands, px, its idle's first frame; Pix stands about 120), for the
 // character gallery (characters.html) and for a level to use one day. The ones the game already
-// uses (three zombies and three gunners from the gangsta cats, the first big troll) aren't here.
+// uses (three zombies and three gunners from the gangsta cats, the first big troll, the elf archer)
+// aren't here.
 //
 // A pack: { pack, group, height, frames: how its moves are found, characters: [{ id, name, dir }] }.
 //   frames 'flat': every frame in the character's folder, named <prefix><MOVE>_<n>.png (`prefix`
@@ -32,8 +33,12 @@ const three = (pack, dirs, names) => dirs.map((dir, i) => ({ id: `${pack}-${i + 
 
 export const PACK_SOURCES = [
   {
+    // The first, the elf archer, is the game's Wood world gunner already (data/adventure/gunners.js).
     pack: 'Elves', group: 'Fantasy heroes', height: 125, frames: 'flat', prefix: '^Elf_\\d+__',
-    characters: three('elf', ['elfs/_PNG/1', 'elfs/_PNG/2', 'elfs/_PNG/3'], ['Elf archer', 'Elf swordsman', 'Elf mage']),
+    characters: [
+      { id: 'elf-2', name: 'Elf swordsman', dir: `${PACKS_DIR}/elfs/_PNG/2` },
+      { id: 'elf-3', name: 'Elf mage', dir: `${PACKS_DIR}/elfs/_PNG/3` },
+    ],
   },
   {
     pack: 'Fairies', group: 'Fantasy heroes', height: 120, frames: 'flat', prefix: '^Fairy_\\d+__',

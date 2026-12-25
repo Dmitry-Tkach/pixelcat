@@ -1333,7 +1333,8 @@ export class AdventureScene extends Phaser.Scene {
   }
 
   // A gunner's shot, from its gun's end toward where the cat was, with a flash. A gunner with its
-  // own bullet (the squirrel's acorn) throws that, spinning, with no flash (data/adventure/gunners.js).
+  // own bullet (the squirrel's acorn, the elf's arrow) throws that, maybe spinning, with no flash and
+  // its own sound (data/adventure/gunners.js).
   fireAtCat(gunner, x, y, angle) {
     if (!this.playing) return;
     const { bullet: picture = 'enemy-bullet', spinDeg = 0, noFlash = false } = gunner.info;
@@ -1344,7 +1345,7 @@ export class AdventureScene extends Phaser.Scene {
     bullet.startX = x;
     bullet.startY = y;
     if (noFlash) {
-      this.audio.playSfx('acornThrow');
+      this.audio.playSfx(gunner.info.throwSound ?? 'acornThrow');
       return;
     }
     const flash = this.add.sprite(x, y, FLASH_KEY, 'flash-0').setRotation(angle).setDepth(ENEMY_BULLET.depth + 1)

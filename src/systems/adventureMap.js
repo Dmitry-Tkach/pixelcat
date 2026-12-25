@@ -87,6 +87,7 @@ export const GUNNER_LETTERS = {
   2: 'raygun',
   3: 'rifle',
   4: 'squirrel', // the Autumn world's: throws acorns
+  5: 'elfArcher', // the Wood world's: shoots arrows
 };
 // Scenery, which the cat passes in front of.
 export const SCENERY = {
