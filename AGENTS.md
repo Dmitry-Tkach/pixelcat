@@ -49,6 +49,9 @@ They keep separate progress and share nothing but the home screen and the menus'
     Sidi's test level (her help: a scene, a call spot and the decoy).
   - Add `?unlockAll` to either game's page to open every level.
   - The start-up both games share is `src/startGame.js`.
+- `/dev.html` (with `npm run dev`): the project hub. Every preview page, the characters, a shortcut
+  into every place in every level, and these documents, in one page with a menu. A new preview page
+  goes on its list (`src/data/devHub.js`): a test checks every page is there.
 - `npm test`: the unit tests (vitest). They must pass before every commit.
 - `npx vite build`: checks the game builds.
 - `npm run assets`: prepares every image in `public/assets` from `images/`.

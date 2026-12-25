@@ -1,0 +1,76 @@
+// The project hub (dev.html, only in development: npm run dev, then /dev.html): one page with a menu
+// down its side for everything made to look at the game while it's built: the games themselves, the
+// preview pages, the characters, a shortcut into every place in every level, and the project's
+// documents. A page opens in the hub; a document is shown as a page to read.
+//
+// Pages are listed here, by hand, with a line on what each is for (a test checks every page in the
+// project's folder is listed). The levels' places come from the levels themselves
+// (data/adventure/index.js, `places`), and the documents from the docs folder, so new ones show up
+// by themselves.
+import { ADVENTURE_LEVELS } from './adventure/index.js';
+
+// The menu's sections, in order. Each item: { id, label, about, url } for a page; the documents'
+// section is filled by the page from the files (HUB_DOCS).
+export const HUB_SECTIONS = [
+  {
+    title: 'Games',
+    items: [
+      { id: 'home', label: 'First page', url: '/', about: 'The choice of the two games.' },
+      { id: 'adventure', label: 'Adventure Paws', url: '/adventure.html', about: 'The adventure, from its home screen.' },
+      { id: 'adventure-all', label: 'Adventure, every level open', url: '/adventure.html?unlockAll', about: 'The adventure with every level open on the road map.' },
+      { id: 'runner', label: 'Bath Day Escape (frozen)', url: '/runner.html', about: 'The runner. Frozen: no new work on it.' },
+    ],
+  },
+  {
+    title: 'Characters',
+    items: [
+      { id: 'characters', label: 'Sprites', url: '/characters.html', about: 'Every character played as frames, at its size in the game, with all its moves.' },
+      { id: 'puppets', label: 'Puppets', url: '/puppets.html', about: 'The characters built from parts: the Storm Owl and its little owls, the Rootbreaker.' },
+      { id: 'cat-preview', label: 'Pix\'s moves', url: '/cat-preview.html', about: 'The hero cat\'s moves, on the Autumn world\'s ground.' },
+      { id: 'sidi-preview', label: 'Sidi\'s moves', url: '/sidi-preview.html', about: 'Sidi\'s moves and whole jobs, beside Pix for size.' },
+      { id: 'owl-preview', label: 'Storm Owl', url: '/owl-preview.html', about: 'The Storm Owl\'s puppet: its moves, faces, flight and attacks.' },
+    ],
+  },
+  {
+    title: 'Story',
+    items: [
+      { id: 'story-preview', label: 'Story preview', url: '/story-preview.html', about: 'The opening story\'s shots, one by one.' },
+      { id: 'story-talking', label: 'Talking at the rune', url: '/story-talking-preview.html', about: 'The story\'s talking scene at the rune stone.' },
+    ],
+  },
+  {
+    title: 'Sound',
+    items: [
+      { id: 'audio-test', label: 'Audio test', url: '/audio-test.html', about: 'Every tune and sound in the game, to play and compare.' },
+    ],
+  },
+  {
+    title: 'Test levels',
+    items: [
+      { id: 'first-level', label: 'Straight into level 1', url: '/adventure.html?adventure', about: 'The adventure\'s first level, skipping the menus.' },
+      { id: 'sidi-test', label: 'Sidi\'s test level', url: '/adventure.html?sidi', about: 'Her help: a scene, a call spot and the decoy.' },
+      { id: 'biters-test', label: 'Biting traps', url: '/adventure.html?biters', about: 'The angry flower and the angry mushroom.' },
+      { id: 'swings-test', label: 'Swinging ropes', url: '/adventure.html?swings', about: 'Rope to rope, swinging.' },
+      { id: 'troll-test', label: 'The troll\'s arena', url: '/adventure.html?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
+    ],
+  },
+];
+
+// A shortcut into each place a level names (`places`): the level starts there (?at=<place>).
+export const HUB_PLACES = ADVENTURE_LEVELS.filter((level) => level.places).map((level) => ({
+  title: `${level.title} (${level.id})`,
+  items: Object.keys(level.places).map((place) => ({
+    id: `at-${place}`, label: place, url: `/adventure.html?at=${place}`, about: `${level.title}, starting at "${place}".`,
+  })),
+}));
+
+// The documents: the project's guide and README in its folder, and everything in docs/. The page
+// reads them as text (Vite's import.meta.glob); each is { id, label, path }.
+export const HUB_DOC_FILES = ['AGENTS.md', 'README.md'];
+
+/** A document's menu entry from its path ('docs/sidi-brain.md' -> "Sidi brain"). */
+export function hubDoc(path) {
+  const name = path.split('/').pop().replace(/\.md$/, '');
+  const label = name === 'AGENTS' ? 'Guide for agents' : name === 'README' ? 'README' : name.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  return { id: `doc-${name.toLowerCase()}`, label, path };
+}
