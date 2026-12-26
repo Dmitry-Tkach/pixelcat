@@ -5,7 +5,7 @@ import './adventure-home.css';
 // landscape at the back, its characters standing on it, then the logo and the wooden buttons. It's
 // plain HTML in the menu overlay. The landscape is fitted by CSS alone (adventure-home.css), so a
 // window of any shape shows every character whole. The characters stand still; the wizard's orb
-// glows, leaves fall and the Play button pulses, as CSS animations of movement and fading only,
+// and the wizard's crystal glow, leaves fall and the Play button pulses, as CSS animations of movement and fading only,
 // which the graphics card does by itself. They stop with the screen, and for players who ask for
 // less motion.
 
@@ -68,15 +68,26 @@ export function adventureHome({ overlay, on }) {
 
 // A character, standing still. The wizard's orb has a light of its own on it: a halo and a core
 // (the light's ::before and ::after in adventure-home.css) and a twinkle.
-function figure({ name, x, y, w: cw, glow, orb }, w, h) {
+function figure({ name, x, y, w: cw, glow, flip, orb, float, breathe }, w, h) {
   const frame = document.createElement('div');
-  frame.className = 'paws-figure';
+  frame.className = `paws-figure${float ? ' paws-float' : ''}${breathe ? ' paws-breathe' : ''}`;
+  if (breathe) {
+    frame.style.setProperty('--breathe', breathe.amount);
+    frame.style.setProperty('--breathe-seconds', `${breathe.seconds}s`);
+    frame.style.setProperty('--breathe-delay', `${-breathe.delay}s`); // already moving when the screen opens
+    frame.style.setProperty('--sway', `${(flip ? -1 : 1) * (breathe.sway ?? 0)}deg`);
+  }
   Object.assign(frame.style, { left: percent(x, w), top: percent(y, h), width: percent(cw, w) });
-  frame.append(image(picture(name), `paws-character${glow ? ' paws-glow' : ''}`));
+  if (float) {
+    frame.style.setProperty('--float', float.px);
+    frame.style.setProperty('--float-seconds', `${float.seconds}s`);
+  }
+  frame.append(image(picture(name), `paws-character${glow ? ' paws-glow' : ''}${flip ? ' paws-flip' : ''}`));
   if (orb) {
     const light = document.createElement('div');
-    light.className = 'paws-orb-light';
-    Object.assign(light.style, { left: percent(orb.x, 1), top: percent(orb.y, 1) });
+    light.className = `paws-orb-light${orb.colour === 'cyan' ? ' paws-orb-cyan' : ''}`;
+    // Its place in the picture as drawn: turned, it's on the other side.
+    Object.assign(light.style, { left: percent(flip ? 1 - orb.x : orb.x, 1), top: percent(orb.y, 1) });
     const star = document.createElement('div');
     star.className = 'paws-orb-star';
     light.append(star);

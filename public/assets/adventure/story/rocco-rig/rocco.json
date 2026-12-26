@@ -1,0 +1,488 @@
+{
+  "sheet": "images/sprites/rocco/simple-parts.png",
+  "height": 972,
+  "assembled": {
+    "x0": 936,
+    "y0": 27,
+    "w": 596,
+    "h": 972,
+    "feetX": 1280
+  },
+  "parts": {
+    "head": {
+      "w": 394,
+      "h": 259
+    },
+    "ear-far": {
+      "w": 152,
+      "h": 144
+    },
+    "hat": {
+      "w": 391,
+      "h": 220
+    },
+    "eye-sly-l": {
+      "w": 81,
+      "h": 61
+    },
+    "eye-sly-r": {
+      "w": 67,
+      "h": 52
+    },
+    "chest": {
+      "w": 345,
+      "h": 287
+    },
+    "medallion": {
+      "w": 153,
+      "h": 193
+    },
+    "belly": {
+      "w": 364,
+      "h": 331
+    },
+    "tail": {
+      "w": 394,
+      "h": 310
+    },
+    "leg-l": {
+      "w": 105,
+      "h": 191
+    },
+    "leg-r": {
+      "w": 106,
+      "h": 193
+    },
+    "boot-l": {
+      "w": 133,
+      "h": 151
+    },
+    "boot-r": {
+      "w": 190,
+      "h": 150
+    },
+    "arm-l": {
+      "w": 133,
+      "h": 139
+    },
+    "forearm-l": {
+      "w": 100,
+      "h": 145
+    },
+    "hand-fist-l": {
+      "w": 126,
+      "h": 137
+    },
+    "arm-r": {
+      "w": 144,
+      "h": 139
+    },
+    "forearm-r": {
+      "w": 100,
+      "h": 147
+    },
+    "hand-fist-r": {
+      "w": 125,
+      "h": 136
+    },
+    "upper-body": {
+      "w": 496,
+      "h": 286
+    },
+    "neck": {
+      "w": 157,
+      "h": 92
+    },
+    "neck-solid": {
+      "w": 157,
+      "h": 126
+    },
+    "glove-l": {
+      "w": 136,
+      "h": 192
+    },
+    "glove-r": {
+      "w": 94,
+      "h": 179
+    },
+    "belly-drawn": {
+      "w": 411,
+      "h": 311
+    },
+    "thigh-l": {
+      "w": 121,
+      "h": 99
+    },
+    "thigh-r": {
+      "w": 98,
+      "h": 79
+    },
+    "tail-drawn": {
+      "w": 174,
+      "h": 258
+    },
+    "eye-angry-l": {
+      "w": 86,
+      "h": 46
+    },
+    "brow-angry-l": {
+      "w": 98,
+      "h": 42
+    },
+    "eye-angry-r": {
+      "w": 75,
+      "h": 44
+    },
+    "brow-angry-r": {
+      "w": 83,
+      "h": 40
+    },
+    "eye-surprised-l": {
+      "w": 74,
+      "h": 74
+    },
+    "brow-surprised-l": {
+      "w": 80,
+      "h": 37
+    },
+    "eye-surprised-r": {
+      "w": 52,
+      "h": 64
+    },
+    "brow-surprised-r": {
+      "w": 59,
+      "h": 32
+    },
+    "eye-shut-l": {
+      "w": 84,
+      "h": 38
+    },
+    "eye-shut-r": {
+      "w": 69,
+      "h": 39
+    },
+    "eye-happy-l": {
+      "w": 71,
+      "h": 34
+    },
+    "brow-happy-l": {
+      "w": 73,
+      "h": 33
+    },
+    "eye-happy-r": {
+      "w": 63,
+      "h": 33
+    },
+    "brow-happy-r": {
+      "w": 64,
+      "h": 33
+    },
+    "eye-scheming-l": {
+      "w": 92,
+      "h": 44
+    },
+    "brow-scheming-l": {
+      "w": 93,
+      "h": 35
+    },
+    "eye-scheming-r": {
+      "w": 68,
+      "h": 47
+    },
+    "brow-scheming-r": {
+      "w": 65,
+      "h": 30
+    },
+    "brow-cross-l": {
+      "w": 130,
+      "h": 61
+    },
+    "brow-cross-r": {
+      "w": 99,
+      "h": 62
+    },
+    "brow-raised-l": {
+      "w": 100,
+      "h": 58
+    },
+    "brow-raised-r": {
+      "w": 85,
+      "h": 50
+    },
+    "brow-worried-l": {
+      "w": 110,
+      "h": 57
+    },
+    "brow-worried-r": {
+      "w": 110,
+      "h": 54
+    },
+    "mouth-talk": {
+      "w": 162,
+      "h": 58
+    },
+    "mouth-talk-wide": {
+      "w": 160,
+      "h": 111
+    },
+    "mouth-laugh": {
+      "w": 194,
+      "h": 136
+    },
+    "mouth-snarl": {
+      "w": 183,
+      "h": 74
+    },
+    "mouth-oh": {
+      "w": 67,
+      "h": 88
+    },
+    "mouth-worried": {
+      "w": 166,
+      "h": 52
+    },
+    "hand-grip-r": {
+      "w": 215,
+      "h": 229
+    },
+    "hand-open-r": {
+      "w": 250,
+      "h": 232
+    },
+    "hand-point-r": {
+      "w": 332,
+      "h": 187
+    },
+    "hand-fist-big-r": {
+      "w": 259,
+      "h": 212
+    },
+    "hand-grip-l": {
+      "w": 220,
+      "h": 229
+    },
+    "hand-open-l": {
+      "w": 250,
+      "h": 239
+    },
+    "hand-point-l": {
+      "w": 326,
+      "h": 188
+    },
+    "hand-fist-big-l": {
+      "w": 248,
+      "h": 208
+    },
+    "mouth-smug": {
+      "w": 60,
+      "h": 22
+    },
+    "tooth": {
+      "w": 394,
+      "h": 259
+    }
+  },
+  "matched": {
+    "head": {
+      "x": 9,
+      "y": -735,
+      "turn": -1,
+      "size": 0.92,
+      "fit": 0.329
+    },
+    "ear-far": {
+      "x": -90,
+      "y": -790,
+      "turn": -9,
+      "size": 0.89,
+      "fit": 0.328
+    },
+    "hat": {
+      "x": 2,
+      "y": -869,
+      "turn": 3,
+      "size": 0.97,
+      "fit": 0.344
+    },
+    "chest": {
+      "x": 6,
+      "y": -519,
+      "turn": 1,
+      "size": 1.03,
+      "fit": 0.412
+    },
+    "medallion": {
+      "x": 55,
+      "y": -569,
+      "turn": -19,
+      "size": 0.89,
+      "fit": 0.519
+    },
+    "belly": {
+      "x": -40,
+      "y": -290,
+      "turn": 3,
+      "size": 1,
+      "fit": 0.33
+    },
+    "tail": {
+      "x": -166,
+      "y": -142,
+      "turn": 5,
+      "size": 0.89,
+      "fit": 0.326
+    },
+    "leg-l": {
+      "x": -59,
+      "y": -196,
+      "turn": 23,
+      "size": 0.89,
+      "fit": 0.349
+    },
+    "leg-r": {
+      "x": 106,
+      "y": -203,
+      "turn": 20,
+      "size": 0.89,
+      "fit": 0.31
+    },
+    "boot-l": {
+      "x": -113,
+      "y": -78,
+      "turn": 6,
+      "size": 1,
+      "fit": 0.265
+    },
+    "boot-r": {
+      "x": 102,
+      "y": -81,
+      "turn": -1,
+      "size": 1.03,
+      "fit": 0.164
+    },
+    "arm-l": {
+      "x": -174,
+      "y": -524,
+      "turn": -23,
+      "size": 0.89,
+      "fit": 0.233
+    },
+    "forearm-l": {
+      "x": -49,
+      "y": -461,
+      "turn": 16,
+      "size": 0.95,
+      "fit": 0.311
+    },
+    "hand-fist-l": {
+      "x": -236,
+      "y": -375,
+      "turn": -23,
+      "size": 1.03,
+      "fit": 0.284
+    },
+    "arm-r": {
+      "x": -34,
+      "y": -475,
+      "turn": -22,
+      "size": 0.95,
+      "fit": 0.317
+    },
+    "forearm-r": {
+      "x": -52,
+      "y": -462,
+      "turn": 15,
+      "size": 0.95,
+      "fit": 0.317
+    },
+    "hand-fist-r": {
+      "x": 13,
+      "y": -494,
+      "turn": -7,
+      "size": 0.89,
+      "fit": 0.437
+    }
+  },
+  "fromAssembled": {
+    "upper-body": {
+      "x": -31,
+      "y": -522
+    },
+    "neck": {
+      "x": -1,
+      "y": -619
+    },
+    "neck-solid": {
+      "x": -1,
+      "y": -636
+    },
+    "glove-l": {
+      "x": -226,
+      "y": -404
+    },
+    "glove-r": {
+      "x": 204,
+      "y": -400
+    },
+    "belly-drawn": {
+      "x": -9,
+      "y": -304
+    },
+    "thigh-l": {
+      "x": -79,
+      "y": -180
+    },
+    "thigh-r": {
+      "x": 89,
+      "y": -172
+    },
+    "tail-drawn": {
+      "x": -257,
+      "y": -142
+    }
+  },
+  "headTooth": {
+    "x": 64.5,
+    "y": 67.5,
+    "w": 31,
+    "h": 16
+  },
+  "mouthTeeth": {
+    "mouth-talk": {
+      "x": 35,
+      "y": 4.5,
+      "w": 36,
+      "h": 58
+    },
+    "mouth-talk-wide": {
+      "x": 36,
+      "y": -20,
+      "w": 38,
+      "h": 111
+    },
+    "mouth-laugh": {
+      "x": 37.5,
+      "y": -18,
+      "w": 41,
+      "h": 136
+    },
+    "mouth-snarl": {
+      "x": 43,
+      "y": 10,
+      "w": 37,
+      "h": 74
+    },
+    "mouth-oh": {
+      "x": -2.5,
+      "y": 28,
+      "w": 26,
+      "h": 88
+    },
+    "mouth-worried": {
+      "x": 48.5,
+      "y": 8,
+      "w": 33,
+      "h": 52
+    }
+  }
+}

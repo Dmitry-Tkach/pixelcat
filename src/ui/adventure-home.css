@@ -89,6 +89,34 @@
 }
 
 /* The cat's light, as in the example. It's drawn once: nothing about it moves. */
+/* Sidi flies: she floats slowly up and down (HOME_CHARACTERS' float), her light glow moving with her. */
+.paws-float {
+  animation: paws-float var(--float-seconds) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes paws-float {
+  from { transform: translateY(calc(var(--float) * var(--u) * -1)); }
+  to { transform: translateY(calc(var(--float) * var(--u))); }
+}
+
+/* The villains' idle (HOME_CHARACTERS' breathe): from their feet, a little taller and narrower and
+   back, leaning by --sway, each at his own pace. */
+.paws-breathe {
+  transform-origin: 50% 100%;
+  animation: paws-breathe var(--breathe-seconds) ease-in-out var(--breathe-delay) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes paws-breathe {
+  from { transform: none; }
+  to { transform: rotate(var(--sway)) scale(calc(1 - var(--breathe) / 3), calc(1 + var(--breathe))); }
+}
+
+.paws-flip {
+  transform: scaleX(-1);
+}
+
 .paws-glow {
   filter: drop-shadow(0 0 calc(9 * var(--u)) rgba(120, 225, 255, 0.85));
 }
@@ -135,6 +163,19 @@
     radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)) center / 100% 9% no-repeat,
     radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)) center / 9% 100% no-repeat;
   animation: paws-orb-star 3.2s linear infinite;
+}
+
+/* A cyan stone (the story wizard's crystal): the same light, in its colour, a little smaller. */
+.paws-orb-cyan {
+  width: 45%;
+}
+
+.paws-orb-cyan::before {
+  background: radial-gradient(closest-side, rgba(210, 255, 255, 0.95), rgba(90, 230, 245, 0.6) 40%, rgba(40, 200, 230, 0.2) 70%, rgba(40, 200, 230, 0));
+}
+
+.paws-orb-cyan::after {
+  background: radial-gradient(closest-side, #fff, rgba(225, 255, 255, 0.9) 50%, rgba(150, 240, 250, 0));
 }
 
 @keyframes paws-orb-halo {
@@ -260,6 +301,8 @@
 /* For players who ask for less motion: the orb and Play stand still, and no leaves fall. */
 @media (prefers-reduced-motion: reduce) {
   .paws-button,
+  .paws-float,
+  .paws-breathe,
   .paws-button.paws-big img,
   .paws-orb-light::before,
   .paws-orb-light::after,
