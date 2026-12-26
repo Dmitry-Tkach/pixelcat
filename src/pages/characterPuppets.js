@@ -4,7 +4,10 @@
 //   draws them (AdventureOwl.js, AdventureOwlets.js), each move picked from the bar, at their sizes
 //   in the level, beside Pix;
 // - the Rootbreaker: the boss himself (entities/AdventureRootbreaker.js), fighting a Pix who stands
-//   still, in any of his three phases. His blows don't hurt here.
+//   still, in any of his three phases. His blows don't hurt here;
+// - Rocco the Rat King's puppet (data/adventure/roccoPuppet.js, systems/adventure/roccoRig.js): his
+//   idle, with his faces and his feelings (his drawn heads, data/adventure/roccoHeads.js), big enough
+//   to see him well: he has no size in the game yet (there, Rocco plays his frames, characters.html).
 // The sprites (characters played as frames) have characters.html. (The Storm Owl's own page,
 // owl-preview.html, has its faces, flight and attacks too.)
 import Phaser from 'phaser';
@@ -21,6 +24,9 @@ import { AdventureRootbreaker } from '../entities/AdventureRootbreaker.js';
 import { ROOTBREAKER } from '../data/adventure/rootbreaker.js';
 import { Effects } from '../ui/Effects.js';
 import { TILE } from '../systems/adventureMap.js';
+import { ROCCO_FACES, ROCCO_PATH } from '../data/adventure/roccoPuppet.js';
+import { ROCCO_EMOTES, ROCCO_HEADS_PATH } from '../data/adventure/roccoHeads.js';
+import { IDLE as ROCCO_IDLE_LOOK, roccoPose } from '../systems/adventure/roccoRig.js';
 
 // The stage: what's shown, in its own px, fitted to the window.
 const STAGE = { w: 1280, h: 720, ground: 600 };
@@ -68,8 +74,8 @@ class LoadScene extends Phaser.Scene {
     this.children.removeAll();
     makeAdventureAnims(this);
     makeCharacterAnims(this, ADVENTURE_CHARACTERS);
-    for (const [key, label] of [['Owls', 'Storm Owl and its little owls'], ['Rootbreaker', 'The Rootbreaker']]) {
-      const b = button('pick', label, () => { choose('pick', b); this.scene.stop('Owls').stop('Rootbreaker').run(key); });
+    for (const [key, label] of [['Owls', 'Storm Owl and its little owls'], ['Rootbreaker', 'The Rootbreaker'], ['Rocco', 'Rocco (puppet)']]) {
+      const b = button('pick', label, () => { choose('pick', b); this.scene.stop('Owls').stop('Rootbreaker').stop('Rocco').run(key); });
       if (key === 'Owls') choose('pick', b);
     }
     bar('speed').onchange = (e) => { this.game.registry.set('speed', Number(e.target.value)); };
@@ -177,6 +183,70 @@ class RootbreakerScene extends Phaser.Scene {
   }
 }
 
+// Rocco the Rat King's puppet: drawn part by part, as his own preview draws him (rocco-rig-preview.html),
+// into a canvas the scene shows, so every part keeps its exact turn and stretch. Alone, at `size` of his
+// drawn parts (about 410 px tall), as he has no size in the game yet.
+const ROCCO_STAGE = { x: 640, size: 0.42, canvas: { w: 600, h: 620 } };
+const loadPicture = (src) => new Promise((done, fail) => { const img = new Image(); img.onload = () => done(img); img.onerror = () => fail(new Error(src)); img.src = src; });
+
+class RoccoScene extends Phaser.Scene {
+  constructor() { super('Rocco'); }
+
+  async create() {
+    bar('controls').replaceChildren();
+    this.add.rectangle(0, STAGE.ground, STAGE.w, STAGE.h - STAGE.ground, 0x4a3524).setOrigin(0);
+    this.add.text(ROCCO_STAGE.x, STAGE.ground + 20, 'Rocco (puppet, not in the game yet)', { fontFamily: 'system-ui, sans-serif', fontSize: '20px', color: '#eeeeff' }).setOrigin(0.5, 0);
+    const refit = () => fit(this, { x: 0, y: 0, w: STAGE.w, h: STAGE.h });
+    refit();
+    this.scale.on('resize', refit);
+    this.events.once('shutdown', () => this.scale.off('resize', refit));
+    // His face (his drawn idle head, or a look on his puppet head) and his feeling, by their buttons.
+    this.look = ROCCO_IDLE_LOOK;
+    this.emote = null;
+    this.t = 0;
+    for (const name of [ROCCO_IDLE_LOOK, ...Object.keys(ROCCO_FACES)]) {
+      const b = button('controls', name, () => { this.look = name; this.emote = null; choose('controls', b); });
+      if (name === this.look) choose('controls', b);
+    }
+    for (const name of Object.keys(ROCCO_EMOTES)) {
+      const b = button('controls', `feel: ${name}`, () => { this.emote = { name, start: this.t }; choose('controls', b); });
+    }
+    // His pictures: his parts and his drawn heads (loaded once).
+    if (!this.pictures) {
+      const manifest = await (await fetch(`/${ROCCO_PATH}/rocco.json`)).json();
+      const heads = await (await fetch(`/${ROCCO_HEADS_PATH}/rocco-heads.json`)).json();
+      this.pictures = Object.fromEntries(await Promise.all([
+        ...Object.keys(manifest.parts).map(async (k) => [k, await loadPicture(`/${ROCCO_PATH}/${k}.png`)]),
+        ...Object.keys(heads.heads).map(async (k) => [k, await loadPicture(`/${ROCCO_HEADS_PATH}/${k}.png`)]),
+      ]));
+    }
+    const { w, h } = ROCCO_STAGE.canvas;
+    if (this.textures.exists('rocco-puppet')) this.textures.remove('rocco-puppet');
+    this.canvas = this.textures.createCanvas('rocco-puppet', w, h);
+    this.add.image(ROCCO_STAGE.x, STAGE.ground, 'rocco-puppet').setOrigin(0.5, 1);
+  }
+
+  update(time, delta) {
+    if (!this.canvas || !this.pictures) return;
+    this.t += (delta / 1000) * (this.registry.get('speed') ?? 1);
+    const { w, h } = ROCCO_STAGE.canvas, size = ROCCO_STAGE.size;
+    const ctx = this.canvas.context;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const emote = this.emote && { name: this.emote.name, t: this.t - this.emote.start };
+    // Each part at its place, its feet's middle at the canvas's bottom middle.
+    for (const p of roccoPose(this.t, 'stand', this.look, emote).parts) {
+      const img = this.pictures[p.picture];
+      if (!img) continue;
+      const [a, b, c, d] = p.m;
+      ctx.setTransform(a * size, b * size, c * size, d * size, w / 2 + p.x * size, h + p.y * size);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.canvas.refresh();
+  }
+}
+
 const parent = bar('game');
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -186,5 +256,5 @@ new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
   render: { antialias: true },
   audio: { noAudio: true },
-  scene: [LoadScene, OwlsScene, RootbreakerScene],
+  scene: [LoadScene, OwlsScene, RootbreakerScene, RoccoScene],
 });
