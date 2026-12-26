@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "build:pages": "node tools/pages-build.mjs",
     "test:play": "node tests/play/run.mjs",
     "test:balance": "node tests/play/balance.mjs",
     "test:realtime": "node tests/realtime/run.mjs",
