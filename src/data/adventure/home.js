@@ -29,7 +29,7 @@ export const HOME_CHARACTERS = [
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
   // The right: the troll on the high cliff; on the cliff in front, a rat with a stone at the back and
   // Rocco at its edge; a rat on the slope below; every foot on the grass.
-  { name: 'troll', x: 1482, y: 245, w: 156, h: 148, shadow: true, flip: true },
+  { name: 'troll', x: 1482, y: 233, w: 156, h: 148, shadow: true, flip: true },
   { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
   { name: 'rocco', x: 1303, y: 535, w: 184, h: 240, shadow: true },
   { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true },
