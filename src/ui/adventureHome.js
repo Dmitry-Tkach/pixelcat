@@ -76,7 +76,8 @@ function figure({ name, x, y, w: cw, glow, flip, orb }, w, h) {
   if (orb) {
     const light = document.createElement('div');
     light.className = `paws-orb-light${orb.colour === 'cyan' ? ' paws-orb-cyan' : ''}`;
-    Object.assign(light.style, { left: percent(orb.x, 1), top: percent(orb.y, 1) });
+    // Its place in the picture as drawn: turned, it's on the other side.
+    Object.assign(light.style, { left: percent(flip ? 1 - orb.x : orb.x, 1), top: percent(orb.y, 1) });
     const star = document.createElement('div');
     star.className = 'paws-orb-star';
     light.append(star);
