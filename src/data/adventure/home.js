@@ -15,25 +15,32 @@ export const HOME_ART = 'assets/ui/adventure-home';
 export const HOME_SCENE = { w: 1672, h: 941, keep: { left: 40, right: 1640 }, sky: '#0078fc' };
 
 // The characters (the owner's layout, 2026-12-26): the heroes on the left, Pix, Sidi flying over
-// him, and the wizard on the high ledge; the villains on the right, Rocco and a rat of his gang on
-// the cliff, the troll behind them, and a rat with a stone on the high cliff. All inside the `keep`
-// stretch, so every screen shows them whole. x, y: the top left of the picture; w, h: its size there (each smaller than it's
-// drawn). shadow: a soft shadow under the feet, for those standing on the ground. glow: a light round
-// him. flip: turned to face the other way (the troll, drawn facing right, faces the heroes). orb: a
-// glowing stone on a staff, in its picture, as shares of its width and height, whose light swells and
-// dims, in `colour` (pink, or cyan: the wizard's crystal); the only effect, as the owner wants them
-// standing still. pastEdge: px it may reach past the `keep` stretch, cut off on nearly square screens
-// only (the troll's shoulder spikes, so both his feet fit on the high cliff's narrow grass). In this
-// order, back to front.
+// him and the wizard on the high ledge; the villains on the right, the troll on the high cliff, and
+// on the cliff below, Rocco, a rat with a stone behind him and a rat on the slope. All inside the
+// `keep` stretch, so every screen shows them whole.
+//   x, y: the top left of the picture; w, h: its size there (each smaller than it's drawn).
+//   shadow: a soft shadow under the feet, for those standing on the ground. glow: a light round him.
+//   flip: turned to face the other way (the troll, drawn facing right, faces the heroes).
+//   orb: a glowing stone on a staff, in its picture, as shares of its width and height, whose light
+//     swells and dims, in `colour` (pink, or cyan: the wizard's crystal).
+//   float: she flies, so she floats slowly up and down, `px` (landscape pixels) each way, once every
+//     `seconds`.
+//   breathe: an idle, from his feet (Rocco's only: the owner's choice): he grows taller by `amount`
+//     (a share) and a little narrower, and back, every `seconds`, starting `delay` seconds in;
+//     `sway`: he leans this many degrees as he does.
+//   pastEdge: px it may reach past the `keep` stretch, cut off on nearly square screens only (the
+//     troll's shoulder spikes, so both his feet fit on the high cliff's narrow grass).
+// The moves are small, as the owner wants them mostly still (float and breathe: the owner's wishes,
+// 2026-12-26). In this order, back to front.
 export const HOME_CHARACTERS = [
   { name: 'story-wizard', x: 59, y: 320, w: 242, h: 250, shadow: true, flip: true, orb: { x: 0.116, y: 0.139, colour: 'cyan' } },
-  { name: 'sidi', x: 392, y: 165, w: 154, h: 200 }, // flying over Pix, so no shadow
-  { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
+  { name: 'sidi', x: 392, y: 165, w: 154, h: 200, float: { px: 12, seconds: 3.2 } }, // flying over Pix: no shadow
+  { name: 'cat', x: 300, y: 612, w: 205, h: 186, glow: true },
   // The right: the troll on the high cliff; on the cliff in front, a rat with a stone at the back and
   // Rocco at its edge; a rat on the slope below; every foot on the grass.
   { name: 'troll', x: 1475, y: 203, w: 188, h: 178, shadow: true, flip: true, pastEdge: 23 },
   { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
-  { name: 'rocco', x: 1288, y: 422, w: 215, h: 350, shadow: true },
+  { name: 'rocco', x: 1288, y: 422, w: 215, h: 350, shadow: true, breathe: { amount: 0.02, seconds: 2.2, delay: 0, sway: 1.2 } },
   { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true },
 ];
 

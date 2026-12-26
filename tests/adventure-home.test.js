@@ -10,13 +10,14 @@ describe('the adventure home screen', () => {
 
   it('stands every character inside the landscape, and inside the stretch always shown', () => {
     const { w, h, keep } = HOME_SCENE;
-    for (const { name, x, y, w: cw, h: ch, pastEdge = 0 } of HOME_CHARACTERS) {
+    for (const { name, x, y, w: cw, h: ch, pastEdge = 0, float } of HOME_CHARACTERS) {
       expect(pastEdge, name).toBeLessThanOrEqual(30); // a little only: never a face or feet
       expect(x, name).toBeGreaterThanOrEqual(keep.left - pastEdge);
       expect(x + cw, name).toBeLessThanOrEqual(keep.right + pastEdge);
       expect(x + cw, name).toBeLessThanOrEqual(w); // inside the landscape itself
       expect(y, name).toBeGreaterThanOrEqual(0);
       expect(y + ch, name).toBeLessThanOrEqual(h);
+      if (float) expect(y - float.px, name).toBeGreaterThanOrEqual(0); // floating, she stays in the picture
     }
     expect(keep.left).toBeGreaterThanOrEqual(0);
     expect(keep.right).toBeLessThanOrEqual(w);
@@ -29,6 +30,12 @@ describe('the adventure home screen', () => {
       expect(h, name).toBeLessThanOrEqual(drawn.height);
       expect(Math.abs(w / h - drawn.width / drawn.height), name).toBeLessThan(0.03);
     }
+  });
+
+  it('gives only Rocco a small idle move', () => {
+    const moving = HOME_CHARACTERS.filter((c) => c.breathe);
+    expect(moving.map((c) => c.name)).toEqual(['rocco']);
+    expect(moving[0].breathe.amount).toBeLessThanOrEqual(0.04); // small
   });
 
   it('puts the heroes on the left and Rocco\'s side on the right', () => {
