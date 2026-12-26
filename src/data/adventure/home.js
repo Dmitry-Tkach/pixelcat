@@ -32,7 +32,7 @@ export const HOME_CHARACTERS = [
   { name: 'troll', x: 1455, y: 199, w: 185, h: 175, shadow: true, flip: true },
   { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
   { name: 'rocco', x: 1303, y: 535, w: 184, h: 240, shadow: true },
-  { name: 'rat-1', x: 1418, y: 732, w: 178, h: 165, shadow: true },
+  { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true },
 ];
 
 // Leaves drifting down from the trees at the sides, in the landscape's pixels: where each starts,
