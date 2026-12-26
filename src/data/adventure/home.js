@@ -27,12 +27,12 @@ export const HOME_CHARACTERS = [
   { name: 'story-wizard', x: 59, y: 320, w: 242, h: 250, shadow: true, orb: { x: 0.116, y: 0.139, colour: 'cyan' } },
   { name: 'sidi', x: 380, y: 150, w: 177, h: 230 }, // flying over Pix, so no shadow
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
-  // The right: a rat with a stone on the high cliff; on the cliff in front, the big troll at the back
-  // and Rocco at its edge; a rat on the slope below; every foot on the grass.
-  { name: 'rat-stone', x: 1520, y: 227, w: 110, h: 145, shadow: true },
-  { name: 'troll', x: 1338, y: 453, w: 301, h: 285, shadow: true, flip: true },
+  // The right: the troll on the high cliff; on the cliff in front, a rat with a stone at the back and
+  // Rocco at its edge; a rat on the slope below; every foot on the grass.
+  { name: 'troll', x: 1455, y: 199, w: 185, h: 175, shadow: true, flip: true },
+  { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
   { name: 'rocco', x: 1303, y: 535, w: 184, h: 240, shadow: true },
-  { name: 'rat-1', x: 1460, y: 697, w: 178, h: 165, shadow: true },
+  { name: 'rat-1', x: 1418, y: 732, w: 178, h: 165, shadow: true },
 ];
 
 // Leaves drifting down from the trees at the sides, in the landscape's pixels: where each starts,
