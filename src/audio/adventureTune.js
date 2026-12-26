@@ -5,9 +5,12 @@
 // sounds' (a sound that goes on: the water pouring in). A tune made to end (`once`: a story's) plays
 // once, through to its end, and stops there.
 
-// Each tune's file, fetched once (it's needed whole to be looped), and decoded once.
+import { TuneCache } from './adventureTuneCache.js';
+
+// Each tune's file, fetched once (it's needed whole to be looped, and it's small); decoded, it's big,
+// so it's kept only while it's played, and a little after (adventureTuneCache.js).
 const files = new Map();
-const decoded = new Map();
+let decoded = null; // the TuneCache, made with the first tune's audio context
 const fetchTune = (url) => {
   if (!files.has(url)) files.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))));
   return files.get(url);
@@ -28,11 +31,13 @@ export class AdventureTune {
     this.offset = 0; // where it is (seconds into the file) when it's not playing
     this.state = 'waiting'; // 'waiting' (to be decoded), 'playing', 'paused', 'stopped'
     const url = recording.file;
-    if (!decoded.has(url)) decoded.set(url, fetchTune(url).then((bytes) => ctx.decodeAudioData(bytes.slice(0))));
-    decoded.get(url).then((buffer) => {
+    this.url = url;
+    decoded ??= new TuneCache((file) => fetchTune(file).then((bytes) => ctx.decodeAudioData(bytes.slice(0))));
+    decoded.use(url).then((buffer) => {
+      if (this.released) return; // stopped before it was ready: not wanted now
       this.buffer = buffer;
       if (this.state === 'waiting') this.play();
-    }).catch(() => { files.delete(url); decoded.delete(url); }); // no tune: silence, and another try next time
+    }).catch(() => { files.delete(url); decoded.forget(url); }); // no tune: silence, and another try next time
   }
 
   play() {
@@ -81,6 +86,12 @@ export class AdventureTune {
   stop() {
     if (this.state === 'playing') this.halt();
     this.state = 'stopped';
+    // Done with it: the decoded tune may be let go (adventureTuneCache.js). Once only (a tune played
+    // once is 'stopped' already at its end, and still holds it until this).
+    if (this.released) return;
+    this.released = true;
+    this.buffer = null;
+    decoded.release(this.url);
   }
 
   halt() {

@@ -14,19 +14,27 @@ export const HOME_ART = 'assets/ui/adventure-home';
 //   sky:  the colour at the top of its sky, which fills the window above it.
 export const HOME_SCENE = { w: 1672, h: 941, keep: { left: 40, right: 1640 }, sky: '#0078fc' };
 
-// The characters, standing where the owner's example has them (found by matching each cut-out
-// against the example picture). x, y: the top left of the picture; w, h: its size there.
-// shadow: a soft shadow under the feet, for those standing on the ground. glow: a light round him.
-// orb: the wizard's staff has a glowing orb, here in his picture, as shares of its width and height,
-// whose light swells and dims (the only character effect: the owner wants them standing still).
-// In this order, back to front: the knight stands in front of the wizard.
+// The characters (the owner's layout, 2026-12-26): the heroes on the left, Pix, Sidi flying over
+// him, and the wizard on the high ledge; the villains on the right, Rocco and a rat of his gang on
+// the cliff, the troll behind them, and a rat with a stone on the high cliff. All inside the `keep`
+// stretch, so every screen shows them whole. x, y: the top left of the picture; w, h: its size there (each smaller than it's
+// drawn). shadow: a soft shadow under the feet, for those standing on the ground. glow: a light round
+// him. flip: turned to face the other way (the troll, drawn facing right, faces the heroes). orb: a
+// glowing stone on a staff, in its picture, as shares of its width and height, whose light swells and
+// dims, in `colour` (pink, or cyan: the wizard's crystal); the only effect, as the owner wants them
+// standing still. pastEdge: px it may reach past the `keep` stretch, cut off on nearly square screens
+// only (the troll's shoulder spikes, so both his feet fit on the high cliff's narrow grass). In this
+// order, back to front.
 export const HOME_CHARACTERS = [
-  { name: 'troll', x: 49, y: 326, w: 257, h: 244, shadow: true },
+  { name: 'story-wizard', x: 59, y: 320, w: 242, h: 250, shadow: true, flip: true, orb: { x: 0.116, y: 0.139, colour: 'cyan' } },
+  { name: 'sidi', x: 392, y: 165, w: 154, h: 200 }, // flying over Pix, so no shadow
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
-  { name: 'gunCat', x: 1510, y: 283, w: 105, h: 84, shadow: true },
-  { name: 'wizard', x: 1459, y: 483, w: 177, h: 188, orb: { x: 0.775, y: 0.204 } },
-  { name: 'goblin', x: 1305, y: 587, w: 166, h: 151, shadow: true },
-  { name: 'knight', x: 1461, y: 626, w: 166, h: 172, shadow: true },
+  // The right: the troll on the high cliff; on the cliff in front, a rat with a stone at the back and
+  // Rocco at its edge; a rat on the slope below; every foot on the grass.
+  { name: 'troll', x: 1475, y: 203, w: 188, h: 178, shadow: true, flip: true, pastEdge: 23 },
+  { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
+  { name: 'rocco', x: 1288, y: 422, w: 215, h: 350, shadow: true },
+  { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true },
 ];
 
 // Leaves drifting down from the trees at the sides, in the landscape's pixels: where each starts,

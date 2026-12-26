@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PAGES, goToPage } from '../ui/pages.js';
 import { showAdventureHome, showAdventureMap } from '../ui/adventureMenus.js';
-import { playHomeMusic, soundToggles } from '../ui/menuSound.js';
+import { soundToggles } from '../ui/menuSound.js';
 
 // The adventure's menus' scene: it draws nothing itself, so nothing is drawn behind the menus, and
 // holds them up (ui/adventureMenus.js): the home screen, or with `screen: 'map'`, the road map.
@@ -25,10 +25,6 @@ export class AdventureMenuScene extends Phaser.Scene {
     this.screenFx.reveal();
     if (this.firstScreen === 'map') showAdventureMap(this);
     else showAdventureHome(this);
-  }
-
-  playHomeMusic() {
-    playHomeMusic(this.audio, this.overlay);
   }
 
   soundToggles(redraw) {
