@@ -45,15 +45,14 @@ export const ADVENTURE_RECORDINGS = {
     loop: { start: 37.62, end: 100.197, fade: 1.6 },
     loudness: -18.0,
   },
-  // Heart of the Tree's music (wood-3, until the Rootbreaker's fight: the owner's, 2026-12-25). A
-  // short tune (40 s, its last 3 s a fade): its opening once, then 0:08.92 to 0:31.58 over and over
-  // (the loop finder's best with the beats in step: notes 0.95, beats over the fade 0.78).
+  // Heart of the Tree's music (wood-3, until the Rootbreaker's fight: the owner's second, 2026-12-26).
+  // Its opening once, then 0:24.85 to 2:01.06 over and over (the loop finder's best: notes 0.97,
+  // beats over the fade 0.93).
   'heart-of-the-tree': {
-    source: 'images/audio/forest-level/ambilight-sound-l3.mp3',
+    source: 'images/audio/forest-level/level1-part-3-ambilight.mp3',
     file: 'assets/adventure/music/heart-of-the-tree.m4a',
-    loop: { start: 8.92, end: 31.583, fade: 1.6 },
-    short: true, // the owner's tune is 40 s: its loop is under the usual 60
-    loudness: -18.8,
+    loop: { start: 24.85, end: 121.063, fade: 1.6 },
+    loudness: -22,
   },
   // The owl level's music (autumn-3, the Storm Owl's: the owner's, 2026-12-24). It repeats itself
   // every 66.1 s: its opening once, then 0:48.85 to 1:54.97 over and over (the loop finder's best:
