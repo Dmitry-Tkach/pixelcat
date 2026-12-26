@@ -56,6 +56,10 @@ export const STORY_CHARACTERS = {
   // tools/story-characters.mjs), both facing right: listening to the wizard. Middle: between
   // their feet.
   'pix-wonder': { frames: [`${STORY_PATH}/characters/pix-wonder.png`], feet: 400, middle: 157, scale: 0.4 },
+  // Pix standing and talking, from the owner's talking drawing (talking.png, cut apart by
+  // tools/story-characters.mjs): the first shot's Pix, in the story's drawn style (owner, 2026-12-26:
+  // the game's idle sprite, \`pix\`, didn't match it). As tall as that one stood (180 px).
+  'pix-talk': { frames: [`${STORY_PATH}/characters/pix-talk.png`], feet: 400, middle: 152, scale: 0.45 },
   'sidi-wonder': { frames: [`${STORY_PATH}/characters/sidi-wonder.png`], feet: 400, middle: 190, scale: 0.45 },
   // Sidi with the wizard's flying pack on her back (the owner's sidi-pack.png), proud: the end of
   // the gift. Middle: between her feet, like her wonder pose, so she stays on her spot.
@@ -202,7 +206,7 @@ export const STORY_SHOTS = {
       { t: 10, x: 120, y: -20, zoom: 1.05, push: 0.15 },
     ],
     cast: [
-      { who: 'pix', x: 600, y: 745 },
+      { who: 'pix-talk', x: 600, y: 745 },
       { who: 'sidi', x: 770, y: 745, flip: true },
     ],
     sparkles: { count: 36, color: 0xfff4c2 },
@@ -216,7 +220,7 @@ export const STORY_SHOTS = {
       { t: 0, x: 0, y: 0, zoom: 1, push: 0 },
       { t: 10, x: 70, y: -30, zoom: 1.06, push: 0.25 },
     ],
-    cast: [{ who: 'pix', x: 760, y: 740 }],
+    cast: [{ who: 'pix-talk', x: 760, y: 740 }],
     sparkles: { count: 44, color: 0xffc46b },
     glows: [{ x: 1236, y: 525, radius: 120, color: 0x6fe8ff }],
     words: '...but that evening, Pix was alone.',
@@ -350,7 +354,8 @@ export const STORY_SHOTS = {
       ],
     }],
     // A sparkle of magic as the book glows out of its shelf (data/adventure/sounds.js).
-    sounds: [{ t: BOOK_CALLED, sound: 'storyMagic' }],
+    // The wizard's welcome, recorded, as his first words show (data/adventure/recordings.js).
+    sounds: [{ t: ROOM_WELCOME.lines[0].t, sound: 'wizardWelcome' }, { t: BOOK_CALLED, sound: 'storyMagic' }],
     sparkles: { count: 30, color: 0xffd9a0 },
     glows: [
       // The fire's warm light, and the crystal ball's on the mantel.
@@ -488,4 +493,22 @@ export const STORY_SHOTS = {
 export const STORY_OPENING = [
   'village-day', 'talking-at-the-rune', 'way-to-the-wizard',
   'the-legend', 'the-legend-book', 'the-news', 'piece-found', 'the-decision',
+];
+
+// The opening's music (systems/adventure/AdventureStoryRun.js): each recorded tune
+// (data/adventure/recordings.js) and the shots it plays over. It starts with the first of them, fades
+// out (`fadeOut` seconds) at a shot that isn't one of them, or when the story's over or skipped.
+export const STORY_MUSIC = [
+  // The owner's village tune: their 33 s, for the 32.5 s of the three village shots.
+  { tune: 'story-village', shots: ['village-day', 'talking-at-the-rune', 'way-to-the-wizard'], fadeOut: 1.5 },
+  // The owner's legend tune (2026-12-26), under the wizard's book as its pages turn.
+  { tune: 'story-legend', shots: ['the-legend-book'], fadeOut: 1.5 },
+];
+
+// The opening's sounds that go on (data/adventure/recordings.js ADVENTURE_SOUNDS), and the shots
+// they're heard in, as for STORY_MUSIC: each fades in at the first of them and out at a shot that
+// isn't one of them. The fire crackles all through the wizard's room (the owner's, 2026-12-26),
+// his book told by it too; not while the piece is found far away.
+export const STORY_AMBIENCE = [
+  { sound: 'fireplace', shots: ['the-legend', 'the-legend-book', 'the-news', 'the-decision'] },
 ];

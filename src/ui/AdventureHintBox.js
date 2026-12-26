@@ -6,9 +6,11 @@ import {
   BOX_ALPHA, BOX_BORDER, BOX_BORDER_WIDTH, BOX_FILL, BOX_INNER_ALPHA, BOX_INNER_INSET, BOX_RADIUS, FONT, NARRATION,
 } from '../systems/adventure/storyWords.js';
 
-// Where the box's middle sits from the top of the screen (px), and how far its words may run
-// before they wrap onto a new line.
-const HINT_Y = 150;
+// Where the box sits: near the bottom of the screen (the owner's wish, 2026-12-24), its bottom edge
+// this far (px) over the screen's bottom, just over Sidi's help button (data/adventure/sidi.js
+// SIDI_BUTTON: its top 96 px up), so the two never cover each other; it grows upwards with more
+// lines. And how far its words may run before they wrap onto a new line.
+const HINT_BOTTOM = 108;
 const HINT_WRAP = 820;
 // The room between the words and the box's edge (px), across and up and down.
 const PAD_X = 34;
@@ -21,17 +23,22 @@ export function hintBoxSize(width, height) {
   return { width: Math.ceil(width + PAD_X * 2), height: Math.ceil(height + PAD_Y * 2) };
 }
 
+/** The box's middle (px from the screen's top) on a screen `screenHeight` tall, for a box `height` tall. */
+export function hintBoxY(screenHeight, height) {
+  return screenHeight - HINT_BOTTOM - height / 2;
+}
+
 export class AdventureHintBox {
   /** Makes the box in `scene`, fixed to the screen at `depth`, hidden until it shows words. */
-  constructor(scene, depth, screenWidth) {
+  constructor(scene, depth, screenWidth, screenHeight) {
     this.scene = scene;
     this.box = scene.add.graphics();
     this.words = scene.add.text(0, 0, '', {
       fontFamily: FONT, fontSize: `${NARRATION.size}px`, fontStyle: NARRATION.style, color: NARRATION.color,
       align: 'center', wordWrap: { width: HINT_WRAP },
     }).setOrigin(0.5);
-    this.group = scene.add.container(0, HINT_Y, [this.box, this.words]).setScrollFactor(0).setDepth(depth).setAlpha(0);
-    this.layout(screenWidth);
+    this.group = scene.add.container(0, 0, [this.box, this.words]).setScrollFactor(0).setDepth(depth).setAlpha(0);
+    this.layout(screenWidth, screenHeight);
     // The game's font loads from the web: draw the box again once it is in, as its size may change.
     document.fonts?.ready.then(() => {
       if (!this.words.scene) return; // the level has closed
@@ -49,14 +56,23 @@ export class AdventureHintBox {
     this.scene.tweens.add({ targets: this.group, alpha: 0, delay: ms, duration: FADE_MS });
   }
 
-  /** Keeps it in the middle of a screen `screenWidth` px wide, as the window changes size. */
-  layout(screenWidth) {
+  /** Keeps it in the middle near the bottom of a screen `screenWidth` by `screenHeight` px, as the window changes size. */
+  layout(screenWidth, screenHeight) {
+    this.screenHeight = screenHeight;
     this.group.setX(screenWidth / 2);
+    this.place();
+  }
+
+  // Its bottom edge HINT_BOTTOM over the screen's bottom, however tall its words make it.
+  place() {
+    const { height } = hintBoxSize(this.words.width, this.words.height);
+    this.group.setY(hintBoxY(this.screenHeight, height));
   }
 
   // Draws the box round its words, in the story box's look.
   draw() {
     const { width, height } = hintBoxSize(this.words.width, this.words.height);
+    this.place();
     const x = -width / 2;
     const y = -height / 2;
     const i = BOX_INNER_INSET;

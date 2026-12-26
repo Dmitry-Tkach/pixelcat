@@ -9,6 +9,7 @@ import {
 import { TRAP_FREEZE, canFreezeTrap, frostAfterHit, frozenBallBlock } from '../../data/adventure/freeze.js';
 import { freezeTrap, updateTrapIce } from './trapIce.js';
 import { AdventureBiters } from './AdventureBiters.js';
+import { AdventureStoneVoice } from './AdventureStoneVoice.js';
 import { BIRD, birdHome } from '../../data/adventure/birds.js';
 
 // Builds a level's moving traps (data/adventure/traps.js) and moves them each frame, while play is
@@ -217,7 +218,7 @@ export class AdventureTraps {
     // His stone is solid: he can't be passed through, stood beside, or got over.
     const solid = guardianSolid(trap, r);
     this.idolBodies.add(this.scene.add.zone((solid.left + solid.right) / 2, (solid.top + solid.bottom) / 2, solid.right - solid.left, solid.bottom - solid.top));
-    this.guardians.push({ body, awake, arms, woke: false, rules: r, fire: this.buildGuardianFire(trap, r), firePhase: 'idle' });
+    this.guardians.push({ body, awake, arms, woke: false, rules: r, fire: this.buildGuardianFire(trap, r), firePhase: 'idle', voice: new AdventureStoneVoice(this.scene, r.sounds) });
   }
 
   // His mouth fire: a glow at his mouth and on the path where it will land, then a pouring stream of
@@ -268,7 +269,12 @@ export class AdventureTraps {
       fire.sparkMs = 90;
       fire.sparks.explode(4);
     }
-    if (rectsTouch(fire.column, catRect)) this.hurt(fire.column.x);
+    if (rectsTouch(fire.column, catRect)) this.guardianHits(guardian, fire.column.x);
+  }
+
+  // The guardian hits the cat, with a mace or his fire: and if it cost a heart, he laughs.
+  guardianHits(guardian, fromX) {
+    guardian.voice.hits(this.hurt, fromX);
   }
 
   // He wakes the first time he's well in view: he lights up and roars, the ground shakes, and his
@@ -280,7 +286,8 @@ export class AdventureTraps {
       guardian.woke = true;
       this.scene.tweens.add({ targets: awake, alpha: 1, duration: r.wakeMs });
       this.scene.cameras.main.shake(500, 0.008);
-      this.scene.audio.playSfx(r.sounds.roar);
+      guardian.voice.roar();
+      guardian.voice.startMusic();
       this.scene.effects.dust(body.x - body.width * 0.3, body.y, 8);
       this.scene.effects.dust(body.x + body.width * 0.3, body.y, 8);
     }
@@ -301,7 +308,7 @@ export class AdventureTraps {
         a.phase = phase;
       }
       const reach = r.hitShare * r.ballHeight;
-      if (circleHitsRect(ball, reach, catRect)) this.hurt(ball.x);
+      if (circleHitsRect(ball, reach, catRect)) this.guardianHits(guardian, ball.x);
       this.maceHitsEnemies(ball, reach);
     }
   }

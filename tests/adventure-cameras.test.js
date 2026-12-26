@@ -2,7 +2,7 @@
 // camera zooms out (a zone's zoom: the Rising Shaft's tower), the backdrop and the screen's own
 // things drawn at their own size.
 import { describe, expect, it } from 'vitest';
-import { VIEW, cameraZooms, easedZoom, inBack, layerOf } from '../src/systems/adventure/cameraLayers.js';
+import { VIEW, cameraZooms, easedZoom, inBack, layerOf, sortsOwnLayer } from '../src/systems/adventure/cameraLayers.js';
 import { ADVENTURE_LEVELS } from '../src/data/adventure/index.js';
 
 describe('the adventure cameras', () => {
@@ -33,5 +33,12 @@ describe('the adventure cameras', () => {
     expect(layerOf({ scrollFactorX: 0, scrollFactorY: 0 })).toBe('hud');
     expect(layerOf(inBack({ scrollFactorX: 0, scrollFactorY: 0 }))).toBe('back');
     expect(layerOf({ scrollFactorX: 0.5, scrollFactorY: 0.5 })).toBe('world');
+  });
+});
+
+describe("a thing inside a container", () => {
+  it("is drawn by its container's cameras, not sorted on its own (a speech bubble's words)", () => {
+    expect(sortsOwnLayer({ scrollFactorX: 1, scrollFactorY: 1 })).toBe(true);
+    expect(sortsOwnLayer({ scrollFactorX: 1, scrollFactorY: 1, parentContainer: {} })).toBe(false);
   });
 });

@@ -184,7 +184,9 @@ export const TRAPS = {
       solid: { width: 0.86, top: 0.04 }, // his solid stone: this share of his body's width, from this far down
       wakeInset: 120, // px inside the camera's view: once he's this far in view, he wakes
       wakeMs: 600, // his eyes and runes lighting up
-      sounds: { roar: 'guardianRoar', whoosh: 'maceWhoosh', creak: 'maceCreak', heardWithin: 1100 },
+      // His sounds: his roar as he wakes, his laugh when he hits the cat (not again within laughMs), his
+      // music from when he wakes (recordings.js) to the level's end, and his maces'.
+      sounds: { roar: 'stoneRoar', laugh: 'stoneLaugh', laughMs: 4000, music: 'stone-guardian', whoosh: 'maceWhoosh', creak: 'maceCreak', heardWithin: 1100 },
       // Fire from his mouth, poured straight down onto the path under him, so the middle isn't safe for
       // long. His mouth glows, and the path glows where it will land (warnMs), then it pours (pourMs).
       // It comes every everyMs, startMs into each, on his arms' clock, timed so that one arm rests low

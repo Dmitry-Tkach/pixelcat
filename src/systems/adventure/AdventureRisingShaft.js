@@ -6,7 +6,7 @@ import { onShelf, shaftBalcony, shaftDressing, shaftPipe, shaftShelves, shaftWay
 import { SHAFT_BITS, SHAFT_FIT } from '../../data/adventure/towerTrapArt.js';
 import { RAT_HELPER } from '../../data/adventure/ratHelper.js';
 import { ROCCO } from '../../data/adventure/rocco.js';
-import { arcLanding, crackRaft, dropAllowed, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stonePace, throwSpeed, throwStand } from './risingShaft.js';
+import { arcLanding, crackRaft, dropAllowed, guardPick, helperAim, helpersAt, outOfShaft, pathLength, pileWait, pointAlong, roccoStep, shaftProgress, shaftWater, shelfAt, stonePace, throwSpeed, throwStand } from './risingShaft.js';
 import { RoccoBalloon } from './AdventureRoccoBalloon.js';
 import { areaAt } from './areas.js';
 import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../../data/adventure/recordings.js';
@@ -105,14 +105,16 @@ const DOOR = { arch: 'shaft-door-arch', leaf: 'shaft-door-leaf', dark: 'shaft-do
 
 export class AdventureRisingShaft {
   // art: the level's pictures. pools: the scene's AdventurePools. platforms: its platforms (the
-  // raft). hurt(fromX): a stone on Pix. hint(text, ms): a line on screen.
-  constructor(scene, level, { pools, platforms, hurt, hint }) {
+  // raft). hurt(fromX): a stone on Pix. hint(text, ms): a line on screen. say(who, speaker, text,
+  // ms): a line in a speech bubble over `speaker`'s head.
+  constructor(scene, level, { pools, platforms, hurt, hint, say }) {
     const def = level.shaft;
     this.scene = scene;
     this.def = def;
     this.platforms = platforms;
     this.hurt = hurt;
-    this.hint = hint;
+    // Each line (SHAFT_LINES): a hint on the screen, or Rocco's, in a bubble over his head.
+    this.hint = (line, ms) => (typeof line === 'string' ? hint(line, ms) : say(line.who, this.speaker(line.who), line.text, ms));
     this.pool = pools.pools[def.pool];
     this.surface = level.pools[def.pool].surface;
     // 'still' (waiting for the lever), 'coming' (the pipe gurgling), 'pouring' (gushing, while the
@@ -189,7 +191,7 @@ export class AdventureRisingShaft {
       const playing = audio.track === this.tune.file;
       if (on && !playing) audio.startRecording(this.tune);
       else if (playing && !on && inRoom) { audio.fadeOutMusic(TUNE.endFadeS); this.quiet = true; } // the top: it fades away
-      else if ((playing || this.quiet) && !inRoom) { this.quiet = false; if (this.level.music) audio.startMusic(this.level.music); }
+      else if ((playing || this.quiet) && !inRoom) { this.quiet = false; this.scene.startLevelMusic(); }
     }
     if (this.water) {
       const pouring = inRoom && (this.state === 'pouring' || this.state === 'rising');
@@ -407,7 +409,10 @@ export class AdventureRisingShaft {
       this.pool.surfaceY = row * TILE + FLOAT.ride; // as a pool carrying a raft has it (pools.js waterY)
       this.placePour(ms);
       if (row <= this.def.top) this.reachTop();
-      else this.throwing(ms, shaftProgress(this.surface, this.def.top, row), cat, raft);
+      else {
+        this.throwing(ms, shaftProgress(this.surface, this.def.top, row), cat, raft);
+        this.guard(ms, cat, raft);
+      }
     }
     if (this.state !== 'rising') this.shouting(this.roccoT, ms);
     // The opening: Rocco holding the first stone up, then letting it go (INTRO).
@@ -436,21 +441,9 @@ export class AdventureRisingShaft {
       this.helpersCame = helpers;
       if (!this.roccoT.held) this.shout(this.roccoT);
     }
-    // Sidi buzzing round Rocco's head (her decoy): they shoo her, and start no new stone.
-    const sidi = this.distraction();
-    if (sidi && !this.shooed) {
-      this.shooed = true;
-      this.hint(SHAFT_LINES.decoy, 1800);
-    } else if (!sidi) this.shooed = false;
     for (const t of this.throwers) {
       if (t.held) { this.holding(t, ms, raft); continue; }
       if (t.throwMs > 0) { t.throwMs -= ms; continue; } // he's just let go: pleased with himself a moment
-      if (sidi && (t.kind === 'rocco' || t.state === 'up' || t.state === 'in')) {
-        t.look.setFlipX(sidi.x < t.look.x);
-        this.act(t, t.kind === 'rocco' ? 'Shout' : 'Wait');
-        t.waitMs = Math.max(t.waitMs ?? 0, SHAFT.stone.warnMs[1]); // after her, a moment before his next
-        continue;
-      }
       if (t.kind === 'rocco') {
         if (this.shouting(t, ms) || this.laughing(t, ms)) continue;
         const was = t.look.x;
@@ -521,32 +514,6 @@ export class AdventureRisingShaft {
   // Where at the pile a helper waits (px from its middle): the two side by side.
   pileSpot(t) {
     return (t.i - (SHAFT.helpers.count - 1) / 2) * THROWERS.pileApart;
-  }
-
-  /** Sidi, while she's buzzing round Rocco's head (her decoy): her sprite; else null. */
-  distraction() {
-    const sidi = this.scene.sidi;
-    return sidi?.decoy && sidi.decoyFor === this ? sidi.sprite : null;
-  }
-
-  /**
-   * For Sidi's brain (AdventureSidi.sense): Rocco, as a set piece's 'thrower' she can draw off,
-   * while the water's rising; else null.
-   */
-  decoyTarget() {
-    if (this.state !== 'rising') return null; // holding a stone up, he drops it first, then shoos her
-    return { x: this.rocco.x, y: this.rocco.y };
-  }
-
-  /**
-   * Where Sidi buzzes round Rocco's head, and for how long (SHAFT.decoy): over him, on Pix's side.
-   * { x, y, faceX, sway, swayMs, ms, restMs }.
-   */
-  decoyPlan(cat) {
-    const { above, side, sway, swayMs, ms, restMs } = SHAFT.decoy;
-    const toward = cat.x < this.rocco.x ? -1 : 1;
-    const x = Math.max(this.minX, Math.min(this.maxX, this.rocco.x + toward * side * TILE));
-    return { x, y: this.roccoY - above * TILE, faceX: this.rocco.x, sway, swayMs, ms, restMs };
   }
 
   // He stops, turns to where he'll throw (`targetX`, px) and lifts a stone over his head (drawn in
@@ -653,6 +620,41 @@ export class AdventureRisingShaft {
     return below;
   }
 
+  // Who says a line (SHAFT_LINES' `who`): Rocco, or Sidi.
+  speaker(who) {
+    return who === 'sidi' ? this.scene.sidi.sprite : this.roccoT.look;
+  }
+
+  // Sidi guarding Pix (SHAFT.guard): every so often, when she's free, she flies up and punches the
+  // stone that would land on the raft or on him soonest, if she can reach it in time.
+  guard(ms, cat, raft) {
+    const sidi = this.scene.sidi;
+    this.guardMs -= ms;
+    if (this.guardMs > 0 || !sidi?.canGuard()) return;
+    const onRaft = (x, y) => raft.body.enable && x > raft.body.left && x < raft.body.right && y >= raft.body.top;
+    const onPix = (x, y) => x > cat.body.left && x < cat.body.right && y >= cat.body.top;
+    const under = (this.def.beamRow + 1) * TILE;
+    const onShelf = (x, y) => y > under && this.scene.groundLayer.getTileAtWorldXY(x, y);
+    const free = this.stones.filter((s) => !s.guarded);
+    const looks = free.map((s) => {
+      const land = arcLanding({ x: s.look.x, y: s.look.y }, { vx: s.vx, vy: s.vy }, (x, y) => onShelf(x, y) || onRaft(x, y) || onPix(x, y) || y >= this.pool.surfaceY);
+      const threat = !onShelf(land.x, land.y) && (onRaft(land.x, land.y) || onPix(land.x, land.y));
+      return { threat, ms: land.ms, needMs: sidi.strikeMs({ x: s.look.x, y: s.look.y }) };
+    });
+    const i = guardPick(looks);
+    if (i < 0) return;
+    const stone = free[i];
+    stone.guarded = true;
+    this.guardMs = SHAFT.guard.everyMs;
+    const alive = () => this.stones.includes(stone);
+    sidi.smash(() => (alive() ? { x: stone.look.x, top: stone.look.y - stone.look.displayHeight / 2, middle: stone.look.y } : null), () => {
+      if (!alive()) return false;
+      this.shatter(stone);
+      if (!this.saidSaved) { this.saidSaved = true; this.hint(SHAFT_LINES.saved, 1400); }
+      return true;
+    });
+  }
+
   // Everyone back where they start: Rocco in the middle of his beam, his helpers off it, nothing held.
   resetThrowers() {
     for (const t of this.throwers) {
@@ -676,7 +678,7 @@ export class AdventureRisingShaft {
       }
     }
     this.helpersCame = 0; // how many helpers he's called
-    this.shooed = false;
+    this.guardMs = SHAFT.guard.everyMs; // Sidi's first save comes a while after the water
     this.sinceDrop = Infinity;
   }
 
@@ -703,7 +705,7 @@ export class AdventureRisingShaft {
         this.shatter(stone); // on a shelf: it breaks (cover only once)
         this.hitShelf(x, y + r);
       } else if (y >= this.pool.surfaceY) {
-        this.scene.pools.splash(this.pool, x);
+        this.scene.pools.splash(this.pool, x, 'stoneSplash'); // the owner's recorded splash
         this.shatter(stone, false);
       }
     }

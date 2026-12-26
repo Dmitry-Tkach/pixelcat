@@ -1,0 +1,13 @@
+/* The two character pages (characters.html, puppets.html): a bar on top, the canvas under it. */
+html, body { margin: 0; height: 100%; background: #1d2433; color: #eef; font: 15px system-ui, sans-serif; overflow: hidden; }
+body { display: flex; flex-direction: column; }
+header { display: flex; gap: 18px; align-items: center; padding: 10px 16px; background: #141a26; flex-wrap: wrap; }
+header nav { display: flex; gap: 6px; }
+header a { color: #cfe; text-decoration: none; padding: 5px 12px; border: 1px solid #456; border-radius: 6px; }
+header a.on { background: #e0752d; border-color: #e0752d; color: #fff; }
+header .tip { color: #9ab; font-size: 13px; }
+header select, header button { font: inherit; }
+#game { flex: 1; min-height: 0; position: relative; overflow: hidden; } /* the canvas fills what the bar leaves */
+header #pick, header #controls { display: flex; gap: 6px; flex-wrap: wrap; }
+header button { padding: 4px 10px; border: 1px solid #456; border-radius: 6px; background: #2b3550; color: #eef; cursor: pointer; }
+header button.on { background: #e0752d; border-color: #e0752d; color: #fff; }

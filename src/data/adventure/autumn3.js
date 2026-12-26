@@ -67,7 +67,7 @@ spikePit(22, 23).arc(21, 24, 17, 2);
 level.coins(27, 29, 19);
 spikePit(32, 34).arc(31, 35, 17, 2);
 level.put(39, 19, 'P');
-level.trap('mushroom', 45, 19).coins(45, 45, 15).coins(45, 45, 14); // a bounce up for the coins
+level.trap('angryMushroom', 45, 19).coins(45, 45, 15).coins(45, 45, 14); // a bounce up for the coins
 spikePit(48, 51).arc(47, 52, 16, 2);
 level.put(53, 19, 'C');
 

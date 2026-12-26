@@ -59,18 +59,9 @@ describe("Sidi's brain", () => {
   const bird = (cells) => at(cells, { type: 'bird', info: {} });
   const decide = (things, context = {}) => {
     const targets = senseTargets(pix, things, { tile: TILE, ...SIDI_SENSES });
-    return chooseAction(SIDI_ACTIONS, targets, { energy: 1, resting: false, ...context }, SIDI_CONSIDERATIONS);
+    return chooseAction(SIDI_ACTIONS, targets, { energy: 1, ...context }, SIDI_CONSIDERATIONS);
   };
   const choice = (things, context) => decide(things, context).best?.action.id ?? null;
-
-  it("draws the Rising Shaft's Rocco off, however far up he is, and never fights him", () => {
-    const rocco = at(0, { type: 'thrower', y: -25 * TILE, always: true });
-    expect(choice([rocco])).toBe('distract');
-    expect(choice([rocco], { energy: 0 })).toBe('distract'); // free
-    expect(choice([rocco], { resting: true })).toBe(null); // not again until she's rested
-    expect(tagsOf({ type: 'thrower' })).toEqual(['thrower']); // no enemy: no strike, no bomb
-    expect(choice([{ ...rocco, always: false }])).toBe(null); // only a set piece's is seen from afar
-  });
 
   it('punches an enemy alone, and bombs a group', () => {
     expect(choice([walker(4)])).toBe('strike');
@@ -91,9 +82,8 @@ describe("Sidi's brain", () => {
     expect(choice([walker(2), at(0, { type: 'job' })])).toBe('job');
   });
 
-  it('with too little energy, draws a gunner as a decoy, or says when she is ready', () => {
-    expect(choice([gunner(5)], { energy: 0.2 })).toBe('decoy');
-    expect(choice([gunner(5)], { energy: 0.2, resting: true })).toBe(null);
+  it('with too little energy, does nothing and says when she is ready', () => {
+    expect(choice([gunner(5)], { energy: 0.2 })).toBe(null);
     const waiting = decide([walker(4)], { energy: 0.4 });
     expect(waiting.best).toBe(null);
     expect(waiting.wanted.action.id).toBe('strike');
@@ -116,7 +106,7 @@ describe("Sidi's brain", () => {
     for (const action of SIDI_ACTIONS) {
       for (const { name } of action.considers ?? []) expect(SIDI_CONSIDERATIONS[name], `${action.id}: ${name}`).toBeTypeOf('function');
     }
-    expect(SIDI_ACTIONS.map((a) => a.id).sort()).toEqual(['bomb', 'decoy', 'distract', 'job', 'strike']);
+    expect(SIDI_ACTIONS.map((a) => a.id).sort()).toEqual(['bomb', 'job', 'strike']);
     expect(sidiAction('strike').label).toBe('Strike!');
   });
 });

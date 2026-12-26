@@ -3,15 +3,17 @@
 // after each sounds alike (the same notes, by its pitch classes, over 10 s) at the same loudness,
 // the end then nudged so the beats line up over the crossfade (by the drum hits). Listen, and pick one.
 // Run: node tools/adventure-music-loop.mjs <the owner's file> [shortest loop, s] [latest end, s]
+//   [earliest start, s] [compared, s]: for a short tune, start earlier and compare less (say 2 and 4).
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readWav } from './wavFile.mjs';
 
-const [file, shortest = 60, latest = 170] = process.argv.slice(2);
-if (!file) { console.log('node tools/adventure-music-loop.mjs <file> [shortest loop, s] [latest end, s]'); process.exit(1); }
-const RATE = 44100, N = 4096, HOP = 1024, WINDOW_S = 10, STARTS = [20, 90]; // where a loop may start (s)
+const [file, shortest = 60, latest = 170, earliest = 20, compared = 10] = process.argv.slice(2).map((v, i) => (i ? Number(v) : v));
+if (!file) { console.log('node tools/adventure-music-loop.mjs <file> [shortest loop, s] [latest end, s] [earliest start, s] [compared, s]'); process.exit(1); }
+// WINDOW_S: how much music after the start and the end is compared; STARTS: where a loop may start (s).
+const RATE = 44100, N = 4096, HOP = 1024, WINDOW_S = compared, STARTS = [earliest, earliest + 70];
 
 const work = mkdtempSync(join(tmpdir(), 'music-loop-'));
 let x;

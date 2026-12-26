@@ -12,7 +12,7 @@ It's in four layers, each in its own file, so new behaviour is mostly new data.
 | Senses | `src/systems/adventure/brain/sidiSenses.js` | Turns the level's things into plain targets (distance from Pix, neighbours), and Sidi's ways of scoring (`SIDI_CONSIDERATIONS`). |
 | Brain | `src/systems/adventure/brain/utilityBrain.js` | Scores actions × targets and picks the best she can afford; knows nothing about Sidi. |
 | Actions (data) | `src/data/adventure/sidiBrain.js` | Each action: its button word, energy cost, the tags it needs or refuses, its weight and how it scores. |
-| Performers | `src/systems/adventure/AdventureSidi.js` (`perform`) | What each action does in the game: her flight, dive, bomb, decoy, jobs. |
+| Performers | `src/systems/adventure/AdventureSidi.js` (`perform`) | What each action does in the game: her flight, dive, bomb, jobs. |
 
 None of the first four uses Phaser, so all of them are tested (`tests/adventure-sidi-brain.test.js`).
 

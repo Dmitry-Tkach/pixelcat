@@ -74,6 +74,19 @@ export function arcLanding(from, speed, hits, rules = SHAFT, stepMs = 16, maxMs 
   return { x, y, ms: maxMs };
 }
 
+/**
+ * The stone Sidi guards Pix from (SHAFT.guard): of `stones` ([{ threat, ms, needMs }]: whether it'll
+ * land on the raft or Pix, in how long, and how long she'd take to punch it), the one that will land
+ * soonest that she can reach in time, `spareMs` to spare. Its index, or -1.
+ */
+export function guardPick(stones, rules = SHAFT) {
+  let best = -1;
+  stones.forEach((s, i) => {
+    if (s.threat && s.ms >= s.needMs + rules.guard.spareMs && (best < 0 || s.ms < stones[best].ms)) best = i;
+  });
+  return best;
+}
+
 /** Where the raft is after steering (its left, px): `dir` -1, 0 or 1, kept between minX and maxX. */
 export function steerRaft(x, dir, ms, minX, maxX, rules = SHAFT) {
   return Math.max(minX, Math.min(maxX, x + dir * rules.steer * (ms / 1000)));

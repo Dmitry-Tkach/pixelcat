@@ -194,12 +194,17 @@ const ALL_PAGES = [
   },
 ];
 
+// Whether the pages are read aloud by the owner's recordings (data/adventure/storyVoices.js). Off:
+// the owner's wish (2026-12-25), the legend is told by its words alone, each page as long as it
+// takes to read. The recordings are kept, to turn it back on.
+export const LEGEND_VOICE = false;
+
 export const STORY_LEGEND = {
   who: 'wizard',
-  // Each page with the owner's recording of it (data/adventure/storyVoices.js), once there is one:
-  // the page lasts as long as its voice, and its words change at the voice's pauses (storyBook.js).
+  // With LEGEND_VOICE, each page with its recording, once there is one: the page lasts as long as its
+  // voice, and its words change at the voice's pauses (storyBook.js).
   pages: ALL_PAGES.filter((page) => page.drawn)
-    .map((page) => (STORY_VOICES[page.picture] ? { ...page, voice: page.picture } : page)),
+    .map((page) => (LEGEND_VOICE && STORY_VOICES[page.picture] ? { ...page, voice: page.picture } : page)),
 };
 
 // Every page, drawn or not: for the art tool and the tests.

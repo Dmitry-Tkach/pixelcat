@@ -46,6 +46,9 @@ const GROUPS = {
   // The owner's drawing of Pix and Sidi in wonder, both facing right: still pictures of them
   // listening (the wizard's legend).
   wander: { from: 'images/story/opening/wander.png', names: ['pix-wonder', 'sidi-wonder'], height: 400 },
+  // The owner's drawing of Pix and Sidi talking (the rune stone shot's): Pix from it stands in the
+  // first shot, in the story's drawn style (the game's idle sprite didn't match it: owner, 2026-12-26).
+  talking: { from: 'images/story/opening/talking.png', names: ['pix-talk', 'sidi-talk'], height: 400 },
   // Sidi with the wizard's flying pack on her back, proud, facing right (the end of the gift).
   'sidi-pack': { from: 'images/sprites/sidi/sidi-pack.png', names: ['sidi-pack'], height: 400 },
 };

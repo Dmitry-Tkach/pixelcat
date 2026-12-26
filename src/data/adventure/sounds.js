@@ -100,6 +100,11 @@ export const ADVENTURE_SOUNDS = {
   acornThrow: [
     { kind: 'noise', filter: 'bandpass', cutoff: 1800, sweepTo: 3600, q: 2, duration: 0.12, gain: 0.25 },
   ],
+  // The elf archer's shot: the bowstring's low twang, and the arrow's quick hiss away.
+  bowShot: [
+    { wave: 'triangle', from: 220, to: 150, duration: 0.14, gain: 0.22, attack: 0.002 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 2400, sweepTo: 4200, q: 3, at: 0.02, duration: 0.14, gain: 0.16 },
+  ],
   maceCreak: [
     { wave: 'sawtooth', from: 430, to: 370, duration: 0.2, gain: 0.05, cutoff: 1400, attack: 0.03 },
     { kind: 'noise', filter: 'bandpass', cutoff: 2600, q: 6, duration: 0.16, gain: 0.07 },

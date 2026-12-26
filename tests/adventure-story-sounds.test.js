@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SOUNDS } from '../src/data/sounds.js';
 import { STORY_SHOTS } from '../src/data/adventure/storyOpening.js';
+import { ADVENTURE_EFFECTS } from '../src/data/adventure/recordings.js';
 import { CUE_SKIP, cuesBetween, playCues } from '../src/systems/adventure/storySounds.js';
 
 const cues = [{ t: 0.1, sound: 'a' }, { t: 1, sound: 'b' }, { t: 1.2, sound: 'c' }];
@@ -26,14 +27,14 @@ describe('story sounds', () => {
     expect(() => playCues(undefined, cues, 0, 0.2)).not.toThrow();
   });
 
-  it('names only sounds the game has, in every shot', () => {
+  it('names only sounds the game has (made up or recorded), in every shot', () => {
     for (const [id, shot] of Object.entries(STORY_SHOTS)) {
       for (const cue of shot.sounds ?? []) {
-        expect(SOUNDS[cue.sound], `${id}: ${cue.sound}`).toBeDefined();
+        expect(SOUNDS[cue.sound] ?? ADVENTURE_EFFECTS[cue.sound], `${id}: ${cue.sound}`).toBeDefined();
         expect(cue.t, `${id}: ${cue.sound}`).toBeLessThanOrEqual(shot.seconds);
       }
     }
     // The magic as the book leaves its shelf, when it starts to glow there.
-    expect(STORY_SHOTS['the-legend'].sounds[0].t).toBe(STORY_SHOTS['the-legend'].flying[0].path[0].t);
+    expect(STORY_SHOTS['the-legend'].sounds.find((c) => c.sound === 'storyMagic').t).toBe(STORY_SHOTS['the-legend'].flying[0].path[0].t);
   });
 });

@@ -12,12 +12,14 @@ import { HERO_JUMP } from './heroJump.js';
 import { AUTUMN_ART } from './autumnArt.js';
 
 export const ADVENTURE_LEVELS = [
-  { ...WOOD_LEVEL, music: { track: 'village', bpm: 112 }, sky: '#8fd18f' },
-  { ...WOOD_MILL_LEVEL, music: { track: 'village', bpm: 122 }, sky: '#9fdc9a' },
-  { ...WOOD_HEART_LEVEL, music: { track: 'chase', bpm: 126 }, sky: '#7fc98a' },
-  { ...AUTUMN_VILLAGE_LEVEL, music: { track: 'village', bpm: 116 }, sky: '#f2c890' },
-  { ...AUTUMN_DAM_LEVEL, music: { track: 'village', bpm: 120 }, sky: '#f2c890' },
-  { ...AUTUMN_STORM_LEVEL, music: { track: 'chase', bpm: 124 }, sky: '#f2c890' },
+  // A level's music: one of the game's composed tracks (data/music.js, at its bpm), or one of the
+  // owner's recorded tunes (`recording`, data/adventure/recordings.js).
+  { ...WOOD_LEVEL, music: { recording: 'into-the-roots' }, sky: '#8fd18f' },
+  { ...WOOD_MILL_LEVEL, music: { recording: 'mill-falls' }, sky: '#9fdc9a' },
+  { ...WOOD_HEART_LEVEL, music: { recording: 'heart-of-the-tree' }, sky: '#7fc98a' },
+  { ...AUTUMN_VILLAGE_LEVEL, music: { recording: 'forgotten-village' }, sky: '#f2c890' },
+  { ...AUTUMN_DAM_LEVEL, music: { recording: 'hidden-dam' }, sky: '#f2c890' },
+  { ...AUTUMN_STORM_LEVEL, music: { recording: 'owl-level' }, sky: '#f2c890' },
 ];
 
 // Every image a world uses, by its name in public/assets/adventure/<world>.
@@ -25,7 +27,7 @@ export const ADVENTURE_ART = {
   wood: [
     'tiles', 'back-far', 'back-near', 'ladder', 'spike', 'steel-spike-1', 'steel-spike-2', 'steel-spike-3', 'bonus', 'bonus-used', 'box', 'stone', 'roots',
     'coin-1', 'coin-2', 'coin-3', 'coin-4', 'coin-5', 'coin-6', 'gem', 'key', 'chest-locked', 'chest-open',
-    'heart', 'bush-1', 'plant-1', 'statue', 'sign-right', 'sign-up', 'mushroom', 'bullet', 'enemy-bullet',
+    'heart', 'bush-1', 'plant-1', 'statue', 'sign-right', 'sign-up', 'mushroom', 'bullet', 'enemy-bullet', 'enemy-arrow',
     'pillar-cap', 'pillar-middle', 'pillar-base', 'minigun',
     'bullet-explosive', 'bullet-laser', 'ammo-standard', 'ammo-explosive', 'ammo-laser', 'ammo-freeze', 'ammo-fire',
     'bridge', 'leaves', 'silver-key', 'chest-silver-locked', 'chest-silver-open',

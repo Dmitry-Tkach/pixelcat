@@ -1,0 +1,68 @@
+/* The controls card (ui/adventureControlsCard.js): a row a key, the keycaps on the left, what it does
+   on the right. The keycaps' look comes from systems/adventure/keycaps.js, as CSS variables, so it's
+   the look of the tutorial's keys in the game. */
+.controls-card {
+  display: grid;
+  gap: 8px;
+  margin: 4px auto 10px;
+  max-width: 620px;
+  text-align: left;
+}
+
+.controls-row {
+  display: grid;
+  grid-template-columns: minmax(190px, auto) 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.controls-keys {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.controls-key {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--key-width);
+  height: calc(var(--key-height) + var(--key-depth));
+  padding: 0 4px var(--key-depth);
+  border: 2px solid var(--key-edge);
+  border-radius: var(--key-radius);
+  background: linear-gradient(to bottom, var(--key-face) 0, var(--key-face) calc(100% - var(--key-depth)), var(--key-side) calc(100% - var(--key-depth)));
+  color: var(--key-text);
+  font: 700 var(--key-font-size) / 1 var(--key-font);
+}
+
+.controls-key.small {
+  min-width: calc(var(--key-width) * 0.7);
+  height: calc((var(--key-height) + var(--key-depth)) * 0.7);
+  font-size: calc(var(--key-font-size) * 0.7);
+  border-radius: calc(var(--key-radius) * 0.7);
+}
+
+.controls-or {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
+.controls-does strong {
+  display: block;
+  font-size: 1.1em;
+}
+
+.controls-does small {
+  display: block;
+  opacity: 0.8;
+}

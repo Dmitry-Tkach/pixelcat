@@ -41,6 +41,7 @@ import { AdventurePlatforms } from '../systems/AdventurePlatforms.js';
 import { MAX_FALL_SPEED, ONE_WAY, TILE, TILE_BIAS, pillarFoot, readAdventureMap } from '../systems/adventureMap.js';
 import { bossTouch } from '../systems/adventure/bosses/bossTouch.js';
 import { AdventureBossBar } from '../ui/AdventureBossBar.js';
+import { AdventureTutorial } from '../systems/adventure/AdventureTutorial.js';
 import { AdventureHintBox } from '../ui/AdventureHintBox.js';
 import { addMenuButton, showGameMenu } from '../ui/adventureGameMenu.js';
 import { Effects } from '../ui/Effects.js';
@@ -75,6 +76,9 @@ import { cameraBottom } from '../systems/adventure/cameraFloor.js';
 import { sidiWatchMiddle } from '../systems/adventure/sidiPlan.js';
 import { secretCoverTiles } from '../systems/adventure/secretCover.js';
 import { vineRuns } from '../data/adventure/mapBuilder.js';
+import { trailShot } from '../systems/adventure/shotTrails.js';
+import { ADVENTURE_EFFECTS, ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
+import { AdventureSpeech } from '../systems/adventure/AdventureSpeech.js';
 import { AdventureDoors } from '../systems/adventure/AdventureDoors.js';
 import { areaBox } from '../systems/adventure/areas.js';
 
@@ -235,7 +239,6 @@ export class AdventureScene extends Phaser.Scene {
     // Against a list of blocks, Phaser passes the block first, so the bullet is the one in the group.
     this.physics.add.collider(this.enemyBullets, this.solids, (a, b) => (this.enemyBullets.contains(a) ? a : b).destroy());
     this.physics.add.overlap(this.cat, this.enemyBullets, (cat, bullet) => this.shotByGunner(bullet));
-    this.physics.add.overlap(this.sidi.sprite, this.enemyBullets, (a, b) => this.sidi.shot(this.enemyBullets.contains(a) ? a : b), () => this.sidi.canBeHit);
     this.platforms = new AdventurePlatforms(this, this.cat, {
       art: this.art,
       movers: level.movers,
@@ -248,7 +251,7 @@ export class AdventureScene extends Phaser.Scene {
     });
     // The Rising Shaft (data/adventure/risingShaft.js): Rocco's stones as the raft rises.
     this.doors = new AdventureDoors(this, level, { warp: (x, feet, face) => this.warpCat(x, feet, face) }); // between its areas (systems/adventure/areas.js)
-    this.shaft = level.shaft ? new AdventureRisingShaft(this, level, { pools: this.pools, platforms: this.platforms, hurt: (fromX) => this.hurt(fromX), hint: (text, ms) => this.showHint(text, ms) }) : null;
+    this.shaft = level.shaft ? new AdventureRisingShaft(this, level, { pools: this.pools, platforms: this.platforms, hurt: (fromX) => this.hurt(fromX), hint: (text, ms) => this.showHint(text, ms), say: (who, speaker, text, ms) => this.say(who, speaker, text, ms) }) : null;
     this.traps.addColliders(this.cat, this.enemies, () => !this.holdingOn);
     // Pterodactyls (data/adventure/birds.js): they dive at him on solid ground, or, for one that
     // takes riders, on a wheel's seat too; never in the air or climbing.
@@ -292,10 +295,11 @@ export class AdventureScene extends Phaser.Scene {
     // hangs from is one list for the rest of the scene (systems/adventure/AdventureGrips.js).
     this.swings = new AdventureSwings(this, this.cat, level.swings ?? []);
     this.grips = new AdventureGrips([this.ropes, this.swings], { onCatch: () => this.moves.caught() });
-    // A sound for each jump (the owner's wish, 2026-12-24, instead of footsteps): every jump goes
-    // through the cat's own (ropes and swings too), which tells of it.
-    this.cat.on('jump', () => this.audio.playSfx('jump'));
-    this.cat.on('doubleJump', () => this.audio.playSfx('doubleJump'));
+    // A sound for each jump and landing (the owner's wish, 2026-12-24, instead of footsteps; their
+    // recordings, 2026-12-25): every jump goes through the cat's own (ropes and swings too), which tells of it.
+    this.cat.on('jump', () => this.audio.playSfx('jumpUp'));
+    this.cat.on('doubleJump', () => this.audio.playSfx('jumpUp'));
+    this.cat.on('land', () => { if (this.cat.fallSpeed >= ADVENTURE_EFFECTS.jumpLand.fromFallSpeed) this.audio.playSfx('jumpLand'); });
     this.dam = new AdventureDam(this, level.dam, { art: this.art }); // the Grand Dam: lever i opens its gate i
     this.levers = new AdventureLevers(this, level.levers ?? [], { art: this.art, onPull: () => { this.pools.raise(); this.dam.open(this.pools.stage - 1); } }); // the gates open in the order the water rises
     // Fish leaping out of the water: they hurt the cat, and a round knocks one out (data/adventure/fish.js).
@@ -377,15 +381,29 @@ export class AdventureScene extends Phaser.Scene {
     }
   }
 
+  // The level's music: a composed track, or one of the owner's recorded tunes (`recording`).
+  startLevelMusic() {
+    const { music } = this.level;
+    if (music?.recording) this.audio.startRecording(ADVENTURE_RECORDINGS[music.recording]);
+    else if (music) this.audio.startMusic(music);
+  }
+
+  // The level's music, and its own sound under it, if it has one (`ambience`: the forest's).
+  startLevelSound() {
+    this.startLevelMusic();
+    const sound = ADVENTURE_SOUNDS[this.level.ambience];
+    if (sound) this.audio.startAmbience(this.level.ambience, sound, sound.volume);
+  }
+
   // Browsers only allow sound after a key press or a click, so the music waits for the first one.
   startMusicSoon() {
     if (this.audio.ctx) {
-      this.audio.startMusic(this.level.music);
+      this.startLevelSound();
       return;
     }
     const start = () => {
       this.audio.unlock();
-      if (this.playing) this.audio.startMusic(this.level.music);
+      if (this.playing) this.startLevelSound();
     };
     this.input.keyboard.once('keydown', start);
     this.input.once('pointerdown', start);
@@ -864,7 +882,11 @@ export class AdventureScene extends Phaser.Scene {
     this.drawBeamPips();
     // The minigun's ammo belt, once he has it: every kind he carries, the one he's firing lit up.
     this.ammoBelt = new AdventureAmmoBelt(this);
-    this.hint = new AdventureHintBox(this, 100, GAME.WIDTH);
+    this.hint = new AdventureHintBox(this, 100, GAME.WIDTH, GAME.HEIGHT);
+    // The characters' speech bubbles, over their heads (systems/adventure/AdventureSpeech.js).
+    this.speech = new AdventureSpeech(this, 99);
+    // The tutorial: Sidi's tips on the keys, as they're first useful (systems/adventure/AdventureTutorial.js).
+    this.tutorial = new AdventureTutorial(this, { quiet: () => this.shots.playing || this.celebrateMs > 0 || this.holdingOn, depth: 98 });
     // The game menu's button, in the top right corner (ui/adventureGameMenu.js). Esc and P open it too.
     this.menuButton = addMenuButton(this, () => this.togglePause());
     this.showHint(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal\nX claw · Shift dash · C beam · find the minigun to shoot`, 4200);
@@ -872,6 +894,11 @@ export class AdventureScene extends Phaser.Scene {
 
   showHint(text, ms = 2200) {
     this.hint.show(text, ms);
+  }
+
+  // `who` (a speaker's name: 'rocco', 'sidi') says `text` for `ms`, in a bubble over `speaker` (a sprite).
+  say(who, speaker, text, ms = 2200) {
+    this.speech.say(who, speaker, text, ms);
   }
 
   updateHud() {
@@ -898,7 +925,7 @@ export class AdventureScene extends Phaser.Scene {
   fitToScreen() {
     this.backdrop.fit();
     this.moodWash.setSize(GAME.WIDTH, GAME.HEIGHT);
-    this.hint.layout(GAME.WIDTH);
+    this.hint.layout(GAME.WIDTH, GAME.HEIGHT);
     this.menuButton.layout();
     this.bossBar?.layout();
   }
@@ -1141,7 +1168,7 @@ export class AdventureScene extends Phaser.Scene {
       this.moves.arm();
       this.audio.playSfx('cheer');
       this.effects.sparkle(x, y);
-      this.showHint('The minigun! X to shoot, hold for a burst');
+      this.showHint(this.tutorial.willTeach('shoot') ? 'The minigun!' : 'The minigun! X to shoot, hold for a burst'); // Sidi teaches the key
     } else if (item.kind === 'rage') {
       this.moves.startRage();
       this.showHint('RAGE!');
@@ -1310,7 +1337,8 @@ export class AdventureScene extends Phaser.Scene {
   }
 
   // A gunner's shot, from its gun's end toward where the cat was, with a flash. A gunner with its
-  // own bullet (the squirrel's acorn) throws that, spinning, with no flash (data/adventure/gunners.js).
+  // own bullet (the squirrel's acorn, the elf's arrow) throws that, maybe spinning, with no flash and
+  // its own sound (data/adventure/gunners.js).
   fireAtCat(gunner, x, y, angle) {
     if (!this.playing) return;
     const { bullet: picture = 'enemy-bullet', spinDeg = 0, noFlash = false } = gunner.info;
@@ -1318,10 +1346,11 @@ export class AdventureScene extends Phaser.Scene {
     bullet.body.setSize(ENEMY_BULLET.size, ENEMY_BULLET.size);
     this.physics.velocityFromRotation(angle, gunner.info.bulletSpeed, bullet.body.velocity);
     if (spinDeg) bullet.body.setAngularVelocity(spinDeg);
+    if (gunner.info.trail) trailShot(this, bullet, gunner.info.trail);
     bullet.startX = x;
     bullet.startY = y;
     if (noFlash) {
-      this.audio.playSfx('acornThrow');
+      this.audio.playSfx(gunner.info.throwSound ?? 'acornThrow');
       return;
     }
     const flash = this.add.sprite(x, y, FLASH_KEY, 'flash-0').setRotation(angle).setDepth(ENEMY_BULLET.depth + 1)
@@ -1350,7 +1379,7 @@ export class AdventureScene extends Phaser.Scene {
     enemy.knockOut();
     if (enemy.cell) this.done.add(enemy.cell);
     this.knockedOut += 1;
-    if (this.moves.addCharge()) this.showHint('Beam ready! Press C');
+    if (this.moves.addCharge() && !this.tutorial.willTeach('beam')) this.showHint('Beam ready! Press C'); // or Sidi teaches it
     this.updateHud();
   }
 
@@ -1613,7 +1642,7 @@ export class AdventureScene extends Phaser.Scene {
     this.grips.update(ms, { canGrab: !this.cat.onGround && !this.holdingOn && !this.moves.isFiringSpecial, still: this.shots.playing || this.celebrateMs > 0 });
     this.moves.update(ms, { canAct: !this.holdingOn && !this.shots.playing && !(this.celebrateMs > 0) });
     for (const enemy of this.enemies.getChildren()) {
-      if (!this.sidi.holds(enemy, ms)) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms); // stunned by her bomb, it stays still
+      if (!this.sidi.holds(enemy, ms)) enemy.update(this.cat, ms); // stunned by her bomb, it stays still
     }
     this.sidi.update(ms, time);
     this.doors.update(this.cat);
@@ -1638,6 +1667,8 @@ export class AdventureScene extends Phaser.Scene {
     this.owl.update(ms, this.cat);
     this.owlFight?.update(ms, this.cat);
     this.updateLook(ms);
+    this.speech.update(); // after the camera's moved
+    this.tutorial.update(ms);
     this.updateWater(ms);
     if (this.cat.body.top > this.areaBox().bottom + FALL_OUT_BELOW) this.fellOut();
   }

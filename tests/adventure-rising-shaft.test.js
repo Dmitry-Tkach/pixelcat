@@ -461,3 +461,27 @@ describe("the Rising Shaft: Rocco's balloon", () => {
     expect(dam.shaft.balloon.row * 64 - rimY).toBeGreaterThan(0);
   });
 });
+
+describe("Sidi guarding Pix in the Rising Shaft", async () => {
+  const { guardPick } = await import('../src/systems/adventure/risingShaft.js');
+  const { SHAFT } = await import('../src/data/adventure/risingShaft.js');
+  const spare = SHAFT.guard.spareMs;
+
+  it('punches the stone that would hit the raft or Pix soonest, of those she can still reach', () => {
+    const stones = [
+      { threat: false, ms: 500, needMs: 100 }, // lands in the water: no need
+      { threat: true, ms: 2000, needMs: 600 },
+      { threat: true, ms: 900, needMs: 600 }, // soonest she can reach
+      { threat: true, ms: 650, needMs: 600 }, // too late to reach
+    ];
+    expect(guardPick(stones)).toBe(2);
+    expect(guardPick([{ threat: true, ms: 600 + spare, needMs: 600 }])).toBe(0);
+    expect(guardPick([{ threat: true, ms: 600 + spare - 1, needMs: 600 }])).toBe(-1);
+    expect(guardPick([{ threat: false, ms: 5000, needMs: 100 }])).toBe(-1);
+    expect(guardPick([])).toBe(-1);
+  });
+
+  it('saves Pix every 5 seconds, the owner\'s wish', () => {
+    expect(SHAFT.guard.everyMs).toBe(5000);
+  });
+});

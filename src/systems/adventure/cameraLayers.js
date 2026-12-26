@@ -17,6 +17,15 @@ export const cameraZooms = (camera) => (camera?.zones ?? []).some((zone) => zone
 export const inBack = (object) => Object.assign(object, { screenLayer: 'back' });
 
 // 'back', 'world' or 'hud'.
+/**
+ * Whether a camera layer is chosen for `object` itself: not for one inside a container, which is
+ * drawn by its container's cameras (marking it apart would hide it from them: a bubble's words, made
+ * before they're put in their bubble, would count as the world's, and the hud would never draw them).
+ */
+export function sortsOwnLayer(object) {
+  return !object.parentContainer;
+}
+
 export function layerOf(object) {
   if (object.screenLayer) return object.screenLayer;
   return object.scrollFactorX === 0 && object.scrollFactorY === 0 ? 'hud' : 'world';

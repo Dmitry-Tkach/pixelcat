@@ -39,7 +39,7 @@ level.ground(0, 17, 27) // the start's low ground: the cat stands on row 26
   .put(4, 26, '@')
   .coins(13, 15, 22) // coins over the cottage's porch (no heart: he starts with all three)
   .ground(18, 31, 25) // the plateau, up the stairs (stairs, below)
-  .trap('mushroom', 25, 24) // a bounce up to the islands
+  .trap('angryMushroom', 25, 24) // a bounce up to the islands
   .island(19, 23, 20).put(21, 16, '?').coins(19, 20, 19) // the ? block's island
   .island(26, 31, 17).put(29, 16, 'V') // the boar's island
   .island(35, 40, 14).coins(35, 37, 13).put(40, 13, 'j') // the tall pillar: the silver key, for secret 2's chest
@@ -62,7 +62,7 @@ level.ground(48, 69, 27) // the minecart's floor, one flat floor to the pool (a 
   .ground(70, 75, 32) // the pool at the cliff's foot (pools), a row under the floor; its bed
   .arc(71, 74, 25, 1) // over the pool: jump it for them
   .ground(76, 92, 27)
-  .trap('mushroom', 86, 26) // a bounce up the step, or to the high route
+  .trap('angryMushroom', 86, 26) // a bounce up the step, or to the high route
   .put(80, 26, 'Q') // the crab, met first on dry ground
   // Secret 2: a trapdoor in the floor (drawn as the floor, its wooden hatch on it), a ladder down
   // through it into a dry cave: standing on the hatch, Down climbs him down.

@@ -31,6 +31,8 @@ import {
 } from '../src/systems/adventure/storyBook.js';
 import { STORY_LEGEND_PATH } from '../src/data/adventure/storyLegend.js';
 import { fadeAt, flightAt } from '../src/systems/adventure/storyFlight.js';
+import { SPEECH, bubblePlace } from '../src/systems/adventure/speechBubble.js';
+import { LETTER_WIDTH, bubbleLines, speakerOf } from '../src/systems/adventure/storySpeech.js';
 import {
   DUST_COLOR, DUST_PUFFS, FALL_DROPS, FALL_MISTS, FALL_STREAK, FALL_STREAKS, SMOKE_COLOR, SMOKE_PUFFS,
   birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
@@ -163,6 +165,36 @@ function wordsSvg(t) {
   return screenSvg(body);
 }
 
+/**
+ * A spoken line's speech bubble over its speaker's head (`head`: its top middle on the screen), as
+ * SVG over the whole screen, in the game's look (AdventureSpeech.js drawSpeechBubble). The words'
+ * size is a guess from their letters (storySpeech.js bubbleLines), as there's no browser to measure.
+ */
+function bubbleSvg(line, head) {
+  const lines = bubbleLines(line.text);
+  const { size } = SPEECH.font;
+  const lineHeight = size * 1.2;
+  const width = Math.max(...lines.map((l) => l.length)) * size * LETTER_WIDTH;
+  const place = bubblePlace({ width, height: lines.length * lineHeight }, head, VIEW);
+  const { tail, radius, outline, fill } = SPEECH;
+  const colour = hex(STORY_SPEAKERS[line.who]?.color ?? 0x2b2440);
+  const { baseX: bx, baseY: by, tipX, tipY, up } = place.tail;
+  const half = tail.width / 2;
+  const inward = up ? outline : -outline;
+  const esc = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const font = FONT.replace(/"/g, "'");
+  const top = place.y + place.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+  const words = lines.map((l, i) => `<text x="${place.x + place.width / 2}" y="${top + i * lineHeight}" text-anchor="middle" dominant-baseline="central" `
+    + `font-family="${font}" font-size="${size}" font-weight="${SPEECH.font.style}" fill="${SPEECH.font.color}">${esc(l)}</text>`).join('');
+  return screenSvg(
+    `<rect x="${place.x}" y="${place.y}" width="${place.width}" height="${place.height}" rx="${radius}" fill="none" stroke="${colour}" stroke-width="${outline * 2}"/>`
+    + `<polygon points="${bx - half - outline},${by} ${bx + half + outline},${by} ${tipX},${tipY}" fill="${colour}"/>`
+    + `<rect x="${place.x}" y="${place.y}" width="${place.width}" height="${place.height}" rx="${radius}" fill="${hex(fill)}"/>`
+    + `<polygon points="${bx - half},${by + inward} ${bx + half},${by + inward} ${(tipX - bx) * 0.9 + bx},${(tipY - by) * 0.9 + by}" fill="${hex(fill)}"/>`
+    + words,
+  );
+}
+
 /** One frame at `t` seconds, as a PNG buffer. */
 async function frame(t) {
   const cam = cameraAt(shot.camera, t);
@@ -180,6 +212,7 @@ async function frame(t) {
     const character = STORY_CHARACTERS[castAt(spot, t).who];
     items.push({
       order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, character.frames[Math.floor(t * (character.fps ?? 0)) % character.frames.length]), at, character,
+      who: castAt(spot, t).who,
     });
   }
   // Things flying by magic (the wizard's book), without their glow and trail.
@@ -190,9 +223,8 @@ async function frame(t) {
     items.push({ order: layerFor(manifest.layers, near) * 2 + 1, near, file: join(PUBLIC, fly.picture), flight: f });
   }
   items.push(...life(t, cam));
-  const words = wordsSvg(t);
-  if (words) items.push({ order: Infinity, svg: words });
   items.sort((a, b) => a.order - b.order);
+  const heads = {}; // each speaker's head on the screen, as their pictures are placed
 
   const parts = [];
   for (const item of items) {
@@ -240,6 +272,8 @@ async function frame(t) {
     }
     const w = Math.round(meta.width * scale);
     const h = Math.round(meta.height * scale);
+    const speaker = speakerOf(item.character ? item.who : item.box?.who);
+    if (speaker && !heads[speaker]) heads[speaker] = { x: item.character ? place.left + item.at.x * place.scale : left + w / 2, y: top };
     let picture = sharp(item.file);
     if (item.at?.flip) picture = picture.flop();
     const resized = await picture.resize(w, h).png().toBuffer();
@@ -255,6 +289,11 @@ async function frame(t) {
       .extract({ left: cropLeft, top: cropTop, width: cropWidth, height: cropHeight }).png().toBuffer();
     parts.push({ input, left: Math.max(0, x), top: Math.max(0, y) });
   }
+  // The words over everything: a spoken line in a bubble over its speaker, if they're in the shot;
+  // narration, and a speaker who isn't, in the dialog box.
+  const line = lineAt(shot.words, t);
+  const words = line.who && heads[line.who] ? bubbleSvg(line, heads[line.who]) : wordsSvg(t);
+  if (words) parts.push({ input: Buffer.from(words), left: 0, top: 0 });
   // Magenta under it all: any hole the layers leave shows at once. A shot fading to or from black
   // is darkened as it fades.
   const dark = fadeAt(shot.fade, shot.seconds, t);
