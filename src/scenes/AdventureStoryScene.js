@@ -9,6 +9,8 @@ import {
   birdAt, dropAt, dustAt, hazeAt, mistAt, petalAt, puffAt, streakAt,
 } from '../systems/adventure/storyLife.js';
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
+import { StoryBubble } from '../systems/adventure/AdventureStorySpeech.js';
+import { speakerOf } from '../systems/adventure/storySpeech.js';
 import { fadeAt, flightAt } from '../systems/adventure/storyFlight.js';
 import { playCues } from '../systems/adventure/storySounds.js';
 import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
@@ -236,6 +238,7 @@ export class AdventureStoryScene extends Phaser.Scene {
     const top = layers.length * 2 + 1;
     // The dialog box (AdventureStoryDialog.js), in front of everything; the fade to black over it.
     this.dialog = new StoryDialog(this, top);
+    this.bubble = new StoryBubble(this, top); // a character's spoken line, over their head (storySpeech.js)
     this.dark = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x000000)
       .setOrigin(0).setDepth(top + 1).setAlpha(0);
     // Skip (a click or Escape) ends the shot, and tells the game, which may leave the whole story.
@@ -481,9 +484,26 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.placeFlying(t, at, shown);
     this.placeLife(t, at, shown);
 
-    // The words: one line for the shot, or lines that change at set times, fading in.
-    this.dialog.place(this.shot.words, t, shown.words);
+    // The words: one line for the shot, or lines that change at set times, fading in. A spoken one
+    // shows in a bubble over its speaker when they're in the shot; the rest in the dialog box.
+    const bubbled = this.bubble.place(this.shot.words, t, shown.words, (who) => this.headOf(who));
+    this.dialog.place(this.shot.words, t, shown.words && !bubbled);
     this.dark.setAlpha(fadeAt(this.shot.fade, this.shot.seconds, t));
+  }
+
+  /**
+   * The top middle of speaker `who`'s picture on the screen (a cast member, or a character drawn
+   * over the painting), or null when they aren't in the shot now.
+   */
+  headOf(who) {
+    const seen = (image) => image.visible && image.alpha > 0;
+    const pictures = [
+      ...this.cast.filter((c) => speakerOf(c.who) === who).map((c) => c.sprite),
+      ...this.layers.filter((entry) => speakerOf(entry.layer.who) === who).map((entry) => entry.image),
+    ].filter(seen);
+    if (!pictures.length) return null;
+    const bounds = pictures[0].getBounds();
+    return { x: bounds.centerX, y: bounds.top };
   }
 
   /** Puts each flying thing, its glow and its trail where they are at `t` seconds (storyFlight.js). */

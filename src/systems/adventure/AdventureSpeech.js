@@ -8,6 +8,27 @@ import { STORY_SPEAKERS } from '../../data/adventure/storyOpening.js';
 import { FONT } from './storyWords.js';
 import { SPEECH, bubblePlace, toScreen } from './speechBubble.js';
 
+/**
+ * Draws a bubble placed at `place` (speechBubble.js bubblePlace) into graphics `g`, round its tail's
+ * tip (where its container is), outlined in `colour`, and puts its `words` (a text, its origin in the
+ * middle) in it. The levels' bubbles and the story's (AdventureStorySpeech.js) look the same.
+ */
+export function drawSpeechBubble(g, words, place, colour) {
+  const ox = place.tail.tipX, oy = place.tail.tipY;
+  const { tail, radius, outline, fill } = SPEECH;
+  const x = place.x - ox, y = place.y - oy;
+  const bx = place.tail.baseX - ox, by = place.tail.baseY - oy;
+  const half = tail.width / 2;
+  g.clear();
+  // The outline first, then the fill over it, so the tail joins the box with no line between them.
+  g.lineStyle(outline * 2, colour, 1).strokeRoundedRect(x, y, place.width, place.height, radius);
+  g.fillStyle(colour, 1).fillTriangle(bx - half - outline, by, bx + half + outline, by, 0, 0);
+  g.fillStyle(fill, 1).fillRoundedRect(x, y, place.width, place.height, radius);
+  const inward = place.tail.up ? outline : -outline; // the tail's fill starts just inside the box
+  g.fillTriangle(bx - half, by + inward, bx + half, by + inward, (0 - bx) * 0.9 + bx, (0 - by) * 0.9 + by);
+  words.setPosition(x + place.width / 2, y + place.height / 2);
+}
+
 export class AdventureSpeech {
   constructor(scene, depth) {
     this.scene = scene;
@@ -64,19 +85,7 @@ export class AdventureSpeech {
     const key = `${place.x},${place.y},${place.width},${place.height},${place.tail.baseX},${place.tail.tipX},${place.tail.tipY}`;
     if (bubble.place === key) return;
     bubble.place = key;
-    const ox = place.tail.tipX, oy = place.tail.tipY;
-    const { tail, radius, outline, fill } = SPEECH;
-    const x = place.x - ox, y = place.y - oy;
-    const bx = place.tail.baseX - ox, by = place.tail.baseY - oy;
-    const half = tail.width / 2;
-    const g = bubble.box.clear();
-    // The outline first, then the fill over it, so the tail joins the box with no line between them.
-    g.lineStyle(outline * 2, bubble.colour, 1).strokeRoundedRect(x, y, place.width, place.height, radius);
-    g.fillStyle(bubble.colour, 1).fillTriangle(bx - half - outline, by, bx + half + outline, by, 0, 0);
-    g.fillStyle(fill, 1).fillRoundedRect(x, y, place.width, place.height, radius);
-    const inward = place.tail.up ? outline : -outline; // the tail's fill starts just inside the box
-    g.fillTriangle(bx - half, by + inward, bx + half, by + inward, (0 - bx) * 0.9 + bx, (0 - by) * 0.9 + by);
-    bubble.words.setPosition(x + place.width / 2, y + place.height / 2);
+    drawSpeechBubble(bubble.box, bubble.words, place, bubble.colour);
   }
 
   /** Hides every bubble (the level's over, or Pix is caught). */
