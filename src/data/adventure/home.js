@@ -25,8 +25,8 @@ export const HOME_SCENE = { w: 1672, h: 941, keep: { left: 40, right: 1640 }, sk
 //     swells and dims, in `colour` (pink, or cyan: the wizard's crystal).
 //   float: she flies, so she floats slowly up and down, `px` (landscape pixels) each way, once every
 //     `seconds`.
-//   breathe: a villain's idle, from his feet: he grows taller by `amount` (a share) and a little
-//     narrower, and back, every `seconds`, starting `delay` seconds in, so they never move together;
+//   breathe: an idle, from his feet (Rocco's only: the owner's choice): he grows taller by `amount`
+//     (a share) and a little narrower, and back, every `seconds`, starting `delay` seconds in;
 //     `sway`: he leans this many degrees as he does.
 //   pastEdge: px it may reach past the `keep` stretch, cut off on nearly square screens only (the
 //     troll's shoulder spikes, so both his feet fit on the high cliff's narrow grass).
@@ -38,10 +38,10 @@ export const HOME_CHARACTERS = [
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
   // The right: the troll on the high cliff; on the cliff in front, a rat with a stone at the back and
   // Rocco at its edge; a rat on the slope below; every foot on the grass.
-  { name: 'troll', x: 1475, y: 203, w: 188, h: 178, shadow: true, flip: true, pastEdge: 23, breathe: { amount: 0.025, seconds: 2.6, delay: 0 } },
-  { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true, breathe: { amount: 0.03, seconds: 1.5, delay: 0.4 } },
-  { name: 'rocco', x: 1288, y: 422, w: 215, h: 350, shadow: true, breathe: { amount: 0.02, seconds: 2.2, delay: 0.9, sway: 1.2 } },
-  { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true, breathe: { amount: 0.03, seconds: 1.3, delay: 0.2 } },
+  { name: 'troll', x: 1475, y: 203, w: 188, h: 178, shadow: true, flip: true, pastEdge: 23 },
+  { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
+  { name: 'rocco', x: 1288, y: 422, w: 215, h: 350, shadow: true, breathe: { amount: 0.02, seconds: 2.2, delay: 0, sway: 1.2 } },
+  { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true },
 ];
 
 // Leaves drifting down from the trees at the sides, in the landscape's pixels: where each starts,
