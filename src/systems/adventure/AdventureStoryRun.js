@@ -1,5 +1,5 @@
-import { STORY_MUSIC, STORY_OPENING, STORY_SHOTS } from '../../data/adventure/storyOpening.js';
-import { ADVENTURE_RECORDINGS } from '../../data/adventure/recordings.js';
+import { STORY_AMBIENCE, STORY_MUSIC, STORY_OPENING, STORY_SHOTS } from '../../data/adventure/storyOpening.js';
+import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../../data/adventure/recordings.js';
 import { AdventureTune } from '../../audio/adventureTune.js';
 import { markStorySeen, nextStoryShot, storyMusicFor, storySceneFor } from './storyRun.js';
 
@@ -8,7 +8,7 @@ import { markStorySeen, nextStoryShot, storyMusicFor, storySceneFor } from './st
 // from a menu scene: the circle closes over the menus, the story plays, and at its end, or when the
 // player skips it (the Skip button, or Escape), it's kept as seen and `then(scene)` runs from the
 // last story scene (to open the first level, or go back to the home screen). Its music
-// (STORY_MUSIC) plays under the shots it's for.
+// (STORY_MUSIC) plays under the shots it's for, and its sounds that go on (STORY_AMBIENCE) too.
 export function runStory(from, then, order = STORY_OPENING) {
   const { screenFx, audio } = from;
   let music = null; // the story's music playing
@@ -20,7 +20,17 @@ export function runStory(from, then, order = STORY_OPENING) {
     music = next;
     if (music) audio.startRecording(ADVENTURE_RECORDINGS[music.tune]);
   };
+  let ambience = null; // the story's sound that goes on (STORY_AMBIENCE's)
+  // The sound that goes on for shot `id`: it goes on, starts, or fades out.
+  const playAmbience = (id) => {
+    const next = id ? storyMusicFor(STORY_AMBIENCE, id) : null;
+    if (next === ambience) return;
+    if (ambience) audio.stopAmbience(ambience.sound);
+    ambience = next;
+    if (ambience) audio.startAmbience(ambience.sound, ADVENTURE_SOUNDS[ambience.sound], ADVENTURE_SOUNDS[ambience.sound].volume);
+  };
   for (const { tune } of STORY_MUSIC) AdventureTune.preload(ADVENTURE_RECORDINGS[tune].file);
+  for (const { sound } of STORY_AMBIENCE) AdventureTune.preload(ADVENTURE_SOUNDS[sound].file);
   from.screenFx.cover(() => {
     from.time.paused = false;
     from.audio.stopMusic();
@@ -33,6 +43,7 @@ export function runStory(from, then, order = STORY_OPENING) {
   function playShot(current, id, first = false) {
     const key = storySceneFor(STORY_SHOTS[id]);
     playMusic(id);
+    playAmbience(id);
     const story = current.scene.get(key);
     let left = false;
     // A shot's scene says it's done every moment after its end, and a scene keeps its listeners
@@ -63,6 +74,7 @@ export function runStory(from, then, order = STORY_OPENING) {
 
   function finish(story) {
     playMusic(null);
+    playAmbience(null);
     markStorySeen();
     screenFx.cover(() => then(story));
   }

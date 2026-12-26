@@ -148,6 +148,14 @@ export const ADVENTURE_SOUNDS = {
     loop: { start: 4, end: 100, fade: 3 },
     volume: 0.6,
   },
+  // The wizard's fire crackling, all through the shots in his room (data/adventure/storyOpening.js
+  // STORY_AMBIENCE: the owner's, 2026-12-26): 1.5 minutes of their 5, looped, to keep the game light.
+  fireplace: {
+    source: 'images/audio/intro/wizard/fireplace.mp3',
+    file: 'assets/adventure/sounds/fireplace.m4a',
+    loop: { start: 4, end: 100, fade: 3 },
+    volume: 0.8, // a soft recording (its copy -32 dB): heard under the words, not over them
+  },
 };
 
 // The adventure's recorded sound effects (the owner's own, as audio files): played once, in place of
@@ -157,6 +165,14 @@ export const ADVENTURE_SOUNDS = {
 // to 1. `vary`: how much each play may be higher or lower (a share), so it's never quite the same.
 // `standIn`: the made-up sound played till it's loaded.
 export const ADVENTURE_EFFECTS = {
+  // The wizard welcoming Pix and Sidi into his room (the owner's recording, 2026-12-26), as his
+  // first words show (data/adventure/storyOpening.js, the-legend's `sounds`).
+  wizardWelcome: {
+    source: 'images/audio/intro/wizard/wizard-welcome.mp3',
+    file: 'assets/adventure/sounds/wizard-welcome.m4a',
+    trim: { quiet: -40, tail: -60, fadeMs: 200 },
+    volume: 1,
+  },
   // The cat's jump and his landing (the owner's, 2026-12-25), in place of the made-up jump sound.
   jumpUp: {
     source: 'images/audio/jump-up.mp3',

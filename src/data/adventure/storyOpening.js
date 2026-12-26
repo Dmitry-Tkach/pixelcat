@@ -354,7 +354,8 @@ export const STORY_SHOTS = {
       ],
     }],
     // A sparkle of magic as the book glows out of its shelf (data/adventure/sounds.js).
-    sounds: [{ t: BOOK_CALLED, sound: 'storyMagic' }],
+    // The wizard's welcome, recorded, as his first words show (data/adventure/recordings.js).
+    sounds: [{ t: ROOM_WELCOME.lines[0].t, sound: 'wizardWelcome' }, { t: BOOK_CALLED, sound: 'storyMagic' }],
     sparkles: { count: 30, color: 0xffd9a0 },
     glows: [
       // The fire's warm light, and the crystal ball's on the mantel.
@@ -502,4 +503,12 @@ export const STORY_MUSIC = [
   { tune: 'story-village', shots: ['village-day', 'talking-at-the-rune', 'way-to-the-wizard'], fadeOut: 1.5 },
   // The owner's legend tune (2026-12-26), under the wizard's book as its pages turn.
   { tune: 'story-legend', shots: ['the-legend-book'], fadeOut: 1.5 },
+];
+
+// The opening's sounds that go on (data/adventure/recordings.js ADVENTURE_SOUNDS), and the shots
+// they're heard in, as for STORY_MUSIC: each fades in at the first of them and out at a shot that
+// isn't one of them. The fire crackles all through the wizard's room (the owner's, 2026-12-26),
+// his book told by it too; not while the piece is found far away.
+export const STORY_AMBIENCE = [
+  { sound: 'fireplace', shots: ['the-legend', 'the-legend-book', 'the-news', 'the-decision'] },
 ];

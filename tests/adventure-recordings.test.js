@@ -258,3 +258,22 @@ describe("the Forgotten Village's and the Hidden Dam's music", () => {
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'autumn-2').music).toEqual({ recording: 'hidden-dam' });
   });
 });
+
+describe("the wizard's room's sounds", async () => {
+  const { STORY_AMBIENCE, STORY_SHOTS } = await import('../src/data/adventure/storyOpening.js');
+  const { ADVENTURE_SOUNDS, ADVENTURE_EFFECTS } = await import('../src/data/adventure/recordings.js');
+  const { existsSync } = await import('node:fs');
+  it('crackle with his fire in every shot in his room, and he welcomes them as his first words show', () => {
+    const fire = STORY_AMBIENCE.find((a) => a.sound === 'fireplace');
+    for (const [id, shot] of Object.entries(STORY_SHOTS)) {
+      if (shot.painting === 'wizard-room') expect(fire.shots, id).toContain(id);
+    }
+    for (const { sound, shots } of STORY_AMBIENCE) {
+      expect(existsSync(`public/${ADVENTURE_SOUNDS[sound].file}`), sound).toBe(true);
+      for (const id of shots) expect(STORY_SHOTS[id], id).toBeDefined();
+    }
+    const welcome = STORY_SHOTS['the-legend'].sounds.find((c) => c.sound === 'wizardWelcome');
+    expect(welcome.t).toBe(STORY_SHOTS['the-legend'].words[0].t);
+    expect(existsSync(`public/${ADVENTURE_EFFECTS.wizardWelcome.file}`)).toBe(true);
+  });
+});
