@@ -5,7 +5,7 @@
 //   enemy    something that fights Pix (a walker, a gunner, a bird)
 //   ground   it walks or stands on the ground; air: it flies (a bomb falls past it)
 //   soft     a stomp or a punch knocks it out; spiky: it hurts whoever touches it (no punch)
-//   shooter  it shoots (it can be drawn to shoot at a decoy)
+//   shooter  it shoots
 //   stunned  dizzy already
 //   job      one of Sidi's call spots
 // A kind's data can add its own (`tags`, in its entry in data/adventure/enemies.js, gunners.js...).

@@ -51,7 +51,7 @@ describe('Sidi, the helper', () => {
 
 describe('Sidi in a level', async () => {
   const plan = await import('../src/systems/adventure/sidiPlan.js');
-  const { scenesPlay, jobTimeline, callSpotNear, decoyPlace, drawsFire, jobPlace, followPlace, followStep, treeShape, sidiHelpCells } = plan;
+  const { scenesPlay, jobTimeline, callSpotNear, jobPlace, followPlace, followStep, treeShape, sidiHelpCells } = plan;
   const { SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS } = await import('../src/data/adventure/sidi.js');
   const { SIDI_TEST } = await import('../src/data/adventure/sidiTest.js');
   const { WOOD_LEVEL } = await import('../src/data/adventure/wood.js');
@@ -124,17 +124,6 @@ describe('Sidi in a level', async () => {
     expect(callSpotNear({ col: 22, row: 11 }, [{ ...ladder, done: true }])).toBe(null);
   });
 
-  it('hovers on Pix\'s side of the gunner she draws', () => {
-    const near = { x: 600, y: 500 };
-    const cat = { x: 300, y: 700 };
-    const spot = decoyPlace(near, cat, TILE);
-    expect(spot.x).toBeLessThan(near.x);
-    expect(spot.y).toBeLessThan(near.y);
-    expect(drawsFire({ ...spot, decoy: true }, near, TILE)).toBe(true);
-    expect(drawsFire({ ...spot, decoy: true, dizzy: true }, near, TILE)).toBe(false);
-    expect(drawsFire({ ...spot, decoy: false }, near, TILE)).toBe(false);
-  });
-
   it('has a test level whose jobs stand where they can', () => {
     const layout = readAdventureMap(SIDI_TEST.map);
     const solid = (col, row) => layout.tiles[row][col] !== -1;
@@ -181,16 +170,16 @@ describe('Sidi in a level', async () => {
 
 describe("Sidi's bombs", () => {
   const T = 64;
-  it('fills her energy by itself, a full bar every 15 seconds', () => {
-    expect(SIDI_BOMB.chargeMs).toBe(15000);
-    expect(energyAfter(0, 7500)).toBeCloseTo(0.5);
-    expect(energyAfter(0.9, 5000)).toBe(1);
+  it('fills her energy by itself, a full bar every 8 seconds', () => {
+    expect(SIDI_BOMB.chargeMs).toBe(8000);
+    expect(energyAfter(0, 4000)).toBeCloseTo(0.5);
+    expect(energyAfter(0.9, 1000)).toBe(1);
     expect(energyAfter(0.4, -100)).toBe(0.4);
-    expect(secondsToFull(0)).toBe(15);
-    expect(secondsToFull(0.5)).toBe(8);
+    expect(secondsToFull(0)).toBe(8);
+    expect(secondsToFull(0.5)).toBe(4);
     expect(secondsToFull(1)).toBe(0);
     expect(secondsToFull(0.5, undefined, 0.5)).toBe(0); // half a bar, for half a bar's cost
-    expect(secondsToFull(0.25, undefined, 0.5)).toBe(4);
+    expect(secondsToFull(0.25, undefined, 0.5)).toBe(2);
   });
 
   it('aims ahead of a walking enemy, by how long the bomb takes to fall', () => {

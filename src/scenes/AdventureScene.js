@@ -239,7 +239,6 @@ export class AdventureScene extends Phaser.Scene {
     // Against a list of blocks, Phaser passes the block first, so the bullet is the one in the group.
     this.physics.add.collider(this.enemyBullets, this.solids, (a, b) => (this.enemyBullets.contains(a) ? a : b).destroy());
     this.physics.add.overlap(this.cat, this.enemyBullets, (cat, bullet) => this.shotByGunner(bullet));
-    this.physics.add.overlap(this.sidi.sprite, this.enemyBullets, (a, b) => this.sidi.shot(this.enemyBullets.contains(a) ? a : b), () => this.sidi.canBeHit);
     this.platforms = new AdventurePlatforms(this, this.cat, {
       art: this.art,
       movers: level.movers,
@@ -1643,7 +1642,7 @@ export class AdventureScene extends Phaser.Scene {
     this.grips.update(ms, { canGrab: !this.cat.onGround && !this.holdingOn && !this.moves.isFiringSpecial, still: this.shots.playing || this.celebrateMs > 0 });
     this.moves.update(ms, { canAct: !this.holdingOn && !this.shots.playing && !(this.celebrateMs > 0) });
     for (const enemy of this.enemies.getChildren()) {
-      if (!this.sidi.holds(enemy, ms)) enemy.update(this.sidi.targetFor(enemy) ?? this.cat, ms); // stunned by her bomb, it stays still
+      if (!this.sidi.holds(enemy, ms)) enemy.update(this.cat, ms); // stunned by her bomb, it stays still
     }
     this.sidi.update(ms, time);
     this.doors.update(this.cat);

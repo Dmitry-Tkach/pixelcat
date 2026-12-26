@@ -6,7 +6,7 @@
 //    he stops, and the camera shows Sidi turning the lever.
 // 2. A call spot: a high island, too high to jump to. Its sign shows the help key; she drops her
 //    ladder down from it.
-// 3. Two gunners: the help key near them calls her as a decoy, and they shoot at her a while.
+// 3. Two gunners: the help key near them sends her to strike or bomb them.
 import { mapBuilder } from './mapBuilder.js';
 
 const COLS = 60;
@@ -38,7 +38,7 @@ export const SIDI_TEST = {
   hearts: 5,
   music: { track: 'chase', bpm: 138 },
   sky: '#86c98a',
-  hint: 'Sidi\'s help!\nWatch her open the gate, press E by the high island,\nand press E near the gunners.',
+  hint: 'Sidi\'s help!\nWatch her open the gate, press E by the high island,\nand press E near the gunners to send her at them.',
   sidi: {
     gates: [{ name: 'first', col: GATE_COL, rows: [7, 11] }],
     jobs: [

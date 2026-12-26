@@ -60,7 +60,7 @@ export function sidiTiming(name) {
 //   she does it and flies back to him. A scene plays until the level is first finished; after that
 //   the job is done before he gets there. Jump or slide skips it, and the job is done at once;
 // - call spots: a sign shows over the job when he's near, and the help key sends her to do it;
-// - near gunners, the help key sends her as a decoy: they shoot at her for a while instead of him.
+// - near enemies, the help key sends her to strike or bomb them, when her energy is full.
 
 // Her picture's place: her frame's feet row and middle column as a fraction of it (its origin), and
 // the size she's shown at (Pix's ADVENTURE_HERO.scale, so she stands a little taller than him).
@@ -114,7 +114,7 @@ export const SIDI_FOLLOW = {
 
 export const SIDI_HELP = {
   key: 'E', // the help key
-  flySpeed: 560, // px a second, flying to a job or to the gunners
+  flySpeed: 560, // px a second, flying to a job or to an enemy
   flyMinMs: 350, // the shortest flight, so a short hop isn't a jump cut
   // Her flying frames are drawn higher in her frame than her landing's first: flying in to land,
   // she arrives this far (px, on screen) below her place, so the landing starts where the flight ends.
@@ -124,12 +124,6 @@ export const SIDI_HELP = {
   scenePanMs: 600, // the camera's glide to her in a scene, and back
   // A call spot's sign shows while Pix is within these many cells of it.
   callReach: { across: 5, up: 4 },
-  // The decoy: Pix calls her when a gunner is within `reach` cells of him (no call spot near). She
-  // hovers `above` cells over the nearest gunner, on Pix's side by `side` cells, swaying `sway` px,
-  // for `ms`, then flies back. Gunners within `pulls` cells of her shoot at her. A hit makes her
-  // dizzy for `dizzyMs` (she can't be hurt): the gunners turn back to Pix, and she flies back after.
-  // She needs `restMs` before she can be a decoy again.
-  decoy: { reach: 9, above: 2.5, side: 1.5, sway: 40, swayMs: 700, ms: 3000, pulls: 10, dizzyMs: 1500, restMs: 6000 },
 };
 
 // Her bombs: her energy fills by itself, a full bar (a bomb) every `chargeMs` (a small bar beside
@@ -141,7 +135,8 @@ export const SIDI_HELP = {
 // `paws`: where the bomb sits as she carries it, from her feet point (px, on screen, the way she
 // faces, and up). `releaseAt`: the frame of her drop that lets go. Her cheer after it lasts `cheerMs`.
 export const SIDI_BOMB = {
-  chargeMs: 15000, segments: 10, reach: 9, above: 3, gravity: 1500, fuseMs: 1600, blast: 1.6, stunMs: 2200,
+  // Quicker, so she helps more often (the owner's wish, 2026-12-26: it was 15 s).
+  chargeMs: 8000, segments: 10, reach: 9, above: 3, gravity: 1500, fuseMs: 1600, blast: 1.6, stunMs: 2200,
   paws: { x: 18, up: 40 }, releaseAt: 3, cheerMs: 500, scale: 0.9,
   hud: { x: 260, y: 36, segment: 9, gap: 2, height: 14 },
 };

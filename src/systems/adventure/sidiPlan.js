@@ -109,7 +109,7 @@ export function sidiHelpCells(level, tile = 64) {
   return { floors, ladders };
 }
 
-// ----- Call spots and the decoy -----
+// ----- Call spots -----
 
 /**
  * The call spot Pix is near (cells), whose job isn't done yet, or null. A job's `reachRow` is the row
@@ -125,18 +125,6 @@ export function callSpotNear(cat, jobs, reach = SIDI_HELP.callReach) {
     if (!best || across < Math.abs(cat.col - best.col)) best = job;
   }
   return best;
-}
-
-/** Where she hovers as a decoy: over the gunner, a little to Pix's side of him (px). */
-export function decoyPlace(gunner, cat, tile, decoy = SIDI_HELP.decoy) {
-  const side = cat.x < gunner.x ? -1 : 1;
-  return { x: gunner.x + side * decoy.side * tile, y: gunner.y - decoy.above * tile };
-}
-
-/** Whether a gunner shoots at her (she's a decoy, not dizzy, and within its pull) rather than Pix. */
-export function drawsFire(sidi, gunner, tile, decoy = SIDI_HELP.decoy) {
-  if (!sidi.decoy || sidi.dizzy) return false;
-  return Math.hypot(gunner.x - sidi.x, gunner.y - sidi.y) <= decoy.pulls * tile;
 }
 
 // ----- Bombs -----

@@ -34,6 +34,4 @@ export const SIDI_CONSIDERATIONS = {
   group: (t, c, { single, each = 0.2, most = 3 }) => (t.neighbours === 0 ? single : 1 + each * (Math.min(t.neighbours, most) - 1)),
   // Out of Pix's reach (flying): `bonus` times as much, as he can't deal with it himself.
   flying: (t, c, { bonus }) => (t.tags.includes('air') ? bonus : 1),
-  // Not while she's catching her breath (after the decoy).
-  rested: (t, c) => (c.resting ? 0 : 1),
 };

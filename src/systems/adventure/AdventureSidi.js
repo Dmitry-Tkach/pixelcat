@@ -5,9 +5,8 @@ import { AdventureSidiBombs } from './AdventureSidiBombs.js';
 import { AdventureSidiButton } from '../../ui/AdventureSidiButton.js';
 import { AdventureSidiJobs } from './AdventureSidiJobs.js';
 import { isFrozen } from './iceBlocks.js';
-import { spinStars } from './sidiStars.js';
 import { newWander, wanderPlan } from './sidiWander.js';
-import { bombLead, callSpotNear, strikeAim, strikeDiveMs, strikeStart, decoyPlace, drawsFire, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
+import { bombLead, callSpotNear, strikeAim, strikeDiveMs, strikeStart, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
 import { AdventureSidiPropeller } from './AdventureSidiPropeller.js';
 import { SIDI_ACTIONS, SIDI_SENSES } from '../../data/adventure/sidiBrain.js';
@@ -18,10 +17,8 @@ import { SIDI_CONSIDERATIONS, senseTargets } from './brain/sidiSenses.js';
 // works on are AdventureSidiJobs.js; her plans are sidiPlan.js; her settings data/adventure/sidi.js).
 // Her bombs, and the enemies they stun, are AdventureSidiBombs.js; the help button is ui/AdventureSidiButton.js.
 // The scene makes her, calls meet(cat) once Pix is there, shots() for its camera (her scene spots),
-// targetFor(enemy) for whom each gunner aims at, holds(enemy, ms) and isStunned(enemy) for her
-// bombs' stuns, update() each frame, and shot(bullet) when a gunner's round reaches her.
+// holds(enemy, ms) and isStunned(enemy) for her bombs' stuns, and update() each frame.
 const SIGN_BOB = { px: 6, ms: 600 };
-const DIZZY = { wobbleDeg: 12, wobbleMs: 180 };
 const STILL_SPEED = 20; // px a second: slower than this, Pix counts as standing still
 const LAND_NEAR = 10; // px: this close to her perch, she lands on it
 const PERCH_PROBE = 4; // px under his feet' height, where the ground she'd stand on is looked for
@@ -45,10 +42,7 @@ export class AdventureSidi {
     this.propeller = new AdventureSidiPropeller(scene, this.sprite); // her propeller, spinning
     const { frame } = this.sprite;
     this.sprite.body.setOffset(frame.width * SIDI_LOOK.originX - SIDI_BODY.w / 2, frame.height * SIDI_LOOK.originY - SIDI_BODY.offsetUp - SIDI_BODY.h / 2);
-    this.busy = null; // what she's doing away from Pix: 'scene', 'call' or 'decoy'
-    this.decoy = false;
-    this.dizzy = false;
-    this.restUntil = 0;
+    this.busy = null; // what she's doing away from Pix: 'scene', 'call' or 'strike'
     this.stillMs = 0;
     this.lastCheer = 0;
     this.wander = newWander(); // her free flight near Pix (sidiWander.js)
@@ -220,12 +214,6 @@ export class AdventureSidi {
     return under?.collides && !over?.collides ? { x, y: under.pixelY } : null;
   }
 
-  /** Whom a gunner shoots at: her while she's drawing its fire, else null (Pix). */
-  targetFor(enemy) {
-    if (typeof enemy.seesCat !== 'function') return null; // only gunners aim
-    return drawsFire(this, enemy, TILE) ? this.sprite : null;
-  }
-
   get x() { return this.sprite.x; }
 
   get y() { return this.sprite.y; }
@@ -238,11 +226,6 @@ export class AdventureSidi {
   /** Whether an enemy is stunned by her bomb (then it can't hurt Pix). */
   isStunned(enemy) {
     return this.bombs.isStunned(enemy);
-  }
-
-  /** Whether a gunner's round can hit her: only while she's drawing their fire. */
-  get canBeHit() {
-    return this.decoy && !this.dizzy;
   }
 
   // ----- The help key -----
@@ -260,7 +243,7 @@ export class AdventureSidi {
       const seconds = this.bombs.secondsLeft(wanted.action.cost);
       this.scene.say('sidi', this.sprite, `I'm ready in ${seconds} second${seconds === 1 ? '' : 's'}!`, 1400);
     } else {
-      this.scene.say('sidi', this.sprite, this.restUntil > this.scene.time.now ? 'Give me a moment to catch my breath!' : 'Nothing for me to do here!', 1400);
+      this.scene.say('sidi', this.sprite, 'Nothing for me to do here!', 1400);
     }
   }
 
@@ -273,7 +256,7 @@ export class AdventureSidi {
     const { scene } = this;
     if (!scene.playing || scene.shots?.playing || this.busy) return null;
     const targets = senseTargets({ x: this.cat.x, y: this.cat.y }, this.sense(), { tile: TILE, ...SIDI_SENSES });
-    const context = { energy: this.bombs.energy, resting: scene.time.now < this.restUntil };
+    const context = { energy: this.bombs.energy };
     const { best, wanted } = chooseAction(SIDI_ACTIONS, targets, context, SIDI_CONSIDERATIONS);
     return { best, wanted, choice: best?.action.id ?? null, label: best?.action.label ?? null };
   }
@@ -299,7 +282,6 @@ export class AdventureSidi {
       job: (job) => { this.busy = 'call'; this.goDo(job); },
       strike: (enemy) => this.startStrike(enemy),
       bomb: (enemy) => this.startBomb(enemy),
-      decoy: (gunner) => this.startDecoy(gunner),
     };
   }
 
@@ -510,7 +492,7 @@ export class AdventureSidi {
   /** Whether she's free to guard Pix: the level playing, no camera shot, nothing else to do. */
   canGuard() {
     const { scene } = this;
-    return scene.playing && !scene.shots?.playing && !this.busy && !this.dizzy;
+    return scene.playing && !scene.shots?.playing && !this.busy;
   }
 
   /** How long (ms) she'd take to punch something at `point`: her flight to above it, and her dive. */
@@ -528,46 +510,4 @@ export class AdventureSidi {
     this.dive(spot, onHit);
   }
 
-  // ----- The decoy -----
-
-  startDecoy(gunner) {
-    this.busy = 'decoy';
-    const spot = decoyPlace(gunner, this.cat, TILE);
-    this.flyTo(spot, () => {
-      this.decoy = true;
-      this.face(gunner.x - spot.x);
-      this.play('Cheer');
-      const { sway, swayMs, ms } = SIDI_HELP.decoy;
-      this.swayTween = this.scene.tweens.add({ targets: this.sprite, x: spot.x + sway, duration: swayMs / 2, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.after(ms, () => this.endDecoy());
-    });
-  }
-
-  endDecoy(restMs = SIDI_HELP.decoy.restMs) {
-    this.stopAll();
-    this.decoy = false;
-    this.dizzy = false;
-    this.sprite.setAngle(0);
-    this.restUntil = this.scene.time.now + restMs;
-    this.rejoin();
-  }
-
-  /** A gunner's round reached her: she's dizzy a moment (never hurt), then flies back to Pix. */
-  shot(bullet) {
-    bullet.destroy();
-    if (!this.canBeHit) return;
-    const { scene } = this;
-    scene.effects.impact(bullet.x, bullet.y, 0.4);
-    this.dizzy = true;
-    this.stopAll();
-    this.play('Fly');
-    this.tween = scene.tweens.add({ targets: this.sprite, angle: { from: -DIZZY.wobbleDeg, to: DIZZY.wobbleDeg }, duration: DIZZY.wobbleMs, yoyo: true, repeat: -1 });
-    spinStars(scene, () => this.headPoint(), SIDI_HELP.decoy.dizzyMs, SIDI_LOOK.depth + 1);
-    this.after(SIDI_HELP.decoy.dizzyMs, () => this.endDecoy());
-  }
-
-  // Over her head.
-  headPoint() {
-    return { x: this.sprite.x, y: this.sprite.y - (SIDI_BODY.offsetUp + SIDI_BODY.h * 0.6) * SIDI_LOOK.scale };
-  }
 }
