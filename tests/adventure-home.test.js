@@ -20,6 +20,21 @@ describe('the adventure home screen', () => {
     expect(keep.right).toBeLessThanOrEqual(w);
   });
 
+  it('shows each character no bigger than drawn, and in its own shape', async () => {
+    const sharp = (await import('sharp')).default;
+    for (const { name, w, h } of HOME_CHARACTERS) {
+      const drawn = await sharp(`public/assets/ui/adventure-home/${name}.webp`).metadata();
+      expect(h, name).toBeLessThanOrEqual(drawn.height);
+      expect(Math.abs(w / h - drawn.width / drawn.height), name).toBeLessThan(0.03);
+    }
+  });
+
+  it('puts the heroes on the left and Rocco\'s side on the right', () => {
+    const middle = (name) => { const c = HOME_CHARACTERS.find((ch) => ch.name === name); return c.x + c.w / 2; };
+    for (const hero of ['cat', 'sidi', 'story-wizard']) expect(middle(hero), hero).toBeLessThan(HOME_SCENE.w / 2);
+    for (const villain of ['rocco', 'rat-1', 'rat-2', 'rat-stone', 'troll']) expect(middle(villain), villain).toBeGreaterThan(HOME_SCENE.w / 2);
+  });
+
   it('has the six buttons of the example and Story, Play first and Exit last, each doing something', () => {
     expect(HOME_BUTTONS.map((b) => b.action)).toEqual(['play', 'levels', 'story', 'settings', 'achievements', 'credits', 'exit']);
     expect(HOME_BUTTONS.filter((b) => b.big).map((b) => b.name)).toEqual(['play']);

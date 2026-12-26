@@ -14,19 +14,24 @@ export const HOME_ART = 'assets/ui/adventure-home';
 //   sky:  the colour at the top of its sky, which fills the window above it.
 export const HOME_SCENE = { w: 1672, h: 941, keep: { left: 40, right: 1640 }, sky: '#0078fc' };
 
-// The characters, standing where the owner's example has them (found by matching each cut-out
-// against the example picture). x, y: the top left of the picture; w, h: its size there.
-// shadow: a soft shadow under the feet, for those standing on the ground. glow: a light round him.
-// orb: the wizard's staff has a glowing orb, here in his picture, as shares of its width and height,
-// whose light swells and dims (the only character effect: the owner wants them standing still).
-// In this order, back to front: the knight stands in front of the wizard.
+// The characters (the owner's layout, 2026-12-26): the heroes on the left, Pix with Sidi and the
+// wizard on the high ledge; the villains on the right, Rocco and his gang of rats on the cliff, one
+// with a stone below, and the troll on the high cliff. All inside the `keep` stretch, so every screen
+// shows them whole. x, y: the top left of the picture; w, h: its size there (each smaller than it's
+// drawn). shadow: a soft shadow under the feet, for those standing on the ground. glow: a light round
+// him. flip: turned to face the other way (the troll, drawn facing right, faces the heroes). orb: a
+// glowing stone on a staff, in its picture, as shares of its width and height, whose light swells and
+// dims, in `colour` (pink, or cyan: the wizard's crystal); the only effect, as the owner wants them
+// standing still. In this order, back to front.
 export const HOME_CHARACTERS = [
-  { name: 'troll', x: 49, y: 326, w: 257, h: 244, shadow: true },
+  { name: 'troll', x: 1410, y: 160, w: 227, h: 215, shadow: true, flip: true },
+  { name: 'story-wizard', x: 59, y: 320, w: 242, h: 250, shadow: true, orb: { x: 0.116, y: 0.139, colour: 'cyan' } },
+  { name: 'sidi', x: 380, y: 605, w: 181, h: 200, shadow: true },
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
-  { name: 'gunCat', x: 1510, y: 283, w: 105, h: 84, shadow: true },
-  { name: 'wizard', x: 1459, y: 483, w: 177, h: 188, orb: { x: 0.775, y: 0.204 } },
-  { name: 'goblin', x: 1305, y: 587, w: 166, h: 151, shadow: true },
-  { name: 'knight', x: 1461, y: 626, w: 166, h: 172, shadow: true },
+  { name: 'rat-stone', x: 1095, y: 713, w: 110, h: 145, shadow: true },
+  { name: 'rat-2', x: 1210, y: 645, w: 120, h: 165, shadow: true },
+  { name: 'rocco', x: 1348, y: 550, w: 184, h: 240, shadow: true },
+  { name: 'rat-1', x: 1460, y: 640, w: 178, h: 165, shadow: true },
 ];
 
 // Leaves drifting down from the trees at the sides, in the landscape's pixels: where each starts,
