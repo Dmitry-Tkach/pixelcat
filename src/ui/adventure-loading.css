@@ -1,0 +1,72 @@
+/* The adventure's loading screen (adventure.html, ui/adventureLoadingScreen.js): shown from the page's
+   first moment while the game and its art load, then faded away over the home screen. On black (the
+   owner's wish, 2026-11-30): the logo, a wooden bar filling with gold, the home screen's running cat at
+   its front, and how far it's got. Light for a slow computer: only transforms and opacity move. */
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  background: #000;
+  color: #fff3d6;
+  font-family: Fredoka, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  transition: opacity 0.45s ease;
+}
+
+#loading.done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-logo {
+  height: 30vh;
+  max-width: 70vw;
+  object-fit: contain;
+}
+
+/* The bar: a wooden frame, a dark groove, the gold filling it (its width set by the script). */
+.loading-bar {
+  position: relative;
+  width: min(52vw, 560px);
+  height: 26px;
+  border: 4px solid #5a3416;
+  border-radius: 16px;
+  margin-top: 56px; /* room for the cat running on it, under the logo */
+  background: #2a160a;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6), 0 0 0 2px #a8662a;
+}
+
+.loading-fill {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 0;
+  border-radius: 10px;
+  background: linear-gradient(to bottom, #ffe57a, #ffc12e 55%, #e8901a);
+  transition: width 0.25s ease-out;
+}
+
+/* The cat runs at the gold's front edge (its left set by the script), bobbing as he runs. */
+.loading-cat {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  height: 76px;
+  transform: translateX(-50%);
+  transition: left 0.25s ease-out;
+  animation: loading-run 0.36s ease-in-out infinite alternate;
+}
+
+@keyframes loading-run {
+  from { translate: 0 0; }
+  to { translate: 0 -6px; }
+}
+
+.loading-words {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}

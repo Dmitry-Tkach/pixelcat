@@ -3,6 +3,7 @@ import { ADVENTURE_HERO } from '../data/adventure/index.js';
 import { bossTryOutArena, loadAdventureArt, makeAdventureAnims } from './adventureLoading.js';
 import { devPlace } from '../systems/adventure/devPlaces.js';
 import { loadCharacters, makeCharacterAnims } from './characterLoading.js';
+import { loadingDone, loadingProgress } from '../ui/adventureLoadingScreen.js';
 
 // The characters the adventure plays: its hero, with bare paws and with the minigun. Nobody from the
 // runner, and none of the hero's other looks.
@@ -21,11 +22,14 @@ export class AdventureBootScene extends Phaser.Scene {
   }
 
   preload() {
+    // The page's loading screen shows how far it's got (ui/adventureLoadingScreen.js).
+    this.load.on('progress', loadingProgress);
     loadAdventureArt(this);
     loadCharacters(this, ADVENTURE_CHARACTERS);
   }
 
   create() {
+    loadingDone(); // faded away over the first screen
     makeCharacterAnims(this, ADVENTURE_CHARACTERS);
     makeAdventureAnims(this);
     const arena = bossTryOutArena();
