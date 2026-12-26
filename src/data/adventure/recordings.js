@@ -88,6 +88,16 @@ export const ADVENTURE_RECORDINGS = {
     once: true,
     loudness: -15.1,
   },
+  // The legend book's (data/adventure/storyOpening.js STORY_MUSIC): the owner's, 2026-12-26. The
+  // book (about 6 min, unread) is longer than the tune (4:37): it plays from its start to 4:21, then
+  // 2:31.5 to 4:21 over and over (the loop finder's best that keeps most of the tune: notes 0.87,
+  // beats over the fade 0.32), fading out as the book closes.
+  'story-legend': {
+    source: 'images/audio/Adventure-story.mp3',
+    file: 'assets/adventure/music/story-legend.m4a',
+    loop: { start: 151.53, end: 261.055, fade: 1.6 },
+    loudness: -18.6,
+  },
 };
 
 // The adventure's recorded sounds that go on (the owner's own, as audio files): looped as the tunes

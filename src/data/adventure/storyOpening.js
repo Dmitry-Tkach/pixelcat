@@ -496,4 +496,6 @@ export const STORY_OPENING = [
 export const STORY_MUSIC = [
   // The owner's village tune: their 33 s, for the 32.5 s of the three village shots.
   { tune: 'story-village', shots: ['village-day', 'talking-at-the-rune', 'way-to-the-wizard'], fadeOut: 1.5 },
+  // The owner's legend tune (2026-12-26), under the wizard's book as its pages turn.
+  { tune: 'story-legend', shots: ['the-legend-book'], fadeOut: 1.5 },
 ];
