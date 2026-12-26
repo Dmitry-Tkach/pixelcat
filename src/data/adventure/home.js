@@ -22,12 +22,13 @@ export const HOME_SCENE = { w: 1672, h: 941, keep: { left: 40, right: 1640 }, sk
 // him. flip: turned to face the other way (the troll, drawn facing right, faces the heroes). orb: a
 // glowing stone on a staff, in its picture, as shares of its width and height, whose light swells and
 // dims, in `colour` (pink, or cyan: the wizard's crystal); the only effect, as the owner wants them
-// standing still. pastEdge: px it may reach past the `keep` stretch, cut off on nearly square screens
+// standing still. float: she flies, so she floats slowly up and down, `px` (landscape pixels) each
+// way, once every `seconds` (the owner's wish, 2026-12-26). pastEdge: px it may reach past the `keep` stretch, cut off on nearly square screens
 // only (the troll's shoulder spikes, so both his feet fit on the high cliff's narrow grass). In this
 // order, back to front.
 export const HOME_CHARACTERS = [
   { name: 'story-wizard', x: 59, y: 320, w: 242, h: 250, shadow: true, flip: true, orb: { x: 0.116, y: 0.139, colour: 'cyan' } },
-  { name: 'sidi', x: 392, y: 165, w: 154, h: 200 }, // flying over Pix, so no shadow
+  { name: 'sidi', x: 392, y: 165, w: 154, h: 200, float: { px: 12, seconds: 3.2 } }, // flying over Pix: no shadow
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
   // The right: the troll on the high cliff; on the cliff in front, a rat with a stone at the back and
   // Rocco at its edge; a rat on the slope below; every foot on the grass.

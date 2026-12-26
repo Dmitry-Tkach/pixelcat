@@ -68,10 +68,14 @@ export function adventureHome({ overlay, on }) {
 
 // A character, standing still. The wizard's orb has a light of its own on it: a halo and a core
 // (the light's ::before and ::after in adventure-home.css) and a twinkle.
-function figure({ name, x, y, w: cw, glow, flip, orb }, w, h) {
+function figure({ name, x, y, w: cw, glow, flip, orb, float }, w, h) {
   const frame = document.createElement('div');
-  frame.className = 'paws-figure';
+  frame.className = `paws-figure${float ? ' paws-float' : ''}`;
   Object.assign(frame.style, { left: percent(x, w), top: percent(y, h), width: percent(cw, w) });
+  if (float) {
+    frame.style.setProperty('--float', float.px);
+    frame.style.setProperty('--float-seconds', `${float.seconds}s`);
+  }
   frame.append(image(picture(name), `paws-character${glow ? ' paws-glow' : ''}${flip ? ' paws-flip' : ''}`));
   if (orb) {
     const light = document.createElement('div');

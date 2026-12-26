@@ -89,6 +89,17 @@
 }
 
 /* The cat's light, as in the example. It's drawn once: nothing about it moves. */
+/* Sidi flies: she floats slowly up and down (HOME_CHARACTERS' float), her light glow moving with her. */
+.paws-float {
+  animation: paws-float var(--float-seconds) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes paws-float {
+  from { transform: translateY(calc(var(--float) * var(--u) * -1)); }
+  to { transform: translateY(calc(var(--float) * var(--u))); }
+}
+
 .paws-flip {
   transform: scaleX(-1);
 }
@@ -277,6 +288,7 @@
 /* For players who ask for less motion: the orb and Play stand still, and no leaves fall. */
 @media (prefers-reduced-motion: reduce) {
   .paws-button,
+  .paws-float,
   .paws-button.paws-big img,
   .paws-orb-light::before,
   .paws-orb-light::after,
