@@ -13,14 +13,14 @@ import { storyBeforeLevel, storySeen } from '../systems/adventure/storyRun.js';
 const PAGE_BACKDROP = `${HOME_ART}/landscape.webp`;
 
 // The adventure's menus: its home screen and its road map. They show over the adventure's menu
-// scene (scenes/AdventureMenuScene.js), which lends them its overlay, sound buttons, home tune and
+// scene (scenes/AdventureMenuScene.js), which lends them its overlay, sound buttons and
 // the way back to the first page, the choice of games.
 
 // The adventure's home screen, "Adventure Paws" (ui/adventureHome.js): the landscape and its
 // characters, the logo and its wooden buttons.
 export function showAdventureHome(scene) {
   const progress = scene.registry.get('adventureProgress');
-  scene.playHomeMusic();
+  scene.audio.stopMusic(); // a quiet home screen: no tune (the owner's wish, 2026-12-26)
   scene.overlay.show({
     layout: 'paws',
     title: ADVENTURE_NAME,
