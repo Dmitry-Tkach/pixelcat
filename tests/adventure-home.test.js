@@ -32,7 +32,7 @@ describe('the adventure home screen', () => {
   it('puts the heroes on the left and Rocco\'s side on the right', () => {
     const middle = (name) => { const c = HOME_CHARACTERS.find((ch) => ch.name === name); return c.x + c.w / 2; };
     for (const hero of ['cat', 'sidi', 'story-wizard']) expect(middle(hero), hero).toBeLessThan(HOME_SCENE.w / 2);
-    for (const villain of ['rocco', 'rat-2', 'rat-stone', 'troll']) expect(middle(villain), villain).toBeGreaterThan(HOME_SCENE.w / 2);
+    for (const villain of ['rocco', 'rat-1', 'rat-stone', 'troll']) expect(middle(villain), villain).toBeGreaterThan(HOME_SCENE.w / 2);
   });
 
   it('has the six buttons of the example and Story, Play first and Exit last, each doing something', () => {
