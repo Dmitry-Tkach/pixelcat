@@ -13,9 +13,19 @@
   <style>
     html:root, html body, html #game { background: #000; }
   </style>
+  <link rel="stylesheet" href="/src/ui/adventure-loading.css">
 </head>
 <body>
   <div id="game"></div>
+  <!-- The loading screen, there from the first moment (ui/adventureLoadingScreen.js fills its bar). -->
+  <div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <img class="loading-logo" src="assets/ui/adventure-home/logo.webp" alt="Adventure Paws">
+    <div class="loading-bar">
+      <div class="loading-fill"></div>
+      <img class="loading-cat" src="assets/ui/adventure-home/cat.webp" alt="">
+    </div>
+    <div class="loading-words">Loading…</div>
+  </div>
   <div id="overlay" hidden>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
       <h1 id="overlay-title" data-title></h1>

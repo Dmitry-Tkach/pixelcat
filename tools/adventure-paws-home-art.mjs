@@ -35,10 +35,9 @@ const FILES = {
 const CHARACTERS = {
   cat: { box: [460, 385, 845, 735] },
   troll: { box: [845, 93, 1209, 442], shadow: true, pockets: [[996, 390]] },
-  gunCat: { box: [1231, 372, 1396, 504], shadow: true },
-  goblin: { box: [863, 527, 1096, 740], shadow: true },
-  knight: { box: [1117, 508, 1343, 744], shadow: true },
-  wizard: { box: [1395, 469, 1652, 743], shadow: true, pockets: [[1539, 657]] },
+  // The gun cat, goblin, knight and purple wizard are on the sheet too, no longer on the screen (the
+  // story's cast took their places, 2026-12-26): gunCat [1231, 372, 1396, 504], goblin [863, 527,
+  // 1096, 740], knight [1117, 508, 1343, 744], wizard [1395, 469, 1652, 743] with a pocket at [1539, 657].
 };
 const MENU = {
   'button-play': { box: [297, 460, 787, 585], solid: true },
@@ -58,6 +57,23 @@ const MENU = {
   'icon-leaf': { box: [1302, 821, 1473, 923] },
 };
 const PIECES = [['characters', CHARACTERS], ['menu', MENU]];
+
+// The story's cast on the home screen (the owner's wish, 2026-12-26: Sidi and the wizard with Pix on
+// the left, Rocco and his gang on the right), from the owner's own drawings of them, which are
+// see-through already. Each: its file, the box of the one drawing in it (left, top, width, height;
+// the whole picture if none), and `flip` to face the other way (the right side faces left, at the
+// heroes). Kept at `height` px tall, or as drawn if that's smaller: about twice as tall as shown,
+// so it's sharp on a big screen, and never shown bigger than drawn.
+// A drawing at a box's side this much smaller than the main one (a share of it) is a neighbour's.
+const NEIGHBOUR_BIT = 0.1;
+const CAST = {
+  sidi: { from: 'images/sprites/sidi/flyingdesign.png', height: 460 }, // flying, her propeller pack on (the owner's choice)
+  'story-wizard': { from: 'images/story/wizard/welcome.png', height: 500 },
+  rocco: { from: 'images/sprites/rocco/laugh.png', box: [0, 0, 384, 512], height: 480, flip: true },
+  'rat-1': { from: 'images/sprites/rat-helper/design.png', box: [0, 0, 609, 1024], height: 330, flip: true },
+  // The middle rat on the sheet, facing out (box [609, 0, 431, 1024]), isn't on the screen (the owner's choice).
+  'rat-stone': { from: 'images/sprites/rat-helper/design.png', box: [1040, 0, 496, 1024], height: 300, flip: true },
+};
 const PAD = 3; // room kept round each piece
 // A painted shadow: greys this light or lighter, and this close to grey, spreading up from the
 // bottom rows of its piece (past the padding). A figure's dark outline stops it, so his feet stay.
@@ -192,6 +208,27 @@ for (const [file, pieces] of PIECES) {
     made.push(name);
   }
 }
+// The story's cast: each drawing cut from its picture, trimmed, sized, and turned if it faces the other way.
+for (const [name, { from, box, height, flip }] of Object.entries(CAST)) {
+  let piece = sharp(from);
+  if (box) piece = sharp(await piece.extract({ left: box[0], top: box[1], width: box[2], height: box[3] }).png().toBuffer());
+  // Only its own drawing: a bit of a neighbour cut by the box's side (another rat's whiskers) goes,
+  // as do specks; any other part of it stays, even apart from its body.
+  const { data, info } = await piece.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { label, found } = drawings(data, info.width, info.height);
+  const biggest = Math.max(...found.map((d) => d.n));
+  const atSide = new Set();
+  for (let y = 0; y < info.height; y++) for (const x of [0, info.width - 1]) if (label[y * info.width + x] >= 0) atSide.add(label[y * info.width + x]);
+  const keep = found.map((d, i) => d.n === biggest || (d.n >= SPECK && !(atSide.has(i) && d.n < biggest * NEIGHBOUR_BIT)));
+  for (let p = 0; p < info.width * info.height; p++) if (label[p] >= 0 && !keep[label[p]]) data[p * 4 + 3] = 0;
+  const trimmedPiece = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).trim({ threshold: 0 }).png().toBuffer();
+  const drawn = (await sharp(trimmedPiece).metadata()).height;
+  let sized = sharp(trimmedPiece).resize({ height: Math.min(height, drawn), kernel: 'lanczos3' });
+  if (flip) sized = sharp(await sized.png().toBuffer()).flop(); // resize first, then turn (one chain resizes last)
+  await webp(sized).toFile(join(OUT, `${name}.webp`));
+  made.push(name);
+}
+
 // The Story button (the opening story again), a stand-in until the owner draws one: the Credits
 // button with its word covered by plain plank and "Story" written on it, in white with a dark
 // outline like the others. The plank is two strips of its own wood, from either side of the word,

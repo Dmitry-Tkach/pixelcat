@@ -89,6 +89,10 @@
 }
 
 /* The cat's light, as in the example. It's drawn once: nothing about it moves. */
+.paws-flip {
+  transform: scaleX(-1);
+}
+
 .paws-glow {
   filter: drop-shadow(0 0 calc(9 * var(--u)) rgba(120, 225, 255, 0.85));
 }
@@ -135,6 +139,19 @@
     radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)) center / 100% 9% no-repeat,
     radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0)) center / 9% 100% no-repeat;
   animation: paws-orb-star 3.2s linear infinite;
+}
+
+/* A cyan stone (the story wizard's crystal): the same light, in its colour, a little smaller. */
+.paws-orb-cyan {
+  width: 45%;
+}
+
+.paws-orb-cyan::before {
+  background: radial-gradient(closest-side, rgba(210, 255, 255, 0.95), rgba(90, 230, 245, 0.6) 40%, rgba(40, 200, 230, 0.2) 70%, rgba(40, 200, 230, 0));
+}
+
+.paws-orb-cyan::after {
+  background: radial-gradient(closest-side, #fff, rgba(225, 255, 255, 0.9) 50%, rgba(150, 240, 250, 0));
 }
 
 @keyframes paws-orb-halo {
