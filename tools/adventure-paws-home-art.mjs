@@ -67,7 +67,7 @@ const PIECES = [['characters', CHARACTERS], ['menu', MENU]];
 // A drawing at a box's side this much smaller than the main one (a share of it) is a neighbour's.
 const NEIGHBOUR_BIT = 0.1;
 const CAST = {
-  sidi: { from: 'images/sprites/sidi/design.png', height: 420 },
+  sidi: { from: 'images/sprites/sidi/flyingdesign.png', height: 460 }, // flying, her propeller pack on (the owner's choice)
   'story-wizard': { from: 'images/story/wizard/welcome.png', height: 500 },
   rocco: { from: 'images/sprites/rocco/laugh.png', box: [0, 0, 384, 512], height: 480, flip: true },
   'rat-1': { from: 'images/sprites/rat-helper/design.png', box: [0, 0, 609, 1024], height: 330, flip: true },
