@@ -64,6 +64,15 @@ export const ADVENTURE_RECORDINGS = {
     short: true, // the owner's tune is 76 s: its loop is just under the usual 60
     loudness: -13,
   },
+  // The Hidden Dam's music (autumn-2: the owner's, 2026-12-26), before and after the Rising Shaft's own.
+  // Its opening once, then 0:33.02 to 2:06.52 over and over (the loop finder's longest of its best:
+  // notes 0.88, beats over the fade 0.30).
+  'hidden-dam': {
+    source: 'images/audio/autumn-level/level1-part-2-ambilight.mp3',
+    file: 'assets/adventure/music/hidden-dam.m4a',
+    loop: { start: 33.02, end: 126.524, fade: 1.6 },
+    loudness: -18.2,
+  },
   // The owl level's music (autumn-3, the Storm Owl's: the owner's, 2026-12-24). It repeats itself
   // every 66.1 s: its opening once, then 0:48.85 to 1:54.97 over and over (the loop finder's best:
   // notes 0.93, beats over the fade 0.91).

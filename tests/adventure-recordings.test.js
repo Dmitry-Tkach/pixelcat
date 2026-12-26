@@ -252,8 +252,9 @@ describe("the cat's jump and landing", async () => {
   });
 });
 
-describe("the Forgotten Village's music", () => {
+describe("the Forgotten Village's and the Hidden Dam's music", () => {
   it("is the owner's recorded tune", () => {
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'autumn-1').music).toEqual({ recording: 'forgotten-village' });
+    expect(ADVENTURE_LEVELS.find((l) => l.id === 'autumn-2').music).toEqual({ recording: 'hidden-dam' });
   });
 });
