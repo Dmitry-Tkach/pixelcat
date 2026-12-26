@@ -15,23 +15,24 @@ export const HOME_ART = 'assets/ui/adventure-home';
 export const HOME_SCENE = { w: 1672, h: 941, keep: { left: 40, right: 1640 }, sky: '#0078fc' };
 
 // The characters (the owner's layout, 2026-12-26): the heroes on the left, Pix, Sidi flying over
-// him, and the wizard on the high ledge; the villains on the right, Rocco and his gang of rats on the cliff, one
-// with a stone below, and the troll on the high cliff. All inside the `keep` stretch, so every screen
-// shows them whole. x, y: the top left of the picture; w, h: its size there (each smaller than it's
+// him, and the wizard on the high ledge; the villains on the right, Rocco and a rat of his gang on
+// the cliff, the troll behind them, and a rat with a stone on the high cliff. All inside the `keep`
+// stretch, so every screen shows them whole. x, y: the top left of the picture; w, h: its size there (each smaller than it's
 // drawn). shadow: a soft shadow under the feet, for those standing on the ground. glow: a light round
 // him. flip: turned to face the other way (the troll, drawn facing right, faces the heroes). orb: a
 // glowing stone on a staff, in its picture, as shares of its width and height, whose light swells and
 // dims, in `colour` (pink, or cyan: the wizard's crystal); the only effect, as the owner wants them
 // standing still. In this order, back to front.
 export const HOME_CHARACTERS = [
-  { name: 'troll', x: 1410, y: 160, w: 227, h: 215, shadow: true, flip: true },
   { name: 'story-wizard', x: 59, y: 320, w: 242, h: 250, shadow: true, orb: { x: 0.116, y: 0.139, colour: 'cyan' } },
   { name: 'sidi', x: 380, y: 150, w: 177, h: 230 }, // flying over Pix, so no shadow
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
-  { name: 'rat-stone', x: 1095, y: 713, w: 110, h: 145, shadow: true },
-  { name: 'rat-2', x: 1210, y: 645, w: 120, h: 165, shadow: true },
-  { name: 'rocco', x: 1348, y: 550, w: 184, h: 240, shadow: true },
-  { name: 'rat-1', x: 1460, y: 640, w: 178, h: 165, shadow: true },
+  // The right: a rat with a stone on the high cliff, the troll at the back of the cliff in front, then
+  // Rocco before him and a rat at the cliff's edge, each with his feet on its grass.
+  { name: 'rat-stone', x: 1520, y: 227, w: 110, h: 145, shadow: true },
+  { name: 'troll', x: 1412, y: 527, w: 227, h: 215, shadow: true, flip: true },
+  { name: 'rocco', x: 1378, y: 528, w: 184, h: 240, shadow: true },
+  { name: 'rat-2', x: 1275, y: 621, w: 120, h: 165, shadow: true },
 ];
 
 // Leaves drifting down from the trees at the sides, in the landscape's pixels: where each starts,
