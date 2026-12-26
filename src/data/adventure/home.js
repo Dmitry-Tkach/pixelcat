@@ -22,16 +22,18 @@ export const HOME_SCENE = { w: 1672, h: 941, keep: { left: 40, right: 1640 }, sk
 // him. flip: turned to face the other way (the troll, drawn facing right, faces the heroes). orb: a
 // glowing stone on a staff, in its picture, as shares of its width and height, whose light swells and
 // dims, in `colour` (pink, or cyan: the wizard's crystal); the only effect, as the owner wants them
-// standing still. In this order, back to front.
+// standing still. pastEdge: px it may reach past the `keep` stretch, cut off on nearly square screens
+// only (the troll's shoulder spikes, so both his feet fit on the high cliff's narrow grass). In this
+// order, back to front.
 export const HOME_CHARACTERS = [
   { name: 'story-wizard', x: 59, y: 320, w: 242, h: 250, shadow: true, orb: { x: 0.116, y: 0.139, colour: 'cyan' } },
   { name: 'sidi', x: 380, y: 150, w: 177, h: 230 }, // flying over Pix, so no shadow
   { name: 'cat', x: 143, y: 581, w: 228, h: 207, glow: true },
   // The right: the troll on the high cliff; on the cliff in front, a rat with a stone at the back and
   // Rocco at its edge; a rat on the slope below; every foot on the grass.
-  { name: 'troll', x: 1482, y: 233, w: 156, h: 148, shadow: true, flip: true },
+  { name: 'troll', x: 1475, y: 203, w: 188, h: 178, shadow: true, flip: true, pastEdge: 23 },
   { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
-  { name: 'rocco', x: 1303, y: 535, w: 184, h: 240, shadow: true },
+  { name: 'rocco', x: 1282, y: 487, w: 227, h: 288, shadow: true },
   { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true },
 ];
 

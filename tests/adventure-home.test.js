@@ -10,9 +10,11 @@ describe('the adventure home screen', () => {
 
   it('stands every character inside the landscape, and inside the stretch always shown', () => {
     const { w, h, keep } = HOME_SCENE;
-    for (const { name, x, y, w: cw, h: ch } of HOME_CHARACTERS) {
-      expect(x, name).toBeGreaterThanOrEqual(keep.left);
-      expect(x + cw, name).toBeLessThanOrEqual(keep.right);
+    for (const { name, x, y, w: cw, h: ch, pastEdge = 0 } of HOME_CHARACTERS) {
+      expect(pastEdge, name).toBeLessThanOrEqual(30); // a little only: never a face or feet
+      expect(x, name).toBeGreaterThanOrEqual(keep.left - pastEdge);
+      expect(x + cw, name).toBeLessThanOrEqual(keep.right + pastEdge);
+      expect(x + cw, name).toBeLessThanOrEqual(w); // inside the landscape itself
       expect(y, name).toBeGreaterThanOrEqual(0);
       expect(y + ch, name).toBeLessThanOrEqual(h);
     }
