@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ADVENTURE_KEYS, showGameMenu } from '../src/ui/adventureGameMenu.js';
+import { showGameMenu } from '../src/ui/adventureGameMenu.js';
+
+// The controls card is made in the page (it needs a document): a stand-in here.
+vi.mock('../src/ui/adventureControlsCard.js', () => ({ controlsCard: () => 'the controls card' }));
 
 // A pretend scene: the overlay remembers the last screen, the audio its switches.
 function setUp() {
@@ -43,10 +46,10 @@ describe('the adventure game menu', () => {
     expect(last().actions.map((a) => a.label)).toContain('Sound: Off');
   });
 
-  it('shows the keys, and comes back to the menu', () => {
+  it('shows the controls card, and comes back to the menu', () => {
     const { press, last, on } = setUp();
     press('How to play');
-    expect(last().message).toBe(ADVENTURE_KEYS.join('\n'));
+    expect(last().content).toBe('the controls card');
     press('Back');
     expect(last().title).toBe('Menu');
     press('How to play');

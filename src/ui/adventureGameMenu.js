@@ -1,3 +1,4 @@
+import { controlsCard } from './adventureControlsCard.js';
 import { GAME } from '../config/gameConfig.js';
 
 // The adventure's game menu, opened in a level with Esc (or P), or the menu button in the top
@@ -12,18 +13,6 @@ const BUTTON = { size: 56, inset: 44, hoverScale: 1.1, depth: 101 };
 const BUTTON_KEY = 'adventure-menu-button';
 const COLOURS = { back: 0x1e2a4a, rim: 0xffffff, bars: 0xffffff };
 
-// The keys, for the "How to play" screen.
-export const ADVENTURE_KEYS = [
-  'Left and Right (or A and D): run',
-  'Space (or Up): jump, and again in the air',
-  'Up and Down (or W and S): climb ladders',
-  'Down: slide, or dive in the air',
-  'X: claw swipe, or with the minigun, shoot (hold for a burst)',
-  'Q: change ammo',
-  'Shift: dash',
-  'C: magic bolt, after 3 knockouts',
-  'Esc or P: this menu',
-];
 
 // The round button with three bars, fixed to the screen. onPress(): it was pressed.
 export function addMenuButton(scene, onPress) {
@@ -61,7 +50,7 @@ export function showGameMenu(scene, on) {
 function showKeys(scene, on) {
   scene.overlay.show({
     title: 'How to play',
-    message: ADVENTURE_KEYS.join('\n'),
+    content: controlsCard(), // every key, as the tips show them (ui/adventureControlsCard.js)
     actions: [
       { label: 'Back', primary: true, onClick: () => showGameMenu(scene, on) },
       { label: 'Resume', onClick: () => on.resume() },

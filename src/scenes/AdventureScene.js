@@ -41,6 +41,7 @@ import { AdventurePlatforms } from '../systems/AdventurePlatforms.js';
 import { MAX_FALL_SPEED, ONE_WAY, TILE, TILE_BIAS, pillarFoot, readAdventureMap } from '../systems/adventureMap.js';
 import { bossTouch } from '../systems/adventure/bosses/bossTouch.js';
 import { AdventureBossBar } from '../ui/AdventureBossBar.js';
+import { AdventureTutorial } from '../systems/adventure/AdventureTutorial.js';
 import { AdventureHintBox } from '../ui/AdventureHintBox.js';
 import { addMenuButton, showGameMenu } from '../ui/adventureGameMenu.js';
 import { Effects } from '../ui/Effects.js';
@@ -885,6 +886,8 @@ export class AdventureScene extends Phaser.Scene {
     this.hint = new AdventureHintBox(this, 100, GAME.WIDTH, GAME.HEIGHT);
     // The characters' speech bubbles, over their heads (systems/adventure/AdventureSpeech.js).
     this.speech = new AdventureSpeech(this, 99);
+    // The tutorial: Sidi's tips on the keys, as they're first useful (systems/adventure/AdventureTutorial.js).
+    this.tutorial = new AdventureTutorial(this, { quiet: () => this.shots.playing || this.celebrateMs > 0 || this.holdingOn, depth: 98 });
     // The game menu's button, in the top right corner (ui/adventureGameMenu.js). Esc and P open it too.
     this.menuButton = addMenuButton(this, () => this.togglePause());
     this.showHint(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal\nX claw · Shift dash · C beam · find the minigun to shoot`, 4200);
@@ -1166,7 +1169,7 @@ export class AdventureScene extends Phaser.Scene {
       this.moves.arm();
       this.audio.playSfx('cheer');
       this.effects.sparkle(x, y);
-      this.showHint('The minigun! X to shoot, hold for a burst');
+      this.showHint(this.tutorial.willTeach('shoot') ? 'The minigun!' : 'The minigun! X to shoot, hold for a burst'); // Sidi teaches the key
     } else if (item.kind === 'rage') {
       this.moves.startRage();
       this.showHint('RAGE!');
@@ -1377,7 +1380,7 @@ export class AdventureScene extends Phaser.Scene {
     enemy.knockOut();
     if (enemy.cell) this.done.add(enemy.cell);
     this.knockedOut += 1;
-    if (this.moves.addCharge()) this.showHint('Beam ready! Press C');
+    if (this.moves.addCharge() && !this.tutorial.willTeach('beam')) this.showHint('Beam ready! Press C'); // or Sidi teaches it
     this.updateHud();
   }
 
@@ -1666,6 +1669,7 @@ export class AdventureScene extends Phaser.Scene {
     this.owlFight?.update(ms, this.cat);
     this.updateLook(ms);
     this.speech.update(); // after the camera's moved
+    this.tutorial.update(ms);
     this.updateWater(ms);
     if (this.cat.body.top > this.areaBox().bottom + FALL_OUT_BELOW) this.fellOut();
   }
