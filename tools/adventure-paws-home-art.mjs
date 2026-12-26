@@ -69,7 +69,7 @@ const NEIGHBOUR_BIT = 0.1;
 const CAST = {
   sidi: { from: 'images/sprites/sidi/flyingdesign.png', height: 460 }, // flying, her propeller pack on (the owner's choice)
   'story-wizard': { from: 'images/story/wizard/welcome.png', height: 500 },
-  rocco: { from: 'images/sprites/rocco/laugh.png', box: [0, 0, 384, 512], height: 480, flip: true },
+  rocco: { from: 'images/sprites/rocco/design.png', height: 640, flip: true }, // his full design: cane, chain and hook (the owner's choice)
   'rat-1': { from: 'images/sprites/rat-helper/design.png', box: [0, 0, 609, 1024], height: 330, flip: true },
   // The middle rat on the sheet, facing out (box [609, 0, 431, 1024]), isn't on the screen (the owner's choice).
   'rat-stone': { from: 'images/sprites/rat-helper/design.png', box: [1040, 0, 496, 1024], height: 300, flip: true },
