@@ -251,3 +251,9 @@ describe("the cat's jump and landing", async () => {
     expect(ADVENTURE_EFFECTS.jumpLand.fromFallSpeed).toBeGreaterThan(0);
   });
 });
+
+describe("the Forgotten Village's music", () => {
+  it("is the owner's recorded tune", () => {
+    expect(ADVENTURE_LEVELS.find((l) => l.id === 'autumn-1').music).toEqual({ recording: 'forgotten-village' });
+  });
+});

@@ -17,7 +17,7 @@ export const ADVENTURE_LEVELS = [
   { ...WOOD_LEVEL, music: { recording: 'into-the-roots' }, sky: '#8fd18f' },
   { ...WOOD_MILL_LEVEL, music: { recording: 'mill-falls' }, sky: '#9fdc9a' },
   { ...WOOD_HEART_LEVEL, music: { recording: 'heart-of-the-tree' }, sky: '#7fc98a' },
-  { ...AUTUMN_VILLAGE_LEVEL, music: { track: 'village', bpm: 116 }, sky: '#f2c890' },
+  { ...AUTUMN_VILLAGE_LEVEL, music: { recording: 'forgotten-village' }, sky: '#f2c890' },
   { ...AUTUMN_DAM_LEVEL, music: { track: 'village', bpm: 120 }, sky: '#f2c890' },
   { ...AUTUMN_STORM_LEVEL, music: { recording: 'owl-level' }, sky: '#f2c890' },
 ];

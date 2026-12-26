@@ -54,6 +54,16 @@ export const ADVENTURE_RECORDINGS = {
     loop: { start: 24.85, end: 121.063, fade: 1.6 },
     loudness: -22,
   },
+  // The Forgotten Village's music (autumn-1: the owner's, 2026-12-26). A short tune (76 s, its last
+  // 2 s a fade): its opening once, then 0:12.65 to 1:07.52 over and over (the loop finder's best long
+  // loop: notes 0.77, beats over the fade 0.39), blended where it joins.
+  'forgotten-village': {
+    source: 'images/audio/autumn-level/level1-part-1-ambilight.mp3',
+    file: 'assets/adventure/music/forgotten-village.m4a',
+    loop: { start: 12.65, end: 67.519, fade: 1.6 },
+    short: true, // the owner's tune is 76 s: its loop is just under the usual 60
+    loudness: -13,
+  },
   // The owl level's music (autumn-3, the Storm Owl's: the owner's, 2026-12-24). It repeats itself
   // every 66.1 s: its opening once, then 0:48.85 to 1:54.97 over and over (the loop finder's best:
   // notes 0.93, beats over the fade 0.91).
