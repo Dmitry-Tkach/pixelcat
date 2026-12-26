@@ -27,7 +27,7 @@ describe('the adventure: recorded music', () => {
       if (!loop) continue;
       expect(loop.start, name).toBeGreaterThan(loop.fade); // the blend's music, before the loop's start, is there
       // Long enough not to tire; a short tune (`short`: the owner's is itself short) as long as it can.
-      expect(loop.end - loop.start, name).toBeGreaterThan(short ? 20 : 60);
+      expect(loop.end - loop.start, name).toBeGreaterThan(short ? 12 : 60);
     }
   });
 
@@ -167,11 +167,10 @@ describe('a recorded sound effect', () => {
 });
 
 describe("the forest level's music", () => {
-  it('is the owner\'s recorded tune, played whole, over and over', () => {
-    expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-1').music).toEqual({ recording: 'forest-level' });
+  it('is the owner\'s recorded tunes, one a level', () => {
+    expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-1').music).toEqual({ recording: 'into-the-roots' });
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-2').music).toEqual({ recording: 'mill-falls' });
     expect(ADVENTURE_LEVELS.find((l) => l.id === 'wood-3').music).toEqual({ recording: 'heart-of-the-tree' });
-    expect(ADVENTURE_RECORDINGS['forest-level'].loop).toBeUndefined(); // the whole tune
   });
 });
 

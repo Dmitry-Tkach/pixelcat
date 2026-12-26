@@ -27,13 +27,15 @@ export const ADVENTURE_RECORDINGS = {
     loop: { start: 32.51, end: 159.341, fade: 1.6 },
     loudness: -11.7,
   },
-  // The forest level's music (wood-1, Into the Roots: the owner's, 2026-12-24). It doesn't repeat
-  // itself anywhere a loop could join unheard (tools/adventure-music-loop.mjs found nothing close),
-  // and it ends with a fade-out of its own: so the whole tune loops, as a song on repeat.
-  'forest-level': {
-    source: 'images/audio/forest-level/anbilight-sound.mp3',
-    file: 'assets/adventure/music/forest-level.m4a',
-    loudness: -12.9,
+  // The forest level's music (wood-1, Into the Roots: the owner's second, 2026-12-26). A short tune
+  // (30 s, ending in its own fade from 0:25): its opening once, then 0:06.57 to 0:21.21 over and over
+  // (the loop finder's best inside it: notes 0.79, beats over the fade 0.29), blended where it joins.
+  'into-the-roots': {
+    source: 'images/audio/forest-level/level-1-part-1-ambilight.mp3',
+    file: 'assets/adventure/music/into-the-roots.m4a',
+    loop: { start: 6.57, end: 21.21, fade: 1.6 },
+    short: true, // the owner's tune is 30 s: its loop is under the usual 60
+    loudness: -16.6,
   },
   // Mill Falls' music (wood-2: the owner's, 2026-12-24). Its opening once, then 0:37.62 to 1:40.20
   // over and over (the loop finder's best: notes 0.94, beats over the fade 1.00).
