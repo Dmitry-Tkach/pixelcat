@@ -32,6 +32,16 @@ describe('the adventure home screen', () => {
     }
   });
 
+  it('gives the villains small idle moves, each at its own pace', () => {
+    const villains = HOME_CHARACTERS.filter((c) => c.breathe);
+    expect(villains.map((c) => c.name).sort()).toEqual(['rat-1', 'rat-stone', 'rocco', 'troll']);
+    for (const { name, breathe } of villains) {
+      expect(breathe.amount, name).toBeLessThanOrEqual(0.04); // small
+      expect(breathe.seconds, name).toBeGreaterThan(1);
+    }
+    expect(new Set(villains.map((c) => c.breathe.seconds)).size).toBe(villains.length);
+  });
+
   it('puts the heroes on the left and Rocco\'s side on the right', () => {
     const middle = (name) => { const c = HOME_CHARACTERS.find((ch) => ch.name === name); return c.x + c.w / 2; };
     for (const hero of ['cat', 'sidi', 'story-wizard']) expect(middle(hero), hero).toBeLessThan(HOME_SCENE.w / 2);

@@ -100,6 +100,19 @@
   to { transform: translateY(calc(var(--float) * var(--u))); }
 }
 
+/* The villains' idle (HOME_CHARACTERS' breathe): from their feet, a little taller and narrower and
+   back, leaning by --sway, each at his own pace. */
+.paws-breathe {
+  transform-origin: 50% 100%;
+  animation: paws-breathe var(--breathe-seconds) ease-in-out var(--breathe-delay) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes paws-breathe {
+  from { transform: none; }
+  to { transform: rotate(var(--sway)) scale(calc(1 - var(--breathe) / 3), calc(1 + var(--breathe))); }
+}
+
 .paws-flip {
   transform: scaleX(-1);
 }
@@ -289,6 +302,7 @@
 @media (prefers-reduced-motion: reduce) {
   .paws-button,
   .paws-float,
+  .paws-breathe,
   .paws-button.paws-big img,
   .paws-orb-light::before,
   .paws-orb-light::after,
