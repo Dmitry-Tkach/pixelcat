@@ -33,7 +33,7 @@ export const HOME_CHARACTERS = [
   // Rocco at its edge; a rat on the slope below; every foot on the grass.
   { name: 'troll', x: 1475, y: 203, w: 188, h: 178, shadow: true, flip: true, pastEdge: 23 },
   { name: 'rat-stone', x: 1529, y: 582, w: 110, h: 145, shadow: true },
-  { name: 'rocco', x: 1300, y: 462, w: 191, h: 310, shadow: true },
+  { name: 'rocco', x: 1288, y: 422, w: 215, h: 350, shadow: true },
   { name: 'rat-1', x: 1432, y: 703, w: 162, h: 150, shadow: true },
 ];
 
