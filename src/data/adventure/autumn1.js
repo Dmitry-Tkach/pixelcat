@@ -48,7 +48,7 @@ level.stones = (from, to, top) => {
 // ----- 1. Village Entrance: out of the cottage (smoke from its chimney, a START sign), a pumpkin to
 // stomp, a small ledge by the cottage with a heart, its vine hanging to the ground, the minigun on the
 // first island (up a ladder), a ? block over it with a crystal on top, and a boar on the island
-// beyond, a high ledge of coins over it up a ladder, as in the owner's picture. A bounce mushroom
+// beyond, a high ledge of coins over it up a ladder, as in the owner's picture. An angry mushroom
 // is a second way up. Then cracked floor on the raised ground, with coins on it so a
 // player stops there: it breaks, and he falls down a shaft into a cave deep in the earth, as in the
 // owner's picture, lit by lanterns, with the silver key. A step at its far end leads out onto the
@@ -56,14 +56,14 @@ level.stones = (from, to, top) => {
 level.put(2, 26, '@').put(9, 26, '>')
   .coins(5, 8, 25)
   .put(12, 26, 'P')
-  .trap('mushroom', 13, 26)
+  .trap('angryMushroom', 13, 26)
   .island(3, 6, 21).vine(4, 21, 26).coins(3, 5, 20).put(6, 20, '+') // the ledge by the cottage
   .island(10, 16, 19).ladder(10, 19, 26).coins(11, 12, 18)
   .put(16, 25, 'w') // the minigun on the path, so every cat has it: the gate's switch must be shot
   .put(13, 15, '?').put(13, 14, 'o') // a coin on the ? block; its crystal is earned by the spiked ball
   .island(20, 25, 20).put(23, 19, 'V').coins(21, 22, 19)
   .island(21, 24, 15).ladder(24, 15, 19).coins(21, 23, 14) // the high ledge over the boar
-  .trap('mushroom', 26, 24) // a second bounce mushroom, by the mill
+  .trap('angryMushroom', 26, 24) // a second angry mushroom, by the mill
   .put(20, 24, 'X') // a stone at the top of the step
   // The secret: cracked floor, the shaft under it through two rows of earth, and the cave, with a
   // step up at its far end to its way out.

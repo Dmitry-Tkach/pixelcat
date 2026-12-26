@@ -4,6 +4,8 @@ import sharp from 'sharp';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SIDI_MOVES } from '../src/data/adventure/sidi.js';
+import { STRIP_CHARACTERS } from '../src/data/adventure/stripCharacters.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'images', 'sprites');
@@ -26,12 +28,20 @@ const SETS = [
   { dir: 'battle-cat-paws', out: 'battle-cat-paws', scale: 1, anims: { Idle: 4, Run: 8, Jump: 4, Slide: 4, Hit: 3, Rage: 4, Defeated: 3, Dash: 4, Climb: 6, ClimbUp: 4, ClimbDown: 6, Hang: 1, Special: 3, SpecialEnd: 3 } },
   // The new Adventure Paws cat, from the owner's ChatGPT strips, cut by tools/cut-paws-cat.mjs to his
   // taller frame (PAWS_FRAME): every move of his own with bare paws.
-  { dir: 'paws-cat/frames', out: 'paws-cat', scale: 1, anims: { Idle: 6, Run: 8, Jump: 4, Slide: 4, Swipe: 4, Dash: 4, Hit: 3, Defeated: 5, Rage: 4, Special: 4, SpecialEnd: 3, Victory: 6, Climb: 6, ClimbUp: 4, ClimbDown: 6, Swim: 6, SwimFloat: 4 } },
+  { dir: 'paws-cat/frames', out: 'paws-cat', scale: 1, anims: { Idle: 6, Run: 8, Jump: 4, Slide: 4, Swipe: 4, Dash: 4, Hit: 3, Defeated: 5, Rage: 4, Special: 4, SpecialEnd: 3, Victory: 6, Climb: 6, ClimbUp: 4, ClimbDown: 6, Swim: 6, SwimFloat: 4, Dance: 6, ShowOff: 12, RopeHang: 4, RopeGrab: 3 } },
   // With the minigun: the moves drawn only with bare paws (his swipe, pull-up, slide, dash, hit,
-  // knock-out, rage and magic bolt), the minigun gone for that moment, until they're drawn with it.
-  { dir: 'paws-cat/frames', out: 'paws-cat-armed', scale: 1, anims: { Swipe: 4, ClimbUp: 4, Slide: 4, Dash: 4, Hit: 3, Defeated: 5, Rage: 4, Special: 4, SpecialEnd: 3, Swim: 6, SwimFloat: 4 } },
+  // knock-out, rage, magic bolt, dance and showing off), the minigun gone for that moment, until
+  // they're drawn with it.
+  { dir: 'paws-cat/frames', out: 'paws-cat-armed', scale: 1, anims: { Swipe: 4, ClimbUp: 4, Slide: 4, Dash: 4, Hit: 3, Defeated: 5, Rage: 4, Special: 4, SpecialEnd: 3, Swim: 6, SwimFloat: 4, Dance: 6, ShowOff: 12, RopeHang: 4, RopeGrab: 3 } },
   // His own standing, running, jumping, shooting and climbing (the minigun on his back) with the minigun.
   { dir: 'paws-cat/frames-minigun', out: 'paws-cat-armed', scale: 1, anims: { Idle: 6, Run: 8, Jump: 4, Shoot: 6, RunShoot: 8, Climb: 6 } },
+  // Sidi the fox, Pix's helper: her moves (data/adventure/sidi.js), cut by tools/cut-sidi.mjs.
+  {
+    dir: 'sidi/frames', out: 'sidi', scale: 1,
+    anims: Object.fromEntries(Object.entries(SIDI_MOVES).filter(([, m]) => m.frames).map(([name, m]) => [name, m.frames])),
+  },
+  // Rocco and his helper rats (data/adventure/stripCharacters.js), cut by tools/cutCharacter.mjs.
+  ...STRIP_CHARACTERS.map((ch) => ({ dir: `${ch.folder}/frames`, out: ch.id, scale: 1, anims: ch.moves })),
 ];
 
 // Sets whose source files use their own naming. `every` keeps one frame in N, to save memory.

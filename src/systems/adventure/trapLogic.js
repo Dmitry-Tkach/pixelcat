@@ -7,7 +7,7 @@ import { TRAPS, TRAP_KINDS } from '../../data/adventure/traps.js';
 // cycle, when the cat lands on a mushroom, what's hit, and whether a level's traps are placed
 // sensibly. No Phaser, so tests can check it; systems/adventure/AdventureTraps.js draws them.
 
-const STANDS = new Set(['idol', 'mushroom']);
+const STANDS = new Set(['idol', 'mushroom', 'flower', 'angryMushroom']);
 // The cat's height as shown (px): standing, and sliding (data/adventure/heroes.js: his run and slide
 // hitboxes, 113 and 73 px tall, shown at 0.8).
 export const STAND_HEIGHT = 90;

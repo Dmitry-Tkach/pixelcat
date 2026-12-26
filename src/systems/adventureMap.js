@@ -4,11 +4,16 @@
 import { trapProblems } from './adventure/trapLogic.js';
 import { wheelProblems } from './adventure/wheels.js';
 import { drawbridgeProblems } from './adventure/drawbridges.js';
+import { ropeProblems } from './adventure/ropes.js';
+import { swingProblems } from './adventure/swings.js';
+import { owlFightProblems } from './adventure/owlFights.js';
 import { rockProblems } from './adventure/rockLayout.js';
 import { poolProblems } from './adventure/pools.js';
 import { walkwayProblems } from './adventure/scaffoldLayout.js';
 import { masonryProblems } from './adventure/brickLayout.js';
 import { fishProblems } from '../data/adventure/fish.js';
+import { shaftProblems } from '../data/adventure/risingShaft.js';
+import { areaProblems } from './adventure/areas.js';
 
 export const TILE = 64;
 // How deep into a tile the cat can sink in one physics step and still be pushed back out. Phaser's
@@ -82,6 +87,7 @@ export const GUNNER_LETTERS = {
   2: 'raygun',
   3: 'rifle',
   4: 'squirrel', // the Autumn world's: throws acorns
+  5: 'elfArcher', // the Wood world's: shoots arrows
 };
 // Scenery, which the cat passes in front of.
 export const SCENERY = {
@@ -216,10 +222,15 @@ export function checkAdventureLevel(level) {
   errors.push(...trapProblems(level, readAdventureMap(map)));
   errors.push(...wheelProblems(level));
   errors.push(...drawbridgeProblems(level));
+  errors.push(...ropeProblems(level, tiles));
+  errors.push(...swingProblems(level, TILE, (c, r) => map[r]?.[c] === '#', undefined, (c, r) => ['#', '='].includes(map[r]?.[c])));
+  errors.push(...owlFightProblems(level));
   errors.push(...rockProblems(level));
   errors.push(...poolProblems(level));
   errors.push(...walkwayProblems(level), ...masonryProblems(level));
   errors.push(...fishProblems(level));
+  errors.push(...shaftProblems(level));
+  errors.push(...areaProblems(level)); // its areas and the doors between them (systems/adventure/areas.js)
   // A locked portal (the Guardian Gate) opens only with the gold key, so the level needs one.
   if (level.portalLocked && count('key') < 1) errors.push('a locked portal needs a key, k');
   // A ladder's top must be on an island or the ground, so the cat has somewhere to step off.

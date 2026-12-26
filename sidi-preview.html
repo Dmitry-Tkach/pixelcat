@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sidi's moves</title>
+  <style>
+    body { margin: 0; font: 15px system-ui, sans-serif; background: #1d2433; color: #eef; }
+    main { display: flex; gap: 20px; padding: 16px; }
+    #moves { display: flex; flex-direction: column; gap: 4px; min-width: 190px; }
+    #moves h3 { margin: 10px 0 2px; font-size: 13px; color: #9ab; text-transform: uppercase; }
+    button { font: inherit; padding: 5px 10px; border: 1px solid #456; border-radius: 6px; background: #2b3550; color: #eef; cursor: pointer; text-align: left; }
+    button.on { background: #e0752d; border-color: #e0752d; color: #fff; }
+    canvas { background: #9fd3f0; border-radius: 8px; image-rendering: auto; }
+    .bar { display: flex; gap: 16px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    #info { margin-top: 8px; color: #9ab; }
+  </style>
+</head>
+<body>
+  <main>
+    <div id="moves"></div>
+    <div>
+      <canvas id="view" width="720" height="400"></canvas>
+      <div class="bar">
+        <label><input type="checkbox" id="flip"> Facing left</label>
+        <label><input type="checkbox" id="pix" checked> Pix beside her (size)</label>
+        <label><input type="checkbox" id="lines"> Lines</label>
+        <label>Speed <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+        <label>Size <select id="zoom"><option value="1">1x</option><option value="1.5" selected>1.5x</option><option value="2">2x</option></select></label>
+      </div>
+      <div id="info"></div>
+    </div>
+  </main>
+  <script type="module" src="/src/pages/sidiPreview.js"></script>
+</body>
+</html>

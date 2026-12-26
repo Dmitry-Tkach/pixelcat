@@ -5,11 +5,19 @@ import { ENEMIES, enemyAnimKey, enemyFrameCount, enemyKey, enemyPath } from '../
 import { FLASH, FLASH_KEY, FLASH_PATH, GUNNERS, flashFrameCount, gunnerAnimKey, gunnerFrameCount, gunnerKey, gunnerPath } from '../data/adventure/gunners.js';
 import { ADVENTURE_ART, adventureKey, adventurePath } from '../data/adventure/index.js';
 import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
+import { SIDI_TEST } from '../data/adventure/sidiTest.js';
+import { BITERS_TEST } from '../data/adventure/bitersTest.js';
+import { SWINGS_TEST } from '../data/adventure/swingsTest.js';
 import { SHOT_ART, SHOT_PATH, shotKey } from '../systems/adventure/shotLook.js';
 import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/backdrop.js';
 import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
 import { adventureHomePictures } from '../ui/adventureHome.js';
 import { adventureRoadmapPictures } from '../ui/adventureRoadmap.js';
+import { SIDI_MOVES, sidiAnimKey, sidiFrameKey, sidiFramePath, sidiFrames, sidiTiming } from '../data/adventure/sidi.js';
+import { STRIP_CHARACTERS } from '../data/adventure/stripCharacters.js';
+import { GIANT_ART, GIANT_PATH, OAK_FRAMES, giantKey, oakFrameKey } from '../data/adventure/giant.js';
+import { OWL_PATH, owlFxKey, owlPartKey, owletPartKey } from '../data/adventure/owl.js';
+import { RUNE_STONE, runeStoneKey } from '../data/adventure/rocks.js';
 
 // Loads the adventure's own art and makes its animations: its tiles and pickups, enemies, gunners,
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
@@ -43,6 +51,42 @@ export function loadAdventureArt(scene) {
   scene.load.atlas(EXPLOSION_KEY, `${EXPLOSION_PATH}.png`, `${EXPLOSION_PATH}.json`);
   // The Rootbreaker's parts (data/adventure/rootbreaker.js).
   for (const name of RB_ART) scene.load.image(rbKey(name), rbPath(name));
+  // Sidi the fox, Pix's helper: her moves' frames (data/adventure/sidi.js).
+  for (const [move, { frames = 0 }] of Object.entries(SIDI_MOVES)) {
+    for (let n = 1; n <= frames; n++) scene.load.image(sidiFrameKey(move, n), sidiFramePath(move, n));
+  }
+  // Rocco and his helper rats: their moves' frames (data/adventure/stripCharacters.js).
+  for (const ch of STRIP_CHARACTERS) {
+    for (const [move, frames] of Object.entries(ch.moves)) {
+      for (let n = 1; n <= frames; n++) scene.load.image(ch.frameKey(move, n), ch.framePath(move, n));
+    }
+  }
+  // The giant behind the trees (data/adventure/giant.js): its effects, and the Walking Oak's frames,
+  // whatever moves tools/cut-walking-oak.mjs has cut (its list, then each frame).
+  for (const name of GIANT_ART) scene.load.image(giantKey(name), `${GIANT_PATH}/${name}.png`);
+  scene.load.once('filecomplete-json-oak-frames', (key, type, manifest) => {
+    for (const [move, { frames }] of Object.entries(manifest.anims)) for (let i = 0; i < frames; i++) scene.load.image(oakFrameKey(move, i), `${OAK_FRAMES}/${move}-${i}.png`);
+  });
+  scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
+  // The rune stone (data/adventure/rocks.js, RUNE_STONE): its looks and its chunks, as its list says.
+  scene.load.once('filecomplete-json-rune-stone', (key, type, { parts, chunks = [] }) => {
+    for (const name of [...Object.keys(parts), ...chunks.map((c) => c.key)]) scene.load.image(runeStoneKey(name), `${RUNE_STONE.path}/${name}.png`);
+  });
+  scene.load.json('rune-stone', `${RUNE_STONE.path}/rune-stone.json`);
+  // The Storm Owl (data/adventure/owl.js): its parts and its effects, whatever its lists say.
+  scene.load.once('filecomplete-json-owl-parts', (key, type, { parts }) => {
+    for (const name of Object.keys(parts)) scene.load.image(owlPartKey(name), `${OWL_PATH}/${name}.png`);
+  });
+  scene.load.once('filecomplete-json-owl-fx', (key, type, { parts }) => {
+    for (const name of Object.keys(parts)) scene.load.image(owlFxKey(name), `${OWL_PATH}/fx/${name}.png`);
+  });
+  // Its little owls' recoloured parts (data/adventure/owl.js, OWLETS).
+  scene.load.once('filecomplete-json-owlet-parts', (key, type, { parts, colours }) => {
+    for (const colour of colours) for (const name of Object.keys(parts)) scene.load.image(owletPartKey(colour, name), `${OWL_PATH}/owlet/${colour}/${name}.png`);
+  });
+  scene.load.json('owl-parts', `${OWL_PATH}/owl.json`);
+  scene.load.json('owlet-parts', `${OWL_PATH}/owlet/owlet.json`);
+  scene.load.json('owl-fx', `${OWL_PATH}/fx/fx.json`);
   // The bosses: atlases of several pages, listed in one JSON.
   for (const kind of Object.keys(BOSSES)) {
     scene.load.multiatlas(bossKey(kind), `${bossPath(kind)}.json`, 'assets/adventure/bosses');
@@ -50,6 +94,22 @@ export function loadAdventureArt(scene) {
 }
 
 export function makeAdventureAnims(scene) {
+  // Rocco's and his helper rats' animations, each once or looping (data/adventure/stripCharacters.js).
+  for (const ch of STRIP_CHARACTERS) {
+    for (const [name, { move, frames, fps, loop }] of Object.entries(ch.anims)) {
+      scene.anims.create({ key: ch.animKey(name), frames: frames.map((n) => ({ key: ch.frameKey(move, n) })), frameRate: fps, repeat: loop ? -1 : 0 });
+    }
+  }
+  // Sidi's moves, each once or looping (data/adventure/sidi.js).
+  for (const name of Object.keys(SIDI_MOVES)) {
+    const { fps, loop } = sidiTiming(name);
+    scene.anims.create({
+      key: sidiAnimKey(name),
+      frames: sidiFrames(name).map(({ move, frame }) => ({ key: sidiFrameKey(move, frame) })),
+      frameRate: fps,
+      repeat: loop ? -1 : 0,
+    });
+  }
   // The adventure's spinning coins.
   for (const world of Object.keys(ADVENTURE_ART)) {
     scene.anims.create({
@@ -109,5 +169,9 @@ export function makeAdventureAnims(scene) {
 // his test arena. Null otherwise, and in the build players get.
 export function bossTryOutArena() {
   if (!import.meta.env.DEV) return null;
-  return BOSS_ARENAS[new URLSearchParams(location.search).get('boss')] ?? null;
+  const params = new URLSearchParams(location.search);
+  if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
+  if (params.has('biters')) return BITERS_TEST; // the biting traps' test level (data/adventure/bitersTest.js)
+  if (params.has('swings')) return SWINGS_TEST; // the swinging ropes' test level (data/adventure/swingsTest.js)
+  return BOSS_ARENAS[params.get('boss')] ?? null;
 }

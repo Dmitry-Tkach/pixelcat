@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { SPIKES, spikePicture } from '../src/data/adventure/spikes.js';
+import { SPIKES, STEEL_SPIKES, spikePicture } from '../src/data/adventure/spikes.js';
+import { adventureArtWorld } from '../src/data/adventure/index.js';
 
 const TILE = 64;
 
@@ -11,7 +12,7 @@ describe('spikes', () => {
   it.each(Object.keys(SPIKES))('%s: its hit box matches its pictures', async (world) => {
     const { pictures, hit } = SPIKES[world];
     for (const picture of pictures) {
-      const { data, info } = await sharp(`public/assets/adventure/${world}/${picture}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const { data, info } = await sharp(`public/assets/adventure/${adventureArtWorld(world, picture)}/${picture}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       let top = info.height, left = info.width, right = -1;
       for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
         if (data[(y * info.width + x) * 4 + 3] > 128) { top = Math.min(top, y); left = Math.min(left, x); right = Math.max(right, x); }
@@ -29,6 +30,6 @@ describe('spikes', () => {
     expect(spikePicture('autumn', 4, 2, random)).toBe(spikePicture('autumn', 4, 2, random));
     const seen = new Set(Array.from({ length: 10 }, (_, c) => spikePicture('autumn', c, 2, random)));
     expect(seen).toEqual(new Set(SPIKES.autumn.pictures));
-    expect(spikePicture('wood', 1, 1, random)).toBe('spike');
+    expect(STEEL_SPIKES.pictures).toContain(spikePicture('wood', 1, 1, random));
   });
 });

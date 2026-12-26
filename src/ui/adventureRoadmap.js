@@ -1,5 +1,5 @@
 import { HOME_ART } from '../data/adventure/home.js';
-import { ADVENTURE_ROADMAP, ADVENTURE_WORLDS, ROADMAP_ART, ROADMAP_LOOK, ROADMAP_PIECES } from '../data/adventure/roadmap.js';
+import { ADVENTURE_ROADMAP, ADVENTURE_WORLDS, ROADMAP_ART, ROADMAP_LOOK, ROADMAP_PIECES, ROADMAP_WORLD_PIECES, worldArt } from '../data/adventure/roadmap.js';
 import { roadmapLayout } from '../systems/adventure/roadmapLayout.js';
 import './adventure-roadmap.css';
 
@@ -19,7 +19,7 @@ const art = (name) => `${ROADMAP_ART}/${name}.webp`;
 // buttons that click like the rest of the menus. Returns the element, and scrollToCurrent(), to
 // call once it's on screen.
 export function adventureRoadmap({ levels, crystals, onBack, overlay }) {
-  const layout = roadmapLayout(ROADMAP_LOOK, ROADMAP_PIECES, ADVENTURE_WORLDS.length);
+  const layout = roadmapLayout(ROADMAP_LOOK, ROADMAP_WORLD_PIECES, ADVENTURE_WORLDS.length);
   const { w, h } = layout;
   const at = (box) => ({ left: pct(box.x, w), top: pct(box.y, h), width: pct(box.w, w) });
 
@@ -37,8 +37,9 @@ export function adventureRoadmap({ levels, crystals, onBack, overlay }) {
     const [pw, ph] = ROADMAP_PIECES.clouds[cloud - 1];
     map.append(piece(`cloud-${cloud}`, 'roadmap-cloud', at({ x: x * w - cw / 2, y: y * h - (cw * ph) / pw / 2, w: cw })));
   }
-  // The islands, the top one first, so each lower one is in front of the one above it.
-  for (let i = layout.worlds.length - 1; i >= 0; i--) map.append(piece(`island-${i + 1}`, 'roadmap-island', at(layout.worlds[i].island)));
+  // The islands, the top one first, so each lower one is in front of the one above it: each its
+  // world's own drawing (worldArt), its badge numbered by its place on the map.
+  for (let i = layout.worlds.length - 1; i >= 0; i--) map.append(piece(`island-${worldArt(i)}`, 'roadmap-island', at(layout.worlds[i].island)));
 
   // The golden road: a soft glow, a dark edge and the gold, in the map's own units.
   const road = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -51,7 +52,7 @@ export function adventureRoadmap({ levels, crystals, onBack, overlay }) {
 
   // Each world's title plate and number badge.
   layout.worlds.forEach(({ title, badge }, i) => {
-    map.append(piece(`title-${i + 1}`, 'roadmap-plate', at(title), ADVENTURE_WORLDS[i]));
+    map.append(piece(`title-${worldArt(i)}`, 'roadmap-plate', at(title), ADVENTURE_WORLDS[i]));
     map.append(piece(`badge-${i + 1}`, 'roadmap-plate', at(badge)));
   });
 
@@ -143,9 +144,8 @@ export function adventureRoadmap({ levels, crystals, onBack, overlay }) {
 
 // Every picture the road map shows, to fetch early, so it opens whole.
 export function adventureRoadmapPictures() {
-  const worlds = ADVENTURE_WORLDS.map((_, i) => i + 1);
   return [
-    ...worlds.flatMap((n) => [`island-${n}`, `title-${n}`, `badge-${n}`]),
+    ...ADVENTURE_WORLDS.flatMap((_, i) => [`island-${worldArt(i)}`, `title-${worldArt(i)}`, `badge-${i + 1}`]),
     'level-1', 'level-2', 'level-3', 'level-done', 'level-locked', 'cat-idle', 'cloud-1', 'cloud-2',
   ].map(art);
 }

@@ -17,6 +17,15 @@
 //             dangers take turns, never meet by chance). beatPhaseMs: shifts its shots this far
 //             later in the bird's loop, to tune where they meet (0 by default)
 //   mushroom  a bouncy mushroom standing at (col, row): landing on it throws the cat up high
+//   flower    an angry flower standing at (col, row). Closed, it's a red-orange bud, breathing, safe
+//             to land on (from above, like an island). Now and then it shakes (the warning), opens
+//             into a huge mouth and bites anything touching its head, the cat or an enemy, then
+//             closes again. It turns to face the cat as it opens. phaseMs: where in its time it
+//             starts (flowers side by side with a small lag between them open one after another)
+//   angryMushroom  an angry mushroom standing at (col, row). Calm, it peeks from
+//             the grass, and landing on its cap bounces the cat up high. Now and then it shakes and
+//             grins (the warning, still bouncy), opens into a huge mouth and chomps, biting anything
+//             touching it, then goes back down. phaseMs, as for the flower
 //   guardian  a giant stone statue standing on a stone platform, solid (his body fills it, so there's
 //             no way over him), his feet at row + 1,
 //             his middle on column col's left edge. He wakes as he comes into view, and swings a
@@ -28,7 +37,9 @@
 // The pictures are cut from the owner's sheet (images/levels/forest/obstacles.png) by
 // tools/adventure-traps-art.mjs, at the heights below (px, as shown). Places inside a picture are
 // fractions of its width and height, from its top left.
-export const TRAP_KINDS = ['mace', 'crusher', 'idol', 'mushroom', 'guardian'];
+export const TRAP_KINDS = ['mace', 'crusher', 'idol', 'mushroom', 'guardian', 'flower', 'angryMushroom'];
+// The biting traps: they share their rules (systems/adventure/biterLogic.js).
+export const BITER_KINDS = ['flower', 'angryMushroom'];
 
 export const TRAPS = {
   wood: {
@@ -76,6 +87,11 @@ export const TRAPS = {
       warnMs: 500, // its eye glows before it shoots
       dartSpeed: 560, // px a second
       dartRange: 640, // px it flies before it falls away, if it hits nothing
+      // Falling away, spent (systems/adventure/dartFlight.js), as a real arrow does: on forward, ever
+      // slower (`keep`: the share of its speed it keeps each second), dropping under `gravity`
+      // (px a second, each second), its nose turning down with its path; it fades out over `fadeMs`.
+      // Spent, it no longer hurts: where an idol's darts stop was part of each level's design.
+      dartFall: { gravity: 2200, keep: 0.35, fadeMs: 550 },
       dartHit: { w: 40, h: 12 },
       wakeWithin: 1200, // px from the camera's middle: further off, it doesn't shoot
     },
@@ -85,6 +101,63 @@ export const TRAPS = {
       capTop: 0.9, // where he lands on it: this share of its height above its foot
       capShare: 0.8, // the share of its width he can land on
       squashMs: 140, // how long it stays squashed
+    },
+    // The biting traps, the angry flower and the angry mushroom (systems/adventure/biterLogic.js,
+    // AdventureBiters.js): each is the owner's sheet (`art.sheet`), cut by
+    // tools/adventure-biters-art.mjs into `frames`, all on one canvas (`size`, px as shown), its feet
+    // at the bottom middle; `tops`: each frame's top, px above its feet (both printed by the tool).
+    // Its time goes round: calm, the warning, open (biting) and closing. `order`: the frames shown in
+    // each (0-based): calm's go round every `calmFrameMs`, open's every `chompMs`, the warning's and
+    // closing's spread over their time. It turns to face the cat as the warning starts. `shakePx`:
+    // how far it shakes in the warning, each way (0: its drawing shakes already).
+    // Where it bites (facing right): a box from the frame's top down to `biteBottom` px above its
+    // feet, across from `biteBack` to `biteFront` of the canvas's width from its left.
+    flower: {
+      art: { sheet: 'images/sprites/angry-flower/angry-flower-sprite.png' },
+      frames: ['trap-flower-1', 'trap-flower-2', 'trap-flower-3', 'trap-flower-4', 'trap-flower-5', 'trap-flower-6', 'trap-flower-7', 'trap-flower-8'],
+      budHeight: 128, // the closed bud's first frame, as tall as this (Pix is about 120)
+      size: { w: 128, h: 153 }, tops: [128, 135, 142, 136, 132, 143, 152, 134],
+      sink: 6, depth: 3.5, // px its stones sit into the ground
+      // Closed (the bud breathing), the warning (about to open), open (biting) and closing.
+      closedMs: 2600, warnMs: 650, openMs: 1300, closingMs: 200,
+      order: { calm: [0, 1, 2, 3], warn: [4], open: [5, 6, 7, 6], closing: [4] },
+      calmFrameMs: 260, chompMs: 110,
+      shakePx: 3,
+      // Closed and in the warning, he can land on the bud and ride it (`stand`): this share of the
+      // canvas's width, round the middle, at the frame's top less `standDip` px (the bud is round).
+      stand: { share: 0.5, dip: 8 },
+      biteBottom: 60, biteBack: 0.1, biteFront: 0.98,
+      blendMs: 90, lunge: { share: 0.06, ms: 200 }, // smoothing, as the angry mushroom's
+    },
+    // The angry mushroom: calm, it hides in the grass, breathing, and landing on its cap bounces
+    // the cat up high, like the bounce mushroom (`bounce`). The warning: it rises, shakes and grins
+    // (it still bounces). Open, it chews, and bites anything touching it, landing on it too; then it
+    // goes back down. Its frames are lined up by its body (`alignBy`), as its grass is drawn
+    // differently in each.
+    angryMushroom: {
+      art: { sheet: 'images/sprites/mushroom/angry-mushroom-v2.png', alignBy: 'body' }, // red, as the owner drew it
+      frames: ['trap-angry-mushroom-1', 'trap-angry-mushroom-2', 'trap-angry-mushroom-3', 'trap-angry-mushroom-4',
+        'trap-angry-mushroom-5', 'trap-angry-mushroom-6', 'trap-angry-mushroom-7', 'trap-angry-mushroom-8'],
+      budHeight: 96, // its first frame (hiding in the grass), as tall as this: the bounce mushroom's height
+      size: { w: 139, h: 123 }, tops: [96, 103, 112, 114, 120, 122, 120, 104],
+      sink: 6, depth: 3.5,
+      closedMs: 2400, warnMs: 900, openMs: 1200, closingMs: 300,
+      order: { calm: [0], warn: [1, 2, 3], open: [4, 5, 6, 5], closing: [7] },
+      calmFrameMs: 600, chompMs: 150,
+      shakePx: 0,
+      // Landing on its cap while it's calm or warning throws him up. The cap is a dome, as drawn:
+      // its top `dip` px under the frame's top in the middle, falling `drop` px to its rim, `half`
+      // px each side (measured from the pictures by tools/adventure-biters-art.mjs). He bounces
+      // wherever his body comes down on it, by at least `overlap` px (a toe on the rim doesn't).
+      // `bounce`: his speed up off it (the bounce mushroom's). It squashes a moment as he lands
+      // (`squash`: its height's share).
+      cap: { half: 58, drop: 48, dip: 6, overlap: 12 },
+      bounce: -1700, squash: { scaleY: 0.82, ms: 160 },
+      biteBottom: 20, biteBack: 0.08, biteFront: 0.95,
+      // Smoothing: each new frame fades in over the last for `blendMs`; calm, it breathes (taller by
+      // up to `breathe.share` of its height, and back, every `breathe.ms`); opening, it lunges (taller
+      // by `lunge.share`, settling over `lunge.ms`).
+      blendMs: 90, breathe: { share: 0.03, ms: 1600 }, lunge: { share: 0.1, ms: 220 },
     },
     guardian: {
       body: 'guardian-body', awake: 'guardian-awake', arms: ['guardian-arm-left', 'guardian-arm-right'],
@@ -111,7 +184,9 @@ export const TRAPS = {
       solid: { width: 0.86, top: 0.04 }, // his solid stone: this share of his body's width, from this far down
       wakeInset: 120, // px inside the camera's view: once he's this far in view, he wakes
       wakeMs: 600, // his eyes and runes lighting up
-      sounds: { roar: 'guardianRoar', whoosh: 'maceWhoosh', creak: 'maceCreak', heardWithin: 1100 },
+      // His sounds: his roar as he wakes, his laugh when he hits the cat (not again within laughMs), his
+      // music from when he wakes (recordings.js) to the level's end, and his maces'.
+      sounds: { roar: 'stoneRoar', laugh: 'stoneLaugh', laughMs: 4000, music: 'stone-guardian', whoosh: 'maceWhoosh', creak: 'maceCreak', heardWithin: 1100 },
       // Fire from his mouth, poured straight down onto the path under him, so the middle isn't safe for
       // long. His mouth glows, and the path glows where it will land (warnMs), then it pours (pourMs).
       // It comes every everyMs, startMs into each, on his arms' clock, timed so that one arm rests low

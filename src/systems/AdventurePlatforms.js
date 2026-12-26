@@ -7,6 +7,9 @@ import { freezeTrap, updateTrapIce } from './adventure/trapIce.js';
 import { drawWheel } from './adventure/wheelLook.js';
 import { ARROW_STONE, arrowAngle, hitsStone, stoneTextures } from './adventure/arrowStones.js';
 import { MILL_SEAT } from '../data/adventure/millArt.js';
+import { CRUMBLING } from '../data/adventure/crumbling.js';
+import { FLOAT, raftLimit } from './adventure/pools.js';
+import { steerRaft } from './adventure/risingShaft.js';
 
 // Platforms that move or fall, in an adventure level:
 //   moving logs (the level's `movers`) glide to and fro along their path, pausing at each end. The
@@ -18,6 +21,15 @@ import { MILL_SEAT } from '../data/adventure/millArt.js';
 //   a log with { picture } wears that picture of the world's (its top where a log's planks are).
 //   arrow stones (a log with { arrow: true }, adventure/arrowStones.js) are logs of stone with a green
 //   arrow showing which way they go next: a round turns one back; three freeze rounds stop it.
+//   floating bridges (the level's `floats`, adventure/pools.js) lie on a pool's water and ride its
+//   surface up as it rises (the owner's Hidden Dam: each lever lifts the bridge a step). Ridden as a
+//   log is: one that moves up and down with the water instead of along a path. One with rocks is a
+//   raft: it drifts right while he stands on it, until a rock sticking out of the water stops it,
+//   and rises over it with the water (the levers Sidi pulls). He falls in: it's back at its start
+//   (respawned). One with steer: true is steered: while he's on it, the arrow keys move it (not him),
+//   across its range (the Rising Shaft, data/adventure/risingShaft.js), and it can be broken. One
+//   with aground: row lies on that row's floor while the water's lower (its deck a tile over it,
+//   so he stands a row higher on it than on the floor), and can't be steered until it floats.
 //   crumbling leaves (map letter %) shake when he lands, fall soon after, and grow back. Leaves side
 //   by side are one ledge, and go together. Cracked floor (map letter Z) is the same, but in the
 //   ground, and once broken it's gone for good: the secret under it stays open.
@@ -34,8 +46,20 @@ const LEAVES = { shakeMs: 520, fallMs: 320, backMs: 3200, shake: 3, depth: 2.6 }
 // and how far they then fall, and how long it all takes.
 const CHUNKS = { pictures: ['chunk-1', 'chunk-2', 'chunk-3'], spread: 22, rise: 40, fall: 180, ms: 700 };
 
+// A crumbling leaf's body: its picture from its surface down (refreshBody makes it the whole picture,
+// and forgets an offset while keeping its number, so it's set afresh).
+function fitBody(leaf) {
+  leaf.refreshBody();
+  leaf.body.offset.set(0, 0);
+  leaf.body.setSize(leaf.displayWidth, leaf.displayHeight - leaf.surface, false);
+  leaf.body.setOffset(0, leaf.surface);
+}
+
 export class AdventurePlatforms {
-  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], canLand }) {
+  // floatSurface(i): pool i's water surface now (px), for the floating bridges on it.
+  // steer(): -1, 0 or 1, the arrow keys, for a steered raft.
+  constructor(scene, cat, { art, movers = [], wheels = [], leaves = [], floats = [], floatSurface = () => null, steer = () => 0, canLand }) {
+    this.steer = steer;
     this.scene = scene;
     this.cat = cat;
     this.art = art;
@@ -74,6 +98,22 @@ export class AdventurePlatforms {
       }
       log.waitMs = parks ? Infinity : LOG.pauseMs; // a parking stone waits to be called
     }
+    // Floating bridges: planks as wide as the bridge, their top FLOAT.ride over the water.
+    this.floatSurface = floatSurface;
+    for (const float of floats) {
+      const { from, to, pool } = float;
+      const surface = floatSurface(pool) ?? 0;
+      const width = (to - from + 1) * TILE;
+      const deckTop = Math.min(surface - FLOAT.ride, float.aground !== undefined ? (float.aground - 1) * TILE : Infinity); // lying on the floor, if it's dry
+      const deck = scene.add.tileSprite(from * TILE, deckTop - LOG.plankTop, width, TILE, art('bridge')).setOrigin(0, 0).setDepth(LOG.depth);
+      this.logs.add(deck);
+      deck.body.setSize(width, LOG.plankHeight).setOffset(0, LOG.plankTop);
+      deck.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
+      deck.floatsOn = pool;
+      if (float.rocks) deck.raft = { ...float, home: from * TILE };
+      if (float.steer) deck.steered = { home: from * TILE, left: float.range[0] * TILE, right: (float.range[1] + 1) * TILE, width };
+      if (float.aground !== undefined) deck.restTop = (float.aground - 1) * TILE;
+    }
     // Water wheels: the wheel drawn behind, and its seats, logs as wide as seatWidth.
     this.wheels = wheels.map((options) => {
       const wheel = wheelWith(options);
@@ -107,10 +147,13 @@ export class AdventurePlatforms {
     this.leaves = scene.physics.add.staticGroup();
     const byCell = new Map();
     for (const { col, row, type } of leaves) {
-      // Its top where an island's would be, at the top of its cell.
+      // Its top where an island's would be, at the top of its cell: leaves drawn higher by the empty rows
+      // over them (data/adventure/crumbling.js), so he stands on the leaves, not over them.
       const leaf = this.leaves.create(col * TILE + TILE / 2, row * TILE, art(type === 'cracked' ? 'cracked' : 'leaves')).setDepth(LEAVES.depth);
       leaf.cracked = type === 'cracked';
-      leaf.setY(row * TILE + leaf.height / 2).refreshBody();
+      leaf.surface = leaf.cracked ? 0 : CRUMBLING.surface;
+      leaf.setY(row * TILE - leaf.surface + leaf.height / 2);
+      fitBody(leaf);
       leaf.home = { x: leaf.x, y: leaf.y };
       byCell.set(`${col},${row}`, leaf);
     }
@@ -153,6 +196,7 @@ export class AdventurePlatforms {
     this.turnWheels(ms);
     for (const log of this.logs.getChildren()) {
       if (log.seatIndex !== undefined) continue; // a wheel's seat (turnWheels)
+      if (log.floatsOn !== undefined) { this.floatOn(log, dt); continue; }
       if (log.mark && updateTrapIce(this.scene, log, ms, this.stoneBox(log))) {
         log.body.setVelocity(0, 0); // a frozen arrow stone: still
         continue;
@@ -182,6 +226,67 @@ export class AdventurePlatforms {
       log.body.setVelocity((dx / distance) * log.speed, (dy / distance) * log.speed);
     }
     this.showArrows();
+  }
+
+  // A floating bridge keeps its deck FLOAT.ride over its pool's water: given the speed that takes it
+  // there this frame, so he rides it up as a log carries him (its speed, not a jump to its place).
+  // A raft also drifts right while he's on it, to where it stops (pools.js raftLimit), slowing to
+  // land on that edge exactly.
+  floatOn(deck, dt) {
+    const surface = this.floatSurface(deck.floatsOn);
+    if (surface === null || dt <= 0) { deck.body.setVelocity(0, 0); return; }
+    const top = Math.min(surface - FLOAT.ride, deck.restTop ?? Infinity); // on the floor, if the water's lower
+    const afloat = surface - FLOAT.ride <= top;
+    let vx = 0;
+    if (deck.steered && this.riding === deck && afloat) {
+      // Its body, as wide as it is now (narrowRaft), from wall to wall.
+      const x = steerRaft(deck.body.left, this.steer(), dt * 1000, deck.steered.left, deck.steered.right - deck.body.width);
+      vx = (x - deck.body.left) / dt;
+      if (this.steer()) this.cat.setFlipX(this.steer() < 0); // he faces the way it goes
+    } else if (deck.raft && this.riding === deck) {
+      const { body } = deck;
+      const room = raftLimit(deck.raft, body.top + FLOAT.plank, body.right, TILE) - body.right;
+      vx = Math.max(0, Math.min(FLOAT.drift, room / dt));
+    }
+    deck.body.setVelocity(vx, (top - deck.body.top) / dt);
+  }
+
+  /** He fell, and is back at his checkpoint: each raft goes back to its start, to be ridden again (mended). */
+  respawned() {
+    for (const deck of this.logs.getChildren()) {
+      if (!deck.raft && !deck.steered) continue;
+      deck.body.reset((deck.raft ?? deck.steered).home, deck.y); // the picture's place (its body follows, under its planks)
+      if (deck.steered) this.mend(deck);
+    }
+    this.riding = null;
+  }
+
+  /** Whether he's steering a raft now (then the arrow keys move it, not him). */
+  get steering() {
+    return Boolean(this.riding?.steered && this.riding.body.enable);
+  }
+
+  /** The steered raft (the Rising Shaft's), or null. */
+  get steeredRaft() {
+    return this.logs.getChildren().find((log) => log.steered) ?? null;
+  }
+
+  /** A steered raft breaks: gone, he falls through. */
+  breakRaft(deck) {
+    deck.body.enable = false;
+    deck.setVisible(false);
+    if (this.riding === deck) this.riding = null;
+  }
+
+  /** A steered raft, cracked, is shorter: what he stands on is `width` px, in its middle. */
+  narrowRaft(deck, width) {
+    deck.body.setSize(width, LOG.plankHeight).setOffset((deck.steered.width - width) / 2, LOG.plankTop);
+  }
+
+  mend(deck) {
+    deck.body.enable = true;
+    deck.setVisible(true).clearTint().setAngle(0);
+    this.narrowRaft(deck, deck.steered.width);
   }
 
   // Each arrow stone's arrow, on its face, pointing the way it's going next.
@@ -366,7 +471,7 @@ export class AdventurePlatforms {
       for (const leaf of ledge.leaves) {
         leaf.setPosition(leaf.home.x, leaf.home.y).setAlpha(0);
         leaf.enableBody(false, 0, 0, true, true);
-        leaf.refreshBody();
+        fitBody(leaf);
         this.scene.tweens.add({ targets: leaf, alpha: 1, duration: 300 });
       }
       ledge.state = 'still';

@@ -1,0 +1,97 @@
+// A page to test the game's sound (audio-test.html, only in development): the game's own
+// AudioManager, so what plays here plays the same in the game. Its switches (music, sound, pause,
+// fade, stop), the composed tracks (data/music.js) at any tempo, with their danger layer; the
+// recorded tunes and sounds (data/adventure/recordings.js), with a jump to just before a loop's end, to hear its seam;
+// and every sound effect (data/sounds.js).
+import { AudioManager } from '../audio/AudioManager.js';
+import { MUSIC_TRACKS } from '../data/music.js';
+import { SOUNDS } from '../data/sounds.js';
+import { ADVENTURE_EFFECTS, ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../data/adventure/recordings.js';
+
+const SEAM_BEFORE = 5; // s before a loop's end the seam jump starts
+const FADE_SECONDS = 3;
+const el = (id) => document.getElementById(id);
+const audio = new AudioManager();
+const status = (text) => { el('status').textContent = text; };
+const time = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const button = (text, onclick) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { audio.unlock(); onclick(b); }; return b; };
+const row = (...children) => { const d = document.createElement('div'); d.className = 'row'; d.append(...children); return d; };
+const name = (text) => { const s = document.createElement('span'); s.className = 'name'; s.textContent = text; return s; };
+
+// ----- Switches -----
+const showSwitches = () => {
+  el('music').textContent = `Music: ${audio.settings.music ? 'on' : 'off'}`;
+  el('sound').textContent = `Sound: ${audio.settings.sound ? 'on' : 'off'}`;
+};
+showSwitches();
+const on = (id, fn) => { el(id).onclick = () => { audio.unlock(); fn(); showSwitches(); }; };
+on('music', () => audio.toggleMusic());
+on('sound', () => audio.toggleSound());
+on('pause', () => { audio.pauseMusic(); status('Paused'); });
+on('resume', () => { audio.resumeMusic(); status('Playing'); });
+on('fade', () => { audio.fadeOutMusic(FADE_SECONDS); status(`Fading out over ${FADE_SECONDS} s`); });
+on('stop', () => { audio.stopMusic(); status('Stopped'); });
+
+// ----- Composed music -----
+for (const track of Object.keys(MUSIC_TRACKS)) el('track').append(new Option(track, track));
+on('playTrack', () => {
+  audio.startMusic({ track: el('track').value, bpm: +el('bpm').value });
+  audio.setDanger(el('danger').checked);
+  status(`Playing ${el('track').value} at ${el('bpm').value} bpm`);
+});
+el('danger').onchange = () => audio.setDanger(el('danger').checked);
+
+// ----- Recorded tunes and sounds -----
+const playingTune = (file) => (audio.recording?.file === file ? audio.recording.tune : null);
+const jump = (tune, to) => { if (!tune?.buffer) return; tune.pause(); tune.offset = to; tune.resume(); };
+const readouts = [];
+for (const [id, rec] of Object.entries(ADVENTURE_RECORDINGS)) {
+  const t = document.createElement('span');
+  t.className = 'time';
+  el('tunes').append(row(
+    name(id),
+    button('Play', () => { audio.startRecording(rec); status(`Playing ${id}`); }),
+    button(`Hear the loop's seam (${SEAM_BEFORE} s before it)`, () => {
+      if (!playingTune(rec.file)) audio.startRecording(rec);
+      const go = () => (playingTune(rec.file)?.buffer ? jump(playingTune(rec.file), rec.loop.end - SEAM_BEFORE) : setTimeout(go, 100));
+      go();
+      status(`${id}: from ${time(rec.loop.end - SEAM_BEFORE)}, then back to ${time(rec.loop.start)}`);
+    }),
+    t,
+  ));
+  readouts.push(() => {
+    const tune = playingTune(rec.file);
+    t.textContent = tune?.state === 'playing' ? `${time(tune.position())}  (loop ${time(rec.loop.start)} to ${time(rec.loop.end)})` : '';
+  });
+}
+for (const [id, rec] of Object.entries(ADVENTURE_SOUNDS)) {
+  const t = document.createElement('span');
+  t.className = 'time';
+  el('ambience').append(row(
+    name(id),
+    button('Start', () => { audio.startAmbience(id, rec, rec.volume); status(`${id} going on`); }),
+    button('Stop', () => { audio.stopAmbience(id); status(`${id} stopped`); }),
+    button("Hear the loop's seam", () => {
+      audio.startAmbience(id, rec, rec.volume);
+      const go = () => { const tune = audio.ambience.get(id)?.tune; if (tune?.buffer) jump(tune, rec.loop.end - SEAM_BEFORE); else setTimeout(go, 100); };
+      go();
+    }),
+    t,
+  ));
+  readouts.push(() => {
+    const tune = audio.ambience.get(id)?.tune;
+    t.textContent = tune?.state === 'playing' ? time(tune.position()) : '';
+  });
+}
+setInterval(() => readouts.forEach((r) => r()), 200);
+
+// ----- Sound effects -----
+const sounds = [...Object.keys(ADVENTURE_EFFECTS), ...Object.keys(SOUNDS)].map((id) => {
+  const b = button(id, () => { audio.playSfx(id); status(`Sound: ${id}`); });
+  el('sounds').append(b);
+  return [id, b];
+});
+el('filter').oninput = () => {
+  const words = el('filter').value.toLowerCase();
+  for (const [id, b] of sounds) b.style.display = id.toLowerCase().includes(words) ? '' : 'none';
+};

@@ -36,7 +36,9 @@ const windowAspect = () => window.innerWidth / Math.max(1, window.innerHeight);
 
 // `scenes`: the page's scenes, the first one starting. `setUp(game)`: puts the page's own things,
 // such as its progress, in the registry, before the first scene starts.
-export function startGame(scenes, setUp = () => {}) {
+// background: the canvas's colour where nothing's drawn (while it loads): the runner's sky blue, unless a
+// game gives its own.
+export function startGame(scenes, setUp = () => {}, { background = '#7CCDF8' } = {}) {
   const start = () => {
     // Fast in-game tests keep one fixed shape, so their results don't depend on the window.
     const size = simulate ? setViewAspect(16 / 9) : setViewAspect(windowAspect());
@@ -47,7 +49,7 @@ export function startGame(scenes, setUp = () => {}) {
       parent: 'game',
       width: size.width,
       height: size.height,
-      backgroundColor: '#7CCDF8',
+      backgroundColor: background,
       render: RENDER,
       scale: {
         mode: Phaser.Scale.FIT,

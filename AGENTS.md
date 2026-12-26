@@ -24,16 +24,16 @@ page of its own, which loads only that game:
    grandma) through four worlds (City, Village, Farm, Sunset), with bosses (Crown Cat, Bomber Rat,
    Ginger Gunner). Scene: `src/scenes/GameScene.js`. Levels: `src/data/levels/`.
 2. **The adventure, "The Battle Cat":** a multi-direction platformer. The grey battle cat climbs,
-   fights and explores fantasy worlds, eight of them (see below).
+   fights and explores fantasy worlds, seven of them (see below).
    - **Scenes:** `AdventureBootScene` (loading), `AdventureMenuScene` (its menus) and
      `AdventureScene` (a level), in `src/scenes/`. Levels: `src/data/adventure/`.
    - **Built so far:** the Wood world's three levels: `wood-1` "Into the Roots", `wood-2` "Mill
      Falls" and `wood-3` "Heart of the Tree", with its boss, the Rootbreaker
      (`src/data/adventure/rootbreaker.js`); and the troll's fight in a test arena
      (`docs/adventure-boss-troll.md`). In development, `?at=rootbreaker` starts at his arena.
-   - **Planned:** 8 worlds of 3 levels, 24 in all, the third of each a boss level, on the road map in
-     `src/data/adventure/roadmap.js`: Wood, Autumn Forest, Graveyard, Crystal Caves, Ancient, Sky
-     Ruins, Execution Grounds, Medieval. Their tile packs are in `images/assets/worlds/`.
+   - **Planned:** 7 worlds of 3 levels, 21 in all, the third of each a boss level, on the road map in
+     `src/data/adventure/roadmap.js`: Forest Ruins, Rustic Village, Crystal Cavern, Bone Wastes, Dark
+     Fortress, Ancient Wilds, and the Sky Temple last. Their tile packs are in `images/assets/worlds/`.
    - **The road map** (Level Select) shows one world to a page, with arrows between them.
 
 They keep separate progress and share nothing but the home screen and the menus' look.
@@ -45,9 +45,13 @@ They keep separate progress and share nothing but the home screen and the menus'
   - `/`: the first page, the choice of the two games (plain HTML, no Phaser);
   - `/runner.html`: the runner (`src/pages/runner.js`);
   - `/adventure.html`: the adventure (`src/pages/adventure.js`). In development, add `?adventure` to
-    go straight to its first level, or `?boss=troll1` for the troll's test arena.
+    go straight to its first level, `?boss=troll1` for the troll's test arena, or `?sidi` for
+    Sidi's test level (her help: a scene, a call spot and the decoy).
   - Add `?unlockAll` to either game's page to open every level.
   - The start-up both games share is `src/startGame.js`.
+- `/dev.html` (with `npm run dev`): the project hub. Every preview page, the characters, a shortcut
+  into every place in every level, and these documents, in one page with a menu. A new preview page
+  goes on its list (`src/data/devHub.js`): a test checks every page is there.
 - `npm test`: the unit tests (vitest). They must pass before every commit.
 - `npx vite build`: checks the game builds.
 - `npm run assets`: prepares every image in `public/assets` from `images/`.
@@ -156,6 +160,8 @@ They keep separate progress and share nothing but the home screen and the menus'
   - **The gunners:** cats with guns that stand and fire at where the cat is
     (`data/adventure/gunners.js`, `entities/AdventureGunner.js`).
   - **One group:** both are in one physics group in the scene.
+- **Sidi's choices** come from a utility brain: actions as data in `data/adventure/sidiBrain.js`,
+  scored against tagged targets. See `docs/sidi-brain.md` before adding a behaviour or an enemy.
 - **The camera** (`LOOK` in `AdventureScene.js`): it looks below and ahead of the cat, and peeks
   over an edge when he stands at one.
 - **Progress:** the adventure's progress is its own `Progress` (key `cat-escape-adventure`). A

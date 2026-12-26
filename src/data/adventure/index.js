@@ -5,25 +5,29 @@ import { WOOD_MILL_LEVEL } from './wood2.js';
 import { WOOD_HEART_LEVEL } from './wood3.js';
 import { AUTUMN_VILLAGE_LEVEL } from './autumn1.js';
 import { AUTUMN_DAM_LEVEL } from './autumn2.js';
+import { AUTUMN_STORM_LEVEL } from './autumn3.js';
 import { MILL_ART } from './millArt.js';
 import { PTERO_KEYS } from './birds.js';
 import { HERO_JUMP } from './heroJump.js';
 import { AUTUMN_ART } from './autumnArt.js';
 
 export const ADVENTURE_LEVELS = [
-  { ...WOOD_LEVEL, music: { track: 'village', bpm: 112 }, sky: '#8fd18f' },
-  { ...WOOD_MILL_LEVEL, music: { track: 'village', bpm: 122 }, sky: '#9fdc9a' },
-  { ...WOOD_HEART_LEVEL, music: { track: 'chase', bpm: 126 }, sky: '#7fc98a' },
-  { ...AUTUMN_VILLAGE_LEVEL, music: { track: 'village', bpm: 116 }, sky: '#f2c890' },
-  { ...AUTUMN_DAM_LEVEL, music: { track: 'village', bpm: 120 }, sky: '#f2c890' },
+  // A level's music: one of the game's composed tracks (data/music.js, at its bpm), or one of the
+  // owner's recorded tunes (`recording`, data/adventure/recordings.js).
+  { ...WOOD_LEVEL, music: { recording: 'into-the-roots' }, sky: '#8fd18f' },
+  { ...WOOD_MILL_LEVEL, music: { recording: 'mill-falls' }, sky: '#9fdc9a' },
+  { ...WOOD_HEART_LEVEL, music: { recording: 'heart-of-the-tree' }, sky: '#7fc98a' },
+  { ...AUTUMN_VILLAGE_LEVEL, music: { recording: 'forgotten-village' }, sky: '#f2c890' },
+  { ...AUTUMN_DAM_LEVEL, music: { recording: 'hidden-dam' }, sky: '#f2c890' },
+  { ...AUTUMN_STORM_LEVEL, music: { recording: 'owl-level' }, sky: '#f2c890' },
 ];
 
 // Every image a world uses, by its name in public/assets/adventure/<world>.
 export const ADVENTURE_ART = {
   wood: [
-    'tiles', 'back-far', 'back-near', 'ladder', 'spike', 'bonus', 'bonus-used', 'box', 'stone', 'roots',
+    'tiles', 'back-far', 'back-near', 'ladder', 'spike', 'steel-spike-1', 'steel-spike-2', 'steel-spike-3', 'bonus', 'bonus-used', 'box', 'stone', 'roots',
     'coin-1', 'coin-2', 'coin-3', 'coin-4', 'coin-5', 'coin-6', 'gem', 'key', 'chest-locked', 'chest-open',
-    'heart', 'bush-1', 'plant-1', 'statue', 'sign-right', 'sign-up', 'mushroom', 'bullet', 'enemy-bullet',
+    'heart', 'bush-1', 'plant-1', 'statue', 'sign-right', 'sign-up', 'mushroom', 'bullet', 'enemy-bullet', 'enemy-arrow',
     'pillar-cap', 'pillar-middle', 'pillar-base', 'minigun',
     'bullet-explosive', 'bullet-laser', 'ammo-standard', 'ammo-explosive', 'ammo-laser', 'ammo-freeze', 'ammo-fire',
     'bridge', 'leaves', 'silver-key', 'chest-silver-locked', 'chest-silver-open',
@@ -35,12 +39,19 @@ export const ADVENTURE_ART = {
     // The moving traps (data/adventure/traps.js): the mace, the crusher, the dart idol and the mushroom.
     'trap-gallows', 'trap-chain', 'trap-mace', 'trap-crusher', 'trap-crusher-angry', 'trap-idol', 'trap-idol-angry', 'trap-dart',
     'trap-mushroom', 'trap-mushroom-squashed',
+    // The angry flower's frames (data/adventure/traps.js, flower).
+    'trap-flower-1', 'trap-flower-2', 'trap-flower-3', 'trap-flower-4', 'trap-flower-5', 'trap-flower-6', 'trap-flower-7', 'trap-flower-8',
+    // The angry mushroom's frames (data/adventure/traps.js, angryMushroom).
+    'trap-angry-mushroom-1', 'trap-angry-mushroom-2', 'trap-angry-mushroom-3', 'trap-angry-mushroom-4',
+    'trap-angry-mushroom-5', 'trap-angry-mushroom-6', 'trap-angry-mushroom-7', 'trap-angry-mushroom-8',
     // The stone guardian, the level 1 finale's giant (data/adventure/traps.js, guardian).
     'guardian-body', 'guardian-awake', 'guardian-arm-left', 'guardian-arm-right', 'guardian-ball', 'guardian-chain',
     // Mill Falls (level 2): the water wheel, waterfalls and props (data/adventure/millArt.js).
     ...MILL_ART,
     // The pterodactyl's frames (data/adventure/birds.js).
     ...PTERO_KEYS,
+    // The dead tree Sidi fells (data/adventure/sidi.js, SIDI_TREE_ART).
+    'sidi-tree',
   ],
   // The Autumn Forest (data/adventure/autumnArt.js): only its own pictures. It borrows the rest
   // from the Wood world (see adventureArtWorld).

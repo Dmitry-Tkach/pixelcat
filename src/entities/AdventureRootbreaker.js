@@ -4,6 +4,7 @@ import {
 } from '../data/adventure/rootbreaker.js';
 import { TILE } from '../systems/adventureMap.js';
 import { landsFromAbove } from '../systems/adventurePlatformLanding.js';
+import { AdventureStoneVoice } from '../systems/adventure/AdventureStoneVoice.js';
 
 // The Rootbreaker, played (data/adventure/rootbreaker.js for his rules and numbers). He's his own
 // boss, nothing like the troll: he stands behind his arena and never walks; his fists, big mossy
@@ -41,7 +42,8 @@ export class AdventureRootbreaker {
   constructor(scene, { col, floor, arena, cat, onHurtCat, onDefeated, onShake }) {
     this.scene = scene;
     this.cat = cat;
-    this.onHurtCat = onHurtCat;
+    this.voice = new AdventureStoneVoice(scene, ROOTBREAKER.sounds);
+    this.onHurtCat = (fromX) => this.voice.hits(onHurtCat, fromX); // he laughs when it costs a heart
     this.onDefeated = onDefeated;
     this.onShake = onShake;
     this.x = col * TILE + TILE / 2;
@@ -299,6 +301,7 @@ export class AdventureRootbreaker {
 
   start() {
     this.started = true;
+    this.voice.startMusic();
     this.roar(1200, 0.01);
     this.state = 'rest';
     this.stateMs = ROOTBREAKER.restMs * 1.5;
@@ -330,7 +333,7 @@ export class AdventureRootbreaker {
   // A roar: his mouth wide, the screen shaking, moss and pebbles falling off him.
   roar(ms, strength) {
     this.setFace('blast', ms);
-    this.scene.audio.playSfx('guardianRoar');
+    this.voice.roar();
     this.scene.cameras.main.shake(ms, strength);
     this.debris(10);
   }
@@ -758,7 +761,7 @@ export class AdventureRootbreaker {
     this.scene.effects.dust(x - 90, this.floorY, 12);
     this.scene.effects.dust(x + 90, this.floorY, 12);
     this.flyStones(x, this.floorY, 7);
-    this.scene.audio.playSfx('smash');
+    this.scene.audio.playSfx(ROOTBREAKER.sounds.slam);
     this.scene.cameras.main.shake(280, 0.013);
     this.hitStop(ROOTBREAKER.hitStopMs);
     // A ring of dust along the floor both ways: only a look. Only the fist itself hurts.
@@ -857,7 +860,7 @@ export class AdventureRootbreaker {
     this.scene.time.delayedCall(raiseMs, () => {
       if (this.defeated || this.halted) return;
       this.setFace('blast', 500);
-      this.scene.audio.playSfx('smash');
+      this.scene.audio.playSfx(ROOTBREAKER.sounds.slam);
       this.scene.cameras.main.shake(600, 0.012);
       this.scene.effects.impact(this.x, top, 1.2);
       this.debris(8);
@@ -942,7 +945,7 @@ export class AdventureRootbreaker {
       if (landed) {
         this.scene.effects.dust(image.x, this.floorY, 6);
         this.flyStones(image.x, this.floorY, 4);
-        this.scene.audio.playSfx('smash');
+        this.scene.audio.playSfx(ROOTBREAKER.sounds.rock);
       }
       if (landed || gone) {
         image.destroy();
@@ -1024,7 +1027,7 @@ export class AdventureRootbreaker {
         st.ms = s.waitMs;
         this.scene.effects.dust(st.at.x, this.floorY, 8);
         this.flyStones(st.at.x, this.floorY, 3);
-        this.scene.audio.playSfx('smash');
+        this.scene.audio.playSfx(ROOTBREAKER.sounds.slam);
         this.scene.cameras.main.shake(160, 0.006);
       }
     } else if (st.state === 'wait') {
@@ -1118,7 +1121,7 @@ export class AdventureRootbreaker {
     this.flyStones(x, y, 10);
     this.scene.effects.dust(x, y, 14);
     this.scene.effects.impact(x, y, 1.3);
-    this.scene.audio.playSfx('shatter');
+    this.scene.audio.playSfx(ROOTBREAKER.sounds.armBreak);
     this.scene.cameras.main.shake(BREAK_SHAKE.ms, BREAK_SHAKE.strength);
     // The links drop to the floor and fade.
     for (const link of arm.links) {

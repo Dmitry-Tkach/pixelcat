@@ -192,6 +192,47 @@ for (const [file, pieces] of PIECES) {
     made.push(name);
   }
 }
+// The Story button (the opening story again), a stand-in until the owner draws one: the Credits
+// button with its word covered by plain plank and "Story" written on it, in white with a dark
+// outline like the others. The plank is two strips of its own wood, from either side of the word,
+// each stretched across and blended from one to the other, so it matches the wood at both edges and
+// keeps the grain and the line between the two boards.
+const STORY_BUTTON = {
+  from: 'button-credits',
+  rows: { top: 16, bottom: 90 }, // the plank's rows the word sits in
+  word: { left: 226, right: 408 }, // where the word was
+  strips: [{ left: 200, right: 225 }, { left: 409, right: 434 }], // plain wood before and after it
+  text: { text: 'Story', x: 318, y: 68, size: 50, fill: '#ffffff', outline: '#2b1406', outlineWidth: 8 },
+  font: 'Arial Rounded MT Bold, Arial, sans-serif',
+};
+{
+  const { from, rows, word, strips, text } = STORY_BUTTON;
+  const button = await sharp(join(OUT, `${from}.webp`)).png().toBuffer();
+  const { width, height } = await sharp(button).metadata();
+  const w = word.right - word.left;
+  const h = rows.bottom - rows.top;
+  const stretched = await Promise.all(strips.map((strip) => sharp(button)
+    .extract({ left: strip.left, top: rows.top, width: strip.right - strip.left, height: h })
+    .resize(w, h, { fit: 'fill' }).ensureAlpha().raw().toBuffer()));
+  const plank = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const t = x / (w - 1);
+      for (let c = 0; c < 4; c++) {
+        const i = (y * w + x) * 4 + c;
+        plank[i] = Math.round(stretched[0][i] * (1 - t) + stretched[1][i] * t);
+      }
+    }
+  }
+  const cover = await sharp(plank, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
+  const words = Buffer.from(`<svg width="${width}" height="${height}"><text x="${text.x}" y="${text.y}" text-anchor="middle" `
+    + `font-family="${STORY_BUTTON.font}" font-size="${text.size}" font-weight="bold" fill="${text.fill}" `
+    + `stroke="${text.outline}" stroke-width="${text.outlineWidth}" stroke-linejoin="round" paint-order="stroke">${text.text}</text></svg>`);
+  // Composite to a buffer first, then save (sharp runs a resize before a composite in one chain).
+  const story = await sharp(button).composite([{ input: cover, left: word.left, top: rows.top }, { input: words }]).png().toBuffer();
+  await webp(sharp(story)).toFile(join(OUT, 'button-story.webp'));
+  made.push('button-story');
+}
 console.log(`Adventure home art in ${OUT}: the landscape, the logo, and ${made.length} pieces`);
 
 // The contact sheet: every piece on a bright pink, so any leftover background shows.

@@ -6,9 +6,14 @@ import { TILE } from '../adventureMap.js';
 //     ahead (`look`, a cell, fractions allowed), holds there, and glides back as slowly. Black bars close in at
 //     the top and bottom, and he waits, as in a film. Each plays once (not again after a fall).
 //     { when: { cols: [from, to], rows: [from, to] }, look: { col, row }, panMs, holdMs }
+//     A shot can carry onStart (which may return how long it needs, ms) and onSkip, for what
+//     happens in it (Sidi's scenes, AdventureSidi.js). Something set going in a shot can keep it
+//     going longer, and move the camera on (hold), until it's over (release): the Rising Shaft's
+//     opening, Rocco and his gang, after Sidi's lever.
 //   zones: while the cat is in a zone's cells, the camera holds its middle at `middleRow` (a row,
-//     fractions allowed), instead of looking below him, to show a whole set piece.
-//     { cols: [from, to], rows: [from, to], middleRow }
+//     fractions allowed), instead of looking below him, to show a whole set piece; or, with zoom,
+//     zooms out (below 1) to show more round him (the scene's cameras: AdventureCameras.js).
+//     { cols: [from, to], rows: [from, to], middleRow?, zoom? }
 // The scene asks update() each frame whether a shot is playing (then he can't move), and frameY()
 // where the camera should keep its middle. Jump or slide during a shot skips it (skip()): the camera
 // glides back quickly.
@@ -55,7 +60,9 @@ export class AdventureCameraShots {
     cam.stopFollow();
     cam.pan(shot.look.col * TILE, shot.look.row * TILE, shot.panMs, 'Sine.easeInOut');
     this.showBars(true);
-    this.timers = [this.scene.time.delayedCall(shot.panMs + shot.holdMs, () => this.goBack(shot.panMs))];
+    // A shot with something happening in it (Sidi's scenes, AdventureSidi.js) holds until it's done.
+    const busyMs = shot.onStart?.() ?? 0;
+    this.timers = [this.scene.time.delayedCall(Math.max(shot.panMs + shot.holdMs, busyMs), () => this.goBack(shot.panMs))];
   }
 
   // Back to him, on the same slow curve, the bars opening as it arrives. He moves again, and the
@@ -78,7 +85,34 @@ export class AdventureCameraShots {
   skip() {
     if (!this.playing || this.returning || this.scene.time.now - this.startedAt < SKIP_AFTER_MS) return;
     for (const timer of this.timers) timer.remove();
+    this.returning = true; // nothing its skip sets going holds it (hold)
+    const held = this.held;
+    this.held = null;
+    this.heldZoom = undefined;
+    held?.();
+    this.playing.onSkip?.();
     this.goBack(SKIP_BACK_MS);
+  }
+
+  // Keeps the shot playing past its own end, the camera gliding on to `look` (px, its middle; or
+  // where it is) over `ms`, and to `zoom` if given (closer in, say), until release(); `onSkip`, if
+  // it's skipped first. Whether it could (a shot is playing, not already on its way back).
+  hold(look, ms, onSkip, zoom) {
+    if (!this.playing || this.returning) return false;
+    for (const timer of this.timers) timer.remove();
+    this.timers = [];
+    if (look) this.scene.cameras.main.pan(look.x, look.y, ms, 'Sine.easeInOut');
+    this.held = onSkip ?? (() => {});
+    this.heldZoom = zoom;
+    return true;
+  }
+
+  // What held the shot is over: back to him.
+  release() {
+    if (!this.held) return;
+    this.held = null;
+    this.heldZoom = undefined;
+    if (this.playing && !this.returning) this.goBack(this.playing.panMs);
   }
 
   // The bars slide in from the top and bottom of the screen, and out again.
@@ -100,7 +134,15 @@ export class AdventureCameraShots {
   // Where the camera keeps its middle up and down (px), in the zone he's in, or null outside zones.
   frameY(cat) {
     const { col, row } = cellOf(cat);
-    const zone = this.zones.find((z) => inside(z, col, row));
+    const zone = this.zones.find((z) => z.middleRow !== undefined && inside(z, col, row));
     return zone ? zone.middleRow * TILE : null;
+  }
+
+  // How far the camera zooms (1 as drawn): a held shot's own (hold), or the zone he's in's; 1
+  // outside zones that zoom.
+  zoomAt(cat) {
+    if (this.heldZoom !== undefined) return this.heldZoom;
+    const { col, row } = cellOf(cat);
+    return this.zones.find((z) => z.zoom !== undefined && inside(z, col, row))?.zoom ?? 1;
   }
 }

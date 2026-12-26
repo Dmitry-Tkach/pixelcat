@@ -48,6 +48,11 @@ export class AdventureFlood {
     }
   }
 
+  /** Whether this pool (AdventurePools' own) is flooding now: its catch is the flood's (sweep). */
+  rising(pool) {
+    return this.floods.some((flood) => flood.pool === pool && flood.rising);
+  }
+
   burst(flood) {
     flood.rising = true;
     flood.ms = 0;

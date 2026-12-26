@@ -36,13 +36,25 @@ import { existsSync } from 'node:fs';
 import { rockPicture } from './rockPicture.mjs';
 import { brickPicture, scaffoldPictures } from './kitPicture.mjs';
 import { masonryCells } from '../src/systems/adventure/brickLayout.js';
-import { poolSegments } from '../src/systems/adventure/pools.js';
+import { FLOAT, poolSegments, raftReach } from '../src/systems/adventure/pools.js';
 import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
+import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
+import { SWING } from '../src/data/adventure/swings.js';
+import { pointOn, swingOf } from '../src/systems/adventure/swings.js';
+import { shaftBalcony, shaftDressing, shaftPipe, shaftWay, towerFront } from '../src/systems/adventure/shaftDressing.js';
+import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
+import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
+import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
+import { RUNE_STONE } from '../src/data/adventure/rocks.js';
+import { OWL_FIGHT } from '../src/data/adventure/owl.js';
+import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-const level = BOSS_ARENAS[index] ?? ADVENTURE_LEVELS[Number(index)];
+// A level by its number, a boss arena by its name, or a test level: biters, swings.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST };
+const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
 const layout = readAdventureMap(level.map);
@@ -77,13 +89,27 @@ const at = async (input, x, y, ox, oy) => {
 const millArt = existsSync(art('mill-wheel'));
 const fronts = [];
 const at_ = (input, p) => at(input, p.x, p.y, 0.5, 0.5);
+// A rock from the world's rock kit, as a picture to lay on the level's.
+async function rockComp(rock) {
+  const picture = await rockPicture(rock, art, TILE, { keepClear: (c, r) => layout.objects.some((o) => o.type === 'spike' && o.col === c && o.row === r) });
+  if (!picture) return null;
+  const { width } = await sharp(picture.input).metadata();
+  return { input: await sharp(picture.input).resize(Math.round(width * SCALE)).png().toBuffer(), left: Math.max(0, Math.round(picture.left * SCALE)), top: Math.max(0, Math.round(picture.top * SCALE)) };
+}
 if (millArt) {
   // Rocks from the world's rock kit (tools/rockPicture.mjs draws them the game's way, at full size).
   for (const rock of level.rocks ?? []) {
-    const picture = await rockPicture(rock, art, TILE, { keepClear: (c, r) => layout.objects.some((o) => o.type === 'spike' && o.col === c && o.row === r) });
-    if (!picture) continue;
-    const { width } = await sharp(picture.input).metadata();
-    comps.push({ input: await sharp(picture.input).resize(Math.round(width * SCALE)).png().toBuffer(), left: Math.max(0, Math.round(picture.left * SCALE)), top: Math.max(0, Math.round(picture.top * SCALE)) });
+    // A rune stone (data/adventure/rocks.js, RUNE_STONE): the owner's picture, standing on the rock's foot.
+    if (rock.look === 'rune') {
+      const dir = join('public', RUNE_STONE.path), part = JSON.parse(readFileSync(join(dir, 'rune-stone.json'), 'utf8')).parts.whole;
+      const s = RUNE_STONE.scale * SCALE, c0 = Math.min(...rock.parts.map((p) => p.cols[0])), c1 = Math.max(...rock.parts.map((p) => p.cols[1]));
+      const foot = { x: ((c0 + c1 + 1) / 2) * TILE * SCALE, y: ((Math.max(...rock.parts.map((p) => p.rows[1])) + 1) * TILE + RUNE_STONE.sink) * SCALE };
+      comps.push({ input: await sharp(join(dir, 'whole.png')).resize(Math.round(part.w * s)).png().toBuffer(), left: Math.round(foot.x - part.foot.x * s), top: Math.round(foot.y - part.foot.y * s) });
+      continue;
+    }
+    if (rock.front) continue; // in front of the Grand Dam: drawn after it, below
+    const comp = await rockComp(rock);
+    if (comp) comps.push(comp);
   }
   // Pictures rising out of the water (a cliff the falls pour down): behind the falls, as in the game.
   for (const { picture, col, row, width, fromWater } of level.props ?? []) {
@@ -185,6 +211,14 @@ for (const item of decor.filter((d) => d.hang)) comps.push(await decorPiece(item
 // draw (walkways, masonry: tools/kitPicture.mjs), aren't shown as tiles.
 const kitCells = masonryCells(level.masonry);
 for (const { from, to, row } of level.walkways ?? []) for (let c = from; c <= to; c++) kitCells.add(`${c},${row}`);
+// The Rising Shaft's tower (systems/adventure/shaftDressing.js), when its art is cut: its pillars
+// and shelves are pictures, their tiles hidden, as in the game.
+const shaftArt = level.shaft && existsSync(art('shaft-wall'));
+const sizeOf = async (name) => { const { width: w, height: h } = await sharp(art(name)).metadata(); return { w, h }; };
+const shaftLook = shaftArt ? shaftDressing(level, Object.fromEntries(await Promise.all(['shaft-pillar-foot', 'shaft-beam-left', 'shaft-beam-middle', 'shaft-beam-right'].map(async (n) => [n, await sizeOf(n)]))), TILE) : null;
+// The tower's front, outside, when its inside is a room of its own (shaftDressing.js towerFront).
+const frontLook = shaftLook && level.shaft.front ? towerFront(level.shaft.front, { 'shaft-pillar-foot': await sizeOf('shaft-pillar-foot') }, TILE) : null;
+for (const { cells } of [...(shaftLook?.pillars ?? []), ...(shaftLook?.shelves ?? []), ...(frontLook?.pillars ?? [])]) for (const [c, r] of cells) kitCells.add(`${c},${r}`);
 const hiddenTile = (c, r) => kitCells.has(`${c},${r}`) || (level.hiddenTiles ?? []).some(({ cols: [from, to], row }) => r === row && c >= from && c <= to);
 // A kit's picture (full size, world px) shrunk to the preview's scale.
 const kitPiece = async ({ input, left, top }) => {
@@ -194,6 +228,7 @@ const kitPiece = async ({ input, left, top }) => {
 const scaffolds = [];
 for (const walkway of level.walkways ?? []) { const p = await scaffoldPictures(walkway, tiles, art, TILE); if (p) scaffolds.push(p); }
 for (const { back } of scaffolds) comps.push(await kitPiece(back)); // behind the ground, as in the game
+const firstTile = comps.length; // where the tiles start: a set piece's inside wall goes behind them
 for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (tiles[r][c] >= 0 && !hiddenTile(c, r)) comps.push({ input: tileImages[tiles[r][c]], left: c * CELL, top: r * CELL });
 const solidCell = (c, r) => (tiles[r]?.[c] ?? -1) >= 0 && !ONE_WAY.has(tiles[r][c]);
 for (const box of level.masonry ?? []) { const p = await brickPicture(box, solidCell, art, TILE); if (p) comps.push(await kitPiece(p)); }
@@ -215,6 +250,11 @@ if (level.dam && existsSync(art(DAM_ART.wall))) {
   for (const gate of dam.gates) comps.push(await at(await scaled(art(DAM_ART.closed), 1), gate.x, dam.foot, 0.5, 1));
   comps.push({ input: await scaled(art(DAM_ART.wall), 1), left: Math.round(dam.left * SCALE), top: Math.round(dam.top * SCALE) });
 }
+// Rocks in front of the dam (a rock's front: data/adventure/rocks.js), as in the game.
+for (const rock of millArt ? (level.rocks ?? []).filter((r) => r.front) : []) {
+  const comp = await rockComp(rock);
+  if (comp) comps.push(comp);
+}
 // Each pool part by part, as the game draws it (poolSegments): from its surface where that's open,
 // from under the ground where ground covers it (a flooded cave), see-through.
 const POOL_SEE = 0.6; // how solid the preview's water is
@@ -230,6 +270,98 @@ for (const pool of level.pools ?? []) {
   for (const row of pool.stages ?? []) {
     comps.push({ input: Buffer.from(`<svg width="${w}" height="3"><rect width="${w}" height="3" fill="#7fe3dc" fill-opacity="0.9" stroke-dasharray="6 4"/></svg>`), left: Math.round(pool.cols[0] * CELL), top: Math.round(row * CELL) });
   }
+}
+// The Rising Shaft (data/adventure/risingShaft.js): its tower, as in the game (the wall and its
+// decorations behind the tiles, the rest in front), Rocco on his beam (a purple mark: his stand-in),
+// its raft at the foot, and a dotted line where the water stops.
+if (level.shaft) {
+  const { cols: [c0, c1], top, beamRow } = level.shaft;
+  const px = (v) => Math.round(v * CELL);
+  const svg = (inner) => ({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${inner}</svg>`), left: 0, top: 0 });
+  if (shaftLook) {
+    // A picture repeated over w x h world px (a tile sprite), at the preview's scale.
+    const tiled = async (name, x, y, w, h) => {
+      const W = Math.max(1, Math.round(w * SCALE)), H = Math.max(1, Math.round(h * SCALE));
+      // A piece shorter than its picture shows the picture's start (sharp tiles only what fits).
+      let tile = await scaled(art(name), 1);
+      const own = await sharp(tile).metadata();
+      if (own.width > W || own.height > H) tile = await sharp(tile).extract({ left: 0, top: 0, width: Math.min(W, own.width), height: Math.min(H, own.height) }).toBuffer();
+      const input = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: tile, tile: true, left: 0, top: 0 }]).png().toBuffer();
+      return { input, left: Math.round(x * SCALE), top: Math.round(y * SCALE) };
+    };
+    const { wall, pillars, beam, shelves, decor } = shaftLook;
+    const piece = async (name, x, y, ox, oy, flip = false) => {
+      let input = await scaled(art(name), 1);
+      if (flip) input = await sharp(input).flop().toBuffer();
+      return at(input, x, y, ox, oy);
+    };
+    const behind = [await tiled('shaft-wall', wall.x, wall.y, wall.w, wall.h)];
+    for (const d of decor.filter((d) => !d.front)) behind.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+    if (frontLook) {
+      const f = frontLook;
+      behind.push(await tiled('shaft-wall', f.wall.x, f.wall.y, f.wall.w, f.wall.h));
+      for (const d of f.decor.filter((d) => !d.front)) behind.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+      const w = (await sizeOf('shaft-pillar')).w;
+      for (const p of f.pillars) {
+        behind.push(await tiled('shaft-pillar', p.x - w / 2, p.top, w, p.bottom - p.footH - p.top));
+        behind.push(await piece('shaft-pillar-foot', p.x, p.bottom, 0.5, 1));
+      }
+      if (existsSync(art('shaft-door-arch'))) for (const name of ['shaft-door-dark', 'shaft-door-arch']) behind.push(await piece(name, f.door.x, f.door.bottom, 0.5, 1));
+      for (const d of f.decor.filter((d) => d.front)) behind.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+    }
+    comps.splice(firstTile, 0, ...behind);
+    const pillarW = (await sizeOf('shaft-pillar')).w;
+    comps.push(await tiled('shaft-beam-middle', beam.middle.x, beam.y, beam.middle.w, (await sizeOf('shaft-beam-middle')).h));
+    comps.push(await piece('shaft-beam-left', beam.left, beam.y, 0, 0), await piece('shaft-beam-right', beam.right, beam.y, 0, 0));
+    for (const p of pillars) {
+      comps.push(await tiled('shaft-pillar', p.x - pillarW / 2, p.top, pillarW, p.bottom - p.footH - p.top));
+      comps.push(await piece('shaft-pillar-foot', p.x, p.bottom, 0.5, 1));
+    }
+    for (const shelf of shelves) comps.push(await piece('shaft-shelf', shelf.x + shelf.w / 2, shelf.y, 0.5, 0));
+    for (const d of decor.filter((d) => d.front)) comps.push(await piece(d.name, d.x, d.y, 0.5, 0, d.flip));
+    const raft = level.floats.find((f) => f.pool === level.shaft.pool && f.steer);
+    const deckTop = Math.min(level.pools[level.shaft.pool].surface * TILE, raft.aground !== undefined ? (raft.aground - 1) * TILE : Infinity);
+    comps.push(await piece('shaft-raft', (raft.from + raft.to + 1) / 2 * TILE, deckTop - 2, 0.5, 0));
+    // The door, shut (as it is once he's in), and the pipe: the owner's, or stand-ins.
+    const { door, pipe } = level.shaft;
+    if (door && existsSync(art('shaft-door-arch'))) {
+      const x = (door.cols[0] + door.cols[1] + 1) / 2 * TILE, bottom = (door.rows[1] + 1) * TILE;
+      for (const name of ['shaft-door-leaf', 'shaft-door-arch']) comps.push(await piece(name, x, bottom, 0.5, 1));
+    } else if (door && existsSync(art('gate-door'))) {
+      const h = (door.rows[1] - door.rows[0] + 1) * TILE;
+      const own = (await sizeOf('gate-door')).h;
+      comps.push(await at(await scaled(art('gate-door'), Math.min(1, h / own)), (door.cols[0] + door.cols[1] + 1) / 2 * TILE, (door.rows[1] + 1) * TILE, 0.5, 1));
+    }
+    // Rocco's and his helpers' way (as AdventureRisingShaft.makeWay draws it): the stone pile on
+    // their balcony.
+    if (level.shaft.ratsBalcony) {
+      const way = shaftWay(level.shaft, TILE, (await sizeOf('shaft-pillar')).w);
+      for (const [dx, big] of [[-34, true], [16, true], [-8, false]]) comps.push(await piece(big ? 'shaft-stone-big' : 'shaft-stone-small', way.pile.x + dx, way.pile.y, 0.5, 1));
+    }
+    // The balconies, Pix's and Rocco's (as AdventureRisingShaft.makeBalcony lays them): the pillar's
+    // foot stones, side by side; their corbels are left out here.
+    const block = await sizeOf('shaft-pillar-foot');
+    for (const deck of [level.shaft.balcony, level.shaft.ratsBalcony]) {
+      const stones = deck && shaftBalcony(level.shaft, TILE, (await sizeOf('shaft-pillar')).w, block.w, deck);
+      if (stones) for (const x of stones.blocks) comps.push(await piece('shaft-pillar-foot', x, stones.y, 0, 0));
+    }
+    // Rocco's balloon, tied off his balcony's end (as AdventureRoccoBalloon lays it): its rope left out here.
+    const { balloon } = level.shaft;
+    if (balloon && existsSync(art('rocco-balloon'))) comps.push(await piece('rocco-balloon', balloon.col * TILE - SHAFT_FIT.balloon.rimX, balloon.row * TILE - SHAFT_FIT.balloon.rimY, 0, 0));
+    if (pipe && existsSync(art('shaft-pipe-bend'))) {
+      // As the game lays it (AdventureRisingShaft.makePipe): one piece, the bend, out of the pillar.
+      const at = shaftPipe(level.shaft, { 'shaft-pillar': await sizeOf('shaft-pillar'), 'shaft-pipe-bend': await sizeOf('shaft-pipe-bend') }, TILE, SHAFT_FIT);
+      comps.push(await piece('shaft-pipe-bend', at.bend.x, at.bend.y, 0, 0, at.flip));
+      // Sidi's lever, as AdventureSidiJobs draws it (its bracket left out here): on its cell's floor.
+      const lever = (level.sidi?.jobs ?? []).find((j) => j.kind === 'lever' && j.starts === 'shaft');
+      if (lever && existsSync(art('lever-off'))) comps.push(await piece('lever-off', (lever.col + 0.5) * TILE, (lever.row + 1) * TILE, 0.5, 1));
+    } else if (pipe) {
+      const mx = (pipe.col + 0.5) * TILE, y = pipe.row * TILE, from = level.shaft.pillars.right.cols[0] * TILE + 20;
+      comps.push(svg(`<path d="M${px(from / TILE)} ${px(y / TILE)} H${px(mx / TILE)} V${px((y + 40) / TILE)}" fill="none" stroke="#4a4f57" stroke-width="${Math.max(3, 28 * SCALE)}"/>`));
+    }
+  }
+  comps.push(svg(`<rect x="${px((c0 + c1) / 2)}" y="${px(beamRow - 1.5)}" width="${px(1)}" height="${px(1.5)}" rx="4" fill="#5d2f7a"/>`
+    + `<line x1="${px(c0)}" y1="${px(top)}" x2="${px(c1 + 1)}" y2="${px(top)}" stroke="#7fe3dc" stroke-width="3" stroke-dasharray="6 4"/>`));
 }
 for (const lever of level.levers ?? []) {
   if (existsSync(art('lever-off'))) comps.push(await at(await scaled(art('lever-off'), 1), lever.col * TILE + TILE / 2, (lever.row + 1) * TILE, 0.5, 1));
@@ -247,6 +379,53 @@ for (const bridge of level.drawbridges ?? []) {
   const faint = await sharp(plank).composite([{ input: Buffer.from([255, 255, 255, 115]), raw: { width: 1, height: 1, channels: 4 }, tile: true, blend: 'dest-in' }]).png().toBuffer();
   for (const { col, row } of drawbridgeCells(bridge)) comps.push({ input: bridge.switch ? faint : plank, left: col * CELL, top: row * CELL });
   if (bridge.switch) comps.push({ input: await sharp(art('switch-off')).resize(CELL, CELL).toBuffer(), left: bridge.switch.col * CELL, top: bridge.switch.row * CELL });
+}
+// Ropes (data/adventure/ropes.js): each post at its size in the game, and the rope between them
+// resting, in the rope's colours, in pieces where it's broken; its obstacles marked: a thorny knot (a
+// spiked ring), a low branch (a brown bough down to its tip over the rope).
+for (const rope of level.ropes ?? []) {
+  const span = ropeSpan(rope, level.world);
+  for (const [i, [col, row, kind]] of [rope.from, rope.to].sort((a, b) => a[0] - b[0]).entries()) {
+    const post = ropePost(level.world, kind);
+    if (!post) continue;
+    const picture = await sharp(art(post.picture)).resize({ height: Math.round(post.h * SCALE) }).flop(i === 1 && !post.wrap).png().toBuffer();
+    const { width, height } = await sharp(picture).metadata();
+    comps.push({ input: picture, left: Math.round((col + 0.5) * CELL - width / 2), top: Math.round((row + 1) * CELL - height) });
+  }
+  const obstacles = ropeObstacles(rope);
+  const path = ropePieces(span, obstacles).map((piece) => piecePoints(span, 0, 0, piece, ROPE_OBSTACLES.gap).map(({ x, y }, i) => `${i ? 'L' : 'M'}${(x * SCALE).toFixed(1)} ${(y * SCALE).toFixed(1)}`).join(' ')).join(' ');
+  const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+  const width = Math.max(2, ROPE.thickness * SCALE);
+  const knots = obstacles.knots.map((x) => {
+    const cx = x * SCALE, cy = restY(span, x) * SCALE, r = (ROPE_OBSTACLES.knot.size / 2) * SCALE;
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#3a2414" stroke-width="${Math.max(2, r * 0.5)}" stroke-dasharray="${Math.max(1.5, r * 0.4)} ${Math.max(1, r * 0.25)}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.55}" fill="${hex(ROPE.colours.base)}" stroke="#3a2414"/>`;
+  }).join('');
+  const B = ROPE_OBSTACLES.branch;
+  const branches = obstacles.branches.map((x) => {
+    const tip = (restY(span, x) - B.clear) * SCALE;
+    return `<path d="M${x * SCALE} ${tip} L${(x - 6) * SCALE} ${tip - B.tall * SCALE}" stroke="#5a3418" stroke-width="${Math.max(3, 28 * SCALE)}" stroke-linecap="round"/><circle cx="${x * SCALE}" cy="${tip}" r="${Math.max(2, 8 * SCALE)}" fill="#c4462a"/>`;
+  }).join('');
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${branches}<path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/>${knots}</svg>`), left: 0, top: 0 });
+}
+// Swinging ropes (data/adventure/swings.js): each beam, its rope hanging straight down, faint copies
+// at both ends of its swing, and the arc its end swings through.
+for (const def of level.swings ?? []) {
+  const sw = swingOf(def, TILE);
+  const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+  const p = (pt) => `${(pt.x * SCALE).toFixed(1)} ${(pt.y * SCALE).toFixed(1)}`;
+  const line = (a, alpha) => `<path d="M${p(sw)} L${p(pointOn(sw, a, sw.length))}" stroke="${hex(ROPE.colours.base)}" stroke-opacity="${alpha}" stroke-width="${Math.max(2, ROPE.thickness * SCALE)}" stroke-linecap="round"/>`;
+  const arc = Array.from({ length: 31 }, (_, i) => pointOn(sw, -sw.amplitude + (2 * sw.amplitude * i) / 30, sw.length)).map((pt, i) => `${i ? 'L' : 'M'}${p(pt)}`).join(' ');
+  const { beam } = SWING;
+  const beamSvg = `<rect x="${(sw.x - beam.w / 2) * SCALE}" y="${(sw.y - beam.h) * SCALE}" width="${beam.w * SCALE}" height="${beam.h * SCALE}" rx="${4 * SCALE}" fill="${hex(beam.wood)}" stroke="${hex(beam.bark)}"/>`;
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="${arc}" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="${Math.max(1.5, 4 * SCALE)}" stroke-dasharray="${6 * SCALE} ${5 * SCALE}"/>${line(-sw.amplitude, 0.35)}${line(sw.amplitude, 0.35)}${line(0, 1)}${beamSvg}</svg>`), left: 0, top: 0 });
+}
+// The owl's fight places (data/adventure/owl.js, OWL_FIGHT): the screen the camera holds while it
+// fights, outlined (dashed), as nothing in the level marks it.
+for (const { left, right } of level.owl?.fights ?? []) {
+  const floor = level.map.findIndex((row) => row[Math.floor((left + right) / 2)] === '#');
+  const top = floor * CELL - OWL_FIGHT.frame.above * SCALE, h = (OWL_FIGHT.frame.above + OWL_FIGHT.frame.below) * SCALE;
+  const frame = `<rect x="${left * CELL}" y="${Math.max(0, top)}" width="${(right - left + 1) * CELL}" height="${h}" fill="none" stroke="#3a3f48" stroke-width="2" stroke-dasharray="6 4"/>`;
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${frame}</svg>`), left: 0, top: 0 });
 }
 
 const ICON = {
@@ -346,6 +525,9 @@ for (const trap of level.traps ?? []) {
     await dots(x + facing * r.height * 0.4, mouthY, x + facing * (r.height * 0.4 + r.dartRange), mouthY, '#ffe040');
   } else if (trap.kind === 'mushroom') {
     await placeAt(await image(art(r.calm)), x, trap.row);
+  } else if (r.frames) {
+    // A biting trap (the angry flower, the angry mushroom): its first calm frame.
+    await placeAt(await image(art(r.frames[r.order.calm[0]])), x, trap.row);
   } else if (trap.kind === 'guardian') {
     // His body awake, and each arm turned to hang its chain straight down, with its chain and ball.
     const geo = guardianGeometry(trap, r);
@@ -404,6 +586,28 @@ for (const { col, row, width = 3, across = 0, up = 0, picture } of level.movers 
   else for (let w = 0; w < width; w++) comps.push({ input: plank, left: Math.round((col + w) * CELL), top: Math.round(row * CELL) });
   const x0 = (col + width / 2) * CELL, y0 = (row + 0.5) * CELL, x1 = x0 + across * CELL, y1 = y0 - up * CELL;
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}"><path d="M${x0} ${y0} L${x1} ${y1}" stroke="#ffe066" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${x1}" cy="${y1}" r="3" fill="#ffe066"/></svg>`), left: 0, top: 0 });
+}
+// Floating bridges (systems/adventure/pools.js floats): planks on their pool's first water, and faint
+// at each later stage's, where the levers lift them.
+// A raft (a float with rocks) is drawn where it starts, solid, and faint where it stops at each stage,
+// a dotted line along its way.
+for (const float of (level.floats ?? []).filter((f) => f.rocks)) {
+  const def = level.pools[float.pool], w = float.to - float.from + 1;
+  [def.surface, ...(def.stages ?? [])].forEach((surface, i) => {
+    const { to } = raftReach(float, surface, TILE);
+    const deck = (alpha) => Buffer.from(`<svg width="${Math.round(w * CELL)}" height="${Math.round(CELL / 3)}"><rect width="100%" height="100%" fill="#9a6233" fill-opacity="${alpha}" stroke="#5a3417" stroke-width="1"/></svg>`);
+    const y = Math.round(surface * CELL);
+    if (i === 0) comps.push({ input: deck(1), left: Math.round(float.from * CELL), top: y });
+    comps.push({ input: deck(0.45), left: Math.round((to - w + 1) * CELL), top: y });
+    comps.push({ input: Buffer.from(`<svg width="${Math.round((to - float.from + 1) * CELL)}" height="3"><line x1="0" y1="1.5" x2="100%" y2="1.5" stroke="#ffe066" stroke-width="2" stroke-dasharray="4 3"/></svg>`), left: Math.round(float.from * CELL), top: y - 4 });
+  });
+}
+for (const { from, to, pool } of (level.floats ?? []).filter((f) => !f.rocks && !(f.steer && shaftLook))) {
+  const def = level.pools[pool];
+  [def.surface, ...(def.stages ?? [])].forEach((surface, i) => {
+    const deck = Buffer.from(`<svg width="${Math.round((to - from + 1) * CELL)}" height="${Math.round(CELL / 3)}"><rect width="100%" height="100%" fill="#9a6233" fill-opacity="${i ? 0.35 : 1}" stroke="#5a3417" stroke-width="1"/></svg>`);
+    comps.push({ input: deck, left: Math.round(from * CELL), top: Math.round(surface * CELL) }); // its deck on the surface row's top (FLOAT)
+  });
 }
 // Water wheels: the rim, spokes to the seats, and each seat where it starts, its top on the rim.
 for (const options of millArt ? [] : level.wheels ?? []) {

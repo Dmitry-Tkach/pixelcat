@@ -11,6 +11,9 @@ export const ADVENTURE_CHARACTERS = [ADVENTURE_HERO.character, ADVENTURE_HERO.ar
 // The adventure's boot scene, on its page (adventure.html): loads only the adventure's art and its
 // battle cats, then opens its home screen. While developing:
 //   ?boss=troll1   goes straight to a boss's test arena
+//   ?sidi          goes straight to Sidi's test level (data/adventure/sidiTest.js)
+//   ?biters        goes straight to the biting traps' test level (data/adventure/bitersTest.js)
+//   ?swings        goes straight to the swinging ropes' test level (data/adventure/swingsTest.js)
 //   ?adventure     goes straight to the first level
 export class AdventureBootScene extends Phaser.Scene {
   constructor() {

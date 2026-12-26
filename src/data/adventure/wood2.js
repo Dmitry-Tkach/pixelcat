@@ -38,17 +38,21 @@ level.put(2, 35, '@').put(4, 35, '>').put(7, 35, 'B')
   .put(27, 35, 'b');
 
 // ----- 2. The Little Wheel: a small wheel turning in a dry dip, under a cliff too high to jump. Its
-// top seat is the only way up. A fall lands in the dip, and he climbs out to try again. Two of its
+// top seat is the only way up. Thorns line the dip's floor (the owner: fall off a mill and something
+// must be at the bottom; the river does it under the others): a fall on them costs a heart and sends
+// him back to the checkpoint, as the river does (pitThorns, below), not a hit and more thorns. Two of its
 // seats are rotten: they look like the rest, but break under him, gone for good
 // (systems/adventure/wheels.js), so rotten seats are met first here, safely. Every wheel has two. A step in
 // the dip, level with the hub, teaches the hub: shoot it, and the wheel turns the other way.
 const LITTLE = { radius: 3, seats: 4, periodMs: 10000 };
+const DIP_THORNS = { from: 34, to: 42, row: 38 }; // the dip's floor, past the step
 level.ground(31, 42, 39) // the dip, three cells down
-  .wheel(38, 34, { ...LITTLE, broken: [1, 3] }) // rotten seats, met first where a fall costs nothing
+  .wheel(38, 34, { ...LITTLE, broken: [1, 3] }) // rotten seats, met first here
   // A step in the dip, level with the hub: from it he can shoot the hub, and see the wheel turn
-  // back, where a mistake costs nothing. (It's too low to reach the cliff from.)
+  // back. (It's too low to reach the cliff from.)
   .ground(31, 33, 34)
   .coins(37, 39, 29) // over the top seat
+  .thorns(DIP_THORNS.from, DIP_THORNS.to, DIP_THORNS.row)
   .ground(43, 54, CLIFF);
 
 // ----- 3. The Waterfall Wheel: the painting's big wheel, over the river. From the cliff onto a
@@ -106,8 +110,8 @@ level.put(120, 27, 'C').put(119, 27, 'g') // he patrols into the mace's swing: l
 // turning the other way, and a dart idol on a rock between them firing across the second wheel's
 // low seats: the cat lands on it and is carried down through the darts. Three answers: from the
 // first wheel, shoot the second's hub to turn it back, and ride up and over the top, clear of the
-// darts but under the blaster; freeze the idol from behind it (the crate by the checkpoint); or ride
-// through, jumping the darts. A blaster on a rock in the waterfall fires on the wheels' upper
+// darts but under the elf archer; freeze the idol from behind it (the crate by the checkpoint); or ride
+// through, jumping the darts. An elf archer on a rock in the waterfall shoots at the wheels' upper
 // halves; the rock is also a higher way across. A heart by the checkpoint, for the hardest part.
 // Then a small wheel lifts him to the cliff.
 level.ground(150, 153, CLIFF).put(151, 27, 'C').put(152, 27, '+').put(153, 27, 'f')
@@ -115,11 +119,11 @@ level.ground(150, 153, CLIFF).put(151, 27, 'C').put(152, 27, '+').put(153, 27, '
   .wheel(159, 30, { dir: 1, broken: [2, 5] })
   .wheel(172, 30, { dir: -1, seats: 4, periodMs: 11000, broken: [1, 3] })
   .island(165, 166, 33).trap('idol', 166, 32, { facing: 1 }) // its darts cross the second wheel's low seats
-  .island(165, 167, 22).put(166, 21, '1').coins(165, 166, 29)
+  .island(165, 167, 22).put(166, 21, '5').coins(165, 166, 29)
   .wheel(181, 27, { ...LITTLE, dir: 1, broken: [0, 2] });
 
 // ----- 7. Portal Cliff: a checkpoint on the cliff, a goon, a crusher over the path, and a last small
-// wheel lifting him to the portal, under a ray gun's fire. Under the cliff, at the river, a cave with the silver chest
+// wheel lifting him to the portal, under an elf archer's arrows. Under the cliff, at the river, a cave with the silver chest
 // and a crystal, four cells high with a ledge in front, reached by dropping off the small wheel's
 // lowest seat. (The owner's waterfall will hide it.)
 level.ground(186, COLS - 1, 23)
@@ -130,7 +134,7 @@ level.ground(186, COLS - 1, 23)
   .trap('crusher', 193, 15) // the last hazard before the wheel
   .wheel(199, 18, { ...LITTLE, dir: 1, broken: [1, 3] })
   .island(204, 209, 16).put(206, 15, 'E') // clear of the wheel's seats, with room for the portal's flame posts
-  .put(209, 15, '2'); // a ray gun firing on the last wheel's top as he climbs: shoot back from the top seat
+  .put(209, 15, '5'); // an elf archer shooting at the last wheel's top as he climbs: shoot back from the top seat
 
 export const WOOD_MILL_LEVEL = {
   id: 'wood-2',
@@ -141,7 +145,11 @@ export const WOOD_MILL_LEVEL = {
   hint: 'Mill Falls\nRide the wheels: shoot a green hub to turn it back',
   // Water in the river's gaps, its surface a row under the bank (data/adventure/water.js).
   water: { row: FLOOR + 1 },
+  // The forest by its falls, under the music, all through the level (the owner's, 2026-12-24;
+  // data/adventure/recordings.js ADVENTURE_SOUNDS).
+  ambience: 'forestFalls',
   map: level.rows(),
+  pitThorns: level.pitThorns(), // the little wheel's dip (section 2)
   movers: level.movers(),
   wheels: level.wheels(),
   traps: level.traps(),

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cat preview</title>
+  <style>
+    body { margin: 0; background: #1d140f; color: #f6ead8; font: 15px/1.4 system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: 1280px; }
+    button { background: #6b3f1d; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
+    button.on { background: #e0782a; }
+    button.new { box-shadow: 0 0 0 2px #ffd24a inset; }
+    canvas { width: min(1280px, 96vw); aspect-ratio: 16 / 9; border-radius: 10px; background: #2a1c14; }
+    label { display: flex; gap: 6px; align-items: center; }
+    small { opacity: 0.75; }
+  </style>
+</head>
+<body>
+  <div class="bar"><b>Move:</b> <span class="bar" id="moves"></span></div>
+  <div class="bar">
+    <label>Look <select id="look"><option value="pawsCat">Bare paws</option><option value="pawsCatArmed">With the minigun</option></select></label>
+    <label>Speed <input id="speed" type="range" min="0.1" max="1.5" step="0.05" value="1"> <span id="speedText"></span></label>
+    <label>Size <input id="size" type="range" min="0.4" max="1" step="0.05" value="1"> <span id="sizeText"></span></label>
+    <label>Frames <input id="from" type="number" min="1" value="1" style="width:4em"> to <input id="to" type="number" min="1" value="1" style="width:4em"></label>
+    <button id="all">All frames</button>
+    <button id="glasses" class="new">Sunglasses part</button>
+    <button id="pause">Pause</button>
+    <button id="step">Next frame</button>
+    <span id="status"></span>
+  </div>
+  <canvas id="view" width="1280" height="720"></canvas>
+  <small>The Adventure Paws cat's moves (data/adventure/heroes.js), at the game's speed, on the Autumn forest. The new moves have a yellow edge. Moves played once in the game repeat here after a short pause.</small>
+  <script type="module" src="/src/pages/catPreview.js"></script>
+</body>
+</html>

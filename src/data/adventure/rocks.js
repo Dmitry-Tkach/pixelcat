@@ -4,11 +4,15 @@
 // waterline), corners where the edges turn, and decoration scattered over it so it never looks
 // repeated. Each piece is drawn bigger than it's shown, so it's always sharp.
 //
-// A level lists its rocks as rocks: [{ parts, foot }]:
+// A level lists its rocks as rocks: [{ parts, foot, look }]:
 //   parts: [{ cols: [from, to], rows: [from, to] }]: the rock's shape, as boxes of cells, joined
 //     into one (a stepped cliff is a box for each step, all down to the same foot);
 //   foot: 'water' for wet stones along its bottom (it stands in water), else nothing there (its foot
 //     is hidden behind the ground).
+//   front: true to stand in front of a set piece drawn behind the ground (the Grand Dam: the Hidden
+//     Dam's rocks in its valley), at ROCK.frontDepth.
+//   look: 'rune' for the owner's rune stone (RUNE_STONE) in place of the kit: a standing stone, for
+//     the Storm Owl to crash into in its fights (it cracks as it does).
 // Rocks are scenery: the cat passes in front of them. What he stands on is the map.
 
 // How the kit's pictures line up. The tool that cuts them (tools/adventure-rock-kit.mjs) measures
@@ -24,7 +28,7 @@
 // cap: px of the side strip's start, cut as its own piece with its top faded in, so a side grows out
 // from under its corner with no line. inset: px the fill stops short of the rock's outline, where
 // the edge pieces draw it, so the fill's straight edge never shows.
-export const ROCK = { lip: 40, out: 70, sink: 8, fade: 64, cap: 120, inset: 24, depth: 1.59 }; // depth: behind the waterfalls (1.6) and the ground
+export const ROCK = { lip: 40, out: 70, sink: 8, fade: 64, cap: 120, inset: 24, depth: 1.59, frontDepth: 1.985 }; // depth: behind the waterfalls (1.6) and the ground; frontDepth: in front of the Grand Dam (1.98), still behind the ground (2)
 
 // The pictures, by name in the world's art.
 export const ROCK_ART = {
@@ -74,3 +78,15 @@ export const rockKitArt = (world) => {
   const kit = ROCK_KITS[world];
   return kit ? [ROCK_ART.fill, ROCK_ART.sideCap, ...[kit.edges, kit.sides, kit.decoration].flatMap(({ pieces }) => pieces.flat())] : [];
 };
+
+// The owner's rune stone (2026-11-29: "better for the owl's crash"), prepared by
+// tools/adventure-rune-stone.mjs into `path` (rune-stone.json: its pictures' sizes, feet and chunks):
+// whole, cracked once the owl has crashed into it, and the chunks that fly off it then. It stands on
+// the rock's foot, in the middle of its columns, sunk `sink` px into the ground, at `scale` of its
+// drawn size (never bigger); in front of the ground's back, as the kit (ROCK.depth). Its chunks fly
+// off (px a second, up and away from the owl), fall (px a second, each second), spin, and fade.
+export const RUNE_STONE = {
+  path: 'assets/adventure/autumn/rune-stone', scale: 0.78, sink: 6,
+  chunks: { up: 420, away: 260, fall: 1400, spin: 6, lifeMs: 900 },
+};
+export const runeStoneKey = (name) => `rune-stone-${name}`;

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fallStep } from './dartFlight.js';
 import { ONE_WAY, TILE } from '../adventureMap.js';
 import { landsFromAbove, staysOn } from '../adventurePlatformLanding.js';
 import {
@@ -7,11 +8,13 @@ import {
 } from './trapLogic.js';
 import { TRAP_FREEZE, canFreezeTrap, frostAfterHit, frozenBallBlock } from '../../data/adventure/freeze.js';
 import { freezeTrap, updateTrapIce } from './trapIce.js';
-import { SPORE_BUD, budAfter, budTexture } from './sporeBuds.js';
+import { AdventureBiters } from './AdventureBiters.js';
+import { AdventureStoneVoice } from './AdventureStoneVoice.js';
 import { BIRD, birdHome } from '../../data/adventure/birds.js';
 
 // Builds a level's moving traps (data/adventure/traps.js) and moves them each frame, while play is
-// on: the swinging mace, the stone crusher, the dart idol and the bounce mushroom. The rules are in
+// on: the swinging mace, the stone crusher, the dart idol, the bounce mushroom, and the biting
+// angry flower and angry mushroom (AdventureBiters.js). The rules are in
 // systems/adventure/trapLogic.js. Each trap's timing is offset by its column, so two of a kind
 // don't move in step.
 // The crusher and the idol are solid: he can stand on them (addColliders). The crusher carries him
@@ -48,13 +51,15 @@ export class AdventureTraps {
     this.iceBodies = scene.physics.add.staticGroup(); // frozen maces' balls, to stand on
     this.shotList = null; // the cat's rounds in flight (watchShots)
     if (!rules) return;
+    // The biting traps, the angry flowers and mushrooms (AdventureBiters.js).
+    this.biters = new AdventureBiters(scene, rules, traps, (name) => this.art(name), hurt, knockOut);
     for (const trap of traps) {
       const x = trap.col * TILE + TILE / 2, feet = (trap.row + 1) * TILE;
       const offset = (trap.col * 397) % 10000; // ms: so traps of a kind don't move in step
       if (trap.kind === 'mace') this.buildMace(trap, x, feet, offset);
       if (trap.kind === 'crusher') this.buildCrusher(trap, x, offset);
       if (trap.kind === 'idol') this.buildIdol(trap, x, feet, offset);
-      if (trap.kind === 'mushroom') this.buildMushroom(x, feet, trap.bud);
+      if (trap.kind === 'mushroom') this.buildMushroom(x, feet);
       if (trap.kind === 'guardian') this.buildGuardian(trap);
     }
   }
@@ -213,7 +218,7 @@ export class AdventureTraps {
     // His stone is solid: he can't be passed through, stood beside, or got over.
     const solid = guardianSolid(trap, r);
     this.idolBodies.add(this.scene.add.zone((solid.left + solid.right) / 2, (solid.top + solid.bottom) / 2, solid.right - solid.left, solid.bottom - solid.top));
-    this.guardians.push({ body, awake, arms, woke: false, rules: r, fire: this.buildGuardianFire(trap, r), firePhase: 'idle' });
+    this.guardians.push({ body, awake, arms, woke: false, rules: r, fire: this.buildGuardianFire(trap, r), firePhase: 'idle', voice: new AdventureStoneVoice(this.scene, r.sounds) });
   }
 
   // His mouth fire: a glow at his mouth and on the path where it will land, then a pouring stream of
@@ -264,7 +269,12 @@ export class AdventureTraps {
       fire.sparkMs = 90;
       fire.sparks.explode(4);
     }
-    if (rectsTouch(fire.column, catRect)) this.hurt(fire.column.x);
+    if (rectsTouch(fire.column, catRect)) this.guardianHits(guardian, fire.column.x);
+  }
+
+  // The guardian hits the cat, with a mace or his fire: and if it cost a heart, he laughs.
+  guardianHits(guardian, fromX) {
+    guardian.voice.hits(this.hurt, fromX);
   }
 
   // He wakes the first time he's well in view: he lights up and roars, the ground shakes, and his
@@ -276,7 +286,8 @@ export class AdventureTraps {
       guardian.woke = true;
       this.scene.tweens.add({ targets: awake, alpha: 1, duration: r.wakeMs });
       this.scene.cameras.main.shake(500, 0.008);
-      this.scene.audio.playSfx(r.sounds.roar);
+      guardian.voice.roar();
+      guardian.voice.startMusic();
       this.scene.effects.dust(body.x - body.width * 0.3, body.y, 8);
       this.scene.effects.dust(body.x + body.width * 0.3, body.y, 8);
     }
@@ -297,7 +308,7 @@ export class AdventureTraps {
         a.phase = phase;
       }
       const reach = r.hitShare * r.ballHeight;
-      if (circleHitsRect(ball, reach, catRect)) this.hurt(ball.x);
+      if (circleHitsRect(ball, reach, catRect)) this.guardianHits(guardian, ball.x);
       this.maceHitsEnemies(ball, reach);
     }
   }
@@ -343,55 +354,12 @@ export class AdventureTraps {
     });
   }
 
-  // bud: a spore bud (adventure/sporeBuds.js), closed until a round opens it for a while.
-  buildMushroom(x, feet, bud = false) {
+  buildMushroom(x, feet) {
     const r = this.rules.mushroom;
     const image = this.scene.add.image(x, feet + r.sink, this.art(r.calm)).setOrigin(0.5, 1).setDepth(r.depth);
     // He lands on the cap's top, a little under the picture's top edge (its round dome).
     const mushroom = { image, cap: { x, top: image.y - image.height * r.capTop, half: (image.width * r.capShare) / 2 }, squashMs: 0, rules: r };
-    if (bud) {
-      Object.assign(mushroom, { bud: true, openLeft: 0, feet, x });
-      image.setVisible(false);
-      mushroom.budImage = this.scene.add.image(x, feet + r.sink, budTexture(this.scene)).setOrigin(0.5, 1).setDepth(r.depth);
-    }
     this.mushrooms.push(mushroom);
-  }
-
-  // Where a closed bud is hit.
-  budRect(mushroom) {
-    const { w, h } = SPORE_BUD.body;
-    return { left: mushroom.x - w / 2, right: mushroom.x + w / 2, top: mushroom.feet - h, bottom: mushroom.feet };
-  }
-
-  // A round into a bud opens it, or keeps it open longer.
-  openBud(mushroom) {
-    const wasOpen = mushroom.openLeft > 0;
-    mushroom.openLeft = SPORE_BUD.openMs;
-    mushroom.image.setVisible(true).setX(mushroom.x).setTexture(this.art(mushroom.rules.calm));
-    mushroom.budImage.setVisible(false);
-    if (!wasOpen) {
-      mushroom.image.setScale(0.3);
-      this.scene.tweens.add({ targets: mushroom.image, scale: 1, duration: 220, ease: 'Back.easeOut' });
-      this.sound('bounce', mushroom.x, mushroom.feet);
-    }
-  }
-
-  // Each frame, a bud: counting its open time down, shuddering near the end, closing; closed, it
-  // glows gently. Returns whether it's open (a mushroom to bounce on).
-  updateBud(mushroom, ms) {
-    const { left, open, warning, closed } = budAfter(mushroom.openLeft, ms);
-    mushroom.openLeft = left;
-    if (closed) {
-      mushroom.image.setVisible(false);
-      mushroom.budImage.setVisible(true);
-    }
-    if (open) {
-      mushroom.image.setX(mushroom.x + (warning ? Phaser.Math.FloatBetween(-SPORE_BUD.shudderPx, SPORE_BUD.shudderPx) : 0));
-      return true;
-    }
-    const pulse = 0.5 + 0.5 * Math.sin((this.scene.time.now * 2 * Math.PI) / SPORE_BUD.pulseMs);
-    mushroom.budImage.setTint(Phaser.Display.Color.GetColor(200 + 55 * pulse, 255, 200 + 55 * pulse));
-    return false;
   }
 
   // The cat stands on the crushers and idols, and enemies walk into the idols. canLand(): whether he
@@ -399,6 +367,7 @@ export class AdventureTraps {
   // still bodies, so on a crusher he's told he's standing, to jump.
   addColliders(cat, enemies, canLand) {
     this.enemies = enemies;
+    this.biters?.addColliders(cat, enemies, canLand);
     this.scene.physics.add.collider(cat, this.idolBodies);
     this.scene.physics.add.collider(enemies, this.idolBodies);
     this.scene.physics.add.collider(cat, this.crusherBodies, (cat_, image) => {
@@ -433,17 +402,11 @@ export class AdventureTraps {
   }
 
   // A freeze round that reaches a small trap frosts it, freezing it once it has had enough, and is
-  // spent. Into one already frozen, it makes the ice last again. Any round into a spore bud opens it.
+  // spent. Into one already frozen, it makes the ice last again.
   freezeShots() {
     if (!this.shotList) return;
     for (const shot of this.shotList().slice()) {
       if (!shot.active) continue;
-      const bud = this.mushrooms.find((m) => m.bud && m.openLeft === 0 && rectsTouch(this.budRect(m), { left: shot.x - SHOT_HALF, right: shot.x + SHOT_HALF, top: shot.y - SHOT_HALF, bottom: shot.y + SHOT_HALF }));
-      if (bud) {
-        this.openBud(bud);
-        this.shotLanded(shot);
-        continue;
-      }
       if (!shot.ammo?.freeze) continue;
       const at = { left: shot.x - SHOT_HALF, right: shot.x + SHOT_HALF, top: shot.y - SHOT_HALF, bottom: shot.y + SHOT_HALF };
       const hit = this.freezableTraps().find(({ rect, hitRect = rect }) => rectsTouch(hitRect, at));
@@ -544,6 +507,7 @@ export class AdventureTraps {
     this.updateDarts(ms, catRect);
     for (const mushroom of this.mushrooms) this.updateMushroom(mushroom, ms, cat);
     for (const guardian of this.guardians) this.updateGuardian(guardian, ms, cat, catRect);
+    this.biters?.update(ms, cat, catRect);
     this.prevBottom = body.bottom;
   }
 
@@ -618,6 +582,7 @@ export class AdventureTraps {
     const { tiles } = this.layout;
     this.darts = this.darts.filter((dart) => {
       const { image, rules: r } = dart;
+      if (dart.spent) return this.fallDart(dart, ms);
       image.x += (dart.vx * ms) / 1000;
       const tip = image.x + Math.sign(dart.vx) * (image.width / 2);
       const tile = tiles[Math.floor(image.y / TILE)]?.[Math.floor(tip / TILE)] ?? -1;
@@ -631,16 +596,32 @@ export class AdventureTraps {
         return false;
       }
       if (Math.abs(image.x - dart.from) > r.dartRange) {
-        // Out of steam: it fades as it drops away.
-        this.scene.tweens.add({ targets: image, y: image.y + 60, alpha: 0, angle: Math.sign(dart.vx) * 40, duration: 300, onComplete: () => image.destroy() });
-        return false;
+        // Out of steam: it falls away in a curve, harmless now.
+        dart.spent = { vy: 0, ms: 0 };
       }
       return true;
     });
   }
 
+  // A spent dart, falling away (systems/adventure/dartFlight.js) and fading, until it's gone or
+  // strikes the ground.
+  fallDart(dart, ms) {
+    const { image, rules: r, spent } = dart;
+    const at = fallStep({ x: image.x, y: image.y, vx: dart.vx, vy: spent.vy }, ms, r.dartFall);
+    dart.vx = at.vx;
+    spent.vy = at.vy;
+    spent.ms += ms;
+    image.setPosition(at.x, at.y).setRotation(at.angle).setAlpha(Math.max(0, 1 - spent.ms / r.dartFall.fadeMs));
+    const tile = this.layout.tiles[Math.floor(at.y / TILE)]?.[Math.floor(at.x / TILE)] ?? -1;
+    if (tile >= 0) this.scene.effects.impact(at.x, at.y, 0.3);
+    if (tile >= 0 || spent.ms >= r.dartFall.fadeMs) {
+      image.destroy();
+      return false;
+    }
+    return true;
+  }
+
   updateMushroom(mushroom, ms, cat) {
-    if (mushroom.bud && !this.updateBud(mushroom, ms)) return; // a closed bud: nothing to bounce on
     const { image, cap, rules: r } = mushroom;
     if (mushroom.squashMs > 0) {
       mushroom.squashMs -= ms;

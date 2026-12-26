@@ -44,12 +44,13 @@ export class AdventureAmbience {
     })) : [];
   }
 
-  // Each frame: the decoration in view sways (out of view, it's left as it is).
+  // Each frame: the decoration in view sways (out of view, it's left as it is), from its `tilt`, if
+  // what it grows on has turned (a falling shelf, AdventureRisingShaft).
   update(time) {
     const view = this.scene.cameras.main.worldView;
     for (const { image, degrees, periodMs, phase } of this.swaying) {
       if (image.x < view.x - 100 || image.x > view.right + 100 || image.y < view.y - 200 || image.y > view.bottom + 200) continue;
-      image.setAngle(degrees * Math.sin((time / periodMs) * Math.PI * 2 + phase));
+      image.setAngle((image.tilt ?? 0) + degrees * Math.sin((time / periodMs) * Math.PI * 2 + phase));
     }
   }
 }

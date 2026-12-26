@@ -198,7 +198,7 @@ describe('leaping fish', () => {
     const level = { map: ['....', '##..'], water: { row: 1 } };
     expect(fishProblems({ ...level, fish: [{ col: 3 }] })).toEqual([]);
     expect(fishProblems({ ...level, fish: [{ col: 0 }] })).toEqual(["fish 1 must leap from open water, not from column 0's ground"]);
-    expect(fishProblems({ map: level.map, fish: [{ col: 3 }] })).toEqual(['fish need water: the level has none']);
+    expect(fishProblems({ map: level.map, fish: [{ col: 3 }] })).toEqual(['fish 1 needs water: the level has none at column 3']);
   });
 });
 

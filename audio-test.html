@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Audio test</title>
+  <style>
+    body { margin: 0; padding: 20px 24px; font: 15px system-ui, sans-serif; background: #1d2433; color: #eef; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 13px; margin: 22px 0 8px; color: #9ab; text-transform: uppercase; letter-spacing: 0.05em; }
+    p { color: #9ab; margin: 0 0 6px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+    button { font: inherit; padding: 6px 12px; border: 1px solid #456; border-radius: 7px; background: #2b3550; color: #eef; cursor: pointer; }
+    button:hover { border-color: #8ab; }
+    button.on { background: #e0752d; border-color: #e0752d; color: #fff; }
+    select, input { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid #456; background: #141a26; color: #eef; }
+    input[type=number] { width: 70px; }
+    .name { min-width: 120px; color: #fff; }
+    .time { font-variant-numeric: tabular-nums; color: #9ab; min-width: 110px; }
+    #sounds button { padding: 4px 9px; font-size: 13px; }
+    #status { position: sticky; top: 0; background: #1d2433; padding: 6px 0; color: #ffd27a; }
+  </style>
+</head>
+<body>
+  <h1>Audio test</h1>
+  <p>The game's own sound code (AudioManager): what plays here plays the same in the game. The music and sound switches are the game's own settings.</p>
+  <div id="status">Click anything to start the sound.</div>
+
+  <h2>Switches</h2>
+  <div class="row">
+    <button id="music">Music: on</button>
+    <button id="sound">Sound: on</button>
+    <button id="pause">Pause</button>
+    <button id="resume">Resume</button>
+    <button id="fade">Fade out (3 s)</button>
+    <button id="stop">Stop all</button>
+  </div>
+
+  <h2>Composed music (the game's synth)</h2>
+  <div class="row">
+    <select id="track"></select>
+    <label>bpm <input id="bpm" type="number" min="60" max="220" value="120"></label>
+    <button id="playTrack">Play</button>
+    <label><input id="danger" type="checkbox"> Danger layer</label>
+  </div>
+
+  <h2>Recorded tunes (looped)</h2>
+  <div id="tunes"></div>
+
+  <h2>Recorded sounds that go on</h2>
+  <div id="ambience"></div>
+
+  <h2>Sound effects</h2>
+  <div class="row"><input id="filter" placeholder="Filter, e.g. owl"></div>
+  <div class="row" id="sounds"></div>
+
+  <script type="module" src="/src/pages/audioTest.js"></script>
+</body>
+</html>

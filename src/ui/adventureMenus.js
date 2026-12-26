@@ -1,9 +1,12 @@
 import { ADVENTURE_LEVELS } from '../data/adventure/index.js';
 import { ADVENTURE_NAME, CREDITS, HOME_ART } from '../data/adventure/home.js';
 import { ADVENTURE_ROADMAP } from '../data/adventure/roadmap.js';
-import { ADVENTURE_KEYS } from './adventureGameMenu.js';
+import { controlsCard } from './adventureControlsCard.js';
+import { TutorialProgress } from '../systems/adventure/tutorialTips.js';
 import { adventureHome } from './adventureHome.js';
 import { adventureRoadmap } from './adventureRoadmap.js';
+import { runStory } from '../systems/adventure/AdventureStoryRun.js';
+import { storyBeforeLevel, storySeen } from '../systems/adventure/storyRun.js';
 
 // Behind the home screen's own pages (settings, credits...), its landscape. The pages are wooden
 // boards (layout 'paws-page', styled in adventure-home.css).
@@ -14,7 +17,7 @@ const PAGE_BACKDROP = `${HOME_ART}/landscape.webp`;
 // the way back to the first page, the choice of games.
 
 // The adventure's home screen, "Adventure Paws" (ui/adventureHome.js): the landscape and its
-// characters, the logo and six wooden buttons.
+// characters, the logo and its wooden buttons.
 export function showAdventureHome(scene) {
   const progress = scene.registry.get('adventureProgress');
   scene.playHomeMusic();
@@ -28,6 +31,7 @@ export function showAdventureHome(scene) {
         // The next level not yet finished, so Play is also "carry on".
         play: () => openAdventure(scene, nextAdventureLevel(progress)),
         levels: () => showAdventureMap(scene),
+        story: () => runStory(scene, (story) => story.scene.start('AdventureMenu', { screen: 'home' })),
         settings: () => showSettings(scene),
         achievements: () => showAchievements(scene),
         credits: () => showCredits(scene),
@@ -39,7 +43,8 @@ export function showAdventureHome(scene) {
 }
 
 // Music and sound on or off, and the keys.
-function showSettings(scene) {
+// tipsAgain: the tips were just reset (the button says so).
+function showSettings(scene, tipsAgain = false) {
   scene.overlay.show({
     title: 'Settings',
     layout: 'paws-page',
@@ -47,6 +52,8 @@ function showSettings(scene) {
     actions: [
       ...scene.soundToggles(() => showSettings(scene)),
       { label: 'How to play', onClick: () => showKeys(scene) },
+      // The tutorial's tips forgotten, so Sidi teaches every key again (data/adventure/tutorial.js).
+      { label: tipsAgain ? 'Tips will show again' : 'Show tips again', onClick: () => { new TutorialProgress().reset(); showSettings(scene, true); } },
       { label: 'Back', primary: true, onClick: () => showAdventureHome(scene) },
     ],
   });
@@ -55,7 +62,7 @@ function showSettings(scene) {
 function showKeys(scene) {
   scene.overlay.show({
     title: 'How to play',
-    message: ADVENTURE_KEYS.join('\n'),
+    content: controlsCard(), // every key, as the tips show them (ui/adventureControlsCard.js)
     layout: 'paws-page',
     backdrop: PAGE_BACKDROP,
     actions: [{ label: 'Back', primary: true, onClick: () => showSettings(scene) }],
@@ -119,8 +126,13 @@ export function showAdventureMap(scene) {
   roadmap.element.querySelector('.roadmap-level.current, .roadmap-back')?.focus({ preventScroll: true });
 }
 
-// Leaves the menus for one of the battle cat's adventure levels.
+// Leaves the menus for one of the battle cat's adventure levels. The first time the first level is
+// opened, the opening story plays before it (systems/adventure/AdventureStoryRun.js).
 export function openAdventure(scene, levelIndex) {
+  if (storyBeforeLevel(levelIndex, storySeen())) {
+    runStory(scene, (story) => story.scene.start('Adventure', { levelIndex }));
+    return;
+  }
   scene.screenFx.cover(() => {
     scene.time.paused = false;
     scene.audio.stopMusic();
