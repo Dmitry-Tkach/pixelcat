@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { BIG_LAND, FREE_MOVE, GAME, MOVEMENT } from '../config/gameConfig.js';
 import { CHARACTERS, animKey, frameKey } from '../data/characters.js';
-import { PLAYER } from '../data/player.js';
 import { SpeedController } from '../systems/SpeedController.js';
 import { outline } from '../ui/Outline.js';
 
@@ -10,9 +9,9 @@ const HIT_MOMENTUM = (FREE_MOVE.HIT_SHARE - FREE_MOVE.START_SHARE) / (1 - FREE_M
 
 // The player character. It runs where it's told, builds momentum, and responds to jump and slide
 // requests.
-// `character` is who plays the cat: the player's choice by default (see data/player.js).
+// `character` is who plays the cat (data/characters.js): the level's hero.
 export class Cat extends Phaser.Physics.Arcade.Sprite {
-  constructor(scene, x, topSpeed, { character = PLAYER, y = GAME.GROUND_Y - 120 } = {}) {
+  constructor(scene, x, topSpeed, { character, y = GAME.GROUND_Y - 120 } = {}) {
     super(scene, x, y, frameKey(character, 'idle', 1));
     this.character = character;
     this.manifest = CHARACTERS[character];

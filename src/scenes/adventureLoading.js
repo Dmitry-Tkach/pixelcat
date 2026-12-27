@@ -23,9 +23,9 @@ import { RUNE_STONE, runeStoneKey } from '../data/adventure/rocks.js';
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
 // data with no loading code. (Its battle cats' frames load through characterLoading.js.)
 
-// Pictures the adventure shares with the runner: the star of the effects (ui/Effects.js), which the
-// troll's dizzy stars use too.
-const SHARED_IMAGES = { star: 'assets/city/star.png' };
+// The star of the effects (ui/Effects.js), which the troll's dizzy stars use too: drawn by the
+// runner's street art once, and kept as it is since the runner moved to legacy/runner.
+const SHARED_IMAGES = { star: 'assets/ui/star.png' };
 
 export function loadAdventureArt(scene) {
   // The home screen and the road map are HTML, not Phaser: their pictures are fetched now, so they

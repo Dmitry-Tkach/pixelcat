@@ -8,7 +8,7 @@ import { startGame, unlockAll } from '../startGame.js';
 import { setUpAdventurePerfPanel } from '../ui/adventurePerfPanel.js';
 import { Progress } from '../systems/Progress.js';
 
-// The adventure's page, adventure.html: "Adventure Paws", with only the adventure's scenes, art and
+// The adventure's page, index.html: "Adventure Paws", with only the adventure's scenes, art and
 // progress. Its menus have a scene of their own (AdventureMenuScene), which draws nothing, so
 // nothing is drawn behind them.
 

@@ -175,7 +175,7 @@ export const WOOD_MILL_LEVEL = {
     { picture: 'mill-stakes', col: 147, row: FLOOR + 1, inWater: true },
     { picture: 'mill-stakes', col: 96, row: FLOOR + 1, inWater: true },
   ],
-  // Places to start at while developing, with /adventure.html?at=<name> (systems/adventure/devPlaces.js).
+  // Places to start at while developing, with /?at=<name> (systems/adventure/devPlaces.js).
   places: {
     bigWheel: { col: 47, row: 27 },
     portal: { col: 188, row: 22 },

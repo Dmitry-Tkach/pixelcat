@@ -1,7 +1,7 @@
 import { ADVENTURE_LEVELS } from '../../data/adventure/index.js';
 
 // While developing, a link can start a level at a named place, to try one part of it without playing
-// up to it: /adventure.html?at=guardian. A level names its places in its `places`
+// up to it: /?at=guardian. A level names its places in its `places`
 // ({ name: { col, row } }, the cell he stands in). Only in development: the built game ignores it.
 
 // The place the link asks for, as { levelIndex, cell }, or null.

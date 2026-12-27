@@ -16,7 +16,7 @@ describe('the project hub', () => {
 
   it('has a shortcut into every place of every level', () => {
     const shortcuts = HUB_PLACES.flatMap((l) => l.items.map((i) => i.url));
-    for (const level of ADVENTURE_LEVELS) for (const place of Object.keys(level.places ?? {})) expect(shortcuts).toContain(`/adventure.html?at=${place}`);
+    for (const level of ADVENTURE_LEVELS) for (const place of Object.keys(level.places ?? {})) expect(shortcuts).toContain(`/?at=${place}`);
   });
 
   it('gives every entry its own id, documents included', () => {

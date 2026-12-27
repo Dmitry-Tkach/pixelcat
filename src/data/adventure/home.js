@@ -60,7 +60,8 @@ export const HOME_BUTTONS = [
   { name: 'settings', action: 'settings', label: 'Settings' },
   { name: 'achievements', action: 'achievements', label: 'Achievements' },
   { name: 'credits', action: 'credits', label: 'Credits' },
-  { name: 'exit', action: 'exit', label: 'Exit' },
+  // No Exit: it led back to the choice of the two games, which went with the runner to
+  // legacy/runner (2026-12-27); a page in the browser has nowhere else to go.
 ];
 
 // The credits page, a line each.

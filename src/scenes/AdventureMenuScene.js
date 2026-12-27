@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { PAGES, goToPage } from '../ui/pages.js';
 import { showAdventureHome, showAdventureMap } from '../ui/adventureMenus.js';
 import { soundToggles } from '../ui/menuSound.js';
 
@@ -29,11 +28,5 @@ export class AdventureMenuScene extends Phaser.Scene {
 
   soundToggles(redraw) {
     return soundToggles(this.audio, redraw);
-  }
-
-  // Exit: back to the first page (index.html).
-  showChoiceScreen() {
-    this.audio.stopMusic();
-    goToPage(PAGES.choice, this.screenFx);
   }
 }

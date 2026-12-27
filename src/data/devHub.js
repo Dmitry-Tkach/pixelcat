@@ -15,10 +15,8 @@ export const HUB_SECTIONS = [
   {
     title: 'Games',
     items: [
-      { id: 'home', label: 'First page', url: '/', about: 'The choice of the two games.' },
-      { id: 'adventure', label: 'Adventure Paws', url: '/adventure.html', about: 'The adventure, from its home screen.' },
-      { id: 'adventure-all', label: 'Adventure, every level open', url: '/adventure.html?unlockAll', about: 'The adventure with every level open on the road map.' },
-      { id: 'runner', label: 'Bath Day Escape (frozen)', url: '/runner.html', about: 'The runner. Frozen: no new work on it.' },
+      { id: 'adventure', label: 'Adventure Paws', url: '/', about: 'The adventure, from its home screen.' },
+      { id: 'adventure-all', label: 'Adventure, every level open', url: '/?unlockAll', about: 'The adventure with every level open on the road map.' },
       // The game as players get it, online (published from main by tools/pages-build.mjs).
       { id: 'live', label: 'Live game (GitHub Pages)', url: 'https://dmitry-tkach.github.io/pixelcat/', about: 'The published game, online, as players see it: it opens on the adventure. It changes only when it\'s published again.' },
     ],
@@ -51,11 +49,11 @@ export const HUB_SECTIONS = [
   {
     title: 'Test levels',
     items: [
-      { id: 'first-level', label: 'Straight into level 1', url: '/adventure.html?adventure', about: 'The adventure\'s first level, skipping the menus.' },
-      { id: 'sidi-test', label: 'Sidi\'s test level', url: '/adventure.html?sidi', about: 'Her help: a scene, a call spot, and her strike and bomb at the gunners.' },
-      { id: 'biters-test', label: 'Biting traps', url: '/adventure.html?biters', about: 'The angry flower and the angry mushroom.' },
-      { id: 'swings-test', label: 'Swinging ropes', url: '/adventure.html?swings', about: 'Rope to rope, swinging.' },
-      { id: 'troll-test', label: 'The troll\'s arena', url: '/adventure.html?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
+      { id: 'first-level', label: 'Straight into level 1', url: '/?adventure', about: 'The adventure\'s first level, skipping the menus.' },
+      { id: 'sidi-test', label: 'Sidi\'s test level', url: '/?sidi', about: 'Her help: a scene, a call spot, and her strike and bomb at the gunners.' },
+      { id: 'biters-test', label: 'Biting traps', url: '/?biters', about: 'The angry flower and the angry mushroom.' },
+      { id: 'swings-test', label: 'Swinging ropes', url: '/?swings', about: 'Rope to rope, swinging.' },
+      { id: 'troll-test', label: 'The troll\'s arena', url: '/?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
     ],
   },
 ];
@@ -64,7 +62,7 @@ export const HUB_SECTIONS = [
 export const HUB_PLACES = ADVENTURE_LEVELS.filter((level) => level.places).map((level) => ({
   title: `${level.title} (${level.id})`,
   items: Object.keys(level.places).map((place) => ({
-    id: `at-${place}`, label: place, url: `/adventure.html?at=${place}`, about: `${level.title}, starting at "${place}".`,
+    id: `at-${place}`, label: place, url: `/?at=${place}`, about: `${level.title}, starting at "${place}".`,
   })),
 }));
 

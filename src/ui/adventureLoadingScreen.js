@@ -1,4 +1,4 @@
-// The adventure's loading screen (in adventure.html, styled by adventure-loading.css): it's there from
+// The adventure's loading screen (in index.html, styled by adventure-loading.css): it's there from
 // the page's first moment, so the player never waits on a black screen. The boot scene tells it how
 // far the art has loaded (progress), and takes it away once the game shows (done): it fades out.
 

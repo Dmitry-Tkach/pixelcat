@@ -105,8 +105,8 @@ pose is made from them by playing part of an animation, or holding a frame:
 
 ## How it's built
 
-Plain JavaScript, in the adventure's own files. The runner's bosses (`BossDirector.js`) stay as
-they are.
+Plain JavaScript, in the adventure's own files. The runner's bosses (`BossDirector.js`, stored in
+`legacy/runner` since 2026-12-27) were never part of it.
 
 - **The brain,** with no Phaser, tested with vitest, in `src/systems/adventure/bosses/`:
   - `bossStateMachine.js`: the states, the moves allowed between them, entry and exit steps, and
