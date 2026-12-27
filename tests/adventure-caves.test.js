@@ -7,6 +7,7 @@ import { CAVES_ART } from '../src/data/adventure/cavesArt.js';
 import { DECOR } from '../src/data/adventure/decor.js';
 import { GATES } from '../src/data/adventure/gates.js';
 import { ADVENTURE_LEVELS, PLAYED_WORLDS, adventurePath } from '../src/data/adventure/index.js';
+import { RAY_ART } from '../src/data/adventure/rays.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { TILE_STRIP_LENGTH } from '../src/data/adventure/tileVariants.js';
 import { TRAPS } from '../src/data/adventure/traps.js';
@@ -25,6 +26,15 @@ describe('the Crystal Cavern world', () => {
     const { tops, under } = DECOR.caves;
     for (const name of [...tops.pictures, ...under.pictures, ...BACKDROPS.caves.layers.map((l) => l.picture)]) expect(CAVES_ART).toContain(name);
     for (const { picture } of RAYS_TEST.props) expect(CAVES_ART).toContain(picture);
+  });
+
+  it("has small crystals whose shine fades out before their pictures' edges", async () => {
+    for (const file of [...DECOR.caves.tops.pictures.filter((n) => n.startsWith('decor-crystal')).map((n) => adventurePath('caves', n)), `${RAY_ART.path}/glow.png`]) {
+      const { data, info: { width, height } } = await sharp(`public/${file}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const alpha = (x, y) => data[(y * width + x) * 4 + 3];
+      for (let y = 0; y < height; y++) expect(Math.max(alpha(0, y), alpha(width - 1, y)), file).toBeLessThan(8);
+      for (let x = 0; x < width; x++) expect(alpha(x, 0), file).toBeLessThan(8);
+    }
   });
 
   it('is loaded for players only once it has a level', () => {

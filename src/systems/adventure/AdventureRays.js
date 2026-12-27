@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RAY, RAY_AIMS, RAY_BLOCK, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_LIFT_GEM, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
 import { RayPuzzle } from './rayTrack.js';
@@ -82,7 +82,9 @@ export class AdventureRays {
     const lifts = (def.lifts ?? []).map((lift) => {
       const [socket, socketOn] = ['socket', 'socket-on'].map((name) => scene.add.image((lift.socket.col + 0.5) * TILE, (lift.socket.row + RAY_LOOK.standUnder) * TILE, rayKey(name)).setOrigin(0.5, 1).setDepth(depth.crystal));
       AdventureRays.wake(socket, socketOn, false);
-      return { socket, socketOn, log: this.addLift(lift, scene.add.image(0, 0, rayKey('lift'))) };
+      // The shine of the socket's crystal and the lift's, while they're lit.
+      const glows = [0, 1].map(() => scene.add.image((lift.socket.col + 0.5) * TILE, (lift.socket.row + 0.5) * TILE, rayKey('glow')).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.crystal + 0.01).setVisible(false));
+      return { socket, socketOn, glows, log: this.addLift(lift, scene.add.image(0, 0, rayKey('lift'))) };
     });
     for (const { cols, rows } of def.glass ?? []) {
       const w = (cols[1] - cols[0] + 1) * TILE, h = (rows[1] - rows[0] + 1) * TILE;
@@ -133,17 +135,23 @@ export class AdventureRays {
         if (made.touched) this.scene.audio.playSfx('pawPickup', 0.6); // not for the first light, as the level starts
       }
       made.lifts.forEach((lift, i) => this.power(lift, made.puzzle.powered === i));
+      for (const { glows, log } of made.lifts) {
+        if (!log.lit) continue;
+        glows[1].setPosition(log.x + RAY_LIFT_GEM.x, log.y + RAY_LIFT_GEM.y);
+        for (const glow of glows) glow.setAlpha(made.breath.alpha);
+      }
       if (solved) this.open(made);
       this.drawLight(made);
     }
   }
 
   // The light comes into a lift's socket, or leaves it.
-  power({ socket, socketOn, log }, lit) {
+  power({ socket, socketOn, glows, log }, lit) {
     if (log.lit === lit) return;
     log.lit = lit;
     log.setTexture(rayKey(lit ? 'lift-on' : 'lift'));
     AdventureRays.wake(socket, socketOn, lit);
+    for (const glow of glows) glow.setVisible(lit);
     if (!lit) return;
     this.scene.effects.sparkle(socket.x, socket.y - TILE * 1.5);
     this.scene.audio.playSfx('pawPickup', 0.8);

@@ -53,6 +53,29 @@ await buildTileStrip(OUT, soilVariants(SOIL));
 
 const save = (name, input) => sharp(input).png({ compressionLevel: 9 }).toFile(join(OUT, `${name}.png`));
 
+// The small crystals' shine: the pack's is cut off short at its pictures' edges, so its faint rim is dropped,
+// and a soft one is put under each crystal, with room round it to fade out, and fading away towards its foot.
+const SHINE = { room: 14, blur: 4.5, strength: 0.75, rim: 70, footPx: 12 };
+for (const [name, colour] of [['decor-crystal-1', [70, 215, 255]], ['decor-crystal-2', [120, 130, 255]], ['decor-crystal-3', [70, 215, 255]]]) {
+  const { data, info: { width, height } } = await sharp(join(OUT, `${name}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { room } = SHINE, w = width + room * 2, h = height + room;
+  const mask = Buffer.alloc(w * h);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4 + 3;
+    if (data[i] < SHINE.rim) data[i] = 0;
+    mask[(y + room) * w + x + room] = data[i];
+  }
+  const soft = await sharp(mask, { raw: { width: w, height: h, channels: 1 } }).blur(SHINE.blur).extractChannel(0).raw().toBuffer();
+  const shine = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const fromEdge = Math.min(x, w - 1 - x, y); // nothing left at the edges, whatever the blur
+    const a = soft[y * w + x] * SHINE.strength * Math.min(1, fromEdge / 4) * Math.min(1, (h - 1 - y) / SHINE.footPx);
+    shine.set([...colour, Math.round(a)], (y * w + x) * 4);
+  }
+  const crystal = await sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
+  await save(name, await sharp(shine, { raw: { width: w, height: h, channels: 4 } }).composite([{ input: crystal, left: room, top: room }]).png().toBuffer());
+}
+
 // The scenery that stands behind the level: the same, darker, so it stays back and the ray shows over it.
 const BACK_LIGHT = { brightness: 0.5, saturation: 0.8 };
 for (const name of ['tree', 'pillar']) await save(`${name}-back`, await sharp(join(OUT, `${name}.png`)).modulate(BACK_LIGHT).png().toBuffer());

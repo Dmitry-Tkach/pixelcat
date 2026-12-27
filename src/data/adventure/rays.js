@@ -79,8 +79,11 @@ export const RAY_LIFT_ART = {
   lift: { w: 128, h: 40 }, 'lift-on': { w: 128, h: 40 },
   socket: { w: 84, h: 124 }, 'socket-on': { w: 84, h: 124 },
   glass: { w: 64, h: 64 }, 'glass-end': { w: 76, h: 22 }, // the gold band at its top and bottom
+  glow: { w: 160, h: 160 }, // the shine round a lit socket's or lift's crystal, light added over it
 };
 export const RAY_LIFT_WIDTH = 2;
+// Where the shine goes: the middle of a lift's crystal, from its top left (px). (A socket's is its light's cell.)
+export const RAY_LIFT_GEM = { x: 64, y: 22 };
 export const rayKey = (name) => `adventure-ray-${name}`;
 // Where a picture's pivot is on it, as shares of its size.
 export function rayOrigin(name) {
