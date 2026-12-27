@@ -74,6 +74,7 @@ export class AdventureRays {
     const door = this.picture('door', doorX, floor, depth.door);
     const doorOn = this.picture('door-on', doorX, floor, depth.door).setVisible(false);
     this.picture('frame', doorX, floor, depth.frame);
+    if (def.entry) this.buildEntry(def.entry);
     // What stops him is its cells, whatever size its picture is.
     const wide = (right - left + 1) * TILE, tall = (bottom - top + 1) * TILE;
     const barrier = scene.add.zone(doorX, floor - tall / 2, wide, tall);
@@ -176,12 +177,29 @@ export class AdventureRays {
     scene.effects.sparkle(lock[1].x, lock[1].y - RAY_LOOK.standUnder * TILE + TILE / 2);
     scene.audio.playSfx('cheer');
     barrier.body.enable = false;
-    const { width, height, y } = doorOn;
-    scene.tweens.add({
-      targets: doorOn, y: y - height, duration: RAY_LOOK.doorMs, ease: 'Sine.easeInOut',
-      onUpdate: () => { const risen = y - doorOn.y; doorOn.setCrop(0, risen, width, Math.max(0, height - risen)); },
-      onComplete: () => doorOn.setVisible(false),
-    });
+    this.slide(doorOn, 0, 1);
+  }
+
+  // A door's slab sliding between shut (0) and up in its frame (1).
+  slide(slab, from, to, delay = 0) {
+    const { width, height, y } = slab;
+    const at = { up: from };
+    const show = () => {
+      const risen = at.up * height;
+      slab.setY(y - risen).setCrop(0, risen, width, Math.max(0, height - risen)).setVisible(at.up < 1);
+    };
+    show();
+    this.scene.tweens.add({ targets: at, up: to, delay, duration: RAY_LOOK.doorMs, ease: 'Sine.easeInOut', onUpdate: show, onComplete: show });
+  }
+
+  // The door he came in by: open and lit as he comes, then shut, its light gone out.
+  buildEntry({ cols: [left, right], rows: [, bottom] }) {
+    const { scene } = this;
+    const x = ((left + right + 1) / 2) * TILE, floor = (bottom + 1) * TILE;
+    const { depth } = RAY_LOOK;
+    this.picture('frame', x, floor, depth.frame);
+    this.slide(this.picture('door', x, floor, depth.door), 1, 0, RAY_LOOK.entryMs);
+    scene.time.delayedCall(RAY_LOOK.entryMs, () => scene.audio.playSfx('creak'));
   }
 
   // The light along its track, placed again only when it has moved.

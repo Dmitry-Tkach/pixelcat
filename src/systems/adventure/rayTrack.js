@@ -226,9 +226,9 @@ export function rayClawable({ crystals }, reached) {
   return new Set(crystals.flatMap(({ col, row }, i) => ([-1, 0, 1].some((dc) => reached.has(`${col + dc},${row + RAY_LOOK.standUnder - 1}`)) ? [i] : [])));
 }
 
-/** Whether a cell is where a puzzle's lamp, crystal or lock stands (or beside it), or its door: nothing grows there. */
+/** Whether a cell is where a puzzle's lamp, crystal or lock stands (or beside it), or one of its doors: nothing grows there. */
 export function byRayThings(rays, col, row) {
-  return rays.some(({ lamp, crystals, lock, door, lifts = [] }) => doorHas(door, col, row)
+  return rays.some(({ lamp, crystals, lock, door, entry, lifts = [] }) => doorHas(door, col, row) || (entry && doorHas(entry, col, row))
     || lifts.some((lift) => row === lift.row && col >= lift.col && col < lift.col + (lift.width ?? RAY_LIFT_WIDTH))
     || [lamp, lock, ...crystals, ...lifts.map((lift) => lift.socket)].some((k) => Math.abs(k.col - col) <= 1 && k.row + RAY_LOOK.standUnder - 1 === row));
 }

@@ -80,9 +80,9 @@ for (const [name, colour] of [['decor-crystal-1', [70, 215, 255]], ['decor-cryst
 const BACK_LIGHT = { brightness: 0.5, saturation: 0.8 };
 for (const name of ['tree', 'pillar']) await save(`${name}-back`, await sharp(join(OUT, `${name}.png`)).modulate(BACK_LIGHT).png().toBuffer());
 
-// The cave's inside wall: the plain middle of the pack's square (its edges have an outline).
-const WALL = { left: 0, top: 24, width: 320, height: 280 };
-await save('cave-back', await sharp(await sharp(pack('Platfromer', 'Ground Additional 07')).extract(WALL).png().toBuffer()).resize({ width: 160 }).png().toBuffer());
+// The cave's inside wall, in tunnels: its own plain rock in the dark, which repeats with no join. (The pack's
+// square of it has glowing crystals, cut through where it repeats.)
+await save('cave-back', await sharp(join(OUT, 'soil.png')).modulate({ brightness: 0.45, saturation: 0.8 }).png().toBuffer());
 
 // ----- The backdrop, shown at the screen's height (720): the pack's two shadow layers, each side by side with
 // itself as he goes, so its left and right edges must meet. The pack's don't, so each join is covered in the

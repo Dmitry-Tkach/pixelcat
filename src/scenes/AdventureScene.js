@@ -671,7 +671,7 @@ export class AdventureScene extends Phaser.Scene {
           break;
         }
         case 'start':
-          this.gates.buildStart(x, y);
+          if (!this.level.crystalDoors) this.gates.buildStart(x, y); // else he comes in by a crystal door (AdventureRays)
           break;
         case 'checkpoint': {
           const lantern = this.gates.buildCheckpoint(x, y);
@@ -706,7 +706,7 @@ export class AdventureScene extends Phaser.Scene {
           break;
         }
         case 'portal': {
-          this.gates.buildPortal(x, y, object);
+          if (!this.level.crystalDoors) this.gates.buildPortal(x, y, object); // else past the last crystal door
           // The Guardian Gate: locked until the cat brings the gold key.
           if (this.level.portalLocked) this.gates.lockPortal();
           this.portalZone = this.add.zone(x, y - 60, 70, 110);

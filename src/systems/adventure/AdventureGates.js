@@ -153,8 +153,11 @@ export class AdventureGates {
   // At the end: the swirl flares and the cat fades into it.
   enter(cat) {
     const p = this.gates.portal, swirl = this.portalSwirl;
-    if (!swirl) return;
     const { tweens } = this.scene;
+    if (!swirl) { // no portal (level.crystalDoors): he goes off into the dark
+      tweens.add({ targets: cat, alpha: 0, duration: p.enterMs });
+      return;
+    }
     tweens.add({ targets: swirl, scale: swirl.baseScale * 1.35, duration: p.enterMs, ease: 'Back.easeOut' });
     tweens.add({ targets: cat, alpha: 0, delay: p.enterMs * 0.5, duration: p.enterMs });
   }

@@ -16,6 +16,10 @@
 //                                      lift's socket, the lift carries Pix from its floor (its top at row's top)
 //                                      `up` cells up. The light ends in a socket, so it can't do two jobs at once
 //   glass: [{ cols: [from, to], rows: [from, to] }]  crystal glass: light goes through it, Pix doesn't
+//   entry: { cols, rows }              a crystal door he has come in by: it slides shut behind him as the level
+//                                      starts. Only a picture: the rock behind it is what keeps him in
+// A level with these doors at both its ends says crystalDoors: true: it has no start gate and no portal (the
+// owner's choice, 2026-12-27). @ goes in the entry, and E just past the last door: walking there ends the level.
 // The lamp, the crystals, the sockets and the lock are in the cell their light is in, one cell over the cell of the
 // floor they stand on: the ground or island is two rows below them.
 // Rules: systems/adventure/rayTrack.js. Shown by systems/adventure/AdventureRays.js.
@@ -47,6 +51,7 @@ export const RAY_LOOK = {
   colour: 0x5fe9ff, core: 0xffffff, width: { glow: 26, core: 6 },
   pulse: { from: 0.75, ms: 700 },
   doorMs: 1100,
+  entryMs: 700, // how long the entry stays open behind him before it slides shut
 };
 
 export const RAY_BLOCK = { cols: 2, rows: 2 };

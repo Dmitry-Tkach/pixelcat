@@ -435,7 +435,7 @@ for (const def of level.rays ?? []) {
       plain('lift', px(col), px(row)), plain('lift-on', px(col), px(row - up), 0.5),
       plain('socket', px(socket.col + 0.5) - RAY_LIFT_ART.socket.w / 2, px(socket.row + RAY_LOOK.standUnder) - RAY_LIFT_ART.socket.h),
     ]),
-    ...['door', 'frame'].map((name) => drawn(name, px((def.door.cols[0] + def.door.cols[1] + 1) / 2), px(def.door.rows[1] + 1))),
+    ...[def.door, def.entry].filter(Boolean).flatMap(({ cols: [c0, c1], rows: [, r1] }) => ['door', 'frame'].map((name) => drawn(name, px((c0 + c1 + 1) / 2), px(r1 + 1)))),
     ...(def.blocks ?? []).map(({ col, row }) => drawn('block', px(col + RAY_BLOCK.cols / 2), px(row + RAY_BLOCK.rows))),
     ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"'),
     stood('lamp', def.lamp), stood('lock', def.lock),
@@ -513,6 +513,7 @@ const place = async (input, col, row, bottom = false) => {
   comps.push({ input, left: Math.max(0, left), top: Math.max(0, top) });
 };
 for (const o of objects) {
+  if (level.crystalDoors && ['start', 'portal'].includes(o.type)) continue; // crystal doors instead, drawn with the rays
   if (GATE_PICTURES?.[o.type]) {
     await placeAt(GATE_PICTURES[o.type], o.col * TILE + TILE / 2, o.row);
     if (o.type === 'portal') for (const x of portalPosts(layout, o, gates.portal)) await placeAt(GATE_PICTURES.post, x, o.row);
