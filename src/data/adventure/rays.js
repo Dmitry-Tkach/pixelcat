@@ -3,13 +3,15 @@
 // ray leaves from its tip. Turned the right way, one after another, the crystals make one long ray
 // track to the crystal lock, and its door opens for good.
 //
-// A level lists its puzzles as rays: [{ lamp, crystals, lock, door }]:
+// A level lists its puzzles as rays: [{ lamp, crystals, lock, door, blocks }]:
 //   lamp: { col, row, aim }            where the ray starts, and which way (RAY_AIMS)
 //   crystals: [{ col, row, aims, start }]  each one's aims, in the order hits turn it through them, and
 //                                      which it starts at (its place in aims, 0 if left out)
 //   lock: { col, row }                 where the ray must arrive
-//   door: { col, rows: [from, to] }    what opens: a slab filling these cells, sliding up into the
-//                                      ground over it
+//   door: { cols: [from, to], rows: [from, to] }  what opens: these cells, two wide and three high (its
+//                                      picture's size), with ground over them so there's no way round
+//   blocks: [{ col, row }]             rocks that stop the light (RAY_BLOCK cells, from their top left):
+//                                      ground in the map, hidden (hiddenTiles) under the picture
 // The lamp, the crystals and the lock are in the cell their light is in, one cell over the cell of the
 // floor they stand on: the ground or island is two rows below them.
 // Rules: systems/adventure/rayTrack.js. Shown by systems/adventure/AdventureRays.js.
@@ -27,12 +29,43 @@ export const RAY_AIMS = {
 export const RAY = { turnMs: 260, quietMs: 260, speed: 2200, hit: 40 };
 
 // How it looks. standUnder: the floor is this many rows under a crystal's cell. Depths: over the ground
-// (2), behind Pix; the door behind the ground, so it slides up out of sight. width: the ray's, its glow's
+// (2), behind Pix; the door behind its frame. width: the ray's, its glow's
 // and its bright middle's. pulse: how much its glow breathes, and how long a breath takes.
 export const RAY_LOOK = {
   standUnder: 2,
-  depth: { door: 1.9, stand: 2.5, ray: 2.6, crystal: 2.8 },
+  depth: { door: 2.5, frame: 2.55, stand: 2.5, ray: 2.6, crystal: 2.8 },
   colour: 0x5fe9ff, core: 0xffffff, width: { glow: 26, core: 6 },
   pulse: { from: 0.75, ms: 700 },
   doorMs: 1100,
 };
+
+export const RAY_BLOCK = { cols: 2, rows: 2 };
+export const RAY_DOOR = { cols: 2, rows: 3 };
+
+// Its pictures: the owner's two sheets (2026-12-27), cut by tools/adventure-ray-art.mjs at the size they're
+// shown. box: where each is on its sheet [x, y, w, h]; pivot: the point of the sheet that goes on its
+// place: the hub a crystal turns about, or the middle of a thing's foot; scale: its size in the game, so
+// that the lamp's nozzle, the stand's fork and the lock's crystal are all as high as the light, and the
+// frame's opening is as tall as the door's cells.
+export const RAY_ART = {
+  sheets: 'images/assets/worlds/cristal-caves/ray-puzzle',
+  path: 'assets/adventure/caves/ray',
+  parts: {
+    lamp: { sheet: 'ray-parts', box: [49, 52, 271, 393], pivot: [169, 445], scale: 0.464 },
+    crystal: { sheet: 'ray-parts', box: [407, 212, 346, 93], pivot: [578, 258], scale: 0.36 },
+    'crystal-on': { sheet: 'ray-parts', box: [827, 211, 351, 93], pivot: [1000, 257], scale: 0.36 },
+    stand: { sheet: 'ray-parts', box: [1237, 111, 246, 336], pivot: [1359, 447], scale: 0.329 },
+    lock: { sheet: 'ray-parts', box: [193, 569, 311, 368], pivot: [349, 937], scale: 0.447 },
+    'lock-on': { sheet: 'ray-parts', box: [626, 569, 311, 368], pivot: [782, 937], scale: 0.447 },
+    block: { sheet: 'ray-parts', box: [1098, 637, 280, 292], pivot: [1238, 929], scale: 0.46 },
+    frame: { sheet: 'crystal-door', box: [36, 36, 723, 773], pivot: [397.5, 809], scale: 0.333 },
+    door: { sheet: 'crystal-door', box: [854, 129, 361, 683], pivot: [1034.5, 812], scale: 0.333 },
+    'door-on': { sheet: 'crystal-door', box: [1361, 129, 357, 683], pivot: [1539.5, 812], scale: 0.333 },
+  },
+};
+export const rayKey = (name) => `adventure-ray-${name}`;
+// Where a picture's pivot is on it, as shares of its size.
+export function rayOrigin(name) {
+  const { box: [x, y, w, h], pivot } = RAY_ART.parts[name];
+  return [(pivot[0] - x) / w, (pivot[1] - y) / h];
+}

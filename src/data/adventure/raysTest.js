@@ -1,6 +1,6 @@
 // A small test level for the crystal ray puzzle (data/adventure/rays.js), for trying it while
 // developing: open the adventure page with ?rays. It isn't one of the game's levels (`test`: off the road
-// map, out of the progress), and it wears the Wood world's art until the Crystal Cavern has its own.
+// map, out of the progress), and round the puzzle it wears the Wood world's art, until the Crystal Cavern has its own.
 //
 // Four crystals, from the lamp to the lock of the door before the portal:
 //   1. on the ground, by the lamp: at first its light runs into a rock. One hit sends it up;
@@ -17,14 +17,16 @@ const STAND = FLOOR - 1;
 const LIGHT = FLOOR - 2; // the row of the light of what stands on the floor
 const ISLAND = 9;
 const HIGH_LIGHT = ISLAND - 2;
-const DOOR = { col: 38, rows: [FLOOR - 3, STAND] };
+const DOOR = { cols: [38, 39], rows: [FLOOR - 3, STAND] };
+
+const BLOCK = { col: 15, row: LIGHT }; // the rock that stops the first light
 
 const level = mapBuilder(COLS, ROWS)
   .ground(0, COLS - 1, FLOOR)
-  .fill(15, 15, LIGHT, STAND) // the rock that stops the first light
+  .fill(BLOCK.col, BLOCK.col + 1, LIGHT, STAND)
   .island(17, 20, ISLAND)
   .island(23, 26, ISLAND)
-  .fill(DOOR.col, DOOR.col + 1, 0, DOOR.rows[0] - 1) // the wall the door is in
+  .fill(...DOOR.cols, 0, DOOR.rows[0] - 1) // the wall the door is in
   .put(3, STAND, '@')
   .put(20, ISLAND - 1, 'w')
   .coins(21, 22, ISLAND - 3)
@@ -44,6 +46,7 @@ export const RAYS_TEST = {
   moods: [{ from: 0, to: COLS, mood: 'hollow' }],
   hint: 'Bring the light to the door!\nHit a crystal (X) to turn it.',
   map: level.rows(),
+  hiddenTiles: [LIGHT, STAND].map((row) => ({ cols: [BLOCK.col, BLOCK.col + 1], row })), // under its picture
   rays: [{
     lamp: { col: 7, row: LIGHT, aim: 'right' },
     crystals: [
@@ -54,5 +57,6 @@ export const RAYS_TEST = {
     ],
     lock: { col: 35, row: LIGHT },
     door: DOOR,
+    blocks: [BLOCK],
   }],
 };

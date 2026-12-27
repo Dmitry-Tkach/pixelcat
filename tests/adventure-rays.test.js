@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RAY } from '../src/data/adventure/rays.js';
-import { RAY_STAND_INS } from '../src/data/adventure/rayStandIns.js';
+import sharp from 'sharp';
+import { RAY, RAY_ART, RAY_DOOR, rayOrigin } from '../src/data/adventure/rays.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { CLAW, clawArea, overlaps } from '../src/systems/adventure/clawSwipe.js';
@@ -39,7 +39,7 @@ describe('the ray of light', () => {
 
   it('stops in a crystal that is turning, and ends if it comes round to one it has been through', () => {
     expect(trace([null, 0, 0, 0])).toMatchObject({ end: 'crystal' });
-    const loop = { lamp: { col: 0, row: 1, aim: 'right' }, crystals: [{ col: 2, row: 1, aims: ['right'] }, { col: 5, row: 1, aims: ['left'] }], lock: { col: 9, row: 9 }, door: { col: 9, rows: [0, 0] } };
+    const loop = { lamp: { col: 0, row: 1, aim: 'right' }, crystals: [{ col: 2, row: 1, aims: ['right'] }, { col: 5, row: 1, aims: ['left'] }], lock: { col: 9, row: 9 }, door: { cols: [9, 9], rows: [0, 0] } };
     const { points, end } = traceRay(loop, [0, 0], () => false, { cols: 10, rows: 10 });
     expect(end).toBe('crystal');
     expect(points.map((p) => p.crystal)).toEqual([undefined, 0, 1, 0]);
@@ -104,17 +104,27 @@ describe("the ray puzzle's test level", () => {
 
   it('every wrong puzzle is told', () => {
     const build = () => mapBuilder(20, 12).ground(0, 19, 10).fill(16, 17, 0, 6).put(1, 9, '@').put(18, 9, 'E');
-    const puzzle = { lamp: { col: 3, row: 8, aim: 'right' }, crystals: [{ col: 7, row: 8, aims: ['up', 'right'] }], lock: { col: 13, row: 8 }, door: { col: 16, rows: [7, 9] } };
+    const puzzle = { lamp: { col: 3, row: 8, aim: 'right' }, crystals: [{ col: 7, row: 8, aims: ['up', 'right'] }], lock: { col: 13, row: 8 }, door: { cols: [16, 17], rows: [7, 9] } };
     const told = (change) => rayProblems({ map: build().rows(), rays: [{ ...puzzle, ...change }] }).join('\n');
     expect(told({})).toBe('');
     expect(told({ crystals: [{ col: 7, row: 8, aims: ['up', 'left'] }] })).toMatch(/can't be solved/);
     expect(told({ crystals: [{ col: 7, row: 8, aims: ['right', 'up'] }] })).toMatch(/solved from the start/);
     expect(told({ crystals: [{ col: 7, row: 6, aims: ['up', 'right'] }] })).toMatch(/floor 2 rows under/);
     expect(told({ crystals: [{ col: 7, row: 8, aims: ['sideways', 'right'] }] })).toMatch(/unknown aim/);
-    expect(told({ door: { col: 15, rows: [7, 9] } })).toMatch(/ground over it/);
+    expect(told({ door: { cols: [15, 16], rows: [7, 9] } })).toMatch(/ground over it/);
+    expect(told({ door: { cols: [16, 16], rows: [7, 9] } })).toMatch(/2 cells wide and 3 high/);
+    expect(told({ blocks: [{ col: 9, row: 8 }] })).toMatch(/on hidden ground/);
   });
 
-  it('has a stand-in for every picture, awake ones the size of the asleep', () => {
-    for (const name of ['ray-crystal', 'ray-lock', 'ray-door']) expect(RAY_STAND_INS[`${name}-on`].size).toEqual(RAY_STAND_INS[name].size);
+  it('has every picture, cut at the size it is shown, never bigger than drawn', async () => {
+    for (const [name, { box: [, , w, h], scale }] of Object.entries(RAY_ART.parts)) {
+      const { width, height } = await sharp(`public/${RAY_ART.path}/${name}.png`).metadata();
+      expect([width, height], name).toEqual([Math.round(w * scale), Math.round(h * scale)]);
+      expect(scale).toBeLessThanOrEqual(1);
+      for (const share of rayOrigin(name)) { expect(share).toBeGreaterThanOrEqual(0); expect(share).toBeLessThanOrEqual(1); }
+    }
+    // The slab fills its cells.
+    const { box, scale } = RAY_ART.parts.door;
+    expect(box[3] * scale).toBeGreaterThanOrEqual(RAY_DOOR.rows * TILE);
   });
 });

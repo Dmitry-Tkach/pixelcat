@@ -1,4 +1,4 @@
-import { RAY, RAY_AIMS, RAY_LOOK } from '../../data/adventure/rays.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_DOOR, RAY_LOOK } from '../../data/adventure/rays.js';
 
 // The crystal ray puzzle's rules (data/adventure/rays.js): where the light goes, what a hit does, and
 // what's wrong with a level's puzzles. Plain code, no Phaser, so tests can check it; the game shows it with
@@ -8,7 +8,7 @@ import { RAY, RAY_AIMS, RAY_LOOK } from '../../data/adventure/rays.js';
 const STOPS = new Set(['#', '=', '-', 'Y', 'Z', 'B', 'X', '?']);
 export const stopsRay = (map) => (c, r) => STOPS.has(map[r]?.[c]);
 
-const doorHas = (door, c, r) => c === door.col && r >= door.rows[0] && r <= door.rows[1];
+const doorHas = (door, c, r) => c >= door.cols[0] && c <= door.cols[1] && r >= door.rows[0] && r <= door.rows[1];
 const middle = ({ col, row }) => ({ x: col + 0.5, y: row + 0.5 });
 
 /**
@@ -151,7 +151,7 @@ export function raySolutions(def, map) {
 }
 
 /** The cells a puzzle's closed door fills, as the route checker's `closed` wants them. */
-export const rayDoorCells = ({ door }) => ({ cols: [door.col, door.col], rows: door.rows });
+export const rayDoorCells = ({ door }) => ({ cols: door.cols, rows: door.rows });
 
 /** Whether he can claw every crystal of a puzzle, from the cells he can stand in (`col,row` strings). */
 export function rayInReach({ crystals }, reached) {
@@ -178,10 +178,18 @@ export function rayProblems(level) {
       if (aims.length < 2) errors.push(`${name}'s crystal ${i + 1} needs at least two aims to turn between`);
       if (!(start in aims)) errors.push(`${name}'s crystal ${i + 1} starts at an aim it doesn't have`);
     });
-    const { col, rows: [top, bottom] } = def.door;
-    for (let r = top; r <= bottom; r++) if (!empty(col, r)) errors.push(`${name}'s door must be in empty cells`);
-    // It slides up behind the ground over it: as much ground as the door is tall.
-    for (let r = top - 1; r >= 2 * top - bottom - 1; r--) if (r >= 0 && map[r][col] !== '#') errors.push(`${name}'s door needs ground over it to slide up behind, as tall as it is`);
+    const { cols: [left, right], rows: [top, bottom] } = def.door;
+    if (right - left + 1 !== RAY_DOOR.cols || bottom - top + 1 !== RAY_DOOR.rows) errors.push(`${name}'s door must be ${RAY_DOOR.cols} cells wide and ${RAY_DOOR.rows} high, as its picture is`);
+    for (let c = left; c <= right; c++) {
+      for (let r = top; r <= bottom; r++) if (!empty(c, r)) errors.push(`${name}'s door must be in empty cells`);
+      if (map[top - 1]?.[c] !== '#') errors.push(`${name}'s door needs ground over it, so there's no way round`);
+    }
+    const hidden = (c, r) => (level.hiddenTiles ?? []).some(({ cols, row }) => row === r && c >= cols[0] && c <= cols[1]);
+    for (const { col, row } of def.blocks ?? []) {
+      for (let c = col; c < col + RAY_BLOCK.cols; c++) {
+        for (let r = row; r < row + RAY_BLOCK.rows; r++) if (map[r]?.[c] !== '#' || !hidden(c, r)) errors.push(`${name}'s block at ${col}, ${row} must be on hidden ground`);
+      }
+    }
     if (errors.length > before) return;
     const solutions = raySolutions(def, map);
     if (!solutions.length) errors.push(`${name} can't be solved`);

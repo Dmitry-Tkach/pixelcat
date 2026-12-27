@@ -284,7 +284,7 @@ export class AdventureScene extends Phaser.Scene {
       art: this.art, canLand: () => !this.holdingOn, spend: (bullet) => this.moves.bulletStops(bullet),
     });
     // Crystal ray puzzles: crystals he claws or shoots to send a ray to a door's lock (data/adventure/rays.js).
-    this.rays = new AdventureRays(this, level.rays ?? [], { art: this.art, solids: this.solids, spend: (bullet) => this.moves.bulletStops(bullet) });
+    this.rays = new AdventureRays(this, level.rays ?? [], { solids: this.solids, spend: (bullet) => this.moves.bulletStops(bullet) });
     this.moves.onSwipe = (area) => this.rays.strike(area);
     // Stairs he walks up and down, his feet kept on their slope (systems/adventure/AdventureStairs.js).
     this.stairs = new AdventureStairs(this, level.stairs ?? [], { art: this.art, ground: this.groundLayer });

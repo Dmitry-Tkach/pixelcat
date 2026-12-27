@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
-import { RAY, RAY_AIMS, RAY_LOOK } from '../../data/adventure/rays.js';
-import { RAY_STAND_INS } from '../../data/adventure/rayStandIns.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
 import { RayPuzzle } from './rayTrack.js';
@@ -16,11 +15,10 @@ const LINE_KEY = 'adventure-ray-line';
 const LINE = { w: 8, h: 32 }; // the soft line's picture, stretched to the light's length and width
 
 export class AdventureRays {
-  // art: the level's pictures by name. solids: the scene's solid blocks, which the closed door joins.
+  // solids: the scene's solid blocks, which the closed door joins.
   // spend(round): uses up a round that hit a crystal.
-  constructor(scene, puzzles, { art, solids, spend }) {
+  constructor(scene, puzzles, { solids, spend }) {
     this.scene = scene;
-    this.art = art;
     this.spend = spend;
     this.solids = solids;
     if (puzzles.length) this.makeLine();
@@ -37,53 +35,53 @@ export class AdventureRays {
     g.destroy();
   }
 
-  // The world's own picture, or its stand-in, drawn once from its shapes (data/adventure/rayStandIns.js).
-  texture(name) {
-    const { textures } = this.scene;
-    if (textures.exists(this.art(name))) return this.art(name);
-    const key = `adventure-${name}-stand-in`;
-    if (textures.exists(key)) return key;
-    const { size: [w, h], shapes } = RAY_STAND_INS[name];
-    const g = this.scene.make.graphics({ add: false });
-    for (const { points, circle, fill } of shapes) {
-      g.fillStyle(fill, 1);
-      if (circle) g.fillCircle(...circle);
-      else g.fillPoints(points.map(([x, y]) => ({ x, y })), true);
-    }
-    g.generateTexture(key, w, h);
-    g.destroy();
-    return key;
+  // One of its pictures, its pivot at (x, y).
+  picture(name, x, y, depth) {
+    return this.scene.add.image(x, y, rayKey(name)).setOrigin(...rayOrigin(name)).setDepth(depth);
   }
 
   // Something standing on the floor under its cell.
   standing(name, { col, row }, depth) {
-    return this.scene.add.image(col * TILE + TILE / 2, (row + RAY_LOOK.standUnder) * TILE, this.texture(name)).setOrigin(0.5, 1).setDepth(depth);
+    return this.picture(name, col * TILE + TILE / 2, (row + RAY_LOOK.standUnder) * TILE, depth);
+  }
+
+  // Two looks of one thing, asleep and awake, in the same place: only one is shown. (Two pictures, not one
+  // changing: each has its own pivot.)
+  static wake(asleep, awake, on) {
+    asleep.setVisible(!on);
+    awake.setVisible(on);
   }
 
   build(def) {
     const { scene } = this;
     const { depth } = RAY_LOOK;
-    this.standing('ray-lamp', def.lamp, depth.crystal);
+    this.standing('lamp', def.lamp, depth.crystal);
+    for (const { col, row } of def.blocks ?? []) this.picture('block', (col + RAY_BLOCK.cols / 2) * TILE, (row + RAY_BLOCK.rows) * TILE, depth.stand);
     const crystals = def.crystals.map((k) => {
-      this.standing('ray-stand', k, depth.stand);
+      this.standing('stand', k, depth.stand);
+      const x = k.col * TILE + TILE / 2, y = k.row * TILE + TILE / 2;
       const { dc, dr } = RAY_AIMS[k.aims[k.start ?? 0]];
-      return scene.add.image(k.col * TILE + TILE / 2, k.row * TILE + TILE / 2, this.texture('ray-crystal'))
-        .setDepth(depth.crystal).setRotation(Math.atan2(dr, dc));
+      const [asleep, awake] = ['crystal', 'crystal-on'].map((name) => this.picture(name, x, y, depth.crystal).setRotation(Math.atan2(dr, dc)));
+      AdventureRays.wake(asleep, awake, false);
+      return { x, y, asleep, awake };
     });
-    const lock = this.standing('ray-lock', def.lock, depth.crystal);
-    const [top, bottom] = def.door.rows;
-    const doorX = def.door.col * TILE + TILE / 2;
-    const door = scene.add.image(doorX, (bottom + 1) * TILE, this.texture('ray-door')).setOrigin(0.5, 1).setDepth(depth.door);
+    const lock = this.standing('lock', def.lock, depth.crystal);
+    const lockOn = this.standing('lock-on', def.lock, depth.crystal).setVisible(false);
+    const [left, right] = def.door.cols, [top, bottom] = def.door.rows;
+    const doorX = ((left + right + 1) / 2) * TILE, floor = (bottom + 1) * TILE;
+    const door = this.picture('door', doorX, floor, depth.door);
+    const doorOn = this.picture('door-on', doorX, floor, depth.door).setVisible(false);
+    this.picture('frame', doorX, floor, depth.frame);
     // What stops him is its cells, whatever size its picture is.
-    const doorTall = (bottom - top + 1) * TILE;
-    const barrier = scene.add.zone(doorX, top * TILE + doorTall / 2, TILE, doorTall);
+    const wide = (right - left + 1) * TILE, tall = (bottom - top + 1) * TILE;
+    const barrier = scene.add.zone(doorX, floor - tall / 2, wide, tall);
     scene.physics.add.existing(barrier, true);
     this.solids.push(barrier);
     // Its light: pieces made as they're needed, breathing together; and a glow where it ends.
     const light = { glow: [], core: [], tip: scene.add.image(0, 0, 'fx-dot').setTint(RAY_LOOK.colour).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.ray).setVisible(false) };
     const breath = { alpha: 1 };
     scene.tweens.add({ targets: breath, alpha: RAY_LOOK.pulse.from, duration: RAY_LOOK.pulse.ms, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lock, door, barrier, light, breath, drawn: null, touched: false };
+    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lock: [lock, lockOn], door, doorOn, barrier, light, breath, drawn: null, touched: false };
   }
 
   /** His claws strike an area ({ left, right, top, bottom }): any crystal in it turns. Whether one was there. */
@@ -103,11 +101,11 @@ export class AdventureRays {
     if (!made.puzzle.hit(i, options)) return;
     const { scene } = this;
     made.touched = true;
-    const image = made.crystals[i];
     const { dc, dr } = RAY_AIMS[made.def.crystals[i].aims[made.puzzle.crystals[i].at]];
     // The short way round, to exactly its next aim.
-    const by = Phaser.Math.Angle.Wrap(Math.atan2(dr, dc) - image.rotation);
-    scene.tweens.add({ targets: image, rotation: image.rotation + by, duration: RAY.turnMs, ease: 'Back.easeOut' });
+    const { asleep, awake } = made.crystals[i];
+    const by = Phaser.Math.Angle.Wrap(Math.atan2(dr, dc) - asleep.rotation);
+    scene.tweens.add({ targets: [asleep, awake], rotation: asleep.rotation + by, duration: RAY.turnMs, ease: 'Back.easeOut' });
     scene.audio.playSfx('creak');
   }
 
@@ -115,7 +113,7 @@ export class AdventureRays {
     for (const made of this.puzzles) {
       this.takeShots(made, shots);
       const { lit, solved } = made.puzzle.update(ms);
-      made.crystals.forEach((image, i) => image.setTexture(this.texture(made.puzzle.lit.has(i) ? 'ray-crystal-on' : 'ray-crystal')));
+      made.crystals.forEach(({ asleep, awake }, i) => AdventureRays.wake(asleep, awake, made.puzzle.lit.has(i)));
       for (const i of lit) {
         this.scene.effects.sparkle(made.crystals[i].x, made.crystals[i].y);
         if (made.touched) this.scene.audio.playSfx('pawPickup', 0.6); // not for the first light, as the level starts
@@ -135,15 +133,21 @@ export class AdventureRays {
     }
   }
 
-  // The lock lights, and the door slides up behind the ground over it, for good.
-  open({ lock, door, barrier }) {
+  // The lock lights, and the door lights and slides up into its frame, for good: as it rises, the part
+  // that has gone up behind the frame's beam is cut off its top, so it never shows over it.
+  open({ lock, door, doorOn, barrier }) {
     const { scene } = this;
-    lock.setTexture(this.texture('ray-lock-on'));
-    door.setTexture(this.texture('ray-door-on'));
-    scene.effects.sparkle(lock.x, lock.y - lock.displayHeight / 2);
+    AdventureRays.wake(...lock, true);
+    AdventureRays.wake(door, doorOn, true);
+    scene.effects.sparkle(lock[1].x, lock[1].y - RAY_LOOK.standUnder * TILE + TILE / 2);
     scene.audio.playSfx('cheer');
     barrier.body.enable = false;
-    scene.tweens.add({ targets: door, y: door.y - door.displayHeight, duration: RAY_LOOK.doorMs, ease: 'Sine.easeInOut', onComplete: () => door.setVisible(false) });
+    const { width, height, y } = doorOn;
+    scene.tweens.add({
+      targets: doorOn, y: y - height, duration: RAY_LOOK.doorMs, ease: 'Sine.easeInOut',
+      onUpdate: () => { const risen = y - doorOn.y; doorOn.setCrop(0, risen, width, Math.max(0, height - risen)); },
+      onComplete: () => doorOn.setVisible(false),
+    });
   }
 
   // The light along its track, placed again only when it has moved.
