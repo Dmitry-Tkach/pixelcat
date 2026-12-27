@@ -6,6 +6,7 @@ import { wheelProblems } from './adventure/wheels.js';
 import { drawbridgeProblems } from './adventure/drawbridges.js';
 import { ropeProblems } from './adventure/ropes.js';
 import { swingProblems } from './adventure/swings.js';
+import { rayProblems } from './adventure/rayTrack.js';
 import { owlFightProblems } from './adventure/owlFights.js';
 import { rockProblems } from './adventure/rockLayout.js';
 import { poolProblems } from './adventure/pools.js';
@@ -223,6 +224,7 @@ export function checkAdventureLevel(level) {
   errors.push(...drawbridgeProblems(level));
   errors.push(...ropeProblems(level, tiles));
   errors.push(...swingProblems(level, TILE, (c, r) => map[r]?.[c] === '#', undefined, (c, r) => ['#', '='].includes(map[r]?.[c])));
+  errors.push(...rayProblems(level)); // its crystal ray puzzles (data/adventure/rays.js)
   errors.push(...owlFightProblems(level));
   errors.push(...rockProblems(level));
   errors.push(...poolProblems(level));

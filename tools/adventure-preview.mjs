@@ -46,14 +46,18 @@ import { shaftBalcony, shaftDressing, shaftPipe, shaftWay, towerFront } from '..
 import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
+import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
+import { RAY_AIMS, RAY_LOOK } from '../src/data/adventure/rays.js';
+import { RAY_STAND_INS } from '../src/data/adventure/rayStandIns.js';
+import { raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
@@ -406,6 +410,33 @@ for (const rope of level.ropes ?? []) {
     return `<path d="M${x * SCALE} ${tip} L${(x - 6) * SCALE} ${tip - B.tall * SCALE}" stroke="#5a3418" stroke-width="${Math.max(3, 28 * SCALE)}" stroke-linecap="round"/><circle cx="${x * SCALE}" cy="${tip}" r="${Math.max(2, 8 * SCALE)}" fill="#c4462a"/>`;
   }).join('');
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${branches}<path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/>${knots}</svg>`), left: 0, top: 0 });
+}
+// Crystal ray puzzles (data/adventure/rays.js), in their stand-in pictures: the light as it starts, solid,
+// and dotted, the track that solves it.
+for (const def of level.rays ?? []) {
+  const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+  const px = (cells) => cells * TILE;
+  const drawn = (name, x, y, degrees = 0) => {
+    const { size: [w, h], origin: [ox, oy], shapes } = RAY_STAND_INS[name];
+    const body = shapes.map(({ points, circle, fill }) => (circle
+      ? `<circle cx="${circle[0]}" cy="${circle[1]}" r="${circle[2]}" fill="${hex(fill)}"/>`
+      : `<polygon points="${points.join(' ')}" fill="${hex(fill)}"/>`)).join('');
+    return `<g transform="translate(${x} ${y}) rotate(${degrees}) translate(${-w * ox} ${-h * oy})">${body}</g>`;
+  };
+  const stood = (name, { col, row }) => drawn(name, px(col + 0.5), px(row + RAY_LOOK.standUnder));
+  const size = { cols, rows };
+  const start = def.crystals.map((k) => k.start ?? 0);
+  const line = (at, style) => `<polyline points="${traceRay(def, at, stopsRay(level.map), size).points.map(({ x, y }) => `${px(x)},${px(y)}`).join(' ')}" fill="none" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`;
+  const parts = [
+    drawn('ray-door', px(def.door.col + 0.5), px(def.door.rows[1] + 1)),
+    ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"'),
+    stood('ray-lamp', def.lamp), stood('ray-lock', def.lock),
+    ...def.crystals.map((k, i) => {
+      const { dc, dr } = RAY_AIMS[k.aims[start[i]]];
+      return stood('ray-stand', k) + drawn('ray-crystal', px(k.col + 0.5), px(k.row + 0.5), (Math.atan2(dr, dc) * 180) / Math.PI);
+    }),
+  ];
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}" viewBox="0 0 ${px(cols)} ${px(rows)}">${parts.join('')}</svg>`), left: 0, top: 0 });
 }
 // Swinging ropes (data/adventure/swings.js): each beam, its rope hanging straight down, faint copies
 // at both ends of its swing, and the arc its end swings through.

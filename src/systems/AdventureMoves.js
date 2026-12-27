@@ -65,6 +65,7 @@ export class AdventureMoves {
     scene.physics.add.overlap(this.bullets, enemies, (bullet, enemy) => this.shotHits(bullet, enemy));
     this.enemies = enemies;
     this.boss = null; // a boss to fight, if the level has one (see setBoss)
+    this.onSwipe = null; // (area) => whether his claws struck something else there (the ray puzzle's crystals)
 
     this.fireHeldMs = 0;
     this.fireCooldownMs = 0;
@@ -412,6 +413,7 @@ export class AdventureMoves {
       struck = true;
     }
     if (boss?.strikeParts?.(CLAW.boss, area)) struck = true; // a boss's own parts (the Rootbreaker's arms)
+    if (this.onSwipe?.(area)) struck = true;
     // The swish of his paw through the air, and a scratch if it struck (data/adventure/sounds.js).
     this.scene.audio.playSfx('clawSwish');
     if (struck) this.scene.audio.playSfx('clawHit');

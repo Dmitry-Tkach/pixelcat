@@ -66,6 +66,7 @@ import { AdventureGrips } from '../systems/adventure/AdventureGrips.js';
 import { AdventureOwlFight } from '../systems/adventure/AdventureOwlFight.js';
 import { AdventureCameras } from '../systems/adventure/AdventureCameras.js';
 import { cameraZooms } from '../systems/adventure/cameraLayers.js';
+import { AdventureRays } from '../systems/adventure/AdventureRays.js';
 import { AdventureLevers } from '../systems/adventure/AdventureLevers.js';
 import { AdventureDam } from '../systems/adventure/AdventureDam.js';
 import { AdventurePoolFish } from '../systems/adventure/AdventurePoolFish.js';
@@ -282,6 +283,9 @@ export class AdventureScene extends Phaser.Scene {
     this.drawbridges = new AdventureDrawbridges(this, this.cat, level.drawbridges ?? [], {
       art: this.art, canLand: () => !this.holdingOn, spend: (bullet) => this.moves.bulletStops(bullet),
     });
+    // Crystal ray puzzles: crystals he claws or shoots to send a ray to a door's lock (data/adventure/rays.js).
+    this.rays = new AdventureRays(this, level.rays ?? [], { art: this.art, solids: this.solids, spend: (bullet) => this.moves.bulletStops(bullet) });
+    this.moves.onSwipe = (area) => this.rays.strike(area);
     // Stairs he walks up and down, his feet kept on their slope (systems/adventure/AdventureStairs.js).
     this.stairs = new AdventureStairs(this, level.stairs ?? [], { art: this.art, ground: this.groundLayer });
     this.swimming = new AdventureSwimming(this, this.cat, this.pools);
@@ -1635,6 +1639,7 @@ export class AdventureScene extends Phaser.Scene {
     this.platforms.update(ms);
     this.shaft?.update(ms, this.cat);
     this.drawbridges.update(this.cat, this.moves.bullets.getChildren());
+    this.rays.update(ms, this.moves.bullets.getChildren());
     this.showHintsAt();
     this.fish.update(ms, this.cat, this.moves.bullets.getChildren());
     this.poolFish.update(ms, this.cat, this.moves.bullets.getChildren());

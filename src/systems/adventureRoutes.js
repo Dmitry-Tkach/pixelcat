@@ -28,6 +28,8 @@
 //   These places are kept as `col,row,h`: his feet's cell, hanging.
 //   swing on a swinging rope (data/adventure/swings.js): caught as a rope is, he passes through every
 //   cell its swing takes his feet to, and jumps off from any of them.
+//   go through a crystal ray puzzle's door (data/adventure/rays.js) once he can claw every one of its
+//   crystals; until then it's shut.
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
 import { TRAPS } from '../data/adventure/traps.js';
@@ -41,6 +43,7 @@ import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
 import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
 import { swingFeetCells, swingOf } from './adventure/swings.js';
+import { rayDoorCells, rayInReach } from './adventure/rayTrack.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
 import { ADVENTURE_HERO } from '../data/adventure/index.js';
 
@@ -81,6 +84,18 @@ const PICKUPS = new Set(['coin', 'gem', 'heart', 'weapon', 'ammo-standard', 'amm
 // stage: the water stage to check at (its pools' surfaces); left out, it's worked out from the levers
 // he reaches, stage by stage. The result's `stage` is the one it ended at.
 export function adventureRoutes(level, options = {}) {
+  // Ray puzzles' doors: shut until he can claw all their crystals, which may open the way to the next.
+  let shut = level.rays ?? [];
+  for (;;) {
+    const result = waterRoutes(level, { ...options, closed: [...(options.closed ?? []), ...shut.map(rayDoorCells)] });
+    const still = shut.filter((puzzle) => !rayInReach(puzzle, result.reached));
+    if (still.length === shut.length) return result;
+    shut = still;
+  }
+}
+
+// The same, its ray doors as they are, with the water rising as he pulls the levers.
+function waterRoutes(level, options) {
   if (options.stage !== undefined || !level.levers?.length) return routesAt(level, options, options.stage ?? 0);
   // A lever once pulled stays pulled, though the risen water may cover where he stood to pull it
   // (Sidi's dam levers: the raft's deck at an earlier stage).
