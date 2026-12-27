@@ -5,6 +5,8 @@ import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { CLAW, clawArea, overlaps } from '../src/systems/adventure/clawSwipe.js';
 import { RayPuzzle, newLift, playRays, rayClawable, rayProblems, raySolutions, sharedLength, stepLift, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
+import { tourPlan } from '../src/systems/adventure/sidiPlan.js';
+import { GAME } from '../src/config/gameConfig.js';
 import { checkAdventureLevel, TILE } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 
@@ -203,6 +205,36 @@ describe("the ray puzzle's test level: one light, two lifts and a door", () => {
     expect(at('E')).toEqual({ col: def.door.cols[1] + 1, row: def.door.rows[1] });
     // With the last door shut, there's no way to it.
     expect(adventureRoutes({ ...RAYS_TEST, rays: [] }, { closed: [...def.glass, def.door] }).portal).toBe(false);
+  });
+
+  it('has Sidi show both high crystals and the lifts first, flying round the glass and the rock', () => {
+    const [tour] = RAYS_TEST.sidi.tours;
+    const start = { x: (tour.when.cols[0] + 0.5) * TILE, y: (tour.when.rows[0] - 1) * TILE };
+    const { legs, done } = tourPlan(tour, start, TILE);
+    const marked = tour.stops.flatMap((stop) => stop.mark);
+    for (const { col, row } of [def.crystals[1], def.crystals[2], ...def.lifts.map((lift) => lift.socket)]) expect(marked).toContainEqual({ col, row });
+    expect(done).toBeLessThan(14000); // short: he waits meanwhile
+    expect(legs.at(-1).thereMs + tour.stops.at(-1).ms).toBe(done);
+    let from = start;
+    for (const to of legs.flatMap((leg) => leg.points)) {
+      for (let i = 0; i <= 40; i++) {
+        const col = Math.floor((from.x + ((to.x - from.x) * i) / 40) / TILE), row = Math.floor((from.y + ((to.y - from.y) * i) / 40) / TILE);
+        expect(RAYS_TEST.map[row][col], `${col},${row}`).not.toBe('#');
+        for (const { cols, rows } of def.glass) expect(col >= cols[0] && col <= cols[1] && row >= rows[0] && row <= rows[1], `${col},${row}`).toBe(false);
+      }
+      from = to;
+    }
+  });
+
+  it('keeps the high crystals and the floor in the camera\'s view, wherever he is', () => {
+    const [{ cols, rows, middleRow }] = RAYS_TEST.camera.zones;
+    const half = GAME.HEIGHT / TILE / 2;
+    for (const { col, row } of def.crystals) {
+      expect(row).toBeGreaterThan(middleRow - half);
+      expect(row + 1).toBeLessThan(middleRow + half);
+      expect(col >= cols[0] && col <= cols[1] && row + 1 >= rows[0] && row + 1 <= rows[1]).toBe(true);
+    }
+    expect(def.lifts[0].row).toBeLessThan(middleRow + half);
   });
 
   it('puts each high crystal in reach of its own lift only', () => {

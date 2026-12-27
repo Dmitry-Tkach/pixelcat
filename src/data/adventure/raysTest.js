@@ -25,6 +25,8 @@ const LEDGE = FLOOR - UP;
 const HIGH_LIGHT = LEDGE - 2;
 // The light goes up and down at a slant, UP cells across for UP cells up, which sets where they all stand.
 const A = 12, B = A + UP, LIFT_2_SOCKET = B + UP, C = LIFT_2_SOCKET + 1, LOCK = C + UP;
+const GLASS_COL = B + 5;
+const ROOM_MIDDLE = 9; // the camera's middle row: the high crystals and the floor both in view
 const LIFTS = [
   { socket: { col: B + 1, row: LIGHT }, col: B + 2, row: FLOOR, width: 2, up: UP },
   { socket: { col: LIFT_2_SOCKET, row: LIGHT }, col: LIFT_2_SOCKET - 2, row: FLOOR, width: 2, up: UP },
@@ -62,6 +64,18 @@ export const RAYS_TEST = {
   cat: { speed: 420 },
   hearts: 5,
   music: { track: 'village', bpm: 112 },
+  // The camera stays high enough, all through the room, to show the ledges over him: they're part of the puzzle.
+  camera: { zones: [{ cols: [ENTRY.cols[0], DOOR.cols[1]], rows: [2, STAND], middleRow: ROOM_MIDDLE }] },
+  // And Sidi shows them to him first (the owner's idea, 2026-12-27): both high crystals, then a lift's cup. She says what's
+  // there, not how to solve it.
+  sidi: { tours: [{
+    when: { cols: [A - 4, B], rows: [STAND, STAND] },
+    stops: [
+      { col: B - 1, row: LEDGE - 1, look: { col: B, row: ROOM_MIDDLE }, say: 'Pix! There is a crystal up here!', ms: 2200, mark: [{ col: B, row: HIGH_LIGHT }] },
+      { col: C - 1, row: LEDGE - 1, via: [{ col: GLASS_COL, row: LEDGE + 5 }], look: { col: C - 2, row: ROOM_MIDDLE }, say: 'And one more here!', ms: 1900, mark: [{ col: C, row: HIGH_LIGHT }] },
+      { col: B, row: STAND - 1, via: [{ col: GLASS_COL, row: LEDGE + 5 }], look: { col: B, row: ROOM_MIDDLE }, say: 'These lifts can take you up. But they need light!', ms: 2800, mark: LIFTS.map(({ socket }) => socket) },
+    ],
+  }] },
   crystalDoors: true,
   caves: [ENTRY, TUNNEL], // the dark behind the doors
   sky: '#26264a',
@@ -84,7 +98,7 @@ export const RAYS_TEST = {
       { col: C, row: HIGH_LIGHT, aims: ['up', 'right', 'downRight'] },
     ],
     lifts: LIFTS,
-    glass: [{ cols: [B + 5, B + 5], rows: [2, LEDGE + 2] }], // no jumping from one ledge to the other
+    glass: [{ cols: [GLASS_COL, GLASS_COL], rows: [2, LEDGE + 2] }], // no jumping from one ledge to the other
     lock: { col: LOCK, row: LIGHT },
     door: DOOR,
     entry: ENTRY,
