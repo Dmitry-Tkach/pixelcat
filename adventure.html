@@ -2,42 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Adventure Paws</title>
-  <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
-  <!-- Black behind the game from the first moment, while it loads (the owner's wish, 2026-11-30: no
-       blue). A little more particular than ui.css's navy page, which loads later, so it stays black. -->
-  <style>html:root,html body,html #game{background:#000}</style>
-  <script type="module" crossorigin src="./assets/adventure-EpZOyYP4.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/ScreenFx-eib14ev9.js">
-  <link rel="modulepreload" crossorigin href="./assets/Progress-Cra72m8o.js">
-  <link rel="modulepreload" crossorigin href="./assets/home-BPuTDH_E.js">
-  <link rel="stylesheet" crossorigin href="./assets/ScreenFx-NHr4C2bw.css">
-  <link rel="stylesheet" crossorigin href="./assets/adventure-DVQ4bTRA.css">
+  <meta http-equiv="refresh" content="0; url=./">
+  <style>html, body { background: #000; }</style>
+  <script>location.replace('./' + location.search + location.hash);</script>
 </head>
-<body>
-  <div id="game"></div>
-  <!-- The loading screen, there from the first moment (ui/adventureLoadingScreen.js fills its bar). -->
-  <div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-    <img class="loading-logo" src="assets/ui/adventure-home/logo.webp" alt="Adventure Paws">
-    <div class="loading-bar">
-      <div class="loading-fill"></div>
-      <img class="loading-cat" src="assets/ui/adventure-home/cat.webp" alt="">
-    </div>
-    <div class="loading-words">Loading…</div>
-  </div>
-  <div id="overlay" hidden>
-    <section class="panel" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
-      <h1 id="overlay-title" data-title></h1>
-      <img class="panel-image" data-image alt="" hidden>
-      <p data-message></p>
-      <div class="tiles" data-tiles></div>
-      <div class="actions" data-actions></div>
-    </section>
-  </div>
-  <div id="rotate" role="status">Turn your phone sideways to play</div>
-</body>
+<body></body>
 </html>
