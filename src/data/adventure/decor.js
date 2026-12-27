@@ -35,6 +35,15 @@ export const DECOR = {
       chance: 0.35, jitter: 10, sink: 10, depth: 1.9,
     },
   },
+  // The Crystal Cavern: small crystals and stones, fewer than the forest's plants, so the big crystals he
+  // plays with stand out; and stones and crystals hanging under the islands.
+  caves: {
+    tops: {
+      pictures: ['decor-crystal-1', 'decor-crystal-2', 'decor-crystal-3', 'decor-rock', 'decor-stones', 'decor-rock'],
+      chance: 0.28, jitter: 14, sink: 5, depth: 2.1,
+    },
+    under: { pictures: ['decor-hang-2', 'decor-hang-1', 'decor-hang-2'], chance: 0.35, jitter: 10, sink: 14, depth: 1.9 },
+  },
 };
 
 // Cells kept clear of plants on top: where these stand, so they're always easy to see.

@@ -20,7 +20,7 @@ import { bossLayout, bossPath } from '../src/data/adventure/bosses.js';
 import { enemyLayout } from '../src/data/adventure/enemies.js';
 import { gunnerLayout } from '../src/data/adventure/gunners.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
-import { ONE_WAY, TILE, readAdventureMap } from '../src/systems/adventureMap.js';
+import { ONE_WAY, TILE, readAdventureLevel } from '../src/systems/adventureMap.js';
 import { DECOR } from '../src/data/adventure/decor.js';
 import { BACKDROPS } from '../src/data/adventure/backdrop.js';
 import { cellRandom, placeDecor } from '../src/systems/adventure/decorPlacement.js';
@@ -48,7 +48,7 @@ import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_LOOK } from '../src/data/adventure/rays.js';
-import { raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
+import { byRayThings, raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
@@ -60,7 +60,7 @@ const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST 
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
-const layout = readAdventureMap(level.map);
+const layout = readAdventureLevel(level);
 const { rows, cols, tiles, ladders, objects } = layout;
 // A world's own picture, or the one it borrows from the Wood world.
 const art = (name) => join('public', adventurePath(adventureArtWorld(level.world, name), name));
@@ -202,7 +202,7 @@ const tileImages = await Promise.all(Array.from({ length: stripTiles }, (_, i) =
 // The automatic decoration (data/adventure/decor.js): vines behind the tiles, plants in front.
 // Not by a hidden island (hiddenTiles), as in the game (AdventureScene.byHiddenTiles): no plants grow there.
 const byHiddenTiles = (x, y) => (level.hiddenTiles ?? []).some(({ cols: [from, to], row }) => Math.floor(x / TILE) >= from && Math.floor(x / TILE) <= to && Math.abs(Math.floor(y / TILE) - row) <= 1);
-const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y));
+const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y) && !byRayThings(level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)));
 const decorPiece = async ({ picture, x, y, hang, flip }) => {
   let input = await image(art(picture));
   if (flip) input = await sharp(input).flop().toBuffer();

@@ -3,7 +3,7 @@ import { BOSSES, bossAnimKey, bossFrameCount, bossKey, bossPath } from '../data/
 import { EXPLOSION, EXPLOSION_KEY, EXPLOSION_PATH, explosionFrameCount } from '../data/adventure/ammo.js';
 import { ENEMIES, enemyAnimKey, enemyFrameCount, enemyKey, enemyPath } from '../data/adventure/enemies.js';
 import { FLASH, FLASH_KEY, FLASH_PATH, GUNNERS, flashFrameCount, gunnerAnimKey, gunnerFrameCount, gunnerKey, gunnerPath } from '../data/adventure/gunners.js';
-import { ADVENTURE_ART, adventureKey, adventurePath } from '../data/adventure/index.js';
+import { ADVENTURE_ART, PLAYED_WORLDS, adventureKey, adventurePath } from '../data/adventure/index.js';
 import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
 import { SIDI_TEST } from '../data/adventure/sidiTest.js';
 import { BITERS_TEST } from '../data/adventure/bitersTest.js';
@@ -29,13 +29,16 @@ import { RUNE_STONE, runeStoneKey } from '../data/adventure/rocks.js';
 // runner's street art once, and kept as it is since the runner moved to legacy/runner.
 const SHARED_IMAGES = { star: 'assets/ui/star.png' };
 
+// The worlds whose art is loaded: those with a level to play, or while developing, all of them.
+const loadedWorlds = () => Object.keys(ADVENTURE_ART).filter((world) => import.meta.env.DEV || PLAYED_WORLDS.has(world));
+
 export function loadAdventureArt(scene) {
   // The home screen and the road map are HTML, not Phaser: their pictures are fetched now, so they
   // open whole.
   for (const src of [...adventureHomePictures(), ...adventureRoadmapPictures()]) new Image().src = src;
   for (const [key, path] of Object.entries(SHARED_IMAGES)) scene.load.image(key, path);
-  for (const [world, names] of Object.entries(ADVENTURE_ART)) {
-    for (const name of names) scene.load.image(adventureKey(world, name), adventurePath(world, name));
+  for (const world of loadedWorlds()) {
+    for (const name of ADVENTURE_ART[world]) scene.load.image(adventureKey(world, name), adventurePath(world, name));
   }
   for (const kind of Object.keys(ENEMIES)) {
     scene.load.atlas(enemyKey(kind), `${enemyPath(kind)}.png`, `${enemyPath(kind)}.json`);
@@ -115,7 +118,7 @@ export function makeAdventureAnims(scene) {
     });
   }
   // The adventure's spinning coins.
-  for (const world of Object.keys(ADVENTURE_ART)) {
+  for (const world of loadedWorlds()) {
     scene.anims.create({
       key: adventureKey(world, 'coin-spin'),
       frames: [1, 2, 3, 4, 5, 6].map((n) => ({ key: adventureKey(world, `coin-${n}`) })),

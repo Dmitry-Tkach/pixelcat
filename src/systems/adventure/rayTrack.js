@@ -158,6 +158,12 @@ export function rayInReach({ crystals }, reached) {
   return crystals.every(({ col, row }) => [-1, 0, 1].some((dc) => reached.has(`${col + dc},${row + RAY_LOOK.standUnder - 1}`)));
 }
 
+/** Whether a cell is where a puzzle's lamp, crystal or lock stands (or beside it), or its door: nothing grows there. */
+export function byRayThings(rays, col, row) {
+  return rays.some(({ lamp, crystals, lock, door }) => doorHas(door, col, row)
+    || [lamp, lock, ...crystals].some((k) => Math.abs(k.col - col) <= 1 && k.row + RAY_LOOK.standUnder - 1 === row));
+}
+
 /** What's wrong with a level's ray puzzles, as messages. */
 export function rayProblems(level) {
   const errors = [];

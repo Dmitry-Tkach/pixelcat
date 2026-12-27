@@ -63,3 +63,5 @@ GATES.autumn = {
     spinMs: 4000, pulseMs: 900, enterMs: 700,
   },
 };
+// The Crystal Cavern: the Wood world's, until it has its own.
+GATES.caves = GATES.wood;

@@ -24,4 +24,10 @@ export const AMBIENCE = {
     leaves: { everyMs: 420, lifeMs: [5000, 7500], fall: [45, 80], across: [-60, -15], size: [0.8, 1.2], colours: [0xe8892a, 0xd4562a, 0xf0c040, 0xb8452a], depth: 4 },
     sway: null,
   },
+  // The Crystal Cavern: slow motes of crystal light, blue and violet, and no leaves under the ground.
+  caves: {
+    fireflies: { everyMs: 420, lifeMs: [3200, 5200], drift: 14, size: [0.16, 0.32], colours: [0x6fe8ff, 0x9a8cff, 0xc8f4ff], depth: -6 },
+    leaves: null,
+    sway: null,
+  },
 };
