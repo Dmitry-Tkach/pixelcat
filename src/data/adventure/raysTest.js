@@ -7,7 +7,7 @@
 //   2. on an island: three aims, one of them on;
 //   3. on the next island, across the spikes: one hit sends the light back down;
 //   4. on the ground, a walker by it: two hits send it into the lock.
-// The minigun is on the first island, to try turning crystals from afar.
+// No minigun here (the owner's choice, 2026-12-27): he turns them all with his claws.
 import { mapBuilder } from './mapBuilder.js';
 
 const COLS = 48;
@@ -28,7 +28,6 @@ const level = mapBuilder(COLS, ROWS)
   .island(23, 26, ISLAND)
   .fill(...DOOR.cols, 0, DOOR.rows[0] - 1) // the wall the door is in
   .put(3, STAND, '@')
-  .put(20, ISLAND - 1, 'w')
   .coins(21, 22, ISLAND - 3)
   .put(32, STAND, 'g')
   .put(44, STAND, 'E');
