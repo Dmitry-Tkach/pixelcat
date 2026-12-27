@@ -29,7 +29,8 @@
 //   swing on a swinging rope (data/adventure/swings.js): caught as a rope is, he passes through every
 //   cell its swing takes his feet to, and jumps off from any of them.
 //   go through a crystal ray puzzle's door (data/adventure/rays.js) once he can claw every one of its
-//   crystals; until then it's shut.
+//   crystals and light its lock; until then it's shut. Its lifts carry him once he can light them: every way of
+//   turning the crystals is tried (rayTrack.js playRays). Its glass never lets him through.
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
 import { TRAPS } from '../data/adventure/traps.js';
@@ -43,7 +44,8 @@ import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
 import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
 import { swingFeetCells, swingOf } from './adventure/swings.js';
-import { rayDoorCells, rayInReach } from './adventure/rayTrack.js';
+import { playRays, rayClawable, rayDoorCells, rayGlassCells } from './adventure/rayTrack.js';
+import { RAY_LIFT_WIDTH } from '../data/adventure/rays.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
 import { ADVENTURE_HERO } from '../data/adventure/index.js';
 
@@ -86,10 +88,21 @@ const PICKUPS = new Set(['coin', 'gem', 'heart', 'weapon', 'ammo-standard', 'amm
 export function adventureRoutes(level, options = {}) {
   // Ray puzzles' doors: shut until he can claw all their crystals, which may open the way to the next.
   let shut = level.rays ?? [];
+  const glass = shut.flatMap(rayGlassCells);
+  const lifts = new Set(); // those he can get working
   for (;;) {
-    const result = waterRoutes(level, { ...options, closed: [...(options.closed ?? []), ...shut.map(rayDoorCells)] });
-    const still = shut.filter((puzzle) => !rayInReach(puzzle, result.reached));
-    if (still.length === shut.length) return result;
+    const routes = (working) => waterRoutes(level, { ...options, lifts: [...working], closed: [...(options.closed ?? []), ...glass, ...shut.map(rayDoorCells)] });
+    const result = routes(lifts);
+    const before = lifts.size;
+    const still = shut.filter((puzzle) => {
+      const own = puzzle.lifts ?? [];
+      const others = [...lifts].filter((lift) => !own.includes(lift));
+      const claws = (i) => rayClawable(puzzle, (own.length ? routes(i === null ? others : [...others, own[i]]) : result).reached);
+      const played = playRays(puzzle, level.map, claws);
+      for (const i of played.lifts) lifts.add(own[i]);
+      return !played.solved;
+    });
+    if (still.length === shut.length && lifts.size === before) return result;
     shut = still;
   }
 }
@@ -120,7 +133,7 @@ function leverReached(level, result, lever, i) {
   return false;
 }
 
-function routesAt(level, { closed = [], bridgesUp = false }, stage) {
+function routesAt(level, { closed = [], bridgesUp = false, lifts = [] }, stage) {
   const { rows, cols, tiles, ladders, objects } = readAdventureMap(level.map);
   const key = (c, r) => `${c},${r}`;
   const blocks = new Set(objects.filter((o) => SOLID_OBJECTS.has(o.type)).map((o) => key(o.col, o.row)));
@@ -145,7 +158,7 @@ function routesAt(level, { closed = [], bridgesUp = false }, stage) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) solidTable[r * cols + c] = solidAt(c, r) ? 1 : 0;
   const solid = (c, r) => inside(c, r) && solidTable[r * cols + c] === 1;
   const logs = new Set([
-    ...(level.movers ?? []).flatMap((mover) => [...moverCells(mover)]),
+    ...[...(level.movers ?? []), ...lifts.map((lift) => ({ width: RAY_LIFT_WIDTH, ...lift }))].flatMap((mover) => [...moverCells(mover)]),
     ...(level.wheels ?? []).flatMap((wheel) => [...wheelCells(wheel)]),
     ...help.floors.map(({ col, row }) => key(col, row)),
   ]);

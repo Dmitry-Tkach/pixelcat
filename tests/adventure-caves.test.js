@@ -56,9 +56,9 @@ describe('a cave level', () => {
   });
 
   it("draws the floor on under a ray puzzle's rock", () => {
-    const { tiles } = readAdventureLevel(RAYS_TEST);
-    const [{ col, row }] = RAYS_TEST.rays[0].blocks;
-    expect([tiles[row + 2][col], tiles[row + 2][col + 1]]).toEqual([TILES.groundTop, TILES.groundTop]);
+    const map = ['......', '......', '.##...', '.##...', '######', '######'];
+    const { tiles } = readAdventureLevel({ map, rays: [{ blocks: [{ col: 1, row: 2 }] }] });
+    expect(tiles[4].slice(1, 5)).toEqual(Array(4).fill(TILES.groundTop));
   });
 
   it('is a good level, with nothing growing where the puzzle stands', () => {

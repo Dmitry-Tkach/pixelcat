@@ -53,7 +53,7 @@ export const HUB_SECTIONS = [
       { id: 'sidi-test', label: 'Sidi\'s test level', url: '/?sidi', about: 'Her help: a scene, a call spot, and her strike and bomb at the gunners.' },
       { id: 'biters-test', label: 'Biting traps', url: '/?biters', about: 'The angry flower and the angry mushroom.' },
       { id: 'swings-test', label: 'Swinging ropes', url: '/?swings', about: 'Rope to rope, swinging.' },
-      { id: 'rays-test', label: 'Crystal ray puzzle', url: '/?rays', about: 'Turn the crystals to send the light to the door.' },
+      { id: 'rays-test', label: 'Crystal ray puzzle', url: '/?rays', about: 'One light, two lifts and a door: turn the crystals in the right order.' },
       { id: 'troll-test', label: 'The troll\'s arena', url: '/?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
     ],
   },

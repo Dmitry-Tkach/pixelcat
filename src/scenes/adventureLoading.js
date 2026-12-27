@@ -8,7 +8,7 @@ import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
 import { SIDI_TEST } from '../data/adventure/sidiTest.js';
 import { BITERS_TEST } from '../data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../data/adventure/swingsTest.js';
-import { RAY_ART, rayKey } from '../data/adventure/rays.js';
+import { RAY_ART, RAY_LIFT_ART, rayKey } from '../data/adventure/rays.js';
 import { RAYS_TEST } from '../data/adventure/raysTest.js';
 import { SHOT_ART, SHOT_PATH, shotKey } from '../systems/adventure/shotLook.js';
 import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/backdrop.js';
@@ -74,7 +74,7 @@ export function loadAdventureArt(scene) {
   });
   scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
   // The crystal ray puzzle's pictures (data/adventure/rays.js, RAY_ART).
-  for (const name of Object.keys(RAY_ART.parts)) scene.load.image(rayKey(name), `${RAY_ART.path}/${name}.png`);
+  for (const name of [...Object.keys(RAY_ART.parts), ...Object.keys(RAY_LIFT_ART)]) scene.load.image(rayKey(name), `${RAY_ART.path}/${name}.png`);
   // The rune stone (data/adventure/rocks.js, RUNE_STONE): its looks and its chunks, as its list says.
   scene.load.once('filecomplete-json-rune-stone', (key, type, { parts, chunks = [] }) => {
     for (const name of [...Object.keys(parts), ...chunks.map((c) => c.key)]) scene.load.image(runeStoneKey(name), `${RUNE_STONE.path}/${name}.png`);

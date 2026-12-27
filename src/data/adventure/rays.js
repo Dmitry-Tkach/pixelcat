@@ -12,7 +12,11 @@
 //                                      picture's size), with ground over them so there's no way round
 //   blocks: [{ col, row }]             rocks that stop the light (RAY_BLOCK cells, from their top left):
 //                                      ground in the map, hidden (hiddenTiles) under the picture
-// The lamp, the crystals and the lock are in the cell their light is in, one cell over the cell of the
+//   lifts: [{ socket: { col, row }, col, row, width, up }]  lifts the light works: while it shines into a
+//                                      lift's socket, the lift carries Pix from its floor (its top at row's top)
+//                                      `up` cells up. The light ends in a socket, so it can't do two jobs at once
+//   glass: [{ cols: [from, to], rows: [from, to] }]  crystal glass: light goes through it, Pix doesn't
+// The lamp, the crystals, the sockets and the lock are in the cell their light is in, one cell over the cell of the
 // floor they stand on: the ground or island is two rows below them.
 // Rules: systems/adventure/rayTrack.js. Shown by systems/adventure/AdventureRays.js.
 
@@ -27,6 +31,12 @@ export const RAY_AIMS = {
 // for this long. speed: how fast the light runs along its track (px a second), so the player's eye
 // follows it to the next crystal. hit: how far round a crystal's middle a round or a claw hits it (px).
 export const RAY = { turnMs: 260, quietMs: 260, speed: 2200, hit: 40 };
+
+// The lifts. speed: up and down (px a second). boardMs: how long after he steps on, lit, it sets off.
+// backMs: how long it waits, once he's off it or its light has gone, before it goes back down: so it's always
+// waiting at its floor for him, and he can never be stuck. raise: its top is this far over the floor's (px), so he
+// walks on and off it with no edge to catch on.
+export const RAY_LIFT = { speed: 190, boardMs: 220, backMs: 900, raise: 2 };
 
 // How it looks. standUnder: the floor is this many rows under a crystal's cell. Depths: over the ground
 // (2), behind Pix; the door behind its frame. width: the ray's, its glow's
@@ -63,6 +73,14 @@ export const RAY_ART = {
     'door-on': { sheet: 'crystal-door', box: [1361, 129, 357, 683], pivot: [1539.5, 812], scale: 0.333 },
   },
 };
+// The lifts, their sockets and the glass: stand-ins drawn by tools/adventure-ray-lift-art.mjs, until the owner's
+// come. Each one's size (px); a lift is two cells wide, the glass one cell, repeated.
+export const RAY_LIFT_ART = {
+  lift: { w: 128, h: 40 }, 'lift-on': { w: 128, h: 40 },
+  socket: { w: 84, h: 124 }, 'socket-on': { w: 84, h: 124 },
+  glass: { w: 64, h: 64 }, 'glass-end': { w: 76, h: 22 }, // the gold band at its top and bottom
+};
+export const RAY_LIFT_WIDTH = 2;
 export const rayKey = (name) => `adventure-ray-${name}`;
 // Where a picture's pivot is on it, as shares of its size.
 export function rayOrigin(name) {

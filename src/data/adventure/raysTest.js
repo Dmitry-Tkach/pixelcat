@@ -2,42 +2,51 @@
 // developing: open the adventure page with ?rays. It isn't one of the game's levels (`test`: off the road
 // map, out of the progress), in the Crystal Cavern's look (data/adventure/cavesArt.js): a cave, closed all round.
 //
-// Four crystals, from the lamp to the lock of the door before the portal:
-//   1. on the ground, by the lamp: at first its light runs into a rock. One hit sends it up;
-//   2. on an island: three aims, one of them on;
-//   3. on the next island, across the spikes: one hit sends the light back down;
-//   4. on the ground, a walker by it: two hits send it into the lock.
+// One light, and three jobs for it: lift 1, lift 2 and the door (the owner's wish, 2026-12-27: complicated, starting
+// from the lift). Crystal A, on the floor, sends the light along the floor to lift 1, or up to B. B, up on
+// lift 1's ledge, sends it down to lift 2, or on through the glass to C. C, up on lift 2's ledge, sends it down to
+// the door's lock. B and C can only be turned from their ledges, and never while the light runs through them to
+// where it's wanted, so he aims them first, for later:
+//   1. A to lift 1, ride up, aim B at lift 2;
+//   2. A to B: lift 2 works; ride up, aim C at the lock;
+//   3. A to lift 1 again, ride up, aim B at C;
+//   4. A to B: the light runs A, B, C, lock.
+// tests/adventure-rays.test.js plays it every way there is: there's no shorter way, and no getting stuck.
 // No minigun here (the owner's choice, 2026-12-27): he turns them all with his claws.
 import { mapBuilder } from './mapBuilder.js';
 
 const COLS = 48;
-const ROWS = 16;
-const FLOOR = 13; // the floor's surface row: Pix stands on row 12
+const ROWS = 18;
+const FLOOR = 14; // the floor's surface row: Pix stands on row 13
 const STAND = FLOOR - 1;
 const LIGHT = FLOOR - 2; // the row of the light of what stands on the floor
-const ISLAND = 9;
-const HIGH_LIGHT = ISLAND - 2;
-const DOOR = { cols: [38, 39], rows: [FLOOR - 3, STAND] };
-
-const BLOCK = { col: 15, row: LIGHT }; // the rock that stops the first light
+const UP = 8; // the ledges are this far over the floor: too high to jump to, or to claw from below
+const LEDGE = FLOOR - UP;
+const HIGH_LIGHT = LEDGE - 2;
+// The light goes up and down at a slant, UP cells across for UP cells up, which sets where they all stand.
+const A = 10, B = A + UP, LIFT_2_SOCKET = B + UP, C = LIFT_2_SOCKET + 1, LOCK = C + UP;
+const LIFTS = [
+  { socket: { col: B + 1, row: LIGHT }, col: B + 2, row: FLOOR, width: 2, up: UP },
+  { socket: { col: LIFT_2_SOCKET, row: LIGHT }, col: LIFT_2_SOCKET - 2, row: FLOOR, width: 2, up: UP },
+];
+const DOOR = { cols: [LOCK + 3, LOCK + 4], rows: [FLOOR - 3, STAND] };
 
 const level = mapBuilder(COLS, ROWS)
   .ground(0, COLS - 1, FLOOR)
   // The cave: its roof, lower at the ends, and its two side walls.
   .fill(0, COLS - 1, 0, 1)
-  .fill(0, 8, 2, 3)
-  .fill(29, COLS - 1, 2, 3)
-  .fill(0, 0, 4, STAND)
-  .fill(COLS - 1, COLS - 1, 4, STAND)
-  .fill(BLOCK.col, BLOCK.col + 1, LIGHT, STAND)
-  .island(17, 20, ISLAND)
-  .island(23, 26, ISLAND)
-  .fill(...DOOR.cols, 4, DOOR.rows[0] - 1) // the wall the door is in
+  .fill(0, 6, 2, 4)
+  .fill(DOOR.cols[0] - 2, COLS - 1, 2, 5)
+  .fill(0, 0, 5, STAND)
+  .fill(COLS - 1, COLS - 1, 6, STAND)
+  .fill(...DOOR.cols, 6, DOOR.rows[0] - 1) // the wall the door is in
+  .island(B - 1, B + 1, LEDGE)
+  .island(C - 1, C + 1, LEDGE)
   .put(3, STAND, '@')
-  .coins(21, 22, ISLAND - 3)
-  .put(32, STAND, 'g')
+  .coins(B - 1, B + 1, HIGH_LIGHT - 1)
+  .coins(C - 1, C + 1, HIGH_LIGHT - 1)
   .put(44, STAND, 'E');
-for (let col = 20; col <= 23; col++) level.put(col, STAND, '^');
+for (const { col, width } of LIFTS) level.hollow(col, col + width - 1, FLOOR, FLOOR); // each lift lies in the floor
 
 export const RAYS_TEST = {
   id: 'rays-test',
@@ -49,33 +58,31 @@ export const RAYS_TEST = {
   hearts: 5,
   music: { track: 'village', bpm: 112 },
   sky: '#26264a',
-  // Scenery, none of it where the light runs but dark, behind it.
+  // Scenery, all of it behind the light.
   props: [
-    { picture: 'tree-back', col: 10, dx: -10, row: STAND, back: true },
-    { picture: 'pillar-back', col: 33, row: STAND, back: true },
+    { picture: 'tree-back', col: 13, row: STAND, back: true },
+    { picture: 'pillar-back', col: 31, row: STAND, back: true },
     { picture: 'tree', col: 42, row: STAND, back: true },
     { picture: 'violet-stones', col: 1, row: STAND, dx: 20 },
     { picture: 'crystal-rocks', col: 41, row: STAND, dx: -10 },
-    { picture: 'hang-crystals', col: 5, row: 4, hang: true, dy: -8 },
-    { picture: 'hang-stones', col: 12, row: 2, hang: true, dy: -8 },
-    { picture: 'hang-crystals', col: 21, row: 2, hang: true, dy: -8 },
-    { picture: 'hang-stones', col: 27, row: 2, hang: true, dy: -8 },
-    { picture: 'hang-crystals', col: 34, row: 4, hang: true, dy: -8 },
-    { picture: 'hang-stones', col: 44, row: 4, hang: true, dy: -8 },
+    { picture: 'hang-crystals', col: 4, row: 5, hang: true, dy: -8 },
+    { picture: 'hang-stones', col: 14, row: 2, hang: true, dy: -8 },
+    { picture: 'hang-stones', col: 31, row: 2, hang: true, dy: -8 },
+    { picture: 'hang-crystals', col: 34, row: 2, hang: true, dy: -8 },
+    { picture: 'hang-stones', col: 43, row: 6, hang: true, dy: -8 },
   ],
-  hint: 'Bring the light to the door!\nHit a crystal (X) to turn it.',
+  hint: 'One light, many jobs!\nShine it into a lift to make it work.\nHit a crystal (X) to turn it.',
   map: level.rows(),
-  hiddenTiles: [LIGHT, STAND].map((row) => ({ cols: [BLOCK.col, BLOCK.col + 1], row })), // under its picture
   rays: [{
-    lamp: { col: 7, row: LIGHT, aim: 'right' },
+    lamp: { col: A - 5, row: LIGHT, aim: 'right' },
     crystals: [
-      { col: 13, row: LIGHT, aims: ['right', 'upRight'] },
-      { col: 17, row: HIGH_LIGHT, aims: ['upRight', 'downRight', 'right'] },
-      { col: 25, row: HIGH_LIGHT, aims: ['right', 'downRight'] },
-      { col: 29, row: LIGHT, aims: ['up', 'upRight', 'right'] },
+      { col: A, row: LIGHT, aims: ['up', 'upRight', 'right'] },
+      { col: B, row: HIGH_LIGHT, aims: ['up', 'downRight', 'upRight', 'right'] },
+      { col: C, row: HIGH_LIGHT, aims: ['up', 'right', 'downRight'] },
     ],
-    lock: { col: 35, row: LIGHT },
+    lifts: LIFTS,
+    glass: [{ cols: [B + 5, B + 5], rows: [2, LEDGE + 2] }], // no jumping from one ledge to the other
+    lock: { col: LOCK, row: LIGHT },
     door: DOOR,
-    blocks: [BLOCK],
   }],
 };

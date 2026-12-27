@@ -10,6 +10,8 @@ import { MILL_SEAT } from '../data/adventure/millArt.js';
 import { CRUMBLING } from '../data/adventure/crumbling.js';
 import { FLOAT, raftLimit } from './adventure/pools.js';
 import { steerRaft } from './adventure/risingShaft.js';
+import { RAY_LIFT } from '../data/adventure/rays.js';
+import { newLift, stepLift } from './adventure/rayTrack.js';
 
 // Platforms that move or fall, in an adventure level:
 //   moving logs (the level's `movers`) glide to and fro along their path, pausing at each end. The
@@ -171,6 +173,20 @@ export class AdventurePlatforms {
     }, fromAbove);
   }
 
+  /**
+   * A crystal ray puzzle's lift (data/adventure/rays.js): a log that waits at its floor, and goes up with him while
+   * its `lit` is true (AdventureRays sets it). image: its picture, its top left where the lift's is, its top what
+   * he stands on. Gives the log.
+   */
+  addLift({ col, row, up }, image) {
+    const at = (r) => ({ x: col * TILE, y: r * TILE - RAY_LIFT.raise });
+    image.setOrigin(0, 0).setPosition(at(row).x, at(row).y).setDepth(LOG.depth);
+    this.logs.add(image);
+    image.body.setSize(image.width, LOG.plankHeight).setOffset(0, 0);
+    image.body.setAllowGravity(false).setImmovable(true).setFriction(0, 0);
+    return Object.assign(image, { ends: [at(row), at(row - up)], lift: newLift(), lit: false, top: 0, speed: RAY_LIFT.speed });
+  }
+
   // Each log on towards the end it's heading for, then a pause, then back. The log he's riding carries
   // him across by as far as it moved this frame, and keeps his feet on its top.
   // "This frame" is from where it was when the frame began (Phaser's prevFrame), not its last physics
@@ -197,6 +213,13 @@ export class AdventurePlatforms {
     for (const log of this.logs.getChildren()) {
       if (log.seatIndex !== undefined) continue; // a wheel's seat (turnWheels)
       if (log.floatsOn !== undefined) { this.floatOn(log, dt); continue; }
+      if (log.lift) {
+        const goes = stepLift(log.lift, { lit: log.lit, ridden: log === this.riding }, ms);
+        const end = log.ends[log.lift.to];
+        if (!goes || (log.x === end.x && log.y === end.y)) log.body.setVelocity(0, 0);
+        else this.glide(log, end, dt);
+        continue;
+      }
       if (log.mark && updateTrapIce(this.scene, log, ms, this.stoneBox(log))) {
         log.body.setVelocity(0, 0); // a frozen arrow stone: still
         continue;
@@ -206,26 +229,31 @@ export class AdventurePlatforms {
         log.body.setVelocity(0, 0);
         continue;
       }
-      const target = log.ends[log.heading];
-      const dx = target.x - log.x, dy = target.y - log.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance <= log.speed * dt) {
-        // It snaps the last bit to its end: the cat on it goes with it, so he doesn't slip. That's
-        // from where its body is now, as its picture only catches up after this update.
-        if (log === this.riding) {
-          const snapX = target.x - log.body.position.x;
-          const snapY = target.y + LOG.plankTop - log.body.position.y;
-          this.cat.x += snapX;
-          this.cat.y += snapY;
-        }
-        log.body.reset(target.x, target.y);
-        log.heading = 1 - log.heading;
-        log.waitMs = log.parks ? Infinity : LOG.pauseMs;
-        continue;
-      }
-      log.body.setVelocity((dx / distance) * log.speed, (dy / distance) * log.speed);
+      if (!this.glide(log, log.ends[log.heading], dt)) continue;
+      log.heading = 1 - log.heading;
+      log.waitMs = log.parks ? Infinity : LOG.pauseMs;
     }
     this.showArrows();
+  }
+
+  // A log on towards `target` at its speed. Whether it's there.
+  glide(log, target, dt) {
+    const dx = target.x - log.x, dy = target.y - log.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > log.speed * dt) {
+      log.body.setVelocity((dx / distance) * log.speed, (dy / distance) * log.speed);
+      return false;
+    }
+    // It snaps the last bit to its end: the cat on it goes with it, so he doesn't slip. That's
+    // from where its body is now, as its picture only catches up after this update.
+    if (log === this.riding) {
+      const snapX = target.x - log.body.position.x;
+      const snapY = target.y + (log.top ?? LOG.plankTop) - log.body.position.y;
+      this.cat.x += snapX;
+      this.cat.y += snapY;
+    }
+    log.body.reset(target.x, target.y);
+    return true;
   }
 
   // A floating bridge keeps its deck FLOAT.ride over its pool's water: given the speed that takes it

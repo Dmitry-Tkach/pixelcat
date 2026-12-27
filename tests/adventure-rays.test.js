@@ -1,15 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { RAY, RAY_ART, RAY_DOOR, rayOrigin } from '../src/data/adventure/rays.js';
+import { RAY, RAY_ART, RAY_DOOR, RAY_LIFT, RAY_LIFT_ART, rayOrigin } from '../src/data/adventure/rays.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { CLAW, clawArea, overlaps } from '../src/systems/adventure/clawSwipe.js';
-import { RayPuzzle, rayProblems, raySolutions, sharedLength, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
+import { RayPuzzle, newLift, playRays, rayClawable, rayProblems, raySolutions, sharedLength, stepLift, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
 import { checkAdventureLevel, TILE } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 
-const [PUZZLE] = RAYS_TEST.rays;
-const { map } = RAYS_TEST;
+// A plain puzzle, with no lifts: four crystals, one after another, a rock in the first light's way.
+const SIMPLE = (() => {
+  const level = mapBuilder(48, 16).ground(0, 47, 13).fill(15, 16, 11, 12).island(17, 20, 9).island(23, 26, 9)
+    .fill(38, 39, 0, 9).put(3, 12, '@').put(44, 12, 'E');
+  return {
+    world: 'caves', map: level.rows(), hiddenTiles: [11, 12].map((row) => ({ cols: [15, 16], row })),
+    rays: [{
+      lamp: { col: 7, row: 11, aim: 'right' },
+      crystals: [
+        { col: 13, row: 11, aims: ['right', 'upRight'] }, { col: 17, row: 7, aims: ['upRight', 'downRight', 'right'] },
+        { col: 25, row: 7, aims: ['right', 'downRight'] }, { col: 29, row: 11, aims: ['up', 'upRight', 'right'] },
+      ],
+      lock: { col: 35, row: 11 }, door: { cols: [38, 39], rows: [10, 12] }, blocks: [{ col: 15, row: 11 }],
+    }],
+  };
+})();
+const [PUZZLE] = SIMPLE.rays;
+const { map } = SIMPLE;
 const [SOLUTION] = raySolutions(PUZZLE, map);
 const starts = PUZZLE.crystals.map((k) => k.start ?? 0);
 const trace = (at) => traceRay(PUZZLE, at, stopsRay(map), { cols: map[0].length, rows: map.length });
@@ -90,16 +106,13 @@ describe('a ray puzzle as it is played', () => {
   });
 });
 
-describe("the ray puzzle's test level", () => {
-  it('has no mistakes, one way to solve it, and its door is the only way to the portal', () => {
-    expect(checkAdventureLevel(RAYS_TEST)).toEqual([]);
+describe('a plain ray puzzle', () => {
+  it('has one way to solve it, and its door is the only way to the portal', () => {
     expect(raySolutions(PUZZLE, map)).toHaveLength(1);
-    const routes = adventureRoutes(RAYS_TEST);
+    const routes = adventureRoutes(SIMPLE);
     expect(routes.portal).toBe(true);
-    expect(routes.unreachable).toEqual([]);
-    expect(routes.blindEdges).toEqual([]);
     // With its third crystal's island out of reach, the door stays shut.
-    expect(adventureRoutes(RAYS_TEST, { closed: [{ cols: [23, 26], rows: [5, 8] }] }).portal).toBe(false);
+    expect(adventureRoutes(SIMPLE, { closed: [{ cols: [23, 26], rows: [5, 8] }] }).portal).toBe(false);
   });
 
   it('every wrong puzzle is told', () => {
@@ -116,6 +129,15 @@ describe("the ray puzzle's test level", () => {
     expect(told({ blocks: [{ col: 9, row: 8 }] })).toMatch(/on hidden ground/);
   });
 
+  it('tells a lift that runs into something, and glass in the rock', () => {
+    const [def] = RAYS_TEST.rays;
+    const told = (change) => rayProblems({ ...RAYS_TEST, rays: [{ ...def, ...change }] }).join('\n');
+    expect(told({})).toBe('');
+    expect(told({ lifts: [{ ...def.lifts[0], up: 12 }, def.lifts[1]] })).toMatch(/lift 1 runs into something/);
+    expect(told({ lifts: [{ ...def.lifts[0], width: 3 }, def.lifts[1]] })).toMatch(/2 cells wide/);
+    expect(told({ glass: [{ cols: [23, 23], rows: [0, 4] }] })).toMatch(/glass must be in empty cells/);
+  });
+
   it('has every picture, cut at the size it is shown, never bigger than drawn', async () => {
     for (const [name, { box: [, , w, h], scale }] of Object.entries(RAY_ART.parts)) {
       const { width, height } = await sharp(`public/${RAY_ART.path}/${name}.png`).metadata();
@@ -126,5 +148,73 @@ describe("the ray puzzle's test level", () => {
     // The slab fills its cells.
     const { box, scale } = RAY_ART.parts.door;
     expect(box[3] * scale).toBeGreaterThanOrEqual(RAY_DOOR.rows * TILE);
+  });
+});
+
+describe('a lift worked by the light', () => {
+  const run = (lift, on, ms) => { let moves = false; for (let t = 0; t < ms; t += 16) moves = stepLift(lift, on, 16); return moves; };
+
+  it('goes up only lit and ridden, and goes back down to wait for him', () => {
+    const lift = newLift();
+    run(lift, { lit: true, ridden: false }, 2000);
+    expect(lift.to).toBe(0);
+    expect(run(lift, { lit: true, ridden: true }, RAY_LIFT.boardMs - 32)).toBe(false);
+    expect(run(lift, { lit: true, ridden: true }, 64)).toBe(true);
+    expect(lift.to).toBe(1);
+    expect(run(lift, { lit: true, ridden: false }, RAY_LIFT.backMs - 32)).toBe(false); // off it: it waits a little
+    expect(run(lift, { lit: true, ridden: false }, 64)).toBe(true);
+    expect(lift.to).toBe(0);
+    run(lift, { lit: false, ridden: true }, 2000);
+    expect(lift.to).toBe(0);
+  });
+
+  it('is powered once the light has run to its socket, and not while a crystal turns', () => {
+    const [def] = RAYS_TEST.rays;
+    const puzzle = new RayPuzzle(def, RAYS_TEST.map, TILE);
+    puzzle.hit(0); // up to upRight
+    for (let t = 0; t < 600; t += 16) puzzle.update(16);
+    puzzle.hit(0); // to the right: lift 1's socket
+    expect(puzzle.powered).toBe(null);
+    for (let t = 0; t < 1500; t += 16) puzzle.update(16);
+    expect(puzzle.powered).toBe(0);
+    puzzle.hit(0);
+    expect(puzzle.powered).toBe(null);
+  });
+});
+
+describe("the ray puzzle's test level: one light, two lifts and a door", () => {
+  const [def] = RAYS_TEST.rays;
+  // What he can claw, as the route checker finds it: with no lift, or with one working.
+  const claws = (lift) => rayClawable(def, adventureRoutes(
+    { ...RAYS_TEST, rays: [], movers: lift === null ? [] : [def.lifts[lift]] }, { closed: [...def.glass, def.door] }).reached);
+
+  it('has no mistakes, and everything in it can be reached', () => {
+    expect(checkAdventureLevel(RAYS_TEST)).toEqual([]);
+    const routes = adventureRoutes(RAYS_TEST);
+    expect(routes.portal).toBe(true);
+    expect(routes.unreachable).toEqual([]);
+    expect(routes.blindEdges).toEqual([]);
+  });
+
+  it('puts each high crystal in reach of its own lift only', () => {
+    expect([null, 0, 1].map((lift) => [...claws(lift)])).toEqual([[0], [0, 1], [0, 2]]);
+    expect(playRays(def, RAYS_TEST.map, () => claws(null)).solved).toBe(false); // from the floor alone
+  });
+
+  it('is solved by three rides, in order, with no shorter way and no way to be stuck', () => {
+    const { solved, steps, stuck } = playRays(def, RAYS_TEST.map, claws);
+    expect(solved).toBe(true);
+    expect(stuck).toBe(false);
+    expect(steps.filter((s) => 'ride' in s).map((s) => s.ride)).toEqual([0, 1, 0]);
+    expect(steps.filter((s) => 'hit' in s).length).toBe(12);
+    // With either lift broken, it can't be done.
+    for (const broken of [0, 1]) expect(playRays(def, RAYS_TEST.map, (lift) => claws(lift === broken ? null : lift)).solved).toBe(false);
+  });
+
+  it('has its lifts and glass drawn at their size', async () => {
+    for (const [name, { w, h }] of Object.entries(RAY_LIFT_ART)) {
+      const { width, height } = await sharp(`public/${RAY_ART.path}/${name}.png`).metadata();
+      expect([width, height], name).toEqual([w, h]);
+    }
   });
 });
