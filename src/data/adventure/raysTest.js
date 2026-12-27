@@ -66,15 +66,14 @@ export const RAYS_TEST = {
   music: { track: 'village', bpm: 112 },
   // The camera stays high enough, all through the room, to show the ledges over him: they're part of the puzzle.
   camera: { zones: [{ cols: [ENTRY.cols[0], DOOR.cols[1]], rows: [2, STAND], middleRow: ROOM_MIDDLE }] },
-  // And Sidi shows them to him first (the owner's idea, 2026-12-27): both high crystals, then a lift's cup. She says what's
-  // there, not how to solve it.
+  // And Sidi shows him what's near (the owner's idea, 2026-12-27, and short: only the space around him): the crystal on
+  // the ledge over him, and the lift to it. Not how to solve it; the far ledge he finds himself.
   sidi: { tours: [{
-    when: { cols: [A - 4, B], rows: [STAND, STAND] },
-    stops: [
-      { col: B - 1, row: LEDGE - 1, look: { col: B, row: ROOM_MIDDLE }, say: 'Pix! There is a crystal up here!', ms: 2200, mark: [{ col: B, row: HIGH_LIGHT }] },
-      { col: C - 1, row: LEDGE - 1, via: [{ col: GLASS_COL, row: LEDGE + 5 }], look: { col: C - 2, row: ROOM_MIDDLE }, say: 'And one more here!', ms: 1900, mark: [{ col: C, row: HIGH_LIGHT }] },
-      { col: B, row: STAND - 1, via: [{ col: GLASS_COL, row: LEDGE + 5 }], look: { col: B, row: ROOM_MIDDLE }, say: 'These lifts can take you up. But they need light!', ms: 2800, mark: LIFTS.map(({ socket }) => socket) },
-    ],
+    when: { cols: [A - 1, B], rows: [STAND, STAND] },
+    stops: [{
+      col: B - 1, row: LEDGE - 1, look: { col: B - 1, row: ROOM_MIDDLE }, say: 'Look, a crystal up here!', ms: 1500,
+      mark: [{ col: B, row: HIGH_LIGHT }, LIFTS[0].socket],
+    }],
   }] },
   crystalDoors: true,
   caves: [ENTRY, TUNNEL], // the dark behind the doors

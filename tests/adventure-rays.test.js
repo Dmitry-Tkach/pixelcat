@@ -207,13 +207,13 @@ describe("the ray puzzle's test level: one light, two lifts and a door", () => {
     expect(adventureRoutes({ ...RAYS_TEST, rays: [] }, { closed: [...def.glass, def.door] }).portal).toBe(false);
   });
 
-  it('has Sidi show both high crystals and the lifts first, flying round the glass and the rock', () => {
+  it('has Sidi show the near crystal and its lift, briefly, flying clear of the glass and the rock', () => {
     const [tour] = RAYS_TEST.sidi.tours;
     const start = { x: (tour.when.cols[0] + 0.5) * TILE, y: (tour.when.rows[0] - 1) * TILE };
     const { legs, done } = tourPlan(tour, start, TILE);
     const marked = tour.stops.flatMap((stop) => stop.mark);
-    for (const { col, row } of [def.crystals[1], def.crystals[2], ...def.lifts.map((lift) => lift.socket)]) expect(marked).toContainEqual({ col, row });
-    expect(done).toBeLessThan(14000); // short: he waits meanwhile
+    for (const { col, row } of [def.crystals[1], def.lifts[0].socket]) expect(marked).toContainEqual({ col, row });
+    expect(done).toBeLessThan(3500); // short: he waits meanwhile
     expect(legs.at(-1).thereMs + tour.stops.at(-1).ms).toBe(done);
     let from = start;
     for (const to of legs.flatMap((leg) => leg.points)) {
