@@ -10,7 +10,6 @@ export const ADVENTURE_CONTROLS = [
   { keys: ['Shift'], does: 'Dash' },
   { keys: ['X'], does: 'Claw swipe', note: 'with the minigun: shoot, hold for a burst' },
   { keys: ['Q'], or: ['1', '2', '3', '4', '5'], does: 'Change rounds' },
-  { keys: ['C'], does: 'Magic bolt', note: 'ready after 3 knockouts' },
   { keys: ['E'], does: 'Call Sidi', note: 'where she can help' },
   { keys: ['Esc'], or: ['P'], does: 'Menu' },
 ];

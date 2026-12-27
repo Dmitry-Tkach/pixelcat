@@ -29,7 +29,7 @@ pose is made from them by playing part of an animation, or holding a frame:
 | The charge | run (the club held high) |
 | The jump slam | jump frames 4–6 in the air, 7–10 landing |
 | Dizzy, after hitting a wall | hurt, the middle frames played slowly back and forth, stars over his head (drawn in code) |
-| A big hit (the bolt) | hurt |
+| A big hit (none since the magic bolt went, 2026-12-27) | hurt |
 | The roar, at a new part | jump frames 5–6 (arms wide) held, red glow, screen shake |
 | Beaten | dead |
 
@@ -53,7 +53,7 @@ pose is made from them by playing part of an animation, or holding a frame:
 | Part | Health | What's new |
 |---|---|---|
 | **1** | 100–70% | the quick smash and the big smash; slow walking |
-| **2** | 70–35% | he roars and turns red; the stone burst and the charge; small enemies drop in now and then, two at most, so the cat can earn the magic bolt (the pack's goons for now: acorn goblins need art) |
+| **2** | 70–35% | he roars and turns red; the stone burst and the charge; small enemies drop in now and then, two at most (the pack's goons for now: acorn goblins need art) |
 | **3** | 35–0% | the jump slam; chains of two attacks (a big smash then the stone burst, a jump slam then a charge) |
 
 - **The roar** at the start of a part: about 1.5 s. He can't be hurt during it.
@@ -73,10 +73,8 @@ pose is made from them by playing part of an animation, or holding a frame:
 | Standard round | 1 |
 | Laser round | 1 |
 | Explosive round | 3 |
-| Magic bolt | 20, and he staggers (hurt) |
 | Jumping on his head | 8, only in his weak moments; the cat bounces off (about 15 win the fight) |
 | Claw swipe | 1 |
-| Running into him in a rage | 4; the cat bounces off |
 | Dash or slide | none: the cat bounces off |
 
 - **Outside his weak moments,** everything does half damage. In them, full damage, with a bigger
@@ -107,8 +105,8 @@ pose is made from them by playing part of an animation, or holding a frame:
 
 ## How it's built
 
-Plain JavaScript, in the adventure's own files. The runner's bosses (`BossDirector.js`) stay as
-they are.
+Plain JavaScript, in the adventure's own files. The runner's bosses (`BossDirector.js`, stored in
+`legacy/runner` since 2026-12-27) were never part of it.
 
 - **The brain,** with no Phaser, tested with vitest, in `src/systems/adventure/bosses/`:
   - `bossStateMachine.js`: the states, the moves allowed between them, entry and exit steps, and

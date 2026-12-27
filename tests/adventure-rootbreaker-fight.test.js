@@ -140,7 +140,7 @@ describe('the Rootbreaker, in a pretend fight', () => {
     step(60);
     // Both arms shot to pieces.
     for (let i = 0; i < 40 && boss.arms.some((a) => boss.whole(a)); i++) {
-      for (const arm of boss.arms) if (boss.whole(arm) && arm.box) boss.strikeParts('bolt', arm.box);
+      for (const arm of boss.arms) if (boss.whole(arm) && arm.box) boss.strikeParts('explosive', arm.box);
       step(5);
     }
     expect(boss.arms.every((a) => a.state === 'broken')).toBe(true);

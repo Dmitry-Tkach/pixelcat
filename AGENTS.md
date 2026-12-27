@@ -17,13 +17,13 @@ the main agent (Claude Code) without getting in each other's way.
 
 ## The game
 
-Two separate games, chosen on the first page (a full-window choice of two cards). Each game has a
-page of its own, which loads only that game:
+One game, "Adventure Paws", on one page (`index.html`).
 
-1. **The runner, "Bath Day Escape":** the home cat runs from the family (the girl, the boy,
-   grandma) through four worlds (City, Village, Farm, Sunset), with bosses (Crown Cat, Bomber Rat,
-   Ginger Gunner). Scene: `src/scenes/GameScene.js`. Levels: `src/data/levels/`.
-2. **The adventure, "The Battle Cat":** a multi-direction platformer. The grey battle cat climbs,
+- **The old runner, "Bath Day Escape",** and the first page's choice of the two games, are stored in
+  `legacy/runner/` since 2026-12-27 (the owner's choice): its code, tests, tools and art, kept and
+  not played. See `legacy/runner/README.md`. The git tag `runner-legacy` keeps it playable. Don't
+  work on it, and don't import from `legacy/`.
+- **The adventure:** a multi-direction platformer. The grey battle cat climbs,
    fights and explores fantasy worlds, seven of them (see below).
    - **Scenes:** `AdventureBootScene` (loading), `AdventureMenuScene` (its menus) and
      `AdventureScene` (a level), in `src/scenes/`. Levels: `src/data/adventure/`.
@@ -36,19 +36,14 @@ page of its own, which loads only that game:
      Fortress, Ancient Wilds, and the Sky Temple last. Their tile packs are in `images/assets/worlds/`.
    - **The road map** (Level Select) shows one world to a page, with arrows between them.
 
-They keep separate progress and share nothing but the home screen and the menus' look.
-
 ## The tools and commands
 
 - Phaser 3.90 (Arcade physics), Vite, plain JavaScript modules. Images are prepared with sharp.
-- `npm run dev`: the game in the browser. It's three pages, each loading only its own game:
-  - `/`: the first page, the choice of the two games (plain HTML, no Phaser);
-  - `/runner.html`: the runner (`src/pages/runner.js`);
-  - `/adventure.html`: the adventure (`src/pages/adventure.js`). In development, add `?adventure` to
-    go straight to its first level, `?boss=troll1` for the troll's test arena, or `?sidi` for
-    Sidi's test level (her help: a scene, a call spot and the decoy).
-  - Add `?unlockAll` to either game's page to open every level.
-  - The start-up both games share is `src/startGame.js`.
+- `npm run dev`: the game in the browser, at `/` (`index.html`, started by `src/pages/adventure.js`).
+  - In development, add `?adventure` to go straight to its first level, `?boss=troll1` for the
+    troll's test arena, `?sidi` for Sidi's test level, or `?at=<place>` for any place in a level.
+  - Add `?unlockAll` to open every level.
+  - The start-up is `src/startGame.js`.
 - `/dev.html` (with `npm run dev`): the project hub. Every preview page, the characters, a shortcut
   into every place in every level, and these documents, in one page with a menu. A new preview page
   goes on its list (`src/data/devHub.js`): a test checks every page is there.
@@ -58,8 +53,7 @@ They keep separate progress and share nothing but the home screen and the menus'
   - **Run the whole thing, never a single step:** the last step adds every outline, and running an
     earlier step alone leaves the sprites without them.
   - **For long runs,** use `caffeinate -i npm run assets`.
-- `npm run test:play`: plays through the game in headless Chrome. **Ask the owner first**, as for
-  any browser run (see the rules).
+- `npm run build:pages <folder>`: the build for GitHub Pages (`tools/pages-build.mjs`).
 - `node tools/adventure-preview.mjs out.png 0 --routes`: draws adventure level 0 as a picture, with
   dots everywhere the cat can stand and red rings round anything out of reach. Use it to review a
   level without a browser.
@@ -85,7 +79,7 @@ They keep separate progress and share nothing but the home screen and the menus'
    stays untracked. Only the prepared images in `public/assets` are committed, plus the cut frames
    in `images/sprites/<character>/`.
 6. **Don't touch files the other agent is changing at the same time.** The owner will say which
-   ones. If you must change a shared file (often `AdventureScene.js`, `GameScene.js`, `ui.css`),
+   ones. If you must change a shared file (often `AdventureScene.js`, `ui.css`),
    say so first.
 7. **Report honestly.**
    - Say what you checked and how, and what you didn't, such as "not seen in the browser".
@@ -104,7 +98,7 @@ They keep separate progress and share nothing but the home screen and the menus'
 - **Settings at the top:** numbers worth tuning go in a named constant near the top of the file,
   with a comment, never buried in the logic.
 - **Content is data:**
-  - Levels, enemies, gunners, ammo and the bolt are described in `src/data/...`, and the code reads
+  - Levels, enemies, gunners and ammo are described in `src/data/...`, and the code reads
     them. Adding content should mostly mean adding data.
   - Logic that doesn't need Phaser (map reading, routes, progress) lives in plain modules, so
     vitest can test it.
@@ -116,19 +110,19 @@ They keep separate progress and share nothing but the home screen and the menus'
 
 ## The adventure, in detail
 
-- **Where its code is:** adventure files have "adventure" in their name or folder. The runner's
-  files (`GameScene.js`, `BootScene.js`, `data/characters.js`) only call into them:
+- **Where its code is:** adventure files have "adventure" in their name or folder. A few older,
+  general files (`data/characters.js`, `entities/Cat.js`) call into them:
   - `ui/adventureMenus.js`: its home screen, road map, and opening a level;
   - `scenes/adventureLoading.js`: loading its art and making its animations;
   - `data/adventure/heroes.js`: the battle cats' frames and hitboxes;
   - `data/adventure/roadmap.js`: its levels in order, and the road map's colours.
-- **Still shared with the runner:** the cat's body and running (`entities/Cat.js`), the controls,
-  `config/gameConfig.js`, the effects, the menu look and the first screen. They stay as they are.
-- **Everything new goes in adventure files.** We work only on the adventure now; the runner is
-  frozen. New code, data and tests go in files named for the adventure (`Adventure...js`,
-  `adventure...js`, `adventure-....test.js`) or in its folders (`data/adventure/`), never into the
-  runner's files. The bosses' code, for example, goes in a `systems/adventure/bosses/` folder.
-  When something new must hook into a shared file, keep that hook to a line or two.
+- **Once shared with the runner:** the cat's body and running (`entities/Cat.js`), the controls,
+  `config/gameConfig.js`, the effects and the menu look. They still hold some of the runner's
+  settings, left as they are for now.
+- **Everything new goes in adventure files:** files named for the adventure (`Adventure...js`,
+  `adventure...js`, `adventure-....test.js`) or its folders (`data/adventure/`). The bosses' code, for
+  example, goes in a `systems/adventure/bosses/` folder. When something new must hook into one of the
+  general files, keep that hook to a line or two.
 
 - **Levels** are written with the map builder (`src/data/adventure/mapBuilder.js`) in named
   sections, instead of rows of letters. See `wood.js`.
@@ -152,8 +146,7 @@ They keep separate progress and share nothing but the home screen and the menus'
   - X shoots (hold for a burst) while he has rounds. Ammo is limited, in three kinds
     (`data/adventure/ammo.js`), and Q swaps between them.
   - Shift dashes.
-  - C fires the magic bolt, after 3 knockouts (`data/adventure/beams.js`).
-  - The rage mushroom (`m`).
+  - No rage mushroom and no magic bolt: both were removed (the owner's choice, 2026-12-27).
 - **Enemies:**
   - **The walkers:** zombies from the gangsta-cats pack (`data/adventure/enemies.js`,
     `entities/AdventureEnemy.js`). They patrol, chase the cat and swipe.
@@ -182,7 +175,7 @@ They keep separate progress and share nothing but the home screen and the menus'
 - **Pack art:** prepared by `tools/adventure-art.mjs`: tiles, pickups, enemy and gunner atlases, and
   effects.
 - **Scenery, icons and effects drawn in code** (SVG through sharp) are welcome: the road maps, the
-  minigun box, the bolt and the home picture are all drawn that way.
+  minigun box and the home picture are drawn that way.
 
 ## Traps we've already fallen into
 

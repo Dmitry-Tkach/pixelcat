@@ -271,9 +271,16 @@ describe('the minigun\'s ammunition', () => {
 
 describe('the battle cat in the adventure', () => {
   it('has every move the adventure plays', () => {
-    const roles = ['idle', 'run', 'jump', 'fall', 'slide', 'hurt', 'caught', 'victory', 'shoot', 'burst', 'rage', 'dash',
-      'climb', 'climbUp', 'climbDown', 'hang', 'special', 'specialEnd'];
+    const roles = ['idle', 'run', 'jump', 'fall', 'slide', 'hurt', 'caught', 'victory', 'shoot', 'burst', 'dash',
+      'climb', 'climbUp', 'climbDown', 'hang'];
     for (const role of roles) expect(CHARACTERS.battleCat.anims[role], role).toBeDefined();
+  });
+
+  it('has no rage or magic bolt any more (the owner\'s choice, 2026-12-27)', () => {
+    for (const name of ['battleCat', 'battleCatPaws', ADVENTURE_HERO.character, ADVENTURE_HERO.armed]) {
+      for (const role of ['rage', 'special', 'specialEnd']) expect(CHARACTERS[name].anims[role], `${name} ${role}`).toBeUndefined();
+    }
+    expect(readAdventureMap(['m', '#']).objects).toEqual([]); // m is no longer a pickup
   });
 
   it('starts with bare paws, and only shoots once he has found the minigun', () => {
@@ -288,10 +295,6 @@ describe('the battle cat in the adventure', () => {
     expect(paws.scale).toBe(armed.scale);
     // Picking up the minigun keeps whatever he's doing, so every bare-pawed move has an armed one.
     for (const role of Object.keys(paws.anims)) expect(armed.anims[role], role).toBeDefined();
-    for (const character of [paws, armed]) {
-      const { frameList, frames, beamFrame } = character.anims.special;
-      expect((frameList ?? [])[beamFrame - 1]).toBe(frames); // the beam is his special's last frame
-    }
   });
 
   it('swaps frames of the same size when he picks up the minigun', async () => {
@@ -300,25 +303,20 @@ describe('the battle cat in the adventure', () => {
     expect(await size(CHARACTERS[ADVENTURE_HERO.character].folder)).toEqual(await size(CHARACTERS[ADVENTURE_HERO.armed].folder));
   });
 
-  it('has every frame of every move on disk, the same size but his special', async () => {
+  it('has every frame of every move on disk, all the same size', async () => {
     const sharp = (await import('sharp')).default;
     for (const name of [ADVENTURE_HERO.character, ADVENTURE_HERO.armed]) {
       const { folder, anims } = CHARACTERS[name];
       const idle = await sharp(`public/assets/sprites/${folder}/idle-1.png`).metadata();
-      for (const [role, { file, frames }] of Object.entries(anims)) {
+      for (const { file, frames } of Object.values(anims)) {
         for (let n = 1; n <= frames; n++) {
           const path = `public/assets/sprites/${folder}/${file}-${n}.png`;
           expect(existsSync(path), path).toBe(true);
-          if (role === 'special') continue;
           const { width, height } = await sharp(path).metadata();
           expect([width, height], path).toEqual([idle.width, idle.height]);
         }
       }
     }
-  });
-
-  it('places a rage mushroom with m', () => {
-    expect(readAdventureMap(['m', '#']).objects).toEqual([{ type: 'rage', col: 0, row: 0 }]);
   });
 
   it('takes more shots to knock out the spiky enemy, which can\'t be landed on', () => {

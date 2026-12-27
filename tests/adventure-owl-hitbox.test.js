@@ -1,5 +1,6 @@
 // The Storm Owl's body box in its fights (systems/adventure/owlHitBox.js): round its drawn parts, its
-// legs and talons too, so the cat's rounds (fired low, from his gun) reach it when it's stuck.
+// legs and talons too, so the cat's rounds (fired low, from his gun) reach it when it sits dazed on
+// the ground after a missed swoop.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { owlBodyBox } from '../src/systems/adventure/owlHitBox.js';
@@ -16,11 +17,11 @@ const drawn = (move, t, facing = 1, wide = 1) => facingParts(owlPose(parts, OWL_
 }));
 
 describe("the Storm Owl's body box", () => {
-  it('reaches down to where his rounds fly when it is stuck in the ground', () => {
-    const feet = 95; // its middle over the ground when stuck (owlFlight.js, STUCK_SWOOP.feet)
+  it('reaches down to where his rounds fly when it sits dazed on the ground after a missed swoop', () => {
+    const feet = 95; // its middle over the ground then (owlFlight.js, STUCK_SWOOP.feet)
     const shotY = feet - 41 * ADVENTURE_HERO.scale; // his rounds, over the ground (AdventureMoves GUN.muzzleY)
     for (let t = 0; t < 2.6; t += 0.2) {
-      const box = owlBodyBox(drawn('stuck', t));
+      const box = owlBodyBox(drawn('dizzy', t)); // dazed, as after a ram into a stone (2026-12-27)
       expect(box.bottom, `at ${t.toFixed(1)} s`).toBeGreaterThan(shotY + 12);
       expect(box.top).toBeLessThan(-40);
     }

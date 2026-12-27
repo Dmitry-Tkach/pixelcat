@@ -1,5 +1,5 @@
 // Screenshots of an adventure level in the real game, in a headless Chrome, to compare it with its
-// design. Starts the game's dev server, opens /adventure.html?at=<place> for each place asked for
+// design. Starts the game's dev server, opens /?at=<place> for each place asked for
 // (the level's `places`), waits for it to settle, and saves <out>/<place>.png at 1280 x 720.
 // A place can be followed by a key to hold first, and for how long (ms): cliffTop+right2000 starts
 // at cliffTop and walks right for 2 s before the screenshot (saved as cliffTop+right2000.png).
@@ -27,7 +27,7 @@ try {
   const KEYS = { right: 'ArrowRight', left: 'ArrowLeft', up: 'ArrowUp', down: 'ArrowDown' };
   for (const place of places) {
     const [at, move] = place.split('+');
-    await page.goto(`${base}adventure.html?unlockAll&at=${at}`, { waitUntil: 'load', timeout: START_MS });
+    await page.goto(`${base}?unlockAll&at=${at}`, { waitUntil: 'load', timeout: START_MS });
     await page.waitForSelector('canvas', { timeout: START_MS });
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
     const [, key, ms] = move?.match(/^([a-z]+)(\d+)$/) ?? [];

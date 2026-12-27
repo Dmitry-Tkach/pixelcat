@@ -171,7 +171,7 @@ export class BossBrain {
     this.go('recover', { seconds, attack, kind: recover.kind, weak });
   }
 
-  // The cat hits him with `kind` (an ammo kind, bolt, stomp, dash or rage). Returns the damage done.
+  // The cat hits him with `kind` (an ammo kind, stomp, dash or claw). Returns the damage done.
   takeHit(kind) {
     if (this.isInvulnerable) return 0;
     const { fight } = this;

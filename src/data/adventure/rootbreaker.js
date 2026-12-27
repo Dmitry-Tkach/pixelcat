@@ -10,7 +10,7 @@
 // In every phase a missed smash opens his core, and so does breaking an arm; with both arms broken
 // it stays open until one grows back.
 // He can be hit anywhere on his body, but only while his core is open.
-// In every phase his arms can be hurt: rounds, blasts, the bolt, the claw, a dash or a stomp on a
+// In every phase his arms can be hurt: rounds, blasts, the claw, a dash or a stomp on a
 // fist wear its arm down (it cracks at half); broken, it shatters, his core opens, and it grows
 // back after a while. With an arm gone, the other does its work.
 //   phase 3, Overload (33-0%): everything faster, rocks fall from above, and every smash opens his
@@ -85,7 +85,7 @@ export const ROOTBREAKER = {
   // below, gliding there in panMs.
   camera: { above: 700, below: 120, panMs: 900 },
   // Damage to his open core, by the kind of round or move that hits it.
-  damage: { standard: 1, explosive: 4, laser: 1, freeze: 1, fire: 1, beam: 6, stomp: 2, dash: 2, rage: 3 },
+  damage: { standard: 1, explosive: 4, laser: 1, freeze: 1, fire: 1, stomp: 2, dash: 2 },
   // The phases, by the share of his health left.
   phases: [
     { from: 1, name: 'Awakening', attacks: ['smash', 'blast', 'smash'], speed: 1 },
@@ -129,7 +129,7 @@ export const ROOTBREAKER = {
   // His arms' own health: hurt by the same damage as his core (damage), and by `hits` for the
   // moves his core doesn't feel that way; cracked at `crackedAt` of it, broken at none. Broken, his
   // core opens and the arm grows back after `regrowMs`, coming together over `rebuildMs`.
-  armHealth: { full: 12, crackedAt: 0.5, regrowMs: 18000, rebuildMs: 900, hits: { bolt: 6, claw: 2 } },
+  armHealth: { full: 12, crackedAt: 0.5, regrowMs: 18000, rebuildMs: 900, hits: { claw: 2 } },
   dieMs: 1800,
 };
 

@@ -1,11 +1,10 @@
-import { STORY_VOICE_PATH } from '../../data/adventure/storyVoices.js';
 import { voiceAt } from './storyVoice.js';
 
 // Plays a story shot's recorded voice (its `voices`, [{ t, name, seconds }]) in step with the shot's
 // time, in both story scenes. It plays through the game's AudioManager (its audio context and sound
 // channel), so the sound switch turns it off too. It follows the time: a new recording starts when
 // its time comes; if the time jumps (the preview's slider, Skip) or stops, the voice jumps or stops
-// with it.
+// with it. Its recordings are loaded with the shot's other files (storyFiles.js).
 
 // How loud the voice is, against the sound channel's other sounds.
 const VOICE_LEVEL = 1;
@@ -16,14 +15,6 @@ const VOICE_DRIFT = 0.3;
 const decoded = new Map();
 
 export class StoryVoice {
-  /** Loads the shot's recordings with the scene's loader: call it in preload. */
-  static preload(scene, voices) {
-    for (const { name } of voices ?? []) {
-      const key = `voice-${name}`;
-      if (!scene.cache.binary.exists(key)) scene.load.binary(key, `${STORY_VOICE_PATH}/${name}.mp3`);
-    }
-  }
-
   constructor(scene, voices) {
     this.scene = scene;
     this.voices = voices ?? [];

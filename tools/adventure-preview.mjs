@@ -46,14 +46,17 @@ import { shaftBalcony, shaftDressing, shaftPipe, shaftWay, towerFront } from '..
 import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
+import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
+import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_LOOK } from '../src/data/adventure/rays.js';
+import { raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
@@ -407,6 +410,32 @@ for (const rope of level.ropes ?? []) {
   }).join('');
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}">${branches}<path d="${path}" fill="none" stroke="${hex(ROPE.colours.outline)}" stroke-width="${width + 1.5}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${hex(ROPE.colours.base)}" stroke-width="${width}" stroke-linecap="round"/>${knots}</svg>`), left: 0, top: 0 });
 }
+// Crystal ray puzzles (data/adventure/rays.js), the light as it starts, solid,
+// and dotted, the track that solves it.
+for (const def of level.rays ?? []) {
+  const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+  const px = (cells) => cells * TILE;
+  const drawn = (name, x, y, degrees = 0) => {
+    const { box: [left, top, w, h], pivot, scale } = RAY_ART.parts[name];
+    const picture = readFileSync(join('public', RAY_ART.path, `${name}.png`)).toString('base64');
+    return `<image href="data:image/png;base64,${picture}" transform="translate(${x} ${y}) rotate(${degrees})" x="${(left - pivot[0]) * scale}" y="${(top - pivot[1]) * scale}" width="${w * scale}" height="${h * scale}"/>`;
+  };
+  const stood = (name, { col, row }) => drawn(name, px(col + 0.5), px(row + RAY_LOOK.standUnder));
+  const size = { cols, rows };
+  const start = def.crystals.map((k) => k.start ?? 0);
+  const line = (at, style) => `<polyline points="${traceRay(def, at, stopsRay(level.map), size).points.map(({ x, y }) => `${px(x)},${px(y)}`).join(' ')}" fill="none" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`;
+  const parts = [
+    ...['door', 'frame'].map((name) => drawn(name, px((def.door.cols[0] + def.door.cols[1] + 1) / 2), px(def.door.rows[1] + 1))),
+    ...(def.blocks ?? []).map(({ col, row }) => drawn('block', px(col + RAY_BLOCK.cols / 2), px(row + RAY_BLOCK.rows))),
+    ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"'),
+    stood('lamp', def.lamp), stood('lock', def.lock),
+    ...def.crystals.map((k, i) => {
+      const { dc, dr } = RAY_AIMS[k.aims[start[i]]];
+      return stood('stand', k) + drawn('crystal', px(k.col + 0.5), px(k.row + 0.5), (Math.atan2(dr, dc) * 180) / Math.PI);
+    }),
+  ];
+  comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}" viewBox="0 0 ${px(cols)} ${px(rows)}">${parts.join('')}</svg>`), left: 0, top: 0 });
+}
 // Swinging ropes (data/adventure/swings.js): each beam, its rope hanging straight down, faint copies
 // at both ends of its swing, and the arc its end swings through.
 for (const def of level.swings ?? []) {
@@ -429,7 +458,7 @@ for (const { left, right } of level.owl?.fights ?? []) {
 }
 
 const ICON = {
-  coin: 'coin-1', gem: 'gem', heart: 'heart', key: 'key', rage: 'mushroom', weapon: 'minigun',
+  coin: 'coin-1', gem: 'gem', heart: 'heart', key: 'key', weapon: 'minigun',
   'ammo-standard': 'ammo-standard', 'ammo-explosive': 'ammo-explosive', 'ammo-laser': 'ammo-laser', 'ammo-freeze': 'ammo-freeze', 'ammo-fire': 'ammo-fire',
   bonus: 'bonus', box: 'box', stone: 'stone', spike: 'spike', chest: 'chest-locked', checkpoint: 'lantern', portal: 'portal',
   'silver-key': 'silver-key', 'silver-chest': 'chest-silver-locked', leaves: 'leaves', cracked: 'cracked',

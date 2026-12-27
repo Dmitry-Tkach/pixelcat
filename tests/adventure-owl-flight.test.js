@@ -117,13 +117,13 @@ describe('the Storm Owl\'s weak moments', () => {
     for (let t = 0; t < seconds; t += 1 / 60) { const now = f.update(1 / 60, { catX: 300, catY: GROUND - 40 }); frames.push(now); each(f, now); }
     return frames;
   };
-  it('gets its talons stuck in the ground after every other swoop: open, harmless, its feet on the ground', () => {
+  it('crashes into the ground after every other swoop and sits there dazed: open, harmless, its feet on the ground', () => {
     const frames = run(80);
     const crashes = frames.filter((f) => f.events.some((e) => e.type === 'crash' && e.into === 'ground'));
     const swoops = frames.filter((f, i) => f.move === 'swoopTuck' && frames[i - 1]?.move !== 'swoopTuck');
     expect(swoops.length).toBeGreaterThanOrEqual(2);
     expect(crashes).toHaveLength(Math.ceil(swoops.length / 2)); // its first, third... swoop
-    const stuck = frames.filter((f) => f.move === 'stuck');
+    const stuck = frames.filter((f) => (f.move === 'dizzy' && f.state === 'swoop'));
     expect(stuck.length / 60).toBeCloseTo(FLIGHT.swoop.stuckS, 0);
     for (const f of stuck) {
       expect(f.open).toBe(true);
@@ -131,17 +131,19 @@ describe('the Storm Owl\'s weak moments', () => {
       expect(f.y).toBeCloseTo(GROUND - FLIGHT.swoop.feet, 0);
       expect(f.x).toBeGreaterThan(0); expect(f.x).toBeLessThan(VIEW.w); // on the screen
     }
-    expect(frames.some((f) => f.events.some((e) => e.type === 'free'))).toBe(true);
+    // Dazed as after a ram into a stone (the owner's wish, 2026-12-27), then it shakes it off.
+    const after = frames.findIndex((f, i) => i > 0 && frames[i - 1].move === 'dizzy' && frames[i - 1].state === 'swoop' && f.move !== 'dizzy');
+    expect(frames[after].move).toBe('shock');
   });
   it('crashes into a tree in its ram\'s way and is dizzy there, open; with no tree it flies on', () => {
     const frames = run(60);
     const crash = frames.findIndex((f) => f.events.some((e) => e.type === 'crash' && e.into === 'tree'));
     expect(crash).toBeGreaterThan(0);
     expect(Math.abs(frames[crash].x - TREE)).toBeCloseTo(FLIGHT.ram.reach, 0);
-    const dizzy = frames.filter((f) => f.move === 'dizzy');
+    const dizzy = frames.filter((f) => f.move === 'dizzy' && f.state === 'ram');
     expect(dizzy.length / 60).toBeCloseTo(FLIGHT.ram.dizzyS, 0);
     expect(dizzy.every((f) => f.open && !f.harmful)).toBe(true);
-    expect(run(60, { trees: [] }).some((f) => f.move === 'dizzy')).toBe(false);
+    expect(run(60, { trees: [] }).some((f) => f.move === 'dizzy' && f.state === 'ram')).toBe(false);
   });
   it('crashes head first into the side of a stone facing it, never into one it has passed', () => {
     const STONE = { left: 60, right: 160 }; // on the left: its ram there goes left, into its right side
@@ -187,7 +189,7 @@ describe('the Storm Owl\'s weak moments', () => {
       const now = f.update(1 / 60, { catX, catY: GROUND - 40 });
       if (now.move === 'swoopDive' && aimed === null) aimed = catX; // where he was as it dived
       if (now.move === 'swoopDive') catX += 6; // he runs off as it comes
-      if (now.move === 'stuck') stuck = now;
+      if ((now.move === 'dizzy' && now.state === 'swoop')) stuck = now;
     }
     expect(stuck).not.toBeNull();
     expect(stuck.x).toBeCloseTo(aimed, 0); // where he stood, not where he ran to
@@ -199,7 +201,7 @@ describe('the Storm Owl\'s weak moments', () => {
     for (const [catY, floor] of [[GROUND - 40, GROUND], [ISLAND - 40, ISLAND]]) {
       const f = new OwlFlight({ view: VIEW, random: () => 0.5, ground, trees: [], order: ['swoop', 'hover'], patterns: { stuck: [true] } });
       let stuck = null;
-      for (let t = 0; t < 8 && !stuck; t += 1 / 60) { const now = f.update(1 / 60, { catX: 300, catY }); if (now.move === 'stuck') stuck = now; }
+      for (let t = 0; t < 8 && !stuck; t += 1 / 60) { const now = f.update(1 / 60, { catX: 300, catY }); if ((now.move === 'dizzy' && now.state === 'swoop')) stuck = now; }
       expect(stuck, `cat at ${catY}`).not.toBeNull();
       expect(stuck.y).toBeCloseTo(floor - FLIGHT.swoop.feet, 0);
     }
@@ -256,7 +258,7 @@ describe('the Storm Owl\'s reactions in the chase', () => {
   };
   const reactions = (frames) => frames.flatMap((f) => f.events.filter((e) => e.type === 'react').map((e) => e.mood));
   it('makes no mistakes in the chase: never stuck, never dizzy', () => {
-    expect(chase(60, false).some((f) => f.move === 'stuck' || f.move === 'dizzy')).toBe(false);
+    expect(chase(60, false).some((f) => (f.move === 'dizzy' && f.state === 'swoop') || f.move === 'dizzy')).toBe(false);
   });
   it('fumes after the attacks the cat gets away from, and is embarrassed every third time in a row', () => {
     const frames = chase(60, false);

@@ -8,6 +8,8 @@ import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
 import { SIDI_TEST } from '../data/adventure/sidiTest.js';
 import { BITERS_TEST } from '../data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../data/adventure/swingsTest.js';
+import { RAY_ART, rayKey } from '../data/adventure/rays.js';
+import { RAYS_TEST } from '../data/adventure/raysTest.js';
 import { SHOT_ART, SHOT_PATH, shotKey } from '../systems/adventure/shotLook.js';
 import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/backdrop.js';
 import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
@@ -23,9 +25,9 @@ import { RUNE_STONE, runeStoneKey } from '../data/adventure/rocks.js';
 // bosses and effects. AdventureBootScene calls these, so new adventure content is loaded from its
 // data with no loading code. (Its battle cats' frames load through characterLoading.js.)
 
-// Pictures the adventure shares with the runner: the star of the effects (ui/Effects.js), which the
-// troll's dizzy stars use too.
-const SHARED_IMAGES = { star: 'assets/city/star.png' };
+// The star of the effects (ui/Effects.js), which the troll's dizzy stars use too: drawn by the
+// runner's street art once, and kept as it is since the runner moved to legacy/runner.
+const SHARED_IMAGES = { star: 'assets/ui/star.png' };
 
 export function loadAdventureArt(scene) {
   // The home screen and the road map are HTML, not Phaser: their pictures are fetched now, so they
@@ -68,6 +70,8 @@ export function loadAdventureArt(scene) {
     for (const [move, { frames }] of Object.entries(manifest.anims)) for (let i = 0; i < frames; i++) scene.load.image(oakFrameKey(move, i), `${OAK_FRAMES}/${move}-${i}.png`);
   });
   scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
+  // The crystal ray puzzle's pictures (data/adventure/rays.js, RAY_ART).
+  for (const name of Object.keys(RAY_ART.parts)) scene.load.image(rayKey(name), `${RAY_ART.path}/${name}.png`);
   // The rune stone (data/adventure/rocks.js, RUNE_STONE): its looks and its chunks, as its list says.
   scene.load.once('filecomplete-json-rune-stone', (key, type, { parts, chunks = [] }) => {
     for (const name of [...Object.keys(parts), ...chunks.map((c) => c.key)]) scene.load.image(runeStoneKey(name), `${RUNE_STONE.path}/${name}.png`);
@@ -173,5 +177,6 @@ export function bossTryOutArena() {
   if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
   if (params.has('biters')) return BITERS_TEST; // the biting traps' test level (data/adventure/bitersTest.js)
   if (params.has('swings')) return SWINGS_TEST; // the swinging ropes' test level (data/adventure/swingsTest.js)
+  if (params.has('rays')) return RAYS_TEST; // the crystal ray puzzle's test level (data/adventure/raysTest.js)
   return BOSS_ARENAS[params.get('boss')] ?? null;
 }

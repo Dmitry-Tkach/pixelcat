@@ -27,7 +27,7 @@ export const ADVENTURE_ART = {
   wood: [
     'tiles', 'back-far', 'back-near', 'ladder', 'spike', 'steel-spike-1', 'steel-spike-2', 'steel-spike-3', 'bonus', 'bonus-used', 'box', 'stone', 'roots',
     'coin-1', 'coin-2', 'coin-3', 'coin-4', 'coin-5', 'coin-6', 'gem', 'key', 'chest-locked', 'chest-open',
-    'heart', 'bush-1', 'plant-1', 'statue', 'sign-right', 'sign-up', 'mushroom', 'bullet', 'enemy-bullet', 'enemy-arrow',
+    'heart', 'bush-1', 'plant-1', 'statue', 'sign-right', 'sign-up', 'bullet', 'enemy-bullet', 'enemy-arrow',
     'pillar-cap', 'pillar-middle', 'pillar-base', 'minigun',
     'bullet-explosive', 'bullet-laser', 'ammo-standard', 'ammo-explosive', 'ammo-laser', 'ammo-freeze', 'ammo-fire',
     'bridge', 'leaves', 'silver-key', 'chest-silver-locked', 'chest-silver-open',

@@ -1,0 +1,177 @@
+import Phaser from 'phaser';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
+import { TILE } from '../adventureMap.js';
+import { overlaps } from './clawSwipe.js';
+import { RayPuzzle } from './rayTrack.js';
+
+// Shows a level's crystal ray puzzles (data/adventure/rays.js; their rules in rayTrack.js): the lamp,
+// the crystals on their stands, the lock, its door, and the light running between them. The scene calls
+// update every frame with the cat's rounds, and strike as his claws strike.
+//
+// The light is a few pictures of one soft line, stretched and turned, moved only while it changes:
+// light on a slow computer.
+
+const LINE_KEY = 'adventure-ray-line';
+const LINE = { w: 8, h: 32 }; // the soft line's picture, stretched to the light's length and width
+
+export class AdventureRays {
+  // solids: the scene's solid blocks, which the closed door joins.
+  // spend(round): uses up a round that hit a crystal.
+  constructor(scene, puzzles, { solids, spend }) {
+    this.scene = scene;
+    this.spend = spend;
+    this.solids = solids;
+    if (puzzles.length) this.makeLine();
+    this.puzzles = puzzles.map((def) => this.build(def));
+  }
+
+  // A line of light, brightest along its middle, drawn once: its glow, in white, tinted as it's shown.
+  makeLine() {
+    if (this.scene.textures.exists(LINE_KEY)) return;
+    const g = this.scene.make.graphics({ add: false });
+    const half = LINE.h / 2;
+    for (let i = half; i > 0; i--) g.fillStyle(0xffffff, 0.08).fillRect(0, half - i, LINE.w, i * 2);
+    g.generateTexture(LINE_KEY, LINE.w, LINE.h);
+    g.destroy();
+  }
+
+  // One of its pictures, its pivot at (x, y).
+  picture(name, x, y, depth) {
+    return this.scene.add.image(x, y, rayKey(name)).setOrigin(...rayOrigin(name)).setDepth(depth);
+  }
+
+  // Something standing on the floor under its cell.
+  standing(name, { col, row }, depth) {
+    return this.picture(name, col * TILE + TILE / 2, (row + RAY_LOOK.standUnder) * TILE, depth);
+  }
+
+  // Two looks of one thing, asleep and awake, in the same place: only one is shown. (Two pictures, not one
+  // changing: each has its own pivot.)
+  static wake(asleep, awake, on) {
+    asleep.setVisible(!on);
+    awake.setVisible(on);
+  }
+
+  build(def) {
+    const { scene } = this;
+    const { depth } = RAY_LOOK;
+    this.standing('lamp', def.lamp, depth.crystal);
+    for (const { col, row } of def.blocks ?? []) this.picture('block', (col + RAY_BLOCK.cols / 2) * TILE, (row + RAY_BLOCK.rows) * TILE, depth.stand);
+    const crystals = def.crystals.map((k) => {
+      this.standing('stand', k, depth.stand);
+      const x = k.col * TILE + TILE / 2, y = k.row * TILE + TILE / 2;
+      const { dc, dr } = RAY_AIMS[k.aims[k.start ?? 0]];
+      const [asleep, awake] = ['crystal', 'crystal-on'].map((name) => this.picture(name, x, y, depth.crystal).setRotation(Math.atan2(dr, dc)));
+      AdventureRays.wake(asleep, awake, false);
+      return { x, y, asleep, awake };
+    });
+    const lock = this.standing('lock', def.lock, depth.crystal);
+    const lockOn = this.standing('lock-on', def.lock, depth.crystal).setVisible(false);
+    const [left, right] = def.door.cols, [top, bottom] = def.door.rows;
+    const doorX = ((left + right + 1) / 2) * TILE, floor = (bottom + 1) * TILE;
+    const door = this.picture('door', doorX, floor, depth.door);
+    const doorOn = this.picture('door-on', doorX, floor, depth.door).setVisible(false);
+    this.picture('frame', doorX, floor, depth.frame);
+    // What stops him is its cells, whatever size its picture is.
+    const wide = (right - left + 1) * TILE, tall = (bottom - top + 1) * TILE;
+    const barrier = scene.add.zone(doorX, floor - tall / 2, wide, tall);
+    scene.physics.add.existing(barrier, true);
+    this.solids.push(barrier);
+    // Its light: pieces made as they're needed, breathing together; and a glow where it ends.
+    const light = { glow: [], core: [], tip: scene.add.image(0, 0, 'fx-dot').setTint(RAY_LOOK.colour).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.ray).setVisible(false) };
+    const breath = { alpha: 1 };
+    scene.tweens.add({ targets: breath, alpha: RAY_LOOK.pulse.from, duration: RAY_LOOK.pulse.ms, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lock: [lock, lockOn], door, doorOn, barrier, light, breath, drawn: null, touched: false };
+  }
+
+  /** His claws strike an area ({ left, right, top, bottom }): any crystal in it turns. Whether one was there. */
+  strike(area) {
+    let struck = false;
+    for (const made of this.puzzles) {
+      made.crystals.forEach((image, i) => {
+        if (!overlaps(area, { left: image.x - RAY.hit, right: image.x + RAY.hit, top: image.y - RAY.hit, bottom: image.y + RAY.hit })) return;
+        struck = true;
+        this.turn(made, i);
+      });
+    }
+    return struck;
+  }
+
+  turn(made, i, options) {
+    if (!made.puzzle.hit(i, options)) return;
+    const { scene } = this;
+    made.touched = true;
+    const { dc, dr } = RAY_AIMS[made.def.crystals[i].aims[made.puzzle.crystals[i].at]];
+    // The short way round, to exactly its next aim.
+    const { asleep, awake } = made.crystals[i];
+    const by = Phaser.Math.Angle.Wrap(Math.atan2(dr, dc) - asleep.rotation);
+    scene.tweens.add({ targets: [asleep, awake], rotation: asleep.rotation + by, duration: RAY.turnMs, ease: 'Back.easeOut' });
+    scene.audio.playSfx('creak');
+  }
+
+  update(ms, shots) {
+    for (const made of this.puzzles) {
+      this.takeShots(made, shots);
+      const { lit, solved } = made.puzzle.update(ms);
+      made.crystals.forEach(({ asleep, awake }, i) => AdventureRays.wake(asleep, awake, made.puzzle.lit.has(i)));
+      for (const i of lit) {
+        this.scene.effects.sparkle(made.crystals[i].x, made.crystals[i].y);
+        if (made.touched) this.scene.audio.playSfx('pawPickup', 0.6); // not for the first light, as the level starts
+      }
+      if (solved) this.open(made);
+      this.drawLight(made);
+    }
+  }
+
+  takeShots(made, shots) {
+    for (const shot of shots.slice()) {
+      if (!shot.active) continue;
+      const i = made.crystals.findIndex((k) => Math.abs(shot.x - k.x) <= RAY.hit && Math.abs(shot.y - k.y) <= RAY.hit);
+      if (i < 0) continue;
+      this.spend(shot);
+      this.turn(made, i, { round: true });
+    }
+  }
+
+  // The lock lights, and the door lights and slides up into its frame, for good: as it rises, the part
+  // that has gone up behind the frame's beam is cut off its top, so it never shows over it.
+  open({ lock, door, doorOn, barrier }) {
+    const { scene } = this;
+    AdventureRays.wake(...lock, true);
+    AdventureRays.wake(door, doorOn, true);
+    scene.effects.sparkle(lock[1].x, lock[1].y - RAY_LOOK.standUnder * TILE + TILE / 2);
+    scene.audio.playSfx('cheer');
+    barrier.body.enable = false;
+    const { width, height, y } = doorOn;
+    scene.tweens.add({
+      targets: doorOn, y: y - height, duration: RAY_LOOK.doorMs, ease: 'Sine.easeInOut',
+      onUpdate: () => { const risen = y - doorOn.y; doorOn.setCrop(0, risen, width, Math.max(0, height - risen)); },
+      onComplete: () => doorOn.setVisible(false),
+    });
+  }
+
+  // The light along its track, placed again only when it has moved.
+  drawLight(made) {
+    const { puzzle, light, breath } = made;
+    for (const glow of light.glow) glow.setAlpha(breath.alpha);
+    if (made.drawn && made.drawn.track === puzzle.track && made.drawn.shown === puzzle.shown) return;
+    made.drawn = { track: puzzle.track, shown: puzzle.shown };
+    const pieces = puzzle.pieces();
+    this.place(light.glow, pieces, RAY_LOOK.width.glow, RAY_LOOK.colour);
+    this.place(light.core, pieces, RAY_LOOK.width.core, RAY_LOOK.core);
+    const last = pieces.at(-1);
+    light.tip.setVisible(Boolean(last));
+    if (last) light.tip.setPosition(last.x + Math.cos(last.angle) * last.length, last.y + Math.sin(last.angle) * last.length);
+  }
+
+  place(images, pieces, width, tint) {
+    while (images.length < pieces.length) {
+      images.push(this.scene.add.image(0, 0, LINE_KEY).setOrigin(0, 0.5).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setDepth(RAY_LOOK.depth.ray));
+    }
+    images.forEach((image, i) => {
+      const piece = pieces[i];
+      image.setVisible(Boolean(piece));
+      if (piece) image.setPosition(piece.x, piece.y).setRotation(piece.angle).setDisplaySize(piece.length, width);
+    });
+  }
+}

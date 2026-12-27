@@ -66,7 +66,6 @@ export class AdventureTutorial {
       enemyNear,
       armed: scene.moves.armed,
       ammoKinds: heldKinds(scene.moves.rounds).length,
-      beamReady: scene.moves.specialReady,
       sidiHelp: !!scene.sidi.button?.shown,
     };
   }

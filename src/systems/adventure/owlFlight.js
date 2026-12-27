@@ -36,8 +36,10 @@
 //
 // Its weak moments (the owner's plan: every attack can go wrong, and then the cat can hit it), on a
 // pattern the player can learn, as Rayman's bosses do:
-// 10. STUCK: a swoop that misses: it overshoots the cat and slams talons first into the ground, where
-//     they stick. It heaves and flaps to pull free (open: the cat can hit it), then pops out.
+// 10. STUCK: a swoop that misses: it overshoots the cat and slams into the ground, and sits there
+//     dazed, as after a ram into a rune stone (the owner's wish, 2026-12-27: it used to heave its
+//     talons free): its eyes spinning, the halo and stars round its head (open: the cat can hit it),
+//     then it shakes it off and flies up.
 // 11. DIZZY: a ram into a tree (if there's one in its way): it crashes into the trunk, slides down it
 //     dazed, its eyes spinning (open), then shakes it off and flies up.
 // 11b. WORN OUT: after its storm it drops out of the sky, exhausted, onto the ground away from the cat,
@@ -98,10 +100,10 @@
 // - a swoop's miss: it slams down where the cat stood as it dived (aimed then, the owner's rule: so he
 //   can dodge it); how long its dive to
 //   the ground takes, where its talons' tips are under its middle (px, at its size in the game), how
-//   long it's stuck, and how long pulling free takes;
+//   long it sits dazed there (stuckS), and how long it takes to shake it off (shakeS);
 // - a ram's crash: how far its middle stops from the trunk (px), or from a stone's face (stoneGap),
 //   how far it slides down it, how long it's dizzy, and how long it takes to shake it off.
-const STUCK_SWOOP = { stuck: [true, false], missS: 1.3, feet: 95, stuckS: 2.6, freeS: 0.6 };
+const STUCK_SWOOP = { stuck: [true, false], missS: 1.3, feet: 95, stuckS: 2.6, shakeS: 0.6 };
 const DIZZY_RAM = { crash: [true, false], reach: 80, stoneGap: 70, slide: 70, dizzyS: 2.8, shakeS: 0.6 };
 
 export const FLIGHT = {
@@ -827,16 +829,17 @@ export class OwlFlight {
         move = 'swoopDive'; moveS = st.s - S.windS;
         if (k >= 1) { st.phase = 'stuck'; st.s = 0; st.at = { x: this.x, y: floor }; events.push({ type: 'crash', x: this.x, y: floor + S.feet, into: 'ground' }); }
       } else if (st.phase === 'stuck') {
-        // Its talons stuck: heaving to pull free.
+        // Crashed into the ground: sitting there dazed, as after a ram into a stone.
         this.x = st.at.x; this.y = st.at.y;
         open = true;
-        move = 'stuck'; moveS = st.s;
-        if (st.s >= S.stuckS) { st.phase = 'free'; st.s = 0; events.push({ type: 'free', x: this.x, y: st.at.y + S.feet }); }
-      } else if (st.phase === 'free') {
-        // Out with a pop, and up.
-        this.y = st.at.y - 260 * ease(clamp01(st.s / S.freeS));
-        move = 'free'; moveS = st.s;
-        if (st.s >= S.freeS) { this.settle(); this.next(); }
+        move = 'dizzy'; moveS = st.s;
+        if (st.s >= S.stuckS) { st.phase = 'shake'; st.s = 0; }
+      } else if (st.phase === 'shake') {
+        // Shaking it off, turning back towards the cat, and up (as after a ram's crash).
+        this.face(catX < this.x ? -1 : 1);
+        this.y -= 200 * dt;
+        move = 'shock'; moveS = st.s;
+        if (st.s >= S.shakeS) { this.settle(); this.next(); }
       } else {
         const k = clamp01((st.s - S.windS) / S.diveS);
         // Through where he stood as it dived, and on past it.

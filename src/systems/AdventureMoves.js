@@ -1,9 +1,7 @@
 import Phaser from 'phaser';
 import { AMMO, EXPLOSION_KEY, LOADED } from '../data/adventure/ammo.js';
 import { FLASH, FLASH_KEY } from '../data/adventure/gunners.js';
-import { BEAMS, BEAM_HIT, BOLT, BOLT_KEY, BOLT_LAYERS } from '../data/adventure/beams.js';
-import { CHARACTERS, animKey, frameKey } from '../data/characters.js';
-import { ONE_WAY, TILE } from './adventureMap.js';
+import { CHARACTERS } from '../data/characters.js';
 import { CLAW, CLAW_SLASH, clawArea, crescentPath, overlaps } from './adventure/clawSwipe.js';
 import { DASH_LOOK } from './adventure/dashLook.js';
 import { ShotEffects } from './adventure/ShotEffects.js';
@@ -16,9 +14,8 @@ import { BELT_ORDER, MAX_SLOT_KEYS, heldKinds, kindAfterEmpty, kindForSlot } fro
 //          paws, or the minigun out of rounds, a claw swipe at whatever's in front of him
 //   Q      switch to the next kind of ammunition he has (see data/adventure/ammo.js)
 //   Shift  dash: a quick rush forward, once in the air until he lands, that knocks enemies out
-//   C      special: a beam that knocks out every enemy ahead, charged by knocking enemies out
-// and his rage, from a mushroom: he glows red for a while, fires faster and knocks out anything he
-// touches. The scene calls update every frame and asks it what he's doing, for when he meets enemies.
+// (The rage mushroom and the magic bolt on C are gone: the owner's choice, 2026-12-27.) The scene
+// calls update every frame and asks it what he's doing, for when he meets enemies.
 
 // muzzle: where the barrel's end is, from his middle and up from his feet, in the frame's pixels.
 // The look's own `muzzle` (data/adventure/heroes.js) wins over this. flashScale: the size of his
@@ -27,25 +24,15 @@ const GUN = { muzzleX: 57, muzzleY: 41, flashScale: 0.75 };
 // Every bullet's hitbox. The rest (speed, range and so on) depends on its ammunition.
 const BULLET = { w: 30, h: 12, depth: 5 };
 // tapMs: how long a tap's shoot animation shows. holdMs: held this long, a tap becomes a burst.
-// cooldownMs: the least time between taps. rageShare: in a rage, bursts come this much quicker.
-// emptyHintMs: how often an empty minigun says so. runningSpeed: running at least this fast (px a
+// cooldownMs: the least time between taps. emptyHintMs: how often an empty minigun says so. runningSpeed: running at least this fast (px a
 // second) on the ground, he fires on the run (his `runShoot` move, if his look has one).
-const SHOOT = { tapMs: 375, holdMs: 300, cooldownMs: 260, rageShare: 0.6, emptyHintMs: 2500, runningSpeed: 60 };
+const SHOOT = { tapMs: 375, holdMs: 300, cooldownMs: 260, emptyHintMs: 2500, runningSpeed: 60 };
 const BLAST_SHAKE = { ms: 180, strength: 0.006 };
 // The dash: its speed (px a second), how long it lasts, the least time between dashes. Its end keeps
 // its speed (the owner's wish, 2026-11-28: it lost its rush, cut back to running speed at once): he
 // slows from it as he always slows, so it eases out, and a jump out of it flies on further, as in the
 // best platformers. carry: the share of its speed he keeps as it ends (1 all of it).
 const DASH = { speed: 950, ms: 220, cooldownMs: 650, carry: 1 };
-// The rage, from the mushroom: how long it lasts, his pose as it flares up, the red he glows.
-// speedShare: how much faster he runs in it. endingMs: in its last moments his glow flickers, every
-// flickerMs, so the player knows it's ending.
-const RAGE = { ms: 12000, poseMs: 650, tint: 0xff9a9a, flashMs: 160, speedShare: 1.25, endingMs: 2000, flickerMs: 120 };
-// charge: knockouts to fill the beam. height: how far up from his feet the beam hits; ahead, it hits
-// as far as it's drawn, the half of his special's frame in front of him. The beam fires on his
-// special's `beamFrame` (see data/adventure/heroes.js).
-// belowFeet: the room tools/cut-sheet.mjs leaves under his feet in each frame.
-const SPECIAL = { charge: 3, endMs: 375, belowFeet: 13 };
 
 export class AdventureMoves {
   // art(name): an adventure image's texture key. onKnockOut(enemy): called for each enemy he knocks
@@ -54,8 +41,6 @@ export class AdventureMoves {
   constructor(scene, cat, { art, groundLayer, solids, enemies, onKnockOut, onAmmo }) {
     this.scene = scene;
     this.groundLayer = groundLayer;
-    this.beam = null; // the magic bolt, while it flies
-    this.makeBoltTexture();
     this.makeSlashTexture();
     this.cat = cat;
     this.art = art;
@@ -64,7 +49,7 @@ export class AdventureMoves {
     this.emptyHintMs = 0;
     this.rounds = Object.fromEntries(Object.keys(AMMO).map((kind) => [kind, 0]));
     this.ammo = 'standard';
-    this.keys = scene.input.keyboard.addKeys({ fire: 'X', dash: 'SHIFT', special: 'C', swap: 'Q' });
+    this.keys = scene.input.keyboard.addKeys({ fire: 'X', dash: 'SHIFT', swap: 'Q' });
     // Keys 1, 2, 3... pick a kind of round straight from the belt (adventure/ammoBelt.js).
     const numbers = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
     this.slotKeys = numbers.slice(0, Math.min(BELT_ORDER.length, MAX_SLOT_KEYS)).map((name) => scene.input.keyboard.addKey(name));
@@ -80,6 +65,7 @@ export class AdventureMoves {
     scene.physics.add.overlap(this.bullets, enemies, (bullet, enemy) => this.shotHits(bullet, enemy));
     this.enemies = enemies;
     this.boss = null; // a boss to fight, if the level has one (see setBoss)
+    this.onSwipe = null; // (area) => whether his claws struck something else there (the ray puzzle's crystals)
 
     this.fireHeldMs = 0;
     this.fireCooldownMs = 0;
@@ -90,9 +76,6 @@ export class AdventureMoves {
     this.swipeMs = 0; // how long his claw swipe has left to show
     this.swipeStruck = false; // whether this swipe has struck yet
     this.swipeCooldownMs = 0;
-    this.rageMs = 0;
-    this.charge = 0;
-    this.special = null; // the beam sprite while he fires it
   }
 
   get facing() {
@@ -101,14 +84,6 @@ export class AdventureMoves {
 
   get isDashing() {
     return this.dashing;
-  }
-
-  get isRaging() {
-    return this.rageMs > 0;
-  }
-
-  get isFiringSpecial() {
-    return this.special !== null;
   }
 
   // Whether he has the minigun: only that character can shoot.
@@ -163,21 +138,6 @@ export class AdventureMoves {
     this.onAmmo?.(`${kind} rounds`);
   }
 
-  get chargeNeeded() {
-    return SPECIAL.charge;
-  }
-
-  get specialReady() {
-    return this.charge >= SPECIAL.charge;
-  }
-
-  // Each enemy knocked out charges the beam a little.
-  addCharge() {
-    const wasReady = this.specialReady;
-    this.charge = Math.min(SPECIAL.charge, this.charge + 1);
-    return !wasReady && this.specialReady;
-  }
-
   // canAct: false while he climbs, so he only fights with his paws free.
   update(ms, { canAct }) {
     this.fireCooldownMs = Math.max(0, this.fireCooldownMs - ms);
@@ -185,20 +145,14 @@ export class AdventureMoves {
     this.swipeCooldownMs = Math.max(0, this.swipeCooldownMs - ms);
     this.emptyHintMs = Math.max(0, this.emptyHintMs - ms);
     this.updateSwipe(ms);
-    this.updateRage(ms);
     this.updateBullets(ms);
-    if (this.beam) this.updateBeam(ms);
     if (this.cat.onGround) this.airDashUsed = false;
     if (this.isDashing) this.updateDash(ms);
-    if (!canAct || this.isFiringSpecial) {
+    if (!canAct) {
       this.fireHeldMs = 0;
       return;
     }
-    const { fire, dash, special } = this.keys;
-    if (Phaser.Input.Keyboard.JustDown(special) && this.specialReady && this.cat.onGround) {
-      this.fireSpecial();
-      return;
-    }
+    const { fire, dash } = this.keys;
     if (Phaser.Input.Keyboard.JustDown(dash)) this.startDash();
     if (Phaser.Input.Keyboard.JustDown(this.keys.swap) && this.armed) this.swapAmmo();
     this.slotKeys.forEach((key, i) => {
@@ -222,7 +176,7 @@ export class AdventureMoves {
     }
     const firstPress = this.fireHeldMs === 0;
     this.fireHeldMs += ms;
-    const everyMs = AMMO[this.ammo].everyMs * (this.isRaging ? SHOOT.rageShare : 1);
+    const { everyMs } = AMMO[this.ammo];
     if (this.fireHeldMs < SHOOT.holdMs) {
       if (firstPress && this.fireCooldownMs === 0) {
         this.cat.pose(this.firingPose('shoot'), SHOOT.tapMs);
@@ -365,7 +319,7 @@ export class AdventureMoves {
   }
 
   // A boss to fight (entities/AdventureBoss.js). He isn't one of the enemies: his shots, blasts and
-  // bolt don't knock him out, but hurt him by his own damage table, through boss.takeHit.
+  // claw don't knock him out, but hurt him by his own damage table, through boss.takeHit.
   setBoss(boss) {
     this.boss = boss;
     // Against one sprite, Phaser may pass it first, so the bullet is whichever is in the group.
@@ -445,9 +399,8 @@ export class AdventureMoves {
   // Knocks out every enemy in reach in front of him, and hurts a boss there, a little.
   swipeStrikes() {
     const dir = this.facing;
-    const share = this.isRaging ? CLAW.rageReachShare : 1;
-    const area = clawArea(this.cat.body, dir, { reach: CLAW.reach * share, above: CLAW.above });
-    this.showSlash(area, dir, share);
+    const area = clawArea(this.cat.body, dir, { reach: CLAW.reach, above: CLAW.above });
+    this.showSlash(area, dir);
     let struck = false;
     for (const enemy of this.enemies.getChildren().slice()) {
       if (enemy.dead || !overlaps(area, enemy.body)) continue;
@@ -460,6 +413,7 @@ export class AdventureMoves {
       struck = true;
     }
     if (boss?.strikeParts?.(CLAW.boss, area)) struck = true; // a boss's own parts (the Rootbreaker's arms)
+    if (this.onSwipe?.(area)) struck = true;
     // The swish of his paw through the air, and a scratch if it struck (data/adventure/sounds.js).
     this.scene.audio.playSfx('clawSwish');
     if (struck) this.scene.audio.playSfx('clawHit');
@@ -467,10 +421,8 @@ export class AdventureMoves {
 
   // The slash: the glowing crescent swung down through the area in front of him, growing and
   // fading, and sparks flying off forward. Its centre is his front edge, so it curves out to his reach.
-  // size: how much bigger than usual (in a rage).
-  showSlash(area, dir, size = 1) {
-    const { swing, fadeMs, sparks } = CLAW_SLASH;
-    const grow = CLAW_SLASH.grow.map((g) => g * size);
+  showSlash(area, dir) {
+    const { swing, fadeMs, sparks, grow } = CLAW_SLASH;
     const x = dir > 0 ? area.left : area.right;
     const y = (area.top + area.bottom) / 2;
     const slash = this.scene.add.image(x, y, CLAW_SLASH.key).setOrigin(...this.slashOrigin)
@@ -480,7 +432,7 @@ export class AdventureMoves {
       targets: slash, rotation: dir * swing[1], scaleX: dir * grow[1], scaleY: grow[1], alpha: 0,
       duration: fadeMs, ease: 'Cubic.easeOut', onComplete: () => slash.destroy(),
     });
-    const tip = CLAW_SLASH.radius * size * 0.8;
+    const tip = CLAW_SLASH.radius * 0.8;
     const burst = this.scene.add.particles(x + dir * tip, y, 'fx-spark', {
       speed: { min: sparks.speed[0], max: sparks.speed[1] },
       angle: dir > 0 ? { min: -50, max: 60 } : { min: 120, max: 230 },
@@ -599,7 +551,7 @@ export class AdventureMoves {
 
   // The dash ends. carry: it ran its course, or he jumped out of it: he keeps its speed and slows from
   // it the way he always slows, on his feet or in the air, and runs on at his full speed, not from a
-  // standing start, as the dash got him going. Cut short (a hit, a fall, the rage), he's back to his
+  // standing start, as the dash got him going. Cut short (a hit, a fall), he's back to his
   // running speed at once, as whatever stopped him moves him next.
   endDash({ carry = false } = {}) {
     if (!this.dashing) return;
@@ -616,172 +568,9 @@ export class AdventureMoves {
     if (this.dashDir > 0) this.cat.momentum = 1; // forwards: running speed at once
   }
 
-  // ----- Rage -----
-
-  // He stops for a moment as the rage flares up around him, then goes on.
-  startRage() {
-    if (!this.isRaging) this.cat.topSpeed *= RAGE.speedShare;
-    this.rageMs = RAGE.ms;
-    this.endDash();
-    this.cat.running = false;
-    this.cat.pose('rage', RAGE.poseMs);
-    this.scene.time.delayedCall(RAGE.poseMs, () => {
-      if (!this.special) this.cat.running = true;
-    });
-    this.cat.setTint(RAGE.tint);
-    this.scene.audio.playSfx('flameBurst');
-    this.scene.cameras.main.flash(RAGE.flashMs, 255, 90, 60);
-  }
-
-  updateRage(ms) {
-    if (this.rageMs <= 0) return;
-    this.rageMs -= ms;
-    if (this.rageMs <= 0) {
-      this.cat.clearTint();
-      this.cat.topSpeed /= RAGE.speedShare;
-      return;
-    }
-    // Ending: the glow flickers on and off.
-    if (this.rageMs < RAGE.endingMs) {
-      const on = Math.floor(this.rageMs / RAGE.flickerMs) % 2 === 0;
-      if (on) this.cat.setTint(RAGE.tint);
-      else this.cat.clearTint();
-    }
-  }
-
-  // ----- The special beam -----
-
-  // He stands still while it plays. It needs a bigger frame than his others, so it's shown by a
-  // sprite of its own over him, with its feet where his are. He charges up with its first frames;
-  // on its beam frame, the beam the game draws takes over from the short one on his sheet.
-  fireSpecial() {
-    this.charge = 0;
-    const dir = this.facing;
-    const { cat } = this;
-    cat.running = false;
-    cat.moveVelocity = 0;
-    cat.setVelocityX(0);
-    cat.setVisible(false);
-    const key = frameKey(cat.character, 'special', 1);
-    const { height } = this.scene.textures.get(key).getSourceImage();
-    this.special = this.scene.add.sprite(cat.body.center.x, cat.body.bottom, key)
-      .setOrigin(0.5, 1 - SPECIAL.belowFeet / height).setScale(cat.scaleX).setFlipX(dir < 0).setDepth(cat.depth);
-    if (cat.isTinted) this.special.setTint(RAGE.tint);
-    this.special.play(animKey(cat.character, 'special'));
-    this.scene.audio.playSfx('beamCharge');
-    this.special.on(Phaser.Animations.Events.ANIMATION_UPDATE, (anim, animFrame) => {
-      if (animFrame.index === CHARACTERS[cat.character].anims.special.beamFrame && !this.beam) this.startBeam(dir);
-    });
-    this.special.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => this.endSpecial());
-  }
-
-  // Releases the magic bolt from his gun or paws, with his frame cut off where its own ray starts.
-  startBeam(dir) {
-    const { special } = this;
-    const { start, middle } = BEAMS[this.cat.character];
-    const { width, height } = special.frame;
-    const scale = special.scaleX;
-    special.setCrop(0, 0, start, height);
-    const x = special.x + dir * (start - width / 2) * scale;
-    const y = special.y - special.originY * height * scale + middle * scale;
-    const sprite = this.scene.add.image(x, y, BOLT_KEY).setDepth(special.depth + 1).setFlipX(dir < 0)
-      .setScale(scale).setBlendMode(Phaser.BlendModes.ADD);
-    const trail = this.scene.add.particles(0, 0, 'fx-spark', {
-      follow: sprite, frequency: BOLT.trail.everyMs, lifespan: BOLT.trail.lifespan,
-      speedX: { min: -dir * 40, max: -dir * 160 }, speedY: { min: -BOLT.trail.spread, max: BOLT.trail.spread },
-      scale: { start: 0.7 * scale, end: 0 }, alpha: { start: 1, end: 0 },
-      tint: [0xffffff, 0xa6e0ff, 0x3d9bff], blendMode: 'ADD',
-    }).setDepth(special.depth);
-    this.beam = { sprite, trail, x0: x, y0: y, dir, scale, flown: 0, ageMs: 0, hit: new Set() };
-    this.scene.audio.playSfx('beam');
-    this.scene.cameras.main.shake(140, 0.004);
-  }
-
-  // Flies it on, weaving and pulsing, knocks out every enemy it passes, and bursts where it stops.
-  updateBeam(ms) {
-    const bolt = this.beam;
-    bolt.ageMs += ms;
-    bolt.flown += (BOLT.speed * ms) / 1000;
-    const x = bolt.x0 + bolt.dir * bolt.flown;
-    const y = bolt.y0 + Math.sin(bolt.ageMs * BOLT.wobble.rate) * BOLT.wobble.px;
-    const pulse = 1 + BOLT.pulse * Math.sin(bolt.ageMs / 40);
-    bolt.sprite.setPosition(x, y).setScale(bolt.scale * pulse, bolt.scale / pulse);
-    const reach = BOLT.reachTiles * TILE;
-    const tile = this.groundLayer.getTileAtWorldXY(x + bolt.dir * 20 * bolt.scale, y);
-    const radius = BOLT.hitRadius * bolt.scale;
-    for (const enemy of this.enemies.getChildren().slice()) {
-      if (enemy.dead || bolt.hit.has(enemy)) continue;
-      const e = enemy.body;
-      const nearX = Phaser.Math.Clamp(x, e.left, e.right), nearY = Phaser.Math.Clamp(y, e.top, e.bottom);
-      if (Phaser.Math.Distance.Between(x, y, nearX, nearY) <= radius) {
-        bolt.hit.add(enemy);
-        this.beamBoom(e.center.x, e.center.y, BEAM_HIT.scale, BEAM_HIT.ring);
-        this.onKnockOut(enemy);
-      }
-    }
-    // A boss isn't knocked out: the bolt hurts him once, and flies on.
-    const { boss } = this;
-    if (boss && !bolt.hit.has(boss) && !boss.brain.isDefeated && AdventureMoves.near(boss.sprite.body, x, y, radius)) {
-      bolt.hit.add(boss);
-      const b = boss.sprite.body;
-      this.beamBoom(b.center.x, b.center.y, BEAM_HIT.scale, BEAM_HIT.ring);
-      boss.takeHit('bolt', b.center.x, b.center.y);
-    }
-    boss?.strikeParts?.('bolt', { left: x - radius, right: x + radius, top: y - radius, bottom: y + radius }, bolt.hit);
-    if (bolt.flown >= reach || (tile && !ONE_WAY.has(tile.index))) this.endBolt(true);
-  }
-
-  // It's gone: with a burst where it stopped, or quietly when the level ends.
-  endBolt(burst) {
-    const bolt = this.beam;
-    if (!bolt) return;
-    this.beam = null;
-    if (burst) this.beamBoom(bolt.sprite.x, bolt.sprite.y, BEAM_HIT.endScale, BEAM_HIT.endRing);
-    bolt.sprite.destroy();
-    bolt.trail.stop();
-    this.scene.time.delayedCall(BOLT.trail.lifespan, () => bolt.trail.destroy());
-  }
-
-  // A blue burst, with a ring and a boom.
-  beamBoom(x, y, scale, ring) {
-    const blast = this.scene.add.sprite(x, y, EXPLOSION_KEY, 'explosion-0').setDepth(BULLET.depth + 2)
-      .setTint(BEAM_HIT.tint).setScale(scale).setBlendMode(Phaser.BlendModes.ADD);
-    blast.play(EXPLOSION_KEY).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => blast.destroy());
-    this.scene.effects.impact(x, y, ring);
-    this.scene.audio.playSfx('boom');
-  }
-
-  // The bolt, drawn once: glowing ovals, outside in, a little behind its nose.
-  makeBoltTexture() {
-    if (this.scene.textures.exists(BOLT_KEY)) return;
-    const [w, h] = BOLT_LAYERS[0];
-    const g = this.scene.make.graphics({ add: false });
-    for (const [length, height, colour, alpha] of BOLT_LAYERS) {
-      g.fillStyle(colour, alpha).fillEllipse(w - length / 2 - (w - length) * 0.15, h / 2, length, height);
-    }
-    g.generateTexture(BOLT_KEY, w, h);
-    g.destroy();
-  }
-
-  endSpecial() {
-    this.special?.destroy();
-    this.special = null;
-    this.cat.setVisible(true);
-    this.cat.running = true;
-    this.cat.pose('specialEnd', SPECIAL.endMs);
-  }
-
-  // When the level ends: no dash left going, and no beam.
+  // When the level ends: no dash left going, and no rounds in the air.
   stop() {
     this.endDash();
-    if (this.special) {
-      this.special.destroy();
-      this.special = null;
-      this.cat.setVisible(true);
-    }
-    this.cat.clearTint();
-    this.rageMs = 0;
     this.bullets.clear(true, true);
-    this.endBolt(false);
   }
 }

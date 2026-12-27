@@ -9,12 +9,13 @@ import { loadingDone, loadingProgress } from '../ui/adventureLoadingScreen.js';
 // runner, and none of the hero's other looks.
 export const ADVENTURE_CHARACTERS = [ADVENTURE_HERO.character, ADVENTURE_HERO.armed];
 
-// The adventure's boot scene, on its page (adventure.html): loads only the adventure's art and its
+// The adventure's boot scene, on its page (index.html): loads only the adventure's art and its
 // battle cats, then opens its home screen. While developing:
 //   ?boss=troll1   goes straight to a boss's test arena
 //   ?sidi          goes straight to Sidi's test level (data/adventure/sidiTest.js)
 //   ?biters        goes straight to the biting traps' test level (data/adventure/bitersTest.js)
 //   ?swings        goes straight to the swinging ropes' test level (data/adventure/swingsTest.js)
+//   ?rays          goes straight to the crystal ray puzzle's test level (data/adventure/raysTest.js)
 //   ?adventure     goes straight to the first level
 export class AdventureBootScene extends Phaser.Scene {
   constructor() {

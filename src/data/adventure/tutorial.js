@@ -15,7 +15,7 @@
 //     level, cols: Pix is between these columns of that level (its place, any height);
 //     enemyNear: an enemy is within TUTORIAL.enemyNear tiles of him;
 //     armed: he has the minigun; ammoKinds: he carries this many kinds of rounds or more;
-//     beamReady: his magic bolt is charged; sidiHelp: Sidi's help button shows (she can help here).
+//     sidiHelp: Sidi's help button shows (she can help here).
 
 export const TUTORIAL_KEY = 'cat-escape-adventure-tips';
 
@@ -40,6 +40,5 @@ export const TUTORIAL_TIPS = [
   { id: 'shoot', keys: ['X'], hold: true, codes: ['KeyX'], say: 'The minigun! Hold X to shoot!', when: { armed: true } },
   { id: 'dash', keys: ['Shift'], codes: ['ShiftLeft', 'ShiftRight'], say: 'Dash ahead with Shift!', when: { level: 'wood-1', cols: [50, 54] } },
   { id: 'swap', keys: ['Q'], codes: ['KeyQ', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], say: 'Change your rounds with Q!', when: { ammoKinds: 2 } },
-  { id: 'beam', keys: ['C'], codes: ['KeyC'], say: 'Your magic bolt is ready! Press C!', when: { beamReady: true } },
   { id: 'sidi', keys: ['E'], codes: ['KeyE'], say: "Press E, and I'll help!", when: { sidiHelp: true } },
 ];

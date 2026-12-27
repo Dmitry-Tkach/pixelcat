@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { STORY_CHARACTERS, STORY_PATH, STORY_SHOTS } from '../data/adventure/storyOpening.js';
+import { STORY_CHARACTERS, STORY_SHOTS } from '../data/adventure/storyOpening.js';
 import {
   cameraAt, castAt, entryAt, flareAt, layerFor, nearnessAt, pathAt, placeAt,
 } from '../systems/adventure/storyParallax.js';
@@ -14,6 +14,7 @@ import { speakerOf } from '../systems/adventure/storySpeech.js';
 import { fadeAt, flightAt } from '../systems/adventure/storyFlight.js';
 import { playCues } from '../systems/adventure/storySounds.js';
 import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
+import { layerKey, loadFiles, manifestKey, storyFiles, storyLayerFiles } from '../systems/adventure/storyFiles.js';
 import { StoryVoice } from '../systems/adventure/AdventureStoryVoice.js';
 
 // Plays one parallax shot of the adventure's story (data/adventure/storyOpening.js): the painting's
@@ -104,44 +105,22 @@ export class AdventureStoryScene extends Phaser.Scene {
     this.ready = false;
   }
 
+  // In the game its files are loaded already (AdventureStoryLoaderScene.js), so it shows at once.
   preload() {
-    this.load.json(this.manifestKey(), `${STORY_PATH}/opening/${this.shot.painting}/layers.json`);
-    // The shot's recorded voice (AdventureStoryVoice.js).
-    StoryVoice.preload(this, this.shot.voices);
-    // Each character's own pictures, and those of the poses it changes into.
-    for (const { picture } of this.shot.flying ?? []) {
-      if (!this.textures.exists(`story-fly-${picture}`)) this.load.image(`story-fly-${picture}`, picture);
-    }
-    const whos = this.shot.cast.flatMap((spot) => [spot.who, ...(spot.poses ?? []).map((pose) => pose.who)]);
-    for (const who of new Set(whos)) {
-      STORY_CHARACTERS[who].frames.forEach((file, i) => {
-        if (!this.textures.exists(`story-${who}-${i}`)) this.load.image(`story-${who}-${i}`, file);
-      });
-    }
+    loadFiles(this, storyFiles(this.shotId));
   }
 
   create() {
     this.makeLightTexture();
     // The layers' pictures are only known from the manifest, so they load in a second step.
-    this.manifest = this.cache.json.get(this.manifestKey());
-    // Every layer's picture, and each pose's of a drawn character.
-    const files = this.manifest.layers.flatMap((layer) => [layer, ...Object.values(layer.poses ?? {})]);
-    for (const layer of files) {
-      const key = this.layerKey(layer);
-      if (!this.textures.exists(key)) {
-        this.load.image(key, `${STORY_PATH}/opening/${this.shot.painting}/${layer.file}`);
-      }
-    }
+    this.manifest = this.cache.json.get(manifestKey(this.shot));
+    loadFiles(this, storyLayerFiles(this.shotId, this.manifest));
     this.load.once('complete', () => this.build());
     this.load.start();
   }
 
-  manifestKey() {
-    return `story-${this.shot.painting}`;
-  }
-
   layerKey(layer) {
-    return `story-${this.shot.painting}-${layer.file}`;
+    return layerKey(this.shot, layer);
   }
 
   makeLightTexture() {
@@ -247,6 +226,7 @@ export class AdventureStoryScene extends Phaser.Scene {
 
     this.ready = true;
     this.place();
+    this.events.emit('story-ready', this.shotId);
   }
 
   /**

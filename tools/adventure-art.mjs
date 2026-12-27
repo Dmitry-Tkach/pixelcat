@@ -51,7 +51,6 @@ const WOOD = {
   'chest-locked': [wood('Collectable Object', 'Locked Golden Treasure Box'), HALF],
   'chest-open': [wood('Collectable Object', 'Unlocked Golden Treasure Box'), HALF],
   heart: [wood('Collectable Object', 'Life'), 0.4],
-  mushroom: [wood('Collectable Object', 'Mushroom'), HALF],
   // Scenery.
   portal: [wood('Environment', 'Portal'), HALF],
   'bush-1': [wood('Environment', 'Bush 01'), HALF],

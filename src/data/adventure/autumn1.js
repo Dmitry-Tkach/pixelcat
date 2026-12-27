@@ -355,7 +355,7 @@ export const AUTUMN_VILLAGE_LEVEL = {
     { picture: 'fire-bowl', col: 171, row: 23, glow: true },
     { picture: 'fire-bowl', col: 177, row: 23, glow: true },
   ],
-  // Places to start at while developing, with /adventure.html?at=<name> (systems/adventure/devPlaces.js).
+  // Places to start at while developing, with /?at=<name> (systems/adventure/devPlaces.js).
   places: {
     village: { col: 8, row: 26 },
     villageStairs: { col: 14, row: 26 }, // just before the village's stone stairs

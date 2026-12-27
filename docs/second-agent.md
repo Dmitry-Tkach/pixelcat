@@ -31,7 +31,7 @@ You're joining the Cat Escape project as the **second engineer**.
 4. **Not yours:**
    - **Creative decisions** (story, look, level layouts, what's fun). If you have an idea, propose it
      with a reason, and the owner decides.
-   - **Big changes to the core files:** `src/scenes/AdventureScene.js`, `src/scenes/GameScene.js`,
+   - **Big changes to the core files:** `src/scenes/AdventureScene.js`,
      `src/systems/AdventureMoves.js` and `src/ui/ui.css`, unless your task says so.
    - **Cutting the owner's own ChatGPT sprite sheets,** unless your task says so.
 5. **Working alongside the main agent:**

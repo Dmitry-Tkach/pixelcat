@@ -127,7 +127,7 @@ export class AdventureBoss {
     this.sprite.setFrame(`${anim}-${frames[i]}`);
   }
 
-  // The cat hits him with `kind` (an ammo kind, bolt, stomp, dash or rage), at x, y. Returns the
+  // The cat hits him with `kind` (an ammo kind, stomp, dash or claw), at x, y. Returns the
   // damage done: none while he can't be hurt.
   takeHit(kind, x, y) {
     const weak = this.brain.isWeak;

@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { STORY_SHOTS } from '../data/adventure/storyOpening.js';
-import { STORY_LEGEND_PATH } from '../data/adventure/storyLegend.js';
 import {
   BOOK_FAR, COVER_STRIPS, CURL_STRIPS, bookAt, bookLayout, bookPlace, bookShift, curlAt,
 } from '../systems/adventure/storyBook.js';
 import { StoryDialog } from '../systems/adventure/AdventureStoryDialog.js';
 import { playCues } from '../systems/adventure/storySounds.js';
 import { StorySkip } from '../systems/adventure/AdventureStorySkip.js';
+import { loadFiles, storyFiles } from '../systems/adventure/storyFiles.js';
 import { StoryVoice } from '../systems/adventure/AdventureStoryVoice.js';
 
 // Plays a story shot told from a book (data/adventure/storyOpening.js, a shot with `book`): the
@@ -40,15 +40,9 @@ export class AdventureStoryBookScene extends Phaser.Scene {
     this.ready = false;
   }
 
+  // In the game its files are loaded already (AdventureStoryLoaderScene.js), so it shows at once.
   preload() {
-    // The shot's recorded voice (AdventureStoryVoice.js).
-    StoryVoice.preload(this, this.shot.voices);
-    const at = (file) => `${STORY_LEGEND_PATH}/${file}`;
-    this.load.image('book-room', at('room.webp'));
-    this.load.image('book-cover', at('book.png'));
-    this.load.image('book-front', at('front.png'));
-    this.load.image('book-gutter', at('gutter.png'));
-    for (const { picture } of this.shot.book.pages) this.load.image(`book-${picture}`, at(`${picture}.webp`));
+    loadFiles(this, storyFiles(this.shotId));
   }
 
   create() {
@@ -83,6 +77,7 @@ export class AdventureStoryBookScene extends Phaser.Scene {
     this.voice = new StoryVoice(this, this.shot.voices);
     this.ready = true;
     this.place();
+    this.events.emit('story-ready', this.shotId);
   }
 
   /**

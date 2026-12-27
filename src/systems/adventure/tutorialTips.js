@@ -31,7 +31,7 @@ export class TutorialProgress {
 
 /**
  * Whether tip `tip`'s moment is now, from `state`: { levelId, col (Pix's column), sinceStartMs,
- * enemyNear (tiles to the nearest enemy, or Infinity), armed, ammoKinds, beamReady, sidiHelp }.
+ * enemyNear (tiles to the nearest enemy, or Infinity), armed, ammoKinds, sidiHelp }.
  */
 export function tipDue(tip, state) {
   const w = tip.when;
@@ -40,7 +40,6 @@ export function tipDue(tip, state) {
   if (w.enemyNear) return state.enemyNear <= TUTORIAL.enemyNear;
   if (w.armed) return !!state.armed;
   if (w.ammoKinds) return state.armed && state.ammoKinds >= w.ammoKinds;
-  if (w.beamReady) return !!state.beamReady;
   if (w.sidiHelp) return !!state.sidiHelp;
   return false;
 }

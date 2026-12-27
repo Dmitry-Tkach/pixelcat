@@ -15,7 +15,10 @@ export class ScreenFx {
     this.title.innerHTML = '<small></small><strong></strong>';
     this.banner = document.createElement('div');
     this.banner.className = 'escape-banner';
-    document.body.append(this.title, this.banner, this.wipe);
+    this.note = document.createElement('div');
+    this.note.className = 'waiting-note';
+    this.note.textContent = 'Loading…';
+    document.body.append(this.title, this.banner, this.wipe, this.note);
     this.covered = false;
   }
 
@@ -34,6 +37,12 @@ export class ScreenFx {
     if (!this.covered) return;
     this.covered = false;
     this.wipe.className = 'wipe opening';
+  }
+
+  // Whether something is still loading: says so, over the closed circle or the picture held, if it
+  // takes more than a moment (its css waits before showing it).
+  waiting(on) {
+    this.note.classList.toggle('showing', on);
   }
 
   // "Level 1", then the level's own name, on a banner in its world's colour.

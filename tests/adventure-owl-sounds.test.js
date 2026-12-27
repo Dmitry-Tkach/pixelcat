@@ -115,7 +115,7 @@ describe('the bosses\' voices, played', () => {
     for (let t = 0; t < 60; t += 0.05) {
       const f = owl.update(0.05, { catX: 400, catY: 560 });
       crashes += sounds.update(0.05, f).filter((c) => c.sfx === 'owlGroundCrash').length;
-      const now = f.move === 'stuck';
+      const now = (f.move === 'dizzy' && f.state === 'swoop');
       if (now && !was) stuck++;
       was = now;
     }

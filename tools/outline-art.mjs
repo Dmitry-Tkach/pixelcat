@@ -1,5 +1,6 @@
-// Draws a thin outline into the art of everything the cat plays with: the characters, the bosses,
-// obstacles and power-ups. It's part of the prepared art, so the game draws it for free, unlike an
+// Draws a thin outline into the characters' frames (data/characters.js: the adventure's battle cats).
+// (The runner's obstacles and power-ups, outlined here too once, moved to legacy/runner with it on
+// 2026-12-27.) It's part of the prepared art, so the game draws it for free, unlike an
 // outline effect, which costs a drawing pass for every object, every frame.
 // Run after the other art tools (npm run assets runs it last). Running it twice would outline twice,
 // so it only touches art the other tools have just redrawn.
@@ -8,17 +9,11 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHARACTERS } from '../src/data/characters.js';
-import { OBSTACLES } from '../src/data/obstacles.js';
-import { PICKUPS } from '../src/data/pickups.js';
-import { IMAGE_ASSETS } from '../src/data/themes.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
 const COLOR = [46, 58, 94];
 const OPACITY = 0.6; // faint: it separates the art from the scenery without looking like a shadow
-// Art that lies on the road, or is the road, has no outline.
-const SKIP = /-sky$|-far$|-near$|-street$|-fore$|-clouds$|-sunbeams$|crossing$|water$|^warn-|^ditch$|^manhole$|^mud-pool$|^mud$|splat|-pile$|pot-broken|stripes/;
-const EXTRA = ['paw-block', 'paw-block-used', 'box-stack', 'catnip-box', 'acorn', 'box-piece'];
 
 // Puts a ring of `radius` pixels around the art's solid parts, under the art.
 async function outlineFile(file, radius) {
@@ -57,22 +52,7 @@ async function outlineFile(file, radius) {
   renameSync(`${file}.tmp`, file);
 }
 
-// Texture keys an obstacle uses, found anywhere in its definition.
-function texturesOf(value, keys = new Set()) {
-  if (typeof value === 'string' && IMAGE_ASSETS[value]) keys.add(value);
-  else if (value && typeof value === 'object') for (const v of Object.values(value)) texturesOf(v, keys);
-  return keys;
-}
-
-const keys = new Set(EXTRA);
-for (const type of Object.values(OBSTACLES)) texturesOf(type, keys);
-for (const pickup of Object.values(PICKUPS)) texturesOf(pickup, keys);
 let count = 0;
-for (const key of keys) {
-  if (SKIP.test(key) || !IMAGE_ASSETS[key]) continue;
-  await outlineFile(join(PUBLIC, IMAGE_ASSETS[key]), 1);
-  count += 1;
-}
 // Characters shrunk in the game get a wider ring, so it ends up about a pixel on screen.
 for (const character of Object.values(CHARACTERS)) {
   const folder = join(PUBLIC, 'assets', 'sprites', character.folder);

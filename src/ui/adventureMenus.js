@@ -35,7 +35,6 @@ export function showAdventureHome(scene) {
         settings: () => showSettings(scene),
         achievements: () => showAchievements(scene),
         credits: () => showCredits(scene),
-        exit: () => scene.showChoiceScreen(),
       },
     }),
   });

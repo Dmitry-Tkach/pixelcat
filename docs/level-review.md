@@ -91,8 +91,6 @@ Never invent a problem. If you aren't sure, say so.
 - **Fighting:**
   - X claws, or shoots once he has the minigun (the `w` pickup). Ammo is limited, in kinds (standard,
     explosive, laser, freeze, fire), chosen with 1-5 or Q;
-  - C fires the magic bolt after 3 knockouts;
-  - the rage mushroom (`m`) makes him strong for a while;
   - landing on a goon or a cone head knocks it out.
 - **Lives:** he has 3 hearts per level. Falling out or into water costs a heart and sends him back to
   the last checkpoint he reached.

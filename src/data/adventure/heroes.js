@@ -33,7 +33,6 @@ const BATTLE_CAT_LOOKS = {
       // time a tap shows, SHOOT.tapMs in systems/AdventureMoves.js); a burst loops the firing.
       shoot: { file: 'shoot', frames: 8, frameList: [2, 3, 4, 5, 6, 7, 8], fps: 19, repeat: 0 },
       burst: { file: 'shoot', frames: 8, frameList: [3, 4, 5, 6, 7], fps: 16, repeat: -1 },
-      rage: { file: 'rage', frames: 4, fps: 10, repeat: -1 },
       dash: { file: 'dash', frames: 4, fps: 14, repeat: 0 },
       // Climbing, seen from behind, the same for both: he puts the minigun away to climb. Holding
       // still on a ladder, he hangs; at the top he pulls himself up and stands.
@@ -41,10 +40,6 @@ const BATTLE_CAT_LOOKS = {
       climbUp: { file: 'climbup', frames: 4, fps: 8, repeat: 0 },
       climbDown: { file: 'climbdown', frames: 6, fps: 10, repeat: -1 },
       hang: { file: 'hang', frames: 1, fps: 1, repeat: 0 },
-      // He charges up, then holds the last frame while the beam the game draws fires (see
-      // data/adventure/beams.js). beamFrame: where in the frame list, counting from 1, it fires.
-      special: { file: 'special', frames: 4, frameList: [1, 2, 3, 4, 4, 4, 4, 4], fps: 8, repeat: 0, beamFrame: 4 },
-      specialEnd: { file: 'specialend', frames: 3, fps: 8, repeat: 0 },
     },
     // The same size on screen as the cat's, so levels play the same. His frames are 236x171, with
     // him in the middle and his feet at 158.
@@ -70,7 +65,6 @@ const BATTLE_CAT_LOOKS = {
       hurt: { file: 'hit', frames: 3, fps: 10, repeat: 0 },
       caught: { file: 'defeated', frames: 3, fps: 6, repeat: 0 },
       victory: { file: 'idle', frames: 4, fps: 8, repeat: -1 },
-      rage: { file: 'rage', frames: 4, fps: 10, repeat: -1 },
       dash: { file: 'dash', frames: 4, fps: 14, repeat: 0 },
       // Climbing, seen from behind, the same for both: he puts the minigun away to climb. Holding
       // still on a ladder, he hangs; at the top he pulls himself up and stands.
@@ -78,8 +72,6 @@ const BATTLE_CAT_LOOKS = {
       climbUp: { file: 'climbup', frames: 4, fps: 8, repeat: 0 },
       climbDown: { file: 'climbdown', frames: 6, fps: 10, repeat: -1 },
       hang: { file: 'hang', frames: 1, fps: 1, repeat: 0 },
-      special: { file: 'special', frames: 3, frameList: [1, 2, 3, 3, 3, 3, 3, 3], fps: 8, repeat: 0, beamFrame: 3 },
-      specialEnd: { file: 'specialend', frames: 3, fps: 8, repeat: 0 },
     },
     hitboxes: {
       run: { x: 89, y: 46, w: 58, h: 113 },
@@ -138,9 +130,6 @@ const PAWS_CAT = {
     caught: { file: 'defeated', frames: 5, fps: 8, repeat: 0 },
     // Holding still on a ladder: his climb's second frame, both paws gripping at his shoulders.
     hang: { file: 'climb', frames: 6, frameList: [2], fps: 1, repeat: 0 },
-    // The magic bolt: he gathers it, thrusts his paws forward, then holds the last frame while the
-    // bolt the game draws flies (data/adventure/beams.js).
-    special: { file: 'special', frames: 4, frameList: [1, 2, 3, 4, 4, 4, 4, 4], fps: 8, repeat: 0, beamFrame: 4 },
     // His claw swipe, X with bare paws (systems/adventure/clawSwipe.js): played once, quickly.
     swipe: CLAW_SWIPE,
     // On a rope he slides along as a zip line (systems/adventure/AdventureRopes.js), from the owner's
@@ -173,7 +162,7 @@ export const BATTLE_CATS = {
 
   // With the minigun: his own standing, running, jumping, climbing (the minigun on his back) and
   // shooting, from the owner's ChatGPT strips. His other moves (the swipe, pull-up, slide, dash, hit,
-  // knock-out, rage and magic bolt) are his bare-pawed ones, the minigun gone for that moment, until
+  // and knock-out) are his bare-pawed ones, the minigun gone for that moment, until
   // they're drawn with it. tools/prepare-assets.mjs puts both sets of frames in his folder.
   // muzzle: where the barrel ends, in his frame's pixels: across from his middle, up from his feet;
   // runMuzzle: the same as he fires on the run.

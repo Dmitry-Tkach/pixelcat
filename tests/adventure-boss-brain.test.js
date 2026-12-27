@@ -13,8 +13,11 @@ const HIGH = { distance: 300, catHigh: true };
 
 // A brain for the troll, past his entrance and standing idle. `random` always gives the same number,
 // so his picks can be predicted.
-function idleTroll({ random = () => 0, assisted = false } = {}) {
-  const brain = new BossBrain(TROLL, { random, assisted });
+// `fight`: his fight, or a changed copy (the stagger, which no attack of the cat's has since the
+// magic bolt went, is tried with a fight that staggers from explosive rounds).
+const STAGGERING = { ...TROLL, staggeredBy: ['explosive'] };
+function idleTroll({ random = () => 0, assisted = false, fight = TROLL } = {}) {
+  const brain = new BossBrain(fight, { random, assisted });
   brain.start();
   run(brain, TROLL.introSeconds + STEP);
   return brain;
@@ -200,17 +203,24 @@ describe('the boss brain', () => {
       expect(brain.takeHit('dash')).toBe(0);
     });
 
-    it('is hurt by the raging cat running into him, more in a weak moment', () => {
+    it('is hurt by the claw, more in a weak moment', () => {
       const brain = idleTroll();
-      expect(brain.takeHit('rage')).toBe(TROLL.damage.rage * TROLL.outsideWeakShare);
+      expect(brain.takeHit('claw')).toBe(TROLL.damage.claw * TROLL.outsideWeakShare);
       runUntil(brain, 'recover', FAR);
-      expect(brain.takeHit('rage')).toBe(TROLL.damage.rage);
+      expect(brain.takeHit('claw')).toBe(TROLL.damage.claw);
     });
 
-    it('is staggered by the bolt during a warning, which cancels the attack', () => {
-      const brain = idleTroll();
+    it('is staggered by nothing of the cat\'s, since the magic bolt went', () => {
+      expect(TROLL.staggeredBy).toEqual([]);
+      for (const kind of Object.keys(TROLL.damage)) expect(TROLL.damage[kind]).toBeGreaterThanOrEqual(0);
+      expect(TROLL.damage.bolt).toBeUndefined();
+      expect(TROLL.damage.rage).toBeUndefined();
+    });
+
+    it('is staggered by a staggering hit during a warning, which cancels the attack', () => {
+      const brain = idleTroll({ fight: STAGGERING });
       runUntil(brain, 'windup', FAR);
-      brain.takeHit('bolt');
+      brain.takeHit('explosive');
       expect(brain.state).toBe('hurt');
       expect(brain.attack).toBe(null);
       run(brain, TROLL.staggerSeconds + STEP);
@@ -218,9 +228,9 @@ describe('the boss brain', () => {
     });
 
     it('is not staggered in the middle of an attack', () => {
-      const brain = idleTroll();
+      const brain = idleTroll({ fight: STAGGERING });
       runUntil(brain, 'attack', FAR);
-      brain.takeHit('bolt');
+      brain.takeHit('explosive');
       expect(brain.state).toBe('attack');
     });
 
@@ -230,7 +240,7 @@ describe('the boss brain', () => {
       brain.health = 1;
       brain.takeHit('standard');
       expect(brain.state).toBe('defeated');
-      expect(brain.takeHit('bolt')).toBe(0);
+      expect(brain.takeHit('explosive')).toBe(0);
       // His body hears it on the next update, and then never anything again.
       expect(brain.update(STEP, FAR).map((e) => e.type)).toEqual(['hit', 'defeated']);
       expect(run(brain, 5)).toEqual([]);
@@ -267,10 +277,10 @@ describe('the boss brain', () => {
     });
 
     it('plays one roar, to the later part, for a big hit past two marks at once', () => {
-      const brain = idleTroll();
+      const brain = idleTroll({ fight: STAGGERING });
       runUntil(brain, 'recover', FAR);
-      brain.health = brain.maxHealth * 0.35 + 10;
-      brain.takeHit('bolt'); // from 43% to 27%: past 35%, and staggered first
+      brain.health = brain.maxHealth * 0.35 + 2;
+      brain.takeHit('explosive'); // still in his first part, from 37% to under 35%: past both marks, and staggered first
       expect(brain.state).toBe('hurt');
       const roars = run(brain, TROLL.staggerSeconds + TROLL.roarSeconds + 0.2).filter((e) => e.type === 'roar');
       expect(roars).toEqual([{ type: 'roar', phase: 2 }]);

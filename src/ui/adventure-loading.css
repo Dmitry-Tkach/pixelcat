@@ -1,4 +1,4 @@
-/* The adventure's loading screen (adventure.html, ui/adventureLoadingScreen.js): shown from the page's
+/* The adventure's loading screen (index.html, ui/adventureLoadingScreen.js): shown from the page's
    first moment while the game and its art load, then faded away over the home screen. On black (the
    owner's wish, 2026-11-30): the logo, a wooden bar filling with gold, the home screen's running cat at
    its front, and how far it's got. Light for a slow computer: only transforms and opacity move. */

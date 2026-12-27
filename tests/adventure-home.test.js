@@ -44,8 +44,8 @@ describe('the adventure home screen', () => {
     for (const villain of ['rocco', 'rat-1', 'rat-stone', 'troll']) expect(middle(villain), villain).toBeGreaterThan(HOME_SCENE.w / 2);
   });
 
-  it('has the six buttons of the example and Story, Play first and Exit last, each doing something', () => {
-    expect(HOME_BUTTONS.map((b) => b.action)).toEqual(['play', 'levels', 'story', 'settings', 'achievements', 'credits', 'exit']);
+  it('has the buttons of the example (but Exit) and Story, Play first, each doing something', () => {
+    expect(HOME_BUTTONS.map((b) => b.action)).toEqual(['play', 'levels', 'story', 'settings', 'achievements', 'credits']);
     expect(HOME_BUTTONS.filter((b) => b.big).map((b) => b.name)).toEqual(['play']);
     for (const { label } of HOME_BUTTONS) expect(label.length).toBeGreaterThan(0);
   });
