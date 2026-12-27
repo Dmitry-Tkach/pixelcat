@@ -1,6 +1,7 @@
 import { STORY_AMBIENCE, STORY_MUSIC, STORY_OPENING, STORY_SHOTS } from '../../data/adventure/storyOpening.js';
 import { ADVENTURE_RECORDINGS, ADVENTURE_SOUNDS } from '../../data/adventure/recordings.js';
 import { AdventureTune } from '../../audio/adventureTune.js';
+import { storyLoader } from '../../scenes/AdventureStoryLoaderScene.js';
 import { markStorySeen, nextStoryShot, storyMusicFor, storySceneFor } from './storyRun.js';
 
 // Plays the opening story in the game, shot after shot (data/adventure/storyOpening.js
@@ -9,6 +10,9 @@ import { markStorySeen, nextStoryShot, storyMusicFor, storySceneFor } from './st
 // player skips it (the Skip button, or Escape), it's kept as seen and `then(scene)` runs from the
 // last story scene (to open the first level, or go back to the home screen). Its music
 // (STORY_MUSIC) plays under the shots it's for, and its sounds that go on (STORY_AMBIENCE) too.
+// Each shot's pictures and sounds load while the ones before it play (AdventureStoryLoaderScene.js), and a
+// shot only opens once it has them: on a slow connection the shot before holds its last picture, or the
+// circle stays closed, with a word that it's loading.
 export function runStory(from, then, order = STORY_OPENING) {
   const { screenFx, audio } = from;
   let music = null; // the story's music playing
@@ -29,19 +33,28 @@ export function runStory(from, then, order = STORY_OPENING) {
     ambience = next;
     if (ambience) audio.startAmbience(ambience.sound, ADVENTURE_SOUNDS[ambience.sound], ADVENTURE_SOUNDS[ambience.sound].volume);
   };
-  for (const { tune } of STORY_MUSIC) AdventureTune.preload(ADVENTURE_RECORDINGS[tune].file);
-  for (const { sound } of STORY_AMBIENCE) AdventureTune.preload(ADVENTURE_SOUNDS[sound].file);
+  // A shot's music and sound that goes on, fetched after its pictures, which it can't open without.
+  const fetchSounds = (id) => {
+    const tune = storyMusicFor(STORY_MUSIC, id), sound = storyMusicFor(STORY_AMBIENCE, id);
+    if (tune) AdventureTune.preload(ADVENTURE_RECORDINGS[tune.tune].file);
+    if (sound) AdventureTune.preload(ADVENTURE_SOUNDS[sound.sound].file);
+  };
+  const loader = storyLoader(from);
+  loader.prepare(order);
+  for (const id of order) loader.whenReady(id, () => fetchSounds(id));
   from.screenFx.cover(() => {
     from.time.paused = false;
     from.audio.stopMusic();
     from.anims.resumeAll();
     from.overlay.hide();
-    playShot(from, order[0], true);
+    screenFx.waiting(!loader.isReady(order[0]));
+    loader.whenReady(order[0], () => playShot(from, order[0], true));
   });
 
   // Starts one shot, and listens for its end, or a skip.
   function playShot(current, id, first = false) {
     const key = storySceneFor(STORY_SHOTS[id]);
+    screenFx.waiting(false);
     playMusic(id);
     playAmbience(id);
     const story = current.scene.get(key);
@@ -57,8 +70,13 @@ export function runStory(from, then, order = STORY_OPENING) {
     };
     const onDone = (shotId) => {
       if (shotId !== id) return;
+      const after = nextStoryShot(order, id);
+      // Not loaded yet: this shot holds its end (it says it's done every moment) until it is.
+      if (after && !loader.isReady(after)) {
+        screenFx.waiting(true);
+        return;
+      }
       leave(() => {
-        const after = nextStoryShot(order, id);
         if (after) playShot(story, after);
         else finish(story);
       });
@@ -68,7 +86,7 @@ export function runStory(from, then, order = STORY_OPENING) {
     };
     story.events.on('story-shot-done', onDone);
     story.events.on('story-skip', onSkip);
-    if (first) story.events.once('create', () => screenFx.reveal()); // the circle opens on the story
+    if (first) story.events.once('story-ready', () => screenFx.reveal()); // the circle opens on the story, once it's drawn
     current.scene.start(key, { shot: id, loop: false });
   }
 
@@ -76,6 +94,8 @@ export function runStory(from, then, order = STORY_OPENING) {
     playMusic(null);
     playAmbience(null);
     markStorySeen();
+    loader.finish();
+    screenFx.waiting(false);
     screenFx.cover(() => then(story));
   }
 }

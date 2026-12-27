@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { showAdventureHome, showAdventureMap } from '../ui/adventureMenus.js';
+import { STORY_OPENING } from '../data/adventure/storyOpening.js';
+import { storyLoader } from './AdventureStoryLoaderScene.js';
 import { soundToggles } from '../ui/menuSound.js';
 
 // The adventure's menus' scene: it draws nothing itself, so nothing is drawn behind the menus, and
@@ -24,6 +26,7 @@ export class AdventureMenuScene extends Phaser.Scene {
     this.screenFx.reveal();
     if (this.firstScreen === 'map') showAdventureMap(this);
     else showAdventureHome(this);
+    storyLoader(this).prepare(STORY_OPENING.slice(0, 1)); // the story's first shot, so it opens at once
   }
 
   soundToggles(redraw) {
