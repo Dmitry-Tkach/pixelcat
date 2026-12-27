@@ -19,6 +19,8 @@ export const HUB_SECTIONS = [
       { id: 'adventure', label: 'Adventure Paws', url: '/adventure.html', about: 'The adventure, from its home screen.' },
       { id: 'adventure-all', label: 'Adventure, every level open', url: '/adventure.html?unlockAll', about: 'The adventure with every level open on the road map.' },
       { id: 'runner', label: 'Bath Day Escape (frozen)', url: '/runner.html', about: 'The runner. Frozen: no new work on it.' },
+      // The game as players get it, online (published from main by tools/pages-build.mjs).
+      { id: 'live', label: 'Live game (GitHub Pages)', url: 'https://dmitry-tkach.github.io/pixelcat/', about: 'The published game, online, as players see it: it opens on the adventure. It changes only when it\'s published again.' },
     ],
   },
   {
