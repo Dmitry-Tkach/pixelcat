@@ -104,7 +104,7 @@ They keep separate progress and share nothing but the home screen and the menus'
 - **Settings at the top:** numbers worth tuning go in a named constant near the top of the file,
   with a comment, never buried in the logic.
 - **Content is data:**
-  - Levels, enemies, gunners, ammo and the bolt are described in `src/data/...`, and the code reads
+  - Levels, enemies, gunners and ammo are described in `src/data/...`, and the code reads
     them. Adding content should mostly mean adding data.
   - Logic that doesn't need Phaser (map reading, routes, progress) lives in plain modules, so
     vitest can test it.
@@ -152,8 +152,7 @@ They keep separate progress and share nothing but the home screen and the menus'
   - X shoots (hold for a burst) while he has rounds. Ammo is limited, in three kinds
     (`data/adventure/ammo.js`), and Q swaps between them.
   - Shift dashes.
-  - C fires the magic bolt, after 3 knockouts (`data/adventure/beams.js`).
-  - The rage mushroom (`m`).
+  - No rage mushroom and no magic bolt: both were removed (the owner's choice, 2026-12-27).
 - **Enemies:**
   - **The walkers:** zombies from the gangsta-cats pack (`data/adventure/enemies.js`,
     `entities/AdventureEnemy.js`). They patrol, chase the cat and swipe.
@@ -182,7 +181,7 @@ They keep separate progress and share nothing but the home screen and the menus'
 - **Pack art:** prepared by `tools/adventure-art.mjs`: tiles, pickups, enemy and gunner atlases, and
   effects.
 - **Scenery, icons and effects drawn in code** (SVG through sharp) are welcome: the road maps, the
-  minigun box, the bolt and the home picture are all drawn that way.
+  minigun box and the home picture are drawn that way.
 
 ## Traps we've already fallen into
 

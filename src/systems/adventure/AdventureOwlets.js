@@ -6,9 +6,9 @@ import { AdventureVoices } from './AdventureVoices.js';
 
 // The Storm Owl's little owls in a fight (the owner's idea, 2026-11-29): their squad (owletFlight.js)
 // flown in the camera's view, drawn with the owl's own puppet (owlRig.js) at their size, in their
-// own colour's parts (green, yellow or blue: data/adventure/owl.js, OWLETS). His claws, blasts and bolt reach them through strike
+// own colour's parts (green, yellow or blue: data/adventure/owl.js, OWLETS). His claws and blasts reach them through strike
 // (the owl's `asBoss.strikeParts`), his rounds through their bodies here; one hit knocks one out.
-// Touching one in its run hurts him, unless he's dashing or raging: then it's knocked out. They yell as
+// Touching one in its run hurts him, unless he's dashing: then it's knocked out. They yell as
 // they go, squawk when hit, and chatter now and then, in their own voice (the owner's recording).
 // The owl (AdventureOwl.js) makes them when it orders them in, and hears what happens: onScored (one
 // hurt him), onOut (one knocked out), onCleared (all out).
@@ -67,16 +67,15 @@ export class AdventureOwlets {
     this.knock(owlet, bullet.x);
   }
 
-  // His claws, a blast or his bolt over a box (world px): knocks out each one it reaches, once (`seen`
-  // keeps them, for the bolt). Says whether it struck one.
-  strike(box, seen = null) {
+  // His claws or a blast over a box (world px): knocks out each one it reaches. Says whether it
+  // struck one.
+  strike(box) {
     const v = this.owl.view;
     let struck = false;
     for (const owlet of this.squad.owlets) {
-      if (owlet.out || seen?.has(owlet)) continue;
+      if (owlet.out) continue;
       const x = v.x + owlet.x, y = v.y + owlet.y, r = OWLET.body;
       if (x + r < box.left || x - r > box.right || y + r < box.top || y - r > box.bottom) continue;
-      seen?.add(owlet);
       if (this.knock(owlet, (box.left + box.right) / 2)) struck = true;
     }
     return struck;
@@ -92,13 +91,13 @@ export class AdventureOwlets {
   update(s, cat) {
     const v = this.owl.view, size = OWLETS.size, moves = this.scene.moves;
     const r = this.squad.update(s, { catX: cat.x - v.x, catY: cat.body.center.y - v.y });
-    // Touching him in its run: it hurts him, or, dashing or raging, he knocks it out.
+    // Touching him in its run: it hurts him, or, dashing, he knocks it out.
     const b = cat.body;
     for (const f of r.owlets) {
       if (!f.harmful) continue;
       const nx = Math.max(b.left, Math.min(b.right, v.x + f.x)), ny = Math.max(b.top, Math.min(b.bottom, v.y + f.y));
       if (Math.hypot(nx - (v.x + f.x), ny - (v.y + f.y)) > OWLET.body) continue;
-      if (moves?.isDashing || moves?.isRaging) this.knock(f.owlet, cat.x);
+      if (moves?.isDashing) this.knock(f.owlet, cat.x);
       else if (this.owl.hurt(v.x + f.x)) this.onScored();
     }
     this.hear(r.events, v, s);

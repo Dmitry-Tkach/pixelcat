@@ -2,7 +2,7 @@ import { TILE } from '../systems/adventureMap.js';
 
 // What a boss's arena does around the fight, apart from him (docs/adventure-boss-troll.md):
 // - in the parts that say so (`goblins` in data/adventure/bossFights.js), small enemies drop in now
-//   and then, a few at a time, so the cat can knock them out and earn the magic bolt;
+//   and then, a few at a time, for the cat to knock out;
 // - when the boss shakes the tree (a big smash, a landing, the charge into a wall), from his second
 //   part on, an ammunition crate falls if the cat is running low and none is lying about.
 //   goblin: which enemy (data/adventure/enemies.js), and how far from the cat, across, it may drop.

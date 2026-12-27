@@ -27,14 +27,14 @@ describe('the Rootbreaker', () => {
     for (const phase of ROOTBREAKER.phases) expect(phase.attacks).toContain('smash');
   });
 
-  it('has arms that can be worn down and broken, the bolt and explosives hardest', () => {
+  it('has arms that can be worn down and broken, explosives hardest', () => {
     const { full } = ROOTBREAKER.armHealth;
     expect(full).toBeGreaterThan(armDamage('standard') * 5); // more than a few rounds
     expect(ROOTBREAKER.armHealth.regrowMs).toBeGreaterThanOrEqual(15000); // a broken arm stays gone a good while
     expect(armDamage('standard')).toBe(1);
     expect(armDamage('explosive')).toBeGreaterThan(armDamage('standard'));
-    expect(armDamage('bolt')).toBeGreaterThan(armDamage('explosive'));
     expect(armDamage('claw')).toBeGreaterThan(0);
+    expect(armDamage('claw')).toBeLessThan(armDamage('explosive'));
     expect(armDamage('dash')).toBeGreaterThan(0);
   });
 

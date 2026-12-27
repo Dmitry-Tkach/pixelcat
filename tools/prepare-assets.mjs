@@ -18,21 +18,23 @@ const SETS = [
   { dir: 'grandma-frames', out: 'grandma', scale: 1, anims: { Run: 6, Lunge: 4, Hug: 6 } },
   { dir: 'bos-cat', out: 'crown-cat', scale: 1, anims: { Idle: 4, Run: 8, Crouch: 4, Leap: 5, Land: 4, ClawReady: 4, Claw: 7, Hit: 9, Dizzy: 5 } },
   // Cut from his sprite sheet by tools/cut-orange-cat.mjs, and kept at the size it's drawn.
-  { dir: 'orange-cat', out: 'orange-cat', scale: 1, anims: { Idle: 4, Run: 6, Shoot: 7, Spray: 4, Hit: 3, Rage: 4, Defeated: 6, Jump: 4, Slide: 4, Dash: 3, Charge: 4, Beam: 1 } },
+  { dir: 'orange-cat', out: 'orange-cat', scale: 1, anims: { Idle: 4, Run: 6, Shoot: 7, Spray: 4, Hit: 3, Defeated: 6, Jump: 4, Slide: 4, Dash: 3, Charge: 4, Beam: 1 } },
   // Cut from his second sprite sheet by tools/cut-boss-rat.mjs, and kept at the size it's drawn.
   { dir: 'bomber-rat', out: 'bomber-rat', scale: 1, anims: { Idle: 8, Run: 9, Jump: 8, Throw: 7, Bomb: 1, Blast: 1, Lunge: 6, Power: 8, Won: 5, Defeated: 9 } },
   // The test character for new levels and worlds, tried with ?cat=battle. Cut by tools/cut-battle-cat.mjs,
   // and kept at the size it's drawn, which is the game cat's size.
-  { dir: 'battle-cat', out: 'battle-cat', scale: 1, anims: { Idle: 8, Run: 8, Shoot: 8, Hit: 3, Rage: 4, Defeated: 5, Jump: 4, Slide: 4, Dash: 4, Climb: 6, ClimbUp: 4, ClimbDown: 6, Hang: 1, Special: 4, SpecialEnd: 3 } },
+  { dir: 'battle-cat', out: 'battle-cat', scale: 1, anims: { Idle: 8, Run: 8, Shoot: 8, Hit: 3, Defeated: 5, Jump: 4, Slide: 4, Dash: 4, Climb: 6, ClimbUp: 4, ClimbDown: 6, Hang: 1 } },
   // The same cat with bare paws, as he starts each adventure level. Cut by tools/cut-battle-cat.mjs.
-  { dir: 'battle-cat-paws', out: 'battle-cat-paws', scale: 1, anims: { Idle: 4, Run: 8, Jump: 4, Slide: 4, Hit: 3, Rage: 4, Defeated: 3, Dash: 4, Climb: 6, ClimbUp: 4, ClimbDown: 6, Hang: 1, Special: 3, SpecialEnd: 3 } },
+  // (No rage or magic bolt frames for any of the cats: both moves are gone, the owner's choice,
+  // 2026-12-27. Their cut frames stay in images/sprites, should they come back.)
+  { dir: 'battle-cat-paws', out: 'battle-cat-paws', scale: 1, anims: { Idle: 4, Run: 8, Jump: 4, Slide: 4, Hit: 3, Defeated: 3, Dash: 4, Climb: 6, ClimbUp: 4, ClimbDown: 6, Hang: 1 } },
   // The new Adventure Paws cat, from the owner's ChatGPT strips, cut by tools/cut-paws-cat.mjs to his
   // taller frame (PAWS_FRAME): every move of his own with bare paws.
-  { dir: 'paws-cat/frames', out: 'paws-cat', scale: 1, anims: { Idle: 6, Run: 8, Jump: 4, Slide: 4, Swipe: 4, Dash: 4, Hit: 3, Defeated: 5, Rage: 4, Special: 4, SpecialEnd: 3, Victory: 6, Climb: 6, ClimbUp: 4, ClimbDown: 6, Swim: 6, SwimFloat: 4, Dance: 6, ShowOff: 12, RopeHang: 4, RopeGrab: 3 } },
+  { dir: 'paws-cat/frames', out: 'paws-cat', scale: 1, anims: { Idle: 6, Run: 8, Jump: 4, Slide: 4, Swipe: 4, Dash: 4, Hit: 3, Defeated: 5, Victory: 6, Climb: 6, ClimbUp: 4, ClimbDown: 6, Swim: 6, SwimFloat: 4, Dance: 6, ShowOff: 12, RopeHang: 4, RopeGrab: 3 } },
   // With the minigun: the moves drawn only with bare paws (his swipe, pull-up, slide, dash, hit,
-  // knock-out, rage, magic bolt, dance and showing off), the minigun gone for that moment, until
+  // knock-out, dance and showing off), the minigun gone for that moment, until
   // they're drawn with it.
-  { dir: 'paws-cat/frames', out: 'paws-cat-armed', scale: 1, anims: { Swipe: 4, ClimbUp: 4, Slide: 4, Dash: 4, Hit: 3, Defeated: 5, Rage: 4, Special: 4, SpecialEnd: 3, Swim: 6, SwimFloat: 4, Dance: 6, ShowOff: 12, RopeHang: 4, RopeGrab: 3 } },
+  { dir: 'paws-cat/frames', out: 'paws-cat-armed', scale: 1, anims: { Swipe: 4, ClimbUp: 4, Slide: 4, Dash: 4, Hit: 3, Defeated: 5, Swim: 6, SwimFloat: 4, Dance: 6, ShowOff: 12, RopeHang: 4, RopeGrab: 3 } },
   // His own standing, running, jumping, shooting and climbing (the minigun on his back) with the minigun.
   { dir: 'paws-cat/frames-minigun', out: 'paws-cat-armed', scale: 1, anims: { Idle: 6, Run: 8, Jump: 4, Shoot: 6, RunShoot: 8, Climb: 6 } },
   // Sidi the fox, Pix's helper: her moves (data/adventure/sidi.js), cut by tools/cut-sidi.mjs.

@@ -11,7 +11,7 @@ const memory = () => {
   return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k), kept };
 };
 // Nothing happening, at the start of level 1.
-const calm = { levelId: 'wood-1', col: 2, sinceStartMs: 0, enemyNear: Infinity, armed: false, ammoKinds: 0, beamReady: false, sidiHelp: false };
+const calm = { levelId: 'wood-1', col: 2, sinceStartMs: 0, enemyNear: Infinity, armed: false, ammoKinds: 0, sidiHelp: false };
 
 describe('the tutorial (Sidi\'s tips on the keys)', () => {
   it('names each tip once, each with keys, a line for Sidi and a moment', () => {

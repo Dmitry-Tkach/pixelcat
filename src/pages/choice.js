@@ -40,7 +40,7 @@ function showChoice() {
         kicker: 'Adventure',
         title: ADVENTURE_NAME,
         text: 'Climb the World Tree with the battle cat: find the minigun, take on zombies and gunners, and reach the portal.',
-        keys: 'X: shoot · Shift: dash · C: magic bolt · Up and Down: climb',
+        keys: 'X: shoot · Shift: dash · Up and Down: climb',
         still: 'assets/ui/home-adventure-still.webp',
         moving: 'assets/ui/home-adventure.webp',
         alt: 'A party: the battle cat with the gun cats, a wizard, warriors and an orc.',

@@ -1080,21 +1080,20 @@ export class AdventureRootbreaker {
     const { body } = this.cat;
     if (body.right > arm.box.left && body.left < arm.box.right && body.bottom > arm.box.top && body.top < arm.box.bottom) {
       arm.dashHit = true;
-      this.hurtArm(arm, moves.isRaging ? 'rage' : 'dash', body.center.x, body.center.y);
+      this.hurtArm(arm, 'dash', body.center.x, body.center.y);
     }
   }
 
-  // A blow from the cat's moves (the claw, a blast, the bolt) over a box { left, right, top,
-  // bottom }: it hits each arm it reaches, once (`seen` keeps the ones already hit, for the bolt).
-  // Returns whether it hit one. The cat's moves call it (systems/AdventureMoves.js).
-  strikeParts(kind, box, seen = null) {
+  // A blow from the cat's moves (the claw, a blast) over a box { left, right, top, bottom }: it
+  // hits each arm it reaches. Returns whether it hit one. The cat's moves call it
+  // (systems/AdventureMoves.js).
+  strikeParts(kind, box) {
     let struck = false;
     for (const arm of this.arms) {
-      if (!arm.box || seen?.has(arm)) continue;
+      if (!arm.box) continue;
       const b = arm.box;
       if (box.right < b.left || box.left > b.right || box.bottom < b.top || box.top > b.bottom) continue;
       if (this.hurtArm(arm, kind, (Math.max(box.left, b.left) + Math.min(box.right, b.right)) / 2, (Math.max(box.top, b.top) + Math.min(box.bottom, b.bottom)) / 2)) {
-        seen?.add(arm);
         struck = true;
       }
     }

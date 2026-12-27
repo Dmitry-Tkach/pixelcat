@@ -74,7 +74,7 @@ export function mushroomReach(world, kind = 'mushroom') {
 }
 
 const SOLID_OBJECTS = new Set(['box', 'stone', 'bonus']);
-const PICKUPS = new Set(['coin', 'gem', 'heart', 'rage', 'weapon', 'ammo-standard', 'ammo-explosive', 'ammo-laser', 'ammo-freeze', 'ammo-fire', 'key', 'chest', 'silver-key', 'silver-chest', 'checkpoint']);
+const PICKUPS = new Set(['coin', 'gem', 'heart', 'weapon', 'ammo-standard', 'ammo-explosive', 'ammo-laser', 'ammo-freeze', 'ammo-fire', 'key', 'chest', 'silver-key', 'silver-chest', 'checkpoint']);
 
 // closed: cell rectangles ({ cols, rows }) to treat as solid, to check one path of a level on its own.
 // bridgesUp: the drawbridges not lowered yet, to check their switches can be reached without them.

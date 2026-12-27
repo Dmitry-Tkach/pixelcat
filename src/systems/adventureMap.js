@@ -53,7 +53,6 @@ export const OBJECTS = {
   o: 'coin',
   '*': 'gem',
   '+': 'heart',
-  m: 'rage',
   w: 'weapon',
   a: 'ammo-standard',
   e: 'ammo-explosive',

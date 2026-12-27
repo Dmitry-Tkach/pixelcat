@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bossTouch } from '../src/systems/adventure/bosses/bossTouch.js';
 
-const CAT = { fromAbove: false, onTop: false, dashing: false, sliding: false, raging: false };
+const CAT = { fromAbove: false, onTop: false, dashing: false, sliding: false };
 const BOSS = { defeated: false, weak: false, invulnerable: false, touchHurts: false };
 const touch = (cat = {}, boss = {}) => bossTouch({ ...CAT, ...cat }, { ...BOSS, ...boss });
 
@@ -19,8 +19,8 @@ describe('touching a boss', () => {
     expect(touch({ fromAbove: true }, { touchHurts: true })).toBe('bounceHead');
   });
 
-  it('knocks the cat back from a dash, a slide or rage, hurting nobody', () => {
-    for (const move of ['dashing', 'sliding', 'raging']) {
+  it('knocks the cat back from a dash or a slide, hurting nobody', () => {
+    for (const move of ['dashing', 'sliding']) {
       expect(touch({ [move]: true }), move).toBe('bounceOff');
       expect(touch({ [move]: true }, { touchHurts: true }), move).toBe('bounceOff');
     }

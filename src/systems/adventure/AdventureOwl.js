@@ -62,9 +62,9 @@ export class AdventureOwl {
       scene.physics.add.existing(this.body);
       this.body.body.setAllowGravity(false).setEnable(false);
       const owl = this;
-      // His claws, blasts and bolt reach its little owls too (strikeParts, as a boss's parts).
+      // His claws and blasts reach its little owls too (strikeParts, as a boss's parts).
       this.asBoss = { sprite: this.body, brain: { get isDefeated() { return !owl.fight; } }, takeHit: () => this.struck(),
-        strikeParts: (kind, box, seen) => owl.owlets?.strike(box, seen) ?? false };
+        strikeParts: (kind, box) => owl.owlets?.strike(box) ?? false };
     }
     this.groundLayer = groundLayer;
     this.parts = scene.cache.json.get('owl-parts').parts;

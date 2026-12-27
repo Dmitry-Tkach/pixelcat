@@ -17,8 +17,8 @@
 //
 // Letters (see systems/adventureMap.js): # ground, = island, - bridge, H ladder, ^ spikes, o coin,
 // * crystal, + heart, k key, T chest, ? bonus block, B crate, X stone, C checkpoint, E portal,
-// @ start, w the minigun, a e z f h ammunition crates (standard, explosive, laser, freeze, fire), m rage
-// mushroom, enemies g goon, c cone head, v spiky, gunners 1 blaster, 2 ray gun, 3 rifle, 5 elf archer (this level's, the owner's choice), and scenery
+// @ start, w the minigun, a e z f h ammunition crates (standard, explosive, laser, freeze, fire),
+// enemies g goon, c cone head, v spiky, gunners 1 blaster, 2 ray gun, 3 rifle, 5 elf archer (this level's, the owner's choice), and scenery
 // R earth pillar (under a low island), b bush, p plant, s statue, > and / signs.
 import { mapBuilder } from './mapBuilder.js';
 
@@ -105,7 +105,7 @@ level.arc(51, 53, 13, 1).arc(59, 61, 13, 1); // coins over the gaps, for a jump 
 // first island, for the spiky enemy who holds the narrow middle island (he can't be stomped), a cone head
 // the last, and an elf archer shoots down from above. A crusher, met safely in the Root Path, hangs
 // under the gunner's island and slams onto the first island. Above the spiky one, a step leads up to the
-// gunner's island, with a rage mushroom and a crystal.
+// gunner's island, with coins and a crystal.
 const FALLING_TREE = {
   kind: 'rope', col: 78, row: 25, length: 8.8, falls: -1, rope: { up: 3.5, across: 1.1 },
   // Pix stops at the Mace Ledge's end, and the camera frames the water, the tree and him.
@@ -119,7 +119,7 @@ level.gap(70, 97)
   .island(91, 94, 27).put(93, 26, 'c').coins(95, 96, 26)
   .island(88, 89, 21) // the step up
   // The gunner's island starts past the tree's top, so the tree stands clear of it.
-  .island(80, 86, 17).put(84, 16, '5').put(82, 16, 'm').put(80, 16, '*').coins(81, 81, 16)
+  .island(80, 86, 17).put(84, 16, '5').put(82, 16, 'o').put(80, 16, '*').coins(81, 81, 16)
   // The way back down from up there, marked in coins: onto the step, then the last island.
   .put(87, 18, 'o').put(87, 19, 'o').put(90, 22, 'o').put(90, 24, 'o');
 
