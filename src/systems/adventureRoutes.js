@@ -16,6 +16,7 @@
 //   bounce off a mushroom or an angry mushroom (data/adventure/traps.js), much higher than a jump
 //   (see mushroomReach);
 //   be thrown up by a flat crystal shooting out of the floor (data/adventure/eruption.js), as a mushroom's bounce;
+//   go through a cracked wall (data/adventure/geode.js) once he can get to a mine that breaks it;
 //   pools (systems/adventure/pools.js): their water costs a heart, as a gap's does, so he never
 //   stands or lands in it; a floating bridge on one (floats) is a floor at its surface. In a pool
 //   that says { swim: true }, he swims: he moves to any water cell next to him, climbs out onto a
@@ -46,6 +47,7 @@ import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
 import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
 import { swingFeetCells, swingOf } from './adventure/swings.js';
+import { minesFor, wallCells } from './adventure/geodeLogic.js';
 import { playRays, rayClawable, rayDoorCells, rayGlassCells } from './adventure/rayTrack.js';
 import { RAY_LIFT_WIDTH } from '../data/adventure/rays.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
@@ -94,6 +96,18 @@ const PICKUPS = new Set(['coin', 'gem', 'heart', 'weapon', 'ammo-standard', 'amm
 // stage: the water stage to check at (its pools' surfaces); left out, it's worked out from the levers
 // he reaches, stage by stage. The result's `stage` is the one it ended at.
 export function adventureRoutes(level, options = {}) {
+  // Cracked walls: shut until he can get to a mine that breaks them, which may open the way to the next.
+  let walls = level.crackedWalls ?? [];
+  for (;;) {
+    const result = rayRoutes(level, { ...options, closed: [...(options.closed ?? []), ...walls.map(wallCells)] });
+    const still = walls.filter((wall) => !minesFor(level, wall).some(({ col, row }) => result.nearReached(col, row, 1)));
+    if (still.length === walls.length) return result;
+    walls = still;
+  }
+}
+
+// The same, its cracked walls as they are.
+function rayRoutes(level, options) {
   // Ray puzzles' doors: shut until he can claw all their crystals, which may open the way to the next.
   let shut = level.rays ?? [];
   const glass = shut.flatMap(rayGlassCells);

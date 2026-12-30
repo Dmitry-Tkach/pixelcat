@@ -176,7 +176,7 @@ describe('the eruptions as they are shown', () => {
     stand(26, 4000);
     expect(heard.size).toBe(4);
     stand(-60, 3000); // far off: nothing new flies, and what flew has gone
-    expect(eruptions.pieces).toEqual([]);
+    expect(eruptions.pieces.list).toEqual([]);
     expect(alive.size).toBe(before);
   });
 });

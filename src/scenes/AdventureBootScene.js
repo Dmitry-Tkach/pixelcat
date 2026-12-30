@@ -19,6 +19,7 @@ export const ADVENTURE_CHARACTERS = [ADVENTURE_HERO.character, ADVENTURE_HERO.ar
 //   ?rays=2        goes straight to its second part's, the split crystal (data/adventure/raysSplitTest.js)
 //   ?rays=3        goes straight to its third part's, the dark mirrors and the golem (data/adventure/raysGolemTest.js)
 //   ?eruption      goes straight to the crystal eruptions' test level (data/adventure/eruptionTest.js)
+//   ?mines         goes straight to the geode mines' test level (data/adventure/geodeTest.js)
 //   ?adventure     goes straight to the first level
 export class AdventureBootScene extends Phaser.Scene {
   constructor() {

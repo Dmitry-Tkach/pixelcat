@@ -57,6 +57,7 @@ export const HUB_SECTIONS = [
       { id: 'rays-split-test', label: 'Crystal ray puzzle 2: the split crystal', url: '/?rays=2', about: 'One crystal cuts the light in two: every lift, and the door, needs two lights at once.' },
       { id: 'rays-golem-test', label: 'Crystal ray puzzle 3: the dark mirrors', url: '/?rays=3', about: 'Dark mirrors stop the light. Get the Stone Golem to charge, and he smashes them.' },
       { id: 'eruption-test', label: 'Crystal eruption', url: '/?eruption', about: 'Crystals shoot up out of the floor: pink ones hurt, green ones throw Pix up high.' },
+      { id: 'geode-test', label: 'Geode mines', url: '/?mines', about: 'Stones that wake as Pix comes near, and explode: run, lead an enemy to one, or break a cracked wall.' },
       { id: 'troll-test', label: 'The troll\'s arena', url: '/?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
     ],
   },

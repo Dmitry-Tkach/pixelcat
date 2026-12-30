@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ERUPTION, ERUPTION_ART, eruptionKey, pieceName } from '../../data/adventure/eruption.js';
 import { TILE } from '../adventureMap.js';
+import { FlyingPieces } from './FlyingPieces.js';
 import { overlaps } from './clawSwipe.js';
 import { EruptionRow, hurtBox, throwsHim } from './eruptionLogic.js';
 
@@ -14,7 +15,7 @@ export class AdventureEruptions {
   // hurt(fromX): hurts Pix. canThrow(): whether he's free to be thrown (not on a ladder or a rope).
   constructor(scene, eruptions, { hurt, canThrow }) {
     Object.assign(this, { scene, hurt, canThrow });
-    this.pieces = [];
+    this.pieces = new FlyingPieces(scene, ERUPTION.pieces);
     this.prevBottom = null; // his feet, last frame
     this.rows = eruptions.map((def) => {
       const row = new EruptionRow(def, ERUPTION);
@@ -36,7 +37,7 @@ export class AdventureEruptions {
   }
 
   update(ms, cat) {
-    this.flyPieces(ms);
+    this.pieces.update(ms);
     const { body } = cat;
     const him = { x: body.center.x, prevBottom: this.prevBottom ?? body.bottom, bottom: body.bottom, vy: body.velocity.y };
     const cell = { col: Math.floor(him.x / TILE), row: Math.floor((him.bottom - 1) / TILE) };
@@ -103,21 +104,7 @@ export class AdventureEruptions {
     const between = Phaser.Math.FloatBetween, count = ERUPTION_ART.pieces;
     for (let i = 0; i < count; i++) {
       const image = this.scene.add.image(patch.x + between(-25, 25), floor - ERUPTION[patch.kind].tall * ((i + 0.5) / count), eruptionKey(pieceName(patch.kind, i))).setDepth(depth);
-      this.pieces.push({ image, floor, vx: (i % 2 ? -1 : 1) * between(...out), vy: -between(...up), turn: between(-turn, turn) });
+      this.pieces.send(image, { floor, vx: (i % 2 ? -1 : 1) * between(...out), vy: -between(...up), turn: between(-turn, turn) });
     }
-  }
-
-  flyPieces(ms) {
-    const dt = ms / 1000;
-    const { gravity, lieMs, fadeMs } = ERUPTION.pieces;
-    this.pieces = this.pieces.filter((piece) => {
-      const { image, floor } = piece;
-      piece.vy += gravity * dt;
-      image.setPosition(image.x + piece.vx * dt, Math.min(floor - 6, image.y + piece.vy * dt));
-      image.rotation += piece.turn * dt;
-      if (image.y < floor - 6) return true;
-      this.scene.tweens.add({ targets: image, alpha: 0, delay: lieMs, duration: fadeMs, onComplete: () => image.destroy() });
-      return false;
-    });
   }
 }
