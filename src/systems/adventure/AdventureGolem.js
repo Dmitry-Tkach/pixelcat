@@ -14,9 +14,10 @@ const GLASS_TINT = 0x7a5ae0; // him, behind the dark glass
 const STARS = { count: 3, rx: 46, ry: 11, up: 205, scale: 0.42, turnsPerSecond: 1.1 }; // round his head as he's dizzy
 
 export class AdventureGolem {
-  // def: the level's golem. rays: the level's ray puzzles as shown (AdventureRays). hurt(fromX): hurts Pix. hint(text, ms): shows a hint.
-  constructor(scene, def, { rays, hurt, hint }) {
-    Object.assign(this, { scene, def, rays, hurt, hint });
+  // def: the level's golem. rays: the level's ray puzzles as shown (AdventureRays). hurt(fromX): hurts Pix.
+  // No message explains him: his breaking out of his mirror shows it (the owner's choice: messages in play distract).
+  constructor(scene, def, { rays, hurt }) {
+    Object.assign(this, { scene, def, rays, hurt });
     const { mirrors } = scene.level.rays[def.puzzle];
     this.brain = golemFor(GOLEM, def, mirrors, TILE, RAY_MIRROR.cols);
     this.floor = (mirrors[def.mirror].row + 1) * TILE;
@@ -114,7 +115,6 @@ export class AdventureGolem {
   comeOut() {
     this.sprite.setCrop().clearTint().setAlpha(1).setY(this.floor).setDepth(GOLEM.depth.him);
     this.scene.audio.playSfx(SOUNDS.wake);
-    if (this.def.hint) this.hint(this.def.hint, 3600);
   }
 
   // The mirror breaks, for good, and its glass flies off, mostly the way he's going.

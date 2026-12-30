@@ -80,5 +80,5 @@ export const RAYS_GOLEM_TEST = {
     door: DOOR,
     entry: ENTRY,
   }],
-  golem: { puzzle: 0, mirror: 0, cols: [ENTRY.cols[1] + 1, DOOR.cols[0] - 1], hint: 'He breaks mirrors when he charges!\nKeep one between you, but not too near.' },
+  golem: { puzzle: 0, mirror: 0, cols: [ENTRY.cols[1] + 1, DOOR.cols[0] - 1] },
 };

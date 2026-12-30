@@ -288,7 +288,7 @@ export class AdventureScene extends Phaser.Scene {
     // Crystal ray puzzles: crystals he claws or shoots to send a ray to a door's lock (data/adventure/rays.js).
     this.rays = new AdventureRays(this, level.rays ?? [], { solids: this.solids, spend: (bullet) => this.moves.bulletStops(bullet), addLift: (lift, image) => this.platforms.addLift(lift, image) });
     // The Stone Golem, who breaks the puzzle's dark mirrors (data/adventure/golem.js).
-    this.golem = level.golem ? new AdventureGolem(this, level.golem, { rays: this.rays, hurt: (fromX) => this.hurt(fromX), hint: (text, ms) => this.showHint(text, ms) }) : null;
+    this.golem = level.golem ? new AdventureGolem(this, level.golem, { rays: this.rays, hurt: (fromX) => this.hurt(fromX) }) : null;
     this.moves.onSwipe = (area) => [this.rays.strike(area), this.golem?.strike(area)].some(Boolean);
     // Stairs he walks up and down, his feet kept on their slope (systems/adventure/AdventureStairs.js).
     this.stairs = new AdventureStairs(this, level.stairs ?? [], { art: this.art, ground: this.groundLayer });

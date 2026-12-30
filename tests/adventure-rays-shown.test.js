@@ -118,8 +118,8 @@ describe('the golem and the dark mirrors, as they are shown', () => {
     const { AdventureGolem } = await import('../src/systems/adventure/AdventureGolem.js');
     const level = RAYS_GOLEM_TEST;
     const { scene, rays, run, aim, made } = await room(level);
-    const hurts = [], hints = [], shown = new Set(), states = new Set();
-    const golem = new AdventureGolem(scene, level.golem, { rays, hurt: (x) => hurts.push(x), hint: (text) => hints.push(text) });
+    const hurts = [], shown = new Set(), states = new Set();
+    const golem = new AdventureGolem(scene, level.golem, { rays, hurt: (x) => hurts.push(x) });
     const floor = golem.floor;
     let x = 5 * TILE;
     const each = () => { golem.update(16, catAt(x, floor)); shown.add(golem.sprite.anim); states.add(golem.brain.state); };
@@ -128,7 +128,6 @@ describe('the golem and the dark mirrors, as they are shown', () => {
     x = 17 * TILE;
     run(1000, each);
     expect(made.mirrors[0].key).toBe(mirrorKey('broken'));
-    expect(hints).toEqual([level.golem.hint]);
     expect(hurts).toEqual([]); // breaking out doesn't reach Pix where he woke him
     for (const [i, side] of [[1, -320], [2, 320]]) {
       x = (level.rays[0].mirrors[i].col + 1) * TILE + side;
@@ -167,7 +166,7 @@ describe('the golem and the dark mirrors, as they are shown', () => {
     const { AdventureGolem } = await import('../src/systems/adventure/AdventureGolem.js');
     const { scene, rays, run } = await room(RAYS_GOLEM_TEST);
     let hurt = 0;
-    const golem = new AdventureGolem(scene, RAYS_GOLEM_TEST.golem, { rays, hurt: () => { hurt += 1; }, hint() {} });
+    const golem = new AdventureGolem(scene, RAYS_GOLEM_TEST.golem, { rays, hurt: () => { hurt += 1; } });
     run(9000, () => golem.update(16, catAt(17 * TILE, golem.floor)));
     expect(hurt).toBeGreaterThan(0);
   });
