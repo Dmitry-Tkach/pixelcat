@@ -15,6 +15,8 @@ import { drowned, swimsIn } from '../systems/adventure/pools.js';
 import { AdventureWater } from '../systems/adventure/AdventureWater.js';
 import { cellRandom, placeDecor } from '../systems/adventure/decorPlacement.js';
 import { byRayThings } from '../systems/adventure/rayTrack.js';
+import { onEruption } from '../systems/adventure/eruptionLogic.js';
+import { AdventureEruptions } from '../systems/adventure/AdventureEruptions.js';
 import { TILE_VARIANTS, TILE_VARIANT_SHARE } from '../data/adventure/tileVariants.js';
 import { AMBIENCE } from '../data/adventure/ambience.js';
 import { AdventureAmbience } from '../systems/adventure/AdventureAmbience.js';
@@ -290,6 +292,8 @@ export class AdventureScene extends Phaser.Scene {
     // The Stone Golem, who breaks the puzzle's dark mirrors (data/adventure/golem.js).
     this.golem = level.golem ? new AdventureGolem(this, level.golem, { rays: this.rays, hurt: (fromX) => this.hurt(fromX) }) : null;
     this.moves.onSwipe = (area) => [this.rays.strike(area), this.golem?.strike(area)].some(Boolean);
+    // Crystals shooting up out of the floor (data/adventure/eruption.js).
+    this.eruptions = new AdventureEruptions(this, level.eruptions ?? [], { hurt: (fromX) => this.hurt(fromX), canThrow: () => !this.holdingOn });
     // Stairs he walks up and down, his feet kept on their slope (systems/adventure/AdventureStairs.js).
     this.stairs = new AdventureStairs(this, level.stairs ?? [], { art: this.art, ground: this.groundLayer });
     this.swimming = new AdventureSwimming(this, this.cat, this.pools);
@@ -489,7 +493,7 @@ export class AdventureScene extends Phaser.Scene {
     // the ground, behind him and the water's front.
     const pools = this.level.pools ?? [];
     this.decor = placeDecor(this.layout, DECOR[this.level.world])
-      .filter(({ x, y }) => !this.byHiddenTiles(x, y) && !byRayThings(this.level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !everUnderwater(pools, Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
+      .filter(({ x, y }) => !this.byHiddenTiles(x, y) && !byRayThings(this.level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !onEruption(this.level.eruptions ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !everUnderwater(pools, Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
       .map(({ picture, x, y, hang, depth, flip }) => {
         const image = this.add.image(x, y, this.art(picture)).setOrigin(0.5, hang ? 0 : 1).setDepth(depth).setFlipX(flip);
         image.hang = hang;
@@ -1645,6 +1649,7 @@ export class AdventureScene extends Phaser.Scene {
     this.drawbridges.update(this.cat, this.moves.bullets.getChildren());
     this.rays.update(ms, this.moves.bullets.getChildren());
     this.golem?.update(ms, this.cat);
+    this.eruptions.update(ms, this.cat);
     this.showHintsAt();
     this.fish.update(ms, this.cat, this.moves.bullets.getChildren());
     this.poolFish.update(ms, this.cat, this.moves.bullets.getChildren());

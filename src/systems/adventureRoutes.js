@@ -15,6 +15,7 @@
 //   walk a drawbridge, once it's down (systems/adventure/drawbridges.js);
 //   bounce off a mushroom or an angry mushroom (data/adventure/traps.js), much higher than a jump
 //   (see mushroomReach);
+//   be thrown up by a flat crystal shooting out of the floor (data/adventure/eruption.js), as a mushroom's bounce;
 //   pools (systems/adventure/pools.js): their water costs a heart, as a gap's does, so he never
 //   stands or lands in it; a floating bridge on one (floats) is a floor at its surface. In a pool
 //   that says { swim: true }, he swims: he moves to any water cell next to him, climbs out onto a
@@ -34,6 +35,7 @@
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
 import { TRAPS } from '../data/adventure/traps.js';
+import { ERUPTION } from '../data/adventure/eruption.js';
 import { TILE, moverCells, readAdventureMap } from './adventureMap.js';
 import { guardianSolid } from './adventure/trapLogic.js';
 import { wheelCells } from './adventure/wheels.js';
@@ -75,6 +77,12 @@ export function mushroomReach(world, kind = 'mushroom') {
   if (!mushroom) return null;
   const { GRAVITY, AIR_JUMP_VELOCITY } = MOVEMENT;
   const px = capHeight(mushroom, kind) + (mushroom.bounce ** 2 + AIR_JUMP_VELOCITY ** 2) / (2 * GRAVITY);
+  return { up: Math.floor((px * SAFE_SHARE) / TILE), across: MUSHROOM_ACROSS };
+}
+// The same, off a flat crystal: it throws him from the floor, as it starts to come up.
+export function flatCrystalReach() {
+  const { GRAVITY, AIR_JUMP_VELOCITY } = MOVEMENT;
+  const px = (ERUPTION.flat.throwUp ** 2 + AIR_JUMP_VELOCITY ** 2) / (2 * GRAVITY);
   return { up: Math.floor((px * SAFE_SHARE) / TILE), across: MUSHROOM_ACROSS };
 }
 
@@ -171,6 +179,7 @@ function routesAt(level, { closed = [], bridgesUp = false, lifts = [] }, stage) 
   // Each mushroom's cell, and how far its bounce takes him.
   const bounces = new Map((level.traps ?? []).filter((t) => BOUNCE_KINDS.includes(t.kind))
     .map((t) => [key(t.col, t.row), mushroomReach(level.world, t.kind)]));
+  for (const { row, patches } of level.eruptions ?? []) for (const { col, kind } of patches) if (kind === 'flat') bounces.set(key(col, row), flatCrystalReach());
   // Pools' water, at this stage: he swims in a pool that says so; any other's costs a heart (water
   // he can't stand in or land in, as a gap's). A floating bridge (floats) rides its pool's surface:
   // he stands on it, a row over the surface, at this stage's height.

@@ -49,6 +49,9 @@ import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { RAYS_SPLIT_TEST } from '../src/data/adventure/raysSplitTest.js';
 import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
+import { ERUPTION_TEST } from '../src/data/adventure/eruptionTest.js';
+import { ERUPTION, ERUPTION_ART } from '../src/data/adventure/eruption.js';
+import { onEruption } from '../src/systems/adventure/eruptionLogic.js';
 import { MIRROR_ART } from '../src/data/adventure/golem.js';
 import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_GLASS, RAY_HATCH, RAY_LOOK, RAY_MIRROR, RAY_SPLIT, rayOrigin } from '../src/data/adventure/rays.js';
 import { byRayThings, rayLocks, raySolutions, stopsRay, traceLight, withMirrors } from '../src/systems/adventure/rayTrack.js';
@@ -58,8 +61,8 @@ import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } fro
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
@@ -205,7 +208,7 @@ const tileImages = await Promise.all(Array.from({ length: stripTiles }, (_, i) =
 // The automatic decoration (data/adventure/decor.js): vines behind the tiles, plants in front.
 // Not by a hidden island (hiddenTiles), as in the game (AdventureScene.byHiddenTiles): no plants grow there.
 const byHiddenTiles = (x, y) => (level.hiddenTiles ?? []).some(({ cols: [from, to], row }) => Math.floor(x / TILE) >= from && Math.floor(x / TILE) <= to && Math.abs(Math.floor(y / TILE) - row) <= 1);
-const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y) && !byRayThings(level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)));
+const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y) && !byRayThings(level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !onEruption(level.eruptions ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)));
 const decorPiece = async ({ picture, x, y, hang, flip }) => {
   let input = await image(art(picture));
   if (flip) input = await sharp(input).flop().toBuffer();
@@ -464,6 +467,15 @@ for (const def of level.rays ?? []) {
     }),
   ];
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}" viewBox="0 0 ${px(cols)} ${px(rows)}">${parts.join('')}</svg>`), left: 0, top: 0 });
+}
+// Crystal eruptions (data/adventure/eruption.js): every crystal up, cut off at the floor, with its glowing cracks.
+for (const { row, patches } of level.eruptions ?? []) {
+  for (const { col, kind } of patches) {
+    const picture = (name) => join('public', ERUPTION_ART.path, `${name}.png`), x = (col + 0.5) * TILE, floor = (row + 1) * TILE;
+    const file = picture(kind === 'flat' ? ERUPTION_ART.flat : ERUPTION_ART.sharp[col % ERUPTION_ART.sharp.length]);
+    const out = await sharp(file).extract({ left: 0, top: 0, width: ERUPTION_ART.crystal.w, height: ERUPTION[kind].tall }).png().toBuffer();
+    comps.push(await at(await scaled(out, 1), x, floor, 0.5, 1), await at(await scaled(picture(ERUPTION_ART.warnings[kind]), 1), x, floor + 12, 0.5, 1));
+  }
 }
 // Swinging ropes (data/adventure/swings.js): each beam, its rope hanging straight down, faint copies
 // at both ends of its swing, and the arc its end swings through.
