@@ -37,7 +37,7 @@ import { rockPicture } from './rockPicture.mjs';
 import { brickPicture, scaffoldPictures } from './kitPicture.mjs';
 import { masonryCells } from '../src/systems/adventure/brickLayout.js';
 import { FLOAT, poolSegments, raftReach } from '../src/systems/adventure/pools.js';
-import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
+import { SPIKE_SEED, spikePicture, spikesOf } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { SWING } from '../src/data/adventure/swings.js';
@@ -558,7 +558,10 @@ for (const o of objects) {
   } else if (o.type === 'enemy') await place(await atlasFrame('enemies', o.kind, 'idle-0', enemyLayout(o.kind).frameW / SCALE * SCALE), o.col, o.row, true);
   else if (o.type === 'gunner') await place(await atlasFrame('gunners', o.kind, 'idle-0', gunnerLayout(o.kind).frameW), o.col, o.row, true);
   else if (o.type === 'start') await place(await sharp({ create: { width: CELL, height: CELL * 1.5, channels: 4, background: '#3a7bff' } }).png().toBuffer(), o.col, o.row, true);
-  else if (o.type === 'spike') {
+  else if (o.type === 'roof-spike') {
+    const picture = await image(art(spikePicture(level.world, o.col, o.row, (c, r) => cellRandom(c, r, SPIKE_SEED), true)));
+    comps.push(await at(picture, o.col * TILE + TILE / 2, o.row * TILE - spikesOf(level.world).roof.up, 0.5, 0));
+  } else if (o.type === 'spike') {
     // The world's spike picture for this cell, as the game picks it (data/adventure/spikes.js), on its floor.
     const picture = spikePicture(level.world, o.col, o.row, (c, r) => cellRandom(c, r, SPIKE_SEED));
     await placeAt(await image(art(existsSync(art(picture)) ? picture : 'spike')), o.col * TILE + TILE / 2, o.row);

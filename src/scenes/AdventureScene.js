@@ -683,6 +683,15 @@ export class AdventureScene extends Phaser.Scene {
           this.spikes.push(zone);
           break;
         }
+        case 'roof-spike': { // hanging from the top of its cell
+          const top = object.row * TILE;
+          const { hit, up } = spikesOf(this.level.world).roof;
+          this.add.image(x, top - up, this.art(spikePicture(this.level.world, object.col, object.row, (c, r) => cellRandom(c, r, SPIKE_SEED), true))).setOrigin(0.5, 0).setDepth(3);
+          const zone = this.add.zone(x, top + hit.h / 2, hit.w, hit.h);
+          this.physics.add.existing(zone, true);
+          this.spikes.push(zone);
+          break;
+        }
         case 'start':
           if (!this.level.crystalDoors) this.gates.buildStart(x, y); // else he comes in by a crystal door (AdventureRays)
           break;

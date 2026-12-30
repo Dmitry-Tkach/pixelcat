@@ -15,10 +15,13 @@ export const MINE = {
 };
 export const WALL = { cols: 2, rows: 3, depth: 3, chunks: 12 };
 
-// Their pictures, at the size they're shown. STAND-INS drawn in code (tools/adventure-geode-art.mjs), until the owner's sheet is
-// in: prompts/crystal-cave/traps/02-geode-mine.md, which draws the mine and its pieces. The wall is ours.
+// Their pictures, at the size they're shown, made by tools/adventure-geode-art.mjs: the mine's looks and the flying pieces are cut from
+// the owner's sheet, and the wall and the ring drawn in code. middles: where the middle of the mine's foot is on the sheet (px), in each
+// look, so that it stays still as they change.
 export const GEODE_ART = {
-  path: 'assets/adventure/caves/geode', mine: { w: 110, h: 100 }, looks: ['asleep', 'awake', 'ready', 'after'], ring: 'ring', wall: 'wall',
+  file: 'images/levels/cristal-cave/traps/geode-mine.png', scale: 0.3, pieceScale: 0.18,
+  middles: { asleep: 199, awake: 583, ready: 981, after: 1346 },
+  path: 'assets/adventure/caves/geode', mine: { w: 110, h: 106 }, looks: ['asleep', 'awake', 'ready', 'after'], ring: 'ring', wall: 'wall',
   pieces: { shell: 5, crystal: 5 },
 };
 export const geodePieces = (kind) => Array.from({ length: GEODE_ART.pieces[kind] }, (_, i) => `${kind}-${i}`);

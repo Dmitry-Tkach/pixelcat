@@ -166,6 +166,7 @@ function routesAt(level, { closed = [], bridgesUp = false, lifts = [] }, stage) 
       for (let r = Math.floor(top / TILE); r <= Math.floor((bottom - 1) / TILE); r++) blocks.add(key(c, r));
     }
   }
+  // (Spikes on a roof don't stop him: he walks under them.)
   const spikes = new Set(objects.filter((o) => o.type === 'spike').map((o) => key(o.col, o.row)));
   const isClosed = (c, r) => closed.some(({ cols: [c0, c1], rows: [r0, r1] }) => c >= c0 && c <= c1 && r >= r0 && r <= r1);
   // Sidi's help (systems/adventure/sidiPlan.js): the trees she fells, and the ladders she drops.

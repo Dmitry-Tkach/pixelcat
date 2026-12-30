@@ -4,8 +4,9 @@
 // Five parts, each adding one thing, with nothing written about them:
 //   1. one mine, then two apart: run on, or step back.
 //   2. three side by side: each sets off the next, faster than he can run past, so he wakes the first and steps back.
+//      Then crystal thorns, to jump over.
 //   3. a spiky enemy, too sharp to jump on, and a mine: lead him to it. (The spiky zombie, till the cave's lizard is cut.)
-//   4. a cracked wall across the only way on, with a mine beside it.
+//   4. a cracked wall across the only way on, with a mine beside it, and thorns on the roof past it: walk, don't jump.
 //   5. the way out is up on a ledge; past it, on the floor, a second cracked wall hides a star crystal.
 import { mapBuilder } from './mapBuilder.js';
 
@@ -21,12 +22,14 @@ const level = mapBuilder(COLS, ROWS)
   .ground(0, COLS - 1, FLOOR)
   .fill(0, COLS - 1, 0, ROOF)
   .fill(0, 0, ROOF + 1, STAND)
-  .fill(64, 73, ROOF + 1, LOW)
+  .fill(64, 75, ROOF + 1, LOW)
   .fill(88, COLS - 1, ROOF + 1, LOW)
   .fill(95, COLS - 1, LOW + 1, STAND)
   .put(3, STAND, '@')
+  .put(42, STAND, '^').put(43, STAND, '^').put(44, STAND, '^')
+  .put(72, LOW + 1, 'W').put(73, LOW + 1, 'W').put(74, LOW + 1, 'W')
   .put(55, STAND, 'v')
-  .coins(71, 73, STAND)
+  .coins(72, 74, STAND)
   .island(78, 83, FLOOR - 4).put(81, FLOOR - 5, 'E')
   .coins(91, 91, STAND).put(92, STAND, '*').coins(93, 93, STAND);
 

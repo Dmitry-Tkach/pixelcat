@@ -77,6 +77,7 @@ export const OBJECTS = {
   B: 'box',
   X: 'stone',
   '^': 'spike',
+  W: 'roof-spike', // hanging from the roof over its cell: only a world with roof spikes has them (data/adventure/spikes.js)
 };
 // Enemies, by kind (see data/adventure/enemies.js). Each walks to and fro on what it stands on.
 export const ENEMY_LETTERS = {
