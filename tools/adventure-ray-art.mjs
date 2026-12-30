@@ -1,4 +1,4 @@
-// Cuts the crystal ray puzzle's pictures from the owner's two sheets, as data/adventure/rays.js (RAY_ART)
+// Cuts the crystal ray puzzle's pictures from the owner's sheets, as data/adventure/rays.js (RAY_ART)
 // lists them, each at the size it's shown in the game: public/assets/adventure/caves/ray/<name>.png.
 // Only the drawing itself is kept: its biggest joined piece and the soft pixels at its edge, without the
 // faint haze and stray specks round it. The owner's sheets are only read.
@@ -42,7 +42,7 @@ function onlyDrawing(data, w, h) {
 
 mkdirSync(OUT, { recursive: true });
 for (const [name, { sheet, box: [left, top, width, height], scale }] of Object.entries(RAY_ART.parts)) {
-  const { data } = await sharp(join(ROOT, RAY_ART.sheets, `${sheet}.png`)).extract({ left, top, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(join(ROOT, RAY_ART.sheets[sheet])).extract({ left, top, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   onlyDrawing(data, width, height);
   await sharp(data, { raw: { width, height, channels: 4 } }).resize(Math.round(width * scale), Math.round(height * scale), { fit: 'fill' }).png({ compressionLevel: 9 }).toFile(join(OUT, `${name}.png`));
 }

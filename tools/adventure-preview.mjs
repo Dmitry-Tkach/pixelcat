@@ -47,7 +47,7 @@ import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
-import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_LIFT_ART, RAY_LOOK } from '../src/data/adventure/rays.js';
+import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_GLASS, RAY_LOOK } from '../src/data/adventure/rays.js';
 import { byRayThings, raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
@@ -424,16 +424,20 @@ for (const def of level.rays ?? []) {
   const size = { cols, rows };
   const start = def.crystals.map((k) => k.start ?? 0);
   const line = (at, style) => `<polyline points="${traceRay(def, at, stopsRay(level.map), size).points.map(({ x, y }) => `${px(x)},${px(y)}`).join(' ')}" fill="none" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`;
-  const plain = (name, x, y, opacity = 1) => { // a lift's, a socket's or the glass's picture, its top left at (x, y)
-    const { w, h } = RAY_LIFT_ART[name];
+  const plain = (name, x, y, opacity = 1) => { // a lift's or the glass's picture, its top left at (x, y)
+    const { w, h } = RAY_GLASS.art[name] ?? { w: RAY_ART.parts[name].box[2] * RAY_ART.parts[name].scale, h: RAY_ART.parts[name].box[3] * RAY_ART.parts[name].scale };
     return `<image href="data:image/png;base64,${readFileSync(join('public', RAY_ART.path, `${name}.png`)).toString('base64')}" x="${x}" y="${y}" width="${w}" height="${h}" opacity="${opacity}"/>`;
   };
   const parts = [
-    ...(def.glass ?? []).flatMap(({ cols: [c0, c1], rows: [r0, r1] }) => { const all = []; for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) all.push(plain('glass', px(c), px(r))); for (const r of [r0, r1 + 1]) all.push(plain('glass-end', px((c0 + c1 + 1) / 2) - RAY_LIFT_ART['glass-end'].w / 2, px(r) - RAY_LIFT_ART['glass-end'].h / 2)); return all; }),
+    ...(def.glass ?? []).flatMap(({ cols: [c0, c1], rows: [r0, r1] }) => {
+      const { glass, 'glass-top': top, 'glass-bottom': bottom } = RAY_GLASS.art, id = `glass-${c0}-${r0}`, middle = px((c0 + c1 + 1) / 2);
+      return [`<pattern id="${id}" x="${px(c0)}" y="${px(r0)}" width="${glass.w}" height="${glass.h}" patternUnits="userSpaceOnUse">${plain('glass', 0, 0)}</pattern><rect x="${px(c0)}" y="${px(r0)}" width="${px(c1 + 1 - c0)}" height="${px(r1 + 1 - r0)}" fill="url(#${id})"/>`,
+        plain('glass-top', middle - top.w / 2, px(r0) - RAY_GLASS.cover), plain('glass-bottom', middle - bottom.w / 2, px(r1 + 1) - bottom.h + RAY_GLASS.cover)];
+    }),
     ...(def.lifts ?? []).flatMap(({ socket, col, row, up }) => [
       `<path d="M${px(col + 1)} ${px(row)} V${px(row - up)}" stroke="#ffe066" stroke-width="6" stroke-dasharray="14 12"/>`,
       plain('lift', px(col), px(row)), plain('lift-on', px(col), px(row - up), 0.5),
-      plain('socket', px(socket.col + 0.5) - RAY_LIFT_ART.socket.w / 2, px(socket.row + RAY_LOOK.standUnder) - RAY_LIFT_ART.socket.h),
+      stood('socket', socket),
     ]),
     ...[def.door, def.entry].filter(Boolean).flatMap(({ cols: [c0, c1], rows: [, r1] }) => ['door', 'frame'].map((name) => drawn(name, px((c0 + c1 + 1) / 2), px(r1 + 1)))),
     ...(def.blocks ?? []).map(({ col, row }) => drawn('block', px(col + RAY_BLOCK.cols / 2), px(row + RAY_BLOCK.rows))),

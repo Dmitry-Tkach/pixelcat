@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { RAY, RAY_ART, RAY_DOOR, RAY_LIFT, RAY_LIFT_ART, rayOrigin } from '../src/data/adventure/rays.js';
+import { RAY, RAY_ART, RAY_DOOR, RAY_LIFT, RAY_GLASS, RAY_LIFT_WIDTH, rayOrigin } from '../src/data/adventure/rays.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { CLAW, clawArea, overlaps } from '../src/systems/adventure/clawSwipe.js';
@@ -252,10 +252,24 @@ describe("the ray puzzle's test level: one light, two lifts and a door", () => {
     for (const broken of [0, 1]) expect(playRays(def, RAYS_TEST.map, (lift) => claws(lift === broken ? null : lift)).solved).toBe(false);
   });
 
-  it('has its lifts and glass drawn at their size', async () => {
-    for (const [name, { w, h }] of Object.entries(RAY_LIFT_ART)) {
+  it('has its glass drawn at its size, and see-through, meeting itself where it repeats', async () => {
+    for (const [name, { w, h }] of Object.entries(RAY_GLASS.art)) {
       const { width, height } = await sharp(`public/${RAY_ART.path}/${name}.png`).metadata();
       expect([width, height], name).toEqual([w, h]);
+    }
+    const { data, info: { width, height } } = await sharp(`public/${RAY_ART.path}/glass.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let x = 0; x < width; x++) for (let c = 0; c < 4; c++) expect(Math.abs(data[x * 4 + c] - data[((height - 1) * width + x) * 4 + c])).toBeLessThan(12);
+    for (let y = 0; y < height; y++) expect(data[(y * width + width / 2) * 4 + 3]).toBeLessThan(160);
+  });
+
+  it('has lifts as wide as their cells, the same size asleep and awake, and cups that hold their crystal in the light', () => {
+    const { lift, 'lift-on': liftOn, socket, 'socket-on': socketOn } = RAY_ART.parts;
+    expect(Math.round(lift.box[2] * lift.scale)).toBe(RAY_LIFT_WIDTH * TILE);
+    expect([liftOn.box.slice(2), liftOn.scale]).toEqual([lift.box.slice(2), lift.scale]);
+    for (const { box: [, top], pivot, scale } of [socket, socketOn]) {
+      const light = pivot[1] - (1.5 * TILE) / scale; // the light's middle, on the sheet
+      expect(light).toBeGreaterThan(top + 60); // well inside the crystal, which is about 200 tall
+      expect(light).toBeLessThan(top + 140);
     }
   });
 });

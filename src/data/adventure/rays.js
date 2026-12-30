@@ -57,13 +57,17 @@ export const RAY_LOOK = {
 export const RAY_BLOCK = { cols: 2, rows: 2 };
 export const RAY_DOOR = { cols: 2, rows: 3 };
 
-// Its pictures: the owner's two sheets (2026-12-27), cut by tools/adventure-ray-art.mjs at the size they're
+// Its pictures: the owner's sheets (2026-12-27, and the lifts and their cups 2026-12-30), cut by tools/adventure-ray-art.mjs at the size they're
 // shown. box: where each is on its sheet [x, y, w, h]; pivot: the point of the sheet that goes on its
 // place: the hub a crystal turns about, or the middle of a thing's foot; scale: its size in the game, so
 // that the lamp's nozzle, the stand's fork and the lock's crystal are all as high as the light, and the
 // frame's opening is as tall as the door's cells.
 export const RAY_ART = {
-  sheets: 'images/assets/worlds/cristal-caves/ray-puzzle',
+  sheets: {
+    'ray-parts': 'images/assets/worlds/cristal-caves/ray-puzzle/ray-parts.png',
+    'crystal-door': 'images/assets/worlds/cristal-caves/ray-puzzle/crystal-door.png',
+    'lift-parts': 'images/levels/cristal-cave/ray-puzzle/lift-parts.png',
+  },
   path: 'assets/adventure/caves/ray',
   parts: {
     lamp: { sheet: 'ray-parts', box: [49, 52, 271, 393], pivot: [169, 445], scale: 0.464 },
@@ -76,19 +80,27 @@ export const RAY_ART = {
     frame: { sheet: 'crystal-door', box: [36, 36, 723, 773], pivot: [397.5, 809], scale: 0.333 },
     door: { sheet: 'crystal-door', box: [854, 129, 361, 683], pivot: [1034.5, 812], scale: 0.333 },
     'door-on': { sheet: 'crystal-door', box: [1361, 129, 357, 683], pivot: [1539.5, 812], scale: 0.333 },
+    // A lift is two cells wide; its pivot is its crystal's middle. A socket's crystal is as high as the light.
+    lift: { sheet: 'lift-parts', box: [117, 188, 472, 128], pivot: [361.5, 247], scale: 0.2712 },
+    'lift-on': { sheet: 'lift-parts', box: [708, 188, 472, 128], pivot: [952.5, 247], scale: 0.2712 },
+    socket: { sheet: 'lift-parts', box: [198, 485, 317, 449], pivot: [360, 933], scale: 0.277 },
+    'socket-on': { sheet: 'lift-parts', box: [784, 484, 321, 449], pivot: [946, 932], scale: 0.277 },
   },
 };
-// The lifts, their sockets and the glass: stand-ins drawn by tools/adventure-ray-lift-art.mjs, until the owner's
-// come. Each one's size (px); a lift is two cells wide, the glass one cell, repeated.
-export const RAY_LIFT_ART = {
-  lift: { w: 128, h: 40 }, 'lift-on': { w: 128, h: 40 },
-  socket: { w: 84, h: 124 }, 'socket-on': { w: 84, h: 124 },
-  glass: { w: 64, h: 64 }, 'glass-end': { w: 76, h: 22 }, // the gold band at its top and bottom
-  glow: { w: 160, h: 160 }, // the shine round a lit socket's or lift's crystal, light added over it
+// The glass wall, from the same owner's sheet as the lifts, made by tools/adventure-ray-glass-art.mjs: a see-through
+// pane, one cell wide, repeated down the wall (its height a power of two, which Phaser repeats without blurring), and the
+// stone and gold end that holds it at the top and at the bottom. art: each one's size (px); pane: where the glass is on
+// the sheet; ends: where each end is, and the row of the sheet with only glass, just past its stones.
+export const RAY_GLASS = {
+  sheet: 'lift-parts',
+  art: { glass: { w: 64, h: 256 }, 'glass-top': { w: 83, h: 50 }, 'glass-bottom': { w: 83, h: 49 }, glow: { w: 160, h: 160 } }, // glow: the shine round a lit cup's or lift's crystal, light added over it
+  cover: 3, // the ends reach this far (px) past the pane, so none of it shows beyond them
+  pane: [1290, 176, 168, 664],
+  ends: { 'glass-top': { box: [1265, 37, 219, 131], from: 167 }, 'glass-bottom': { box: [1265, 844, 219, 130], from: 844 } },
 };
 export const RAY_LIFT_WIDTH = 2;
 // Where the shine goes: the middle of a lift's crystal, from its top left (px). (A socket's is its light's cell.)
-export const RAY_LIFT_GEM = { x: 64, y: 22 };
+export const RAY_LIFT_GEM = (({ box: [x, y], pivot, scale }) => ({ x: (pivot[0] - x) * scale, y: (pivot[1] - y) * scale }))(RAY_ART.parts.lift);
 export const rayKey = (name) => `adventure-ray-${name}`;
 // Where a picture's pivot is on it, as shares of its size.
 export function rayOrigin(name) {

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RAY, RAY_AIMS, RAY_BLOCK, RAY_LIFT_GEM, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_GLASS, RAY_LIFT_GEM, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
 import { RayPuzzle } from './rayTrack.js';
@@ -81,7 +81,7 @@ export class AdventureRays {
     scene.physics.add.existing(barrier, true);
     this.solids.push(barrier);
     const lifts = (def.lifts ?? []).map((lift) => {
-      const [socket, socketOn] = ['socket', 'socket-on'].map((name) => scene.add.image((lift.socket.col + 0.5) * TILE, (lift.socket.row + RAY_LOOK.standUnder) * TILE, rayKey(name)).setOrigin(0.5, 1).setDepth(depth.crystal));
+      const [socket, socketOn] = ['socket', 'socket-on'].map((name) => this.standing(name, lift.socket, depth.crystal));
       AdventureRays.wake(socket, socketOn, false);
       // The shine of the socket's crystal and the lift's, while they're lit.
       const glows = [0, 1].map(() => scene.add.image((lift.socket.col + 0.5) * TILE, (lift.socket.row + 0.5) * TILE, rayKey('glow')).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.crystal + 0.01).setVisible(false));
@@ -90,7 +90,7 @@ export class AdventureRays {
     for (const { cols, rows } of def.glass ?? []) {
       const w = (cols[1] - cols[0] + 1) * TILE, h = (rows[1] - rows[0] + 1) * TILE;
       const pane = scene.add.tileSprite(cols[0] * TILE, rows[0] * TILE, w, h, rayKey('glass')).setOrigin(0).setDepth(depth.stand);
-      for (const y of [rows[0], rows[1] + 1]) scene.add.image((cols[0] + cols[1] + 1) / 2 * TILE, y * TILE, rayKey('glass-end')).setDepth(depth.stand + 0.01);
+      ['glass-top', 'glass-bottom'].forEach((name, end) => scene.add.image((cols[0] + cols[1] + 1) / 2 * TILE, (end ? (rows[1] + 1) * TILE + RAY_GLASS.cover : rows[0] * TILE - RAY_GLASS.cover), rayKey(name)).setOrigin(0.5, end).setDepth(depth.stand + 0.01));
       scene.physics.add.existing(pane, true);
       this.solids.push(pane);
     }
