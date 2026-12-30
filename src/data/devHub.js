@@ -59,6 +59,7 @@ export const HUB_SECTIONS = [
       { id: 'eruption-test', label: 'Crystal eruption', url: '/?eruption', about: 'Crystals shoot up out of the floor: pink ones hurt, green ones throw Pix up high.' },
       { id: 'geode-test', label: 'Geode mines', url: '/?mines', about: 'Stones that wake as Pix comes near, and explode: run, lead an enemy to one, or break a cracked wall.' },
       { id: 'resonance-test', label: 'Resonance crystals', url: '/?resonance', about: 'Crystals that ring like bells: jump over the waves they send along the floor.' },
+      { id: 'bats-test', label: 'Bat-dragons', url: '/?bats', about: 'They scream, then dive at Pix: over a flat floor, over erupting crystals, and in a gap.' },
       { id: 'troll-test', label: 'The troll\'s arena', url: '/?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
     ],
   },

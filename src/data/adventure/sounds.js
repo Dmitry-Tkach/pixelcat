@@ -53,6 +53,14 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'triangle', from: 2400, to: 1200, duration: 0.18, gain: 0.14 },
     { wave: 'triangle', at: 0.05, from: 3100, to: 1800, duration: 0.15, gain: 0.1 },
   ],
+  // The cave's bat-dragon, before it dives (data/adventure/birds.js): higher and quicker than the pterodactyl's,
+  // two thin squeaks and a hiss.
+  batScreech: [
+    { wave: 'sawtooth', from: 1900, to: 3300, duration: 0.09, gain: 0.08, attack: 0.008, cutoff: 6500 },
+    { wave: 'sawtooth', at: 0.13, from: 2300, to: 3700, duration: 0.09, gain: 0.09, attack: 0.008, cutoff: 6500 },
+    { wave: 'square', at: 0.24, from: 3300, to: 1300, duration: 0.24, gain: 0.05, cutoff: 5000 },
+    { kind: 'noise', filter: 'bandpass', at: 0.2, cutoff: 4200, sweepTo: 2200, q: 1.5, duration: 0.3, gain: 0.16, attack: 0.02 },
+  ],
   // The cave's resonance crystal (data/adventure/resonance.js) filling with sound: a glassy hum, rising.
   resonanceFill: [
     { wave: 'sine', from: 220, to: 440, duration: 0.85, gain: 0.16, attack: 0.5 },

@@ -49,6 +49,7 @@ import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { RAYS_SPLIT_TEST } from '../src/data/adventure/raysSplitTest.js';
 import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
+import { BATS_TEST } from '../src/data/adventure/batsTest.js';
 import { RESONANCE_TEST } from '../src/data/adventure/resonanceTest.js';
 import { RESONANCE_ART } from '../src/data/adventure/resonance.js';
 import { byResonators, waveEnd } from '../src/systems/adventure/resonanceLogic.js';
@@ -67,8 +68,8 @@ import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } fro
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption, mines, resonance.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST, mines: GEODE_TEST, resonance: RESONANCE_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption, mines, resonance, bats.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST, mines: GEODE_TEST, resonance: RESONANCE_TEST, bats: BATS_TEST };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;

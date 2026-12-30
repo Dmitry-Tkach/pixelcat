@@ -2,6 +2,8 @@
 // public/assets/adventure/caves from the free Crystal Caves pack. Every other picture a level asks for
 // (the gates, the traps...) is the Wood world's (data/adventure/index.js, adventureArtKey).
 // Its crystal ray puzzle's pictures are apart (data/adventure/rays.js, RAY_ART).
+import { BAT_KEYS } from './birds.js';
+
 export const CAVES_ART = [
   // With the same names as the Wood world's.
   'tiles', 'ladder', 'bonus', 'bonus-used', 'box', 'stone', 'bridge', 'soil',
@@ -18,4 +20,6 @@ export const CAVES_ART = [
   // Scenery a level places by hand (its props): `-back` ones are darker, to stand behind the level.
   'tree', 'tree-back', 'pillar', 'pillar-back', 'crystal-pile', 'mine-cart', 'mine-lamp',
   'hang-crystals', 'hang-stones', 'barrel',
+  // Its flying enemy, the owner's bat-dragon (tools/adventure-bat-art.mjs).
+  ...BAT_KEYS,
 ];

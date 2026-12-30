@@ -10,7 +10,7 @@ import { TILE } from '../../systems/adventureMap.js';
 //           solid ground within its reach (or, with `riders`, on a wheel's seat too: not in the air),
 //           it screeches and flashes (warnMs), its aim locked on where he was, and dives at that
 //           spot in a straight line, then climbs back home and rests before it can dive again.
-// Any bird can take { look: 'green' } (PTERO_LOOKS) to wear the green pterodactyl.
+// Any bird can take { look: 'green' } (PTERO_LOOKS) to wear the green pterodactyl, or another look.
 //   hover   it flies slowly up and down over its home cell, `loop` cells each way, and never dives:
 //           an obstacle to time, a step to bounce off, or, frozen, a block of ice to stand on.
 // Either one hurts by touch, is knocked out by one round, a stomp, a dash, a slide or the claw, and
@@ -88,10 +88,28 @@ export const PTERO_FRAMES = {
 // Its looks: the orange one (ptero-<frame>), and a green one (ptero2-<frame>, from a second sheet
 // the owner drew), both the Wood world's; and the Autumn world's owl (owl-<frame>), drawn in the
 // same frames (prompts/autumn-level/07-owl.md), cut by tools/adventure-autumn-characters.mjs. A bird
-// picks its look with { look: 'green' } or { look: 'owl' }.
+// picks its look with { look: 'green' }, { look: 'owl' } or { look: 'bat' }.
 const WOOD_LOOKS = { orange: 'ptero', green: 'ptero2' };
 export const OWL_SHEET = { file: 'images/levels/autumn/owl.png', prefix: 'owl' };
-export const PTERO_LOOKS = { ...WOOD_LOOKS, owl: OWL_SHEET.prefix };
+// The Crystal Cavern's bat-dragon, the owner's too (prompts/crystal-cave/characters/06-bat-dragon.md), cut by
+// tools/adventure-bat-art.mjs into square frames `cell` px across, `scale` of the sheet's size. middles: the middle of its
+// head and body in each frame, in px on the sheet: they're all laid on the same spot, so it doesn't shake as its wings beat.
+export const BAT_SHEET = {
+  file: 'images/levels/cristal-cave/characters/bat-dragon.png', prefix: 'bat', cell: 160, scale: 0.5,
+  middles: {
+    'fly-0': [139, 193], 'fly-1': [394, 192], 'fly-2': [634, 180], 'fly-3': [877, 182], 'fly-4': [1128, 185], 'fly-5': [1399, 191],
+    'screech-0': [145, 510], 'screech-1': [400, 500], 'screech-2': [655, 498],
+    'dive-0': [883, 510], 'dive-1': [1140, 520], 'dive-2': [1395, 515],
+    'hit-0': [145, 850], 'hit-1': [385, 860], 'fall-0': [655, 865], 'fall-1': [900, 875], 'glide-0': [1148, 857], 'glide-1': [1408, 859],
+  },
+};
+export const PTERO_LOOKS = { ...WOOD_LOOKS, owl: OWL_SHEET.prefix, bat: BAT_SHEET.prefix };
+// How a look beats its wings: the order of its fly frames, and how long each is shown; and its scream. The bat's sheet
+// has only the way down, so it's played there and back (its third and fourth are the same but for a hair).
+const WINGS = { flap: [0, 1, 2, 3, 4, 5], flapMs: BIRD.flapMs, screech: BIRD.sounds.screech };
+const LOOK_WINGS = { bat: { flap: [0, 1, 2, 4, 5, 4, 2, 1], flapMs: 75, screech: 'batScreech' } };
+export const wingsOf = (look) => LOOK_WINGS[look] ?? WINGS;
 const keysOf = (prefixes) => prefixes.flatMap((prefix) => Object.keys(PTERO_FRAMES).map((name) => `${prefix}-${name}`));
 export const PTERO_KEYS = keysOf(Object.values(WOOD_LOOKS)); // the Wood world's art
 export const OWL_KEYS = keysOf([OWL_SHEET.prefix]); // the Autumn world's art
+export const BAT_KEYS = keysOf([BAT_SHEET.prefix]); // the Crystal Cavern's art
