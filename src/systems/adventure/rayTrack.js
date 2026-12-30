@@ -256,7 +256,7 @@ export function rayProblems(level) {
     const { cols: [left, right], rows: [top, bottom] } = def.door;
     if (right - left + 1 !== RAY_DOOR.cols || bottom - top + 1 !== RAY_DOOR.rows) errors.push(`${name}'s door must be ${RAY_DOOR.cols} cells wide and ${RAY_DOOR.rows} high, as its picture is`);
     for (let c = left; c <= right; c++) {
-      for (let r = top; r <= bottom; r++) if (!empty(c, r)) errors.push(`${name}'s door must be in empty cells`);
+      for (let r = top; r <= bottom; r++) if (!empty(c, r) && map[r]?.[c] !== 'E') errors.push(`${name}'s door must be in empty cells`); // the level may end in it (E)
       if (map[top - 1]?.[c] !== '#') errors.push(`${name}'s door needs ground over it, so there's no way round`);
     }
     const hidden = (c, r) => (level.hiddenTiles ?? []).some(({ cols, row }) => row === r && c >= cols[0] && c <= cols[1]);

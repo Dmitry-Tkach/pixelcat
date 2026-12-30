@@ -198,11 +198,12 @@ describe("the ray puzzle's test level: one light, two lifts and a door", () => {
     expect(routes.blindEdges).toEqual([]);
   });
 
-  it('has a crystal door at each end, no gate or portal: he starts in one, and ends just past the other', () => {
+  it('has a crystal door at each end, no gate or portal: he starts in one, and ends in the other, rock behind it', () => {
     expect(RAYS_TEST.crystalDoors).toBe(true);
     const at = (letter) => { const row = RAYS_TEST.map.findIndex((r) => r.includes(letter)); return { col: RAYS_TEST.map[row].indexOf(letter), row }; };
     expect(def.entry.cols).toContain(at('@').col);
-    expect(at('E')).toEqual({ col: def.door.cols[1] + 1, row: def.door.rows[1] });
+    expect(at('E')).toEqual({ col: def.door.cols[1], row: def.door.rows[1] });
+    for (let row = def.door.rows[0]; row <= def.door.rows[1]; row++) expect(RAYS_TEST.map[row][def.door.cols[1] + 1]).toBe('#');
     // With the last door shut, there's no way to it.
     expect(adventureRoutes({ ...RAYS_TEST, rays: [] }, { closed: [...def.glass, def.door] }).portal).toBe(false);
   });
