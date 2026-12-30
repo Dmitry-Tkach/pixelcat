@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GOLEM, GOLEM_ART, GOLEM_KEY, MIRROR_ART, ROOF_FALL, SHARDS, golemAnim, mirrorKey, shardName } from '../../data/adventure/golem.js';
+import { GOLEM, GOLEM_ART, GOLEM_KEY, MIRROR_ART, ROOF_FALL, SHARDS, golemAnim, mirrorKey, roofKey, roofPieces, shardName } from '../../data/adventure/golem.js';
 import { RAY_MIRROR } from '../../data/adventure/rays.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
@@ -9,7 +9,7 @@ import { stopsRay } from './rayTrack.js';
 // Shows the Stone Golem (data/adventure/golem.js; how he behaves is golemBrain.js), and breaks the ray puzzle's dark mirrors as
 // he goes through them. The scene calls update every frame, and strike as Pix's claws strike.
 
-const SOUNDS = { crack: 'islandCrack', glass: 'shatter', wake: 'stoneRoar', ready: 'guardianRoar', slam: 'stoneSlam', wall: 'stoneSlam', falls: 'stoneArmBreak', roof: 'islandCrack', rock: 'stoneRock', tough: 'bump' };
+const SOUNDS = { crack: 'islandCrack', glass: 'shatter', wake: 'stoneRoar', ready: 'guardianRoar', slam: 'stoneSlam', wall: 'stoneSlam', falls: 'stoneArmBreak', roof: 'islandCrack', tough: 'bump' };
 const GLASS_TINT = 0x7a5ae0; // him, behind the dark glass
 const STARS = { count: 3, rx: 46, ry: 11, up: 205, scale: 0.42, turnsPerSecond: 1.1 }; // round his head as he's dizzy
 
@@ -25,7 +25,8 @@ export class AdventureGolem {
     const { w, h, feet } = GOLEM_ART.frame;
     this.sprite = scene.add.sprite(this.brain.x, this.floor, GOLEM_KEY, 'stand-0').setOrigin(0.5, feet / h);
     this.stars = Array.from({ length: STARS.count }, () => scene.add.image(0, 0, 'star').setScale(STARS.scale).setDepth(GOLEM.depth.him + 0.01).setVisible(false));
-    this.shards = [];
+    this.stops = stopsRay(scene.level.map);
+    this.shards = []; // pieces of glass and crystal, flying
     this.falling = []; // crystals coming down from the roof
     // In his mirror: only what the glass's opening shows of him, dark, his feet on its foot.
     const { glass, foot } = MIRROR_ART;
@@ -139,47 +140,83 @@ export class AdventureGolem {
       shard.vy += SHARDS.gravity * dt;
       image.setPosition(image.x + shard.vx * dt, image.y + shard.vy * dt);
       image.rotation += shard.turn * dt;
-      if (image.y < this.floor - 8) return true;
-      image.setY(this.floor - 8);
+      const floor = this.floorUnder(image.x, image.y);
+      if (image.y < floor - 8) return true;
+      image.setY(floor - 8);
       this.scene.tweens.add({ targets: image, alpha: 0, delay: SHARDS.lieMs, duration: SHARDS.fadeMs, onComplete: () => image.destroy() });
       return false;
     });
   }
 
-  // A crystal comes loose from the roof over x: grit trickles down, and then it falls, onto the first floor under it.
+  // The top (px) of the first ground or island at or under a place.
+  floorUnder(x, y) {
+    const { map } = this.scene.level, col = Math.floor(x / TILE);
+    let row = Math.floor(y / TILE);
+    while (row < map.length && !this.stops(col, row)) row += 1;
+    return row * TILE;
+  }
+
+  // A crystal comes loose from the roof over x: it slides out of the rock, shining, shakes harder and harder, and then it
+  // falls, onto the first floor under it.
   shakeRoof(x) {
     const { scene } = this;
-    const { map } = scene.level, stops = stopsRay(map), col = Math.floor(x / TILE);
-    let top = 0;
-    while (stops(col, top)) top += 1;
-    let floor = top;
-    while (floor < map.length && !stops(col, floor)) floor += 1;
-    const image = scene.add.image(x, top * TILE, scene.art(ROOF_FALL.picture)).setOrigin(0.5, 0).setDepth(ROOF_FALL.depth);
+    const col = Math.floor(x / TILE);
+    let row = 0;
+    while (this.stops(col, row)) row += 1;
+    const roof = row * TILE;
+    // Placed by its tip, still up inside the rock.
+    const picture = (name) => scene.add.image(x, roof, roofKey(name)).setOrigin(0.5, 1);
+    const glow = picture('crystal-glow').setBlendMode(Phaser.BlendModes.ADD);
+    const image = picture('crystal'), shine = picture('crystal').setBlendMode(Phaser.BlendModes.ADD);
+    for (const part of [glow, image, shine]) part.setDepth(ROOF_FALL.depths.rock);
     scene.audio.playSfx(SOUNDS.roof);
-    scene.effects.dust(x, top * TILE + 20, 8);
-    this.falling.push({ image, x, waitMs: ROOF_FALL.warnMs, speed: 0, floor: floor * TILE });
+    scene.effects.dust(x, roof + 6, 8);
+    this.falling.push({ image, glow, shine, x, roof, shownMs: 0, speed: 0, floor: this.floorUnder(x, roof) });
   }
 
   dropCrystals(ms, cat) {
     const { scene } = this;
     this.falling = this.falling.filter((crystal) => {
-      const { image, x, floor } = crystal;
-      if (crystal.waitMs > 0) {
-        crystal.waitMs -= ms;
-        image.setX(x + Phaser.Math.FloatBetween(-2, 2));
+      const { image, glow, shine, x, roof, floor } = crystal;
+      const { warnMs, outMs, root, half, tall, depths, shake } = ROOF_FALL;
+      const parts = [glow, image, shine];
+      const light = () => { // round it and over it, pulsing
+        const { reach, from, to, shine: most, pulseMs } = ROOF_FALL.glow;
+        const pulse = 0.5 - Math.cos((crystal.shownMs / pulseMs) * Math.PI * 2) / 2;
+        glow.setPosition(image.x, image.y + reach).setAlpha(from + (to - from) * pulse);
+        shine.setPosition(image.x, image.y).setAlpha(most * pulse);
+      };
+      crystal.shownMs += ms;
+      if (crystal.shownMs < warnMs) {
+        const sway = shake[0] + (shake[1] - shake[0]) * (crystal.shownMs / warnMs) ** 2;
+        const out = Phaser.Math.Easing.Quadratic.Out(Math.min(1, crystal.shownMs / outMs));
+        image.setPosition(x + Phaser.Math.FloatBetween(-sway, sway), roof + out * (image.height - root));
+        light();
         return true;
       }
+      for (const part of parts) part.setDepth(depths.falling);
       crystal.speed += (ROOF_FALL.gravity * ms) / 1000;
       image.setPosition(x, image.y + (crystal.speed * ms) / 1000);
-      const { half } = ROOF_FALL;
+      light();
       const { left, right, top, bottom } = cat.body;
-      const hits = overlaps({ left: x - half, right: x + half, top: image.y, bottom: image.y + 2 * half }, { left, right, top, bottom });
+      const hits = overlaps({ left: x - half, right: x + half, top: image.y - tall, bottom: image.y }, { left, right, top, bottom });
       if (hits) this.hurt(x);
-      if (!hits && image.y + 2 * half < floor) return true;
-      scene.effects.impact(x, image.y + half, 1);
-      scene.audio.playSfx(SOUNDS.rock);
-      image.destroy();
+      if (!hits && image.y < floor) return true;
+      this.shatterCrystal(x, Math.min(image.y, floor), image.height);
+      for (const part of parts) part.destroy();
       return false;
+    });
+  }
+
+  // It breaks where its tip hit: its pieces fly off from where they were in it.
+  shatterCrystal(x, tip, height) {
+    const { scene } = this;
+    const between = Phaser.Math.FloatBetween, names = roofPieces();
+    scene.effects.impact(x, tip - 10, 0.8);
+    scene.audio.playSfx(SOUNDS.glass, 0.6);
+    names.forEach((name, n) => {
+      const image = scene.add.image(x, tip - height * (1 - (n + 0.5) / names.length), roofKey(name)).setDepth(SHARDS.depth);
+      this.shards.push({ image, vx: (n % 2 ? -1 : 1) * between(60, 200), vy: -between(...SHARDS.up) * 0.7, turn: between(-SHARDS.turn, SHARDS.turn) });
     });
   }
 

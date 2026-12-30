@@ -78,9 +78,29 @@ export const GOLEM = {
   depth: { behindGlass: 2.72, him: 4 },
 };
 
-// The crystals that fall from the roof as he beats the floor: one of the owner's small hanging ones, over where Pix is then.
-// warnMs: grit trickles down first. gravity: how it falls. half: half its size, where it hurts.
-export const ROOF_FALL = { picture: 'decor-hang-1', warnMs: 650, gravity: 1700, half: 20, depth: 4.6 };
+// The crystals that fall from the roof as he beats the floor, over where Pix is then: one long, sharp crystal on its own, the
+// big one of the owner's hanging crystals, cut by the same tool. It slides out of the rock (outMs of its warnMs), shining, and
+// shakes harder and harder before it falls and breaks into pieces (the owner's wish: easy to see, and shaking first).
+// shake: how far it shakes to each side (px), as it comes out and just before it falls. glow: the light round it, made by the
+// art tool: its colour, and how far it reaches past the crystal (px); it and a shine over the crystal pulse (from, to; a pulse's ms). cuts: its outline and its pieces' on the owner's sheet, as corners [x, y]; outside its drawn
+// edge, except where it's broken off. root: how much of it stays up in the rock (px). half, tall: where it hurts, from its tip up.
+// depths: in the rock, behind the ground; then falling, in front.
+export const ROOF_FALL = {
+  file: 'images/levels/cristal-cave/Crystal Cavern Platformer Asset Sheet.png', path: 'assets/adventure/caves/golem',
+  scale: 0.65, edge: '#24007f',
+  cuts: {
+    crystal: [[780, 372], [786, 363], [792, 370], [801, 360], [808, 369], [815, 363], [823, 373], [824, 385], [832, 385], [832, 492], [774, 492], [774, 430], [777, 387], [780, 387]],
+    'piece-0': [[780, 372], [786, 363], [792, 370], [801, 360], [808, 369], [815, 363], [823, 373], [824, 384], [813, 396], [804, 388], [792, 399], [780, 388]],
+    'piece-1': [[777, 392], [781, 390], [792, 400], [801, 393], [803, 412], [797, 424], [799, 437], [786, 444], [774, 440]],
+    'piece-2': [[804, 391], [813, 398], [823, 387], [832, 387], [832, 440], [816, 446], [801, 437], [799, 424], [805, 412]],
+    'piece-3': [[774, 446], [786, 447], [800, 440], [816, 449], [832, 444], [832, 492], [774, 492]],
+  },
+  shake: [1, 6], glow: { colour: '#ff9dff', reach: 26, from: 0.55, to: 1, shine: 0.75, pulseMs: 220 },
+  warnMs: 1000, outMs: 300, root: 12, gravity: 1700, half: 13, tall: 60, depths: { rock: 1.995, falling: 4.6 },
+};
+export const roofPieces = () => Object.keys(ROOF_FALL.cuts).filter((name) => name !== 'crystal');
+export const roofPictures = () => [...Object.keys(ROOF_FALL.cuts), 'crystal-glow'];
+export const roofKey = (name) => `adventure-roof-${name}`;
 
 // How the glass flies off as a mirror breaks: each piece's speed out and up (px a second, from, to), its turning (radians a
 // second), its fall, and how long it lies before it fades.

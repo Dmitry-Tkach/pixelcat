@@ -4,7 +4,7 @@ import PhaserMath from '../node_modules/phaser/src/math/index.js';
 import BlendModes from '../node_modules/phaser/src/renderer/BlendModes.js';
 import { SOUNDS } from '../src/data/sounds.js';
 import { ADVENTURE_EFFECTS } from '../src/data/adventure/recordings.js';
-import { GOLEM_ART, GOLEM_KEY, mirrorKey, mirrorPictures } from '../src/data/adventure/golem.js';
+import { ROOF_FALL, roofPictures, GOLEM_ART, GOLEM_KEY, mirrorKey, mirrorPictures, roofKey } from '../src/data/adventure/golem.js';
 import { RAY_ART, RAY_GLASS, RAY_SPLIT, rayKey } from '../src/data/adventure/rays.js';
 import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
 import { RAYS_SPLIT_TEST } from '../src/data/adventure/raysSplitTest.js';
@@ -20,11 +20,11 @@ const PARTS = ['Alpha', 'BlendMode', 'Crop', 'Depth', 'Flip', 'GetBounds', 'Orig
 const methodsOf = (part) => [...readFileSync(`node_modules/phaser/src/gameobjects/components/${part}.js`, 'utf8').matchAll(/^ {4}(\w+): function/gm)].map(([, name]) => name);
 const METHODS = new Set([...PARTS.flatMap(methodsOf), 'destroy', 'play']);
 const PICTURES = new Set([...Object.keys(RAY_ART.parts), ...Object.keys(RAY_GLASS.art), ...Object.keys(RAY_SPLIT.parts)].map(rayKey)
-  .concat(mirrorPictures().map(mirrorKey), GOLEM_KEY, 'adventure-ray-line', 'fx-dot', 'star', 'caves-decor-hang-1'));
+  .concat(mirrorPictures().map(mirrorKey), GOLEM_KEY, 'adventure-ray-line', 'fx-dot', 'star', ...roofPictures().map(roofKey)));
 
 function picture(x = 0, y = 0, key = null) {
   if (key !== null) expect(PICTURES, key).toContain(key);
-  const o = { x, y, key, width: 64, height: 256, rotation: 0, alpha: 1, visible: true, isTinted: false };
+  const o = { x, y, key, width: 64, height: key === roofKey('crystal') ? 84 : 256, rotation: 0, alpha: 1, visible: true, isTinted: false };
   const self = new Proxy(o, {
     get(t, k) {
       if (k in t || typeof k === 'symbol') return t[k];
@@ -137,15 +137,31 @@ describe('the golem and the dark mirrors, as they are shown', () => {
       expect(golem.brain.state).toBe('dizzy');
     }
     expect(golem.strike({ left: golem.brain.x - 10, right: golem.brain.x + 10, top: floor - 60, bottom: floor - 40 })).toBe(true);
+    expect(hurts).toEqual([]); // far enough behind a mirror, he was safe
     // No mirrors left: he charges into the room's end.
     x = 5 * TILE;
     run(9000, each);
     hurts.length = 0;
     // Up on a ledge, still: a crystal falls on him. Moving away from it, it misses.
-    expect(hurts).toEqual([]); // far enough behind a mirror, he was safe
     const ledge = 6 * TILE;
-    run(9000, () => golem.update(16, catAt(16.5 * TILE, ledge)));
+    const tips = [], sway = { early: 0, late: 0 };
+    run(9000, () => {
+      golem.update(16, catAt(16.5 * TILE, ledge));
+      for (const { image, x: at, speed, shownMs, glow, shine } of golem.falling) {
+        expect(glow.alpha).toBeGreaterThan(0.5); // it shines all the way
+        expect(shine.y).toBe(image.y);
+        if (speed) continue;
+        tips.push(image.y);
+        const when = shownMs < ROOF_FALL.warnMs / 2 ? 'early' : 'late';
+        sway[when] = Math.max(sway[when], Math.abs(image.x - at));
+      }
+    });
+    expect(sway.late).toBeGreaterThan(sway.early); // shaking harder before it falls
+    expect(sway.late).toBeGreaterThan(3);
     expect(hurts.length).toBeGreaterThan(0);
+    // It comes out of the roof (3 rows deep) from inside the rock, and hangs clear of his head before it falls.
+    expect(Math.min(...tips)).toBeLessThan(3 * TILE + 20);
+    expect(Math.max(...tips)).toBeLessThan(ledge - 85 - 20);
     hurts.length = 0;
     run(9000, () => golem.update(16, catAt((golem.falling.length ? 18.5 : 16.5) * TILE, ledge)));
     expect(hurts).toEqual([]);
