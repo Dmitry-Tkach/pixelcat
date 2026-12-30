@@ -14,6 +14,7 @@ import { WATER } from '../data/adventure/water.js';
 import { drowned, swimsIn } from '../systems/adventure/pools.js';
 import { AdventureWater } from '../systems/adventure/AdventureWater.js';
 import { cellRandom, placeDecor } from '../systems/adventure/decorPlacement.js';
+import { byRayThings } from '../systems/adventure/rayTrack.js';
 import { TILE_VARIANTS, TILE_VARIANT_SHARE } from '../data/adventure/tileVariants.js';
 import { AMBIENCE } from '../data/adventure/ambience.js';
 import { AdventureAmbience } from '../systems/adventure/AdventureAmbience.js';
@@ -38,7 +39,7 @@ import { Cat } from '../entities/Cat.js';
 import { InputController } from '../input/InputController.js';
 import { AdventureMoves } from '../systems/AdventureMoves.js';
 import { AdventurePlatforms } from '../systems/AdventurePlatforms.js';
-import { MAX_FALL_SPEED, ONE_WAY, TILE, TILE_BIAS, pillarFoot, readAdventureMap } from '../systems/adventureMap.js';
+import { MAX_FALL_SPEED, ONE_WAY, TILE, TILE_BIAS, pillarFoot, readAdventureLevel } from '../systems/adventureMap.js';
 import { bossTouch } from '../systems/adventure/bosses/bossTouch.js';
 import { AdventureBossBar } from '../ui/AdventureBossBar.js';
 import { AdventureTutorial } from '../systems/adventure/AdventureTutorial.js';
@@ -168,7 +169,7 @@ export class AdventureScene extends Phaser.Scene {
     // A world's own pictures, or the Wood world's where it has none (data/adventure/index.js).
     this.art = (name) => adventureArtKey(level.world, name);
     this.coinSpin = adventureKey(adventureArtWorld(level.world, 'coin-1'), 'coin-spin');
-    this.layout = readAdventureMap(level.map);
+    this.layout = readAdventureLevel(level);
     this.worldW = this.layout.cols * TILE;
     this.worldH = this.layout.rows * TILE;
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH + FALL_OUT_BELOW * 2);
@@ -284,7 +285,7 @@ export class AdventureScene extends Phaser.Scene {
       art: this.art, canLand: () => !this.holdingOn, spend: (bullet) => this.moves.bulletStops(bullet),
     });
     // Crystal ray puzzles: crystals he claws or shoots to send a ray to a door's lock (data/adventure/rays.js).
-    this.rays = new AdventureRays(this, level.rays ?? [], { solids: this.solids, spend: (bullet) => this.moves.bulletStops(bullet) });
+    this.rays = new AdventureRays(this, level.rays ?? [], { solids: this.solids, spend: (bullet) => this.moves.bulletStops(bullet), addLift: (lift, image) => this.platforms.addLift(lift, image) });
     this.moves.onSwipe = (area) => this.rays.strike(area);
     // Stairs he walks up and down, his feet kept on their slope (systems/adventure/AdventureStairs.js).
     this.stairs = new AdventureStairs(this, level.stairs ?? [], { art: this.art, ground: this.groundLayer });
@@ -485,7 +486,7 @@ export class AdventureScene extends Phaser.Scene {
     // the ground, behind him and the water's front.
     const pools = this.level.pools ?? [];
     this.decor = placeDecor(this.layout, DECOR[this.level.world])
-      .filter(({ x, y }) => !this.byHiddenTiles(x, y) && !everUnderwater(pools, Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
+      .filter(({ x, y }) => !this.byHiddenTiles(x, y) && !byRayThings(this.level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !everUnderwater(pools, Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
       .map(({ picture, x, y, hang, depth, flip }) => {
         const image = this.add.image(x, y, this.art(picture)).setOrigin(0.5, hang ? 0 : 1).setDepth(depth).setFlipX(flip);
         image.hang = hang;
@@ -670,7 +671,7 @@ export class AdventureScene extends Phaser.Scene {
           break;
         }
         case 'start':
-          this.gates.buildStart(x, y);
+          if (!this.level.crystalDoors) this.gates.buildStart(x, y); // else he comes in by a crystal door (AdventureRays)
           break;
         case 'checkpoint': {
           const lantern = this.gates.buildCheckpoint(x, y);
@@ -705,7 +706,7 @@ export class AdventureScene extends Phaser.Scene {
           break;
         }
         case 'portal': {
-          this.gates.buildPortal(x, y, object);
+          if (!this.level.crystalDoors) this.gates.buildPortal(x, y, object); // else past the last crystal door
           // The Guardian Gate: locked until the cat brings the gold key.
           if (this.level.portalLocked) this.gates.lockPortal();
           this.portalZone = this.add.zone(x, y - 60, 70, 110);

@@ -7,6 +7,7 @@ import { drawbridgeProblems } from './adventure/drawbridges.js';
 import { ropeProblems } from './adventure/ropes.js';
 import { swingProblems } from './adventure/swings.js';
 import { rayProblems } from './adventure/rayTrack.js';
+import { RAY_BLOCK } from '../data/adventure/rays.js';
 import { owlFightProblems } from './adventure/owlFights.js';
 import { rockProblems } from './adventure/rockLayout.js';
 import { poolProblems } from './adventure/pools.js';
@@ -133,10 +134,13 @@ const isGround = (ch) => ch === '#';
 const shapesGround = (ch) => isGround(ch) || ch === 'Z' || ch === 'Y';
 const isIsland = (ch) => ch === '=';
 
-export function readAdventureMap(map) {
+// cave: the level is inside a cave (level.cave), so the rock goes on beyond the map's edges: its roof and
+// side walls have no grassy top or outer side there.
+export function readAdventureMap(map, { cave = false } = {}) {
   const rows = map.length;
   const cols = map[0].length;
-  const at = (c, r) => (r < 0 || r >= rows || c < 0 || c >= cols ? '.' : map[r][c]);
+  const outside = cave ? '#' : '.';
+  const at = (c, r) => (r < 0 || r >= rows || c < 0 || c >= cols ? outside : map[r][c]);
   // A ladder on an island's row is also part of the island, so the cat can stand at the top; one on
   // a bridge's row (a walkway's deck) is part of the bridge.
   const islandAt = (c, r) => isIsland(at(c, r)) || (at(c, r) === 'H' && (isIsland(at(c - 1, r)) || isIsland(at(c + 1, r))));
@@ -180,6 +184,16 @@ export function readAdventureMap(map) {
     tiles.push(row);
   }
   return { rows, cols, tiles, ladders, objects, scenery, trapdoors };
+}
+
+// A level's map as it's shown: read as a cave if it is one, and the floor under a ray puzzle's rocks
+// (data/adventure/rays.js, blocks) drawn as floor: they're ground in the map, but stand on it as pictures.
+export function readAdventureLevel(level) {
+  const layout = readAdventureMap(level.map, { cave: level.cave });
+  for (const { col, row } of (level.rays ?? []).flatMap(({ blocks = [] }) => blocks)) {
+    for (let c = col; c < col + RAY_BLOCK.cols; c++) layout.tiles[row + RAY_BLOCK.rows][c] = TILES.groundTop;
+  }
+  return layout;
 }
 
 // What's wrong with a level, as messages: an empty list means it's fine.

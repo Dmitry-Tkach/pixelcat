@@ -5,13 +5,14 @@ import { BACKDROPS } from '../src/data/adventure/backdrop.js';
 describe('the moving life', () => {
   it('has sensible ranges for every world', () => {
     for (const [world, { fireflies, leaves, sway }] of Object.entries(AMBIENCE)) {
-      const ranges = [fireflies.lifeMs, fireflies.size, leaves.lifeMs, leaves.fall, leaves.across, leaves.size];
+      const ranges = [fireflies.lifeMs, fireflies.size];
+      if (leaves) ranges.push(leaves.lifeMs, leaves.fall, leaves.across, leaves.size); // none in a cave
       if (sway) ranges.push(sway.periodMs);
       for (const [low, high] of ranges) {
         expect(low, world).toBeLessThanOrEqual(high);
       }
       expect(fireflies.everyMs, world).toBeGreaterThanOrEqual(100); // not so many they cost much
-      expect(leaves.everyMs, world).toBeGreaterThanOrEqual(300);
+      if (leaves) expect(leaves.everyMs, world).toBeGreaterThanOrEqual(300);
     }
   });
 
@@ -20,7 +21,7 @@ describe('the moving life', () => {
       const back = Math.max(...BACKDROPS[world].layers.map((layer) => layer.depth));
       expect(fireflies.depth, world).toBeGreaterThan(back);
       expect(fireflies.depth, world).toBeLessThan(2); // the tiles
-      expect(leaves.depth, world).toBeLessThan(5); // the cat and enemies
+      if (leaves) expect(leaves.depth, world).toBeLessThan(5); // the cat and enemies
     }
   });
 });

@@ -109,6 +109,28 @@ export function sidiHelpCells(level, tile = 64) {
   return { floors, ladders };
 }
 
+// ----- Tours -----
+
+/**
+ * A tour (a level's sidi.tours, AdventureSidi.js) as she'll fly it from `from` (px): for each stop, the points she
+ * flies through ({ x, y }, its `via` cells' middles, then its own), how long that takes (flyMs), and when it starts
+ * and she's there (startMs, thereMs). `done`: when the last stop is over (ms).
+ */
+export function tourPlan({ stops }, from, tile, help = SIDI_HELP) {
+  const point = ({ col, row }) => ({ x: (col + 0.5) * tile, y: (row + 0.5) * tile });
+  let at = from;
+  let ms = 0;
+  const legs = stops.map((stop) => {
+    const points = [...(stop.via ?? []), stop].map(point);
+    const startMs = ms;
+    for (const to of points) { ms += flightMs(at, to, help); at = to; }
+    const thereMs = ms;
+    ms += stop.ms;
+    return { stop, points, flyMs: thereMs - startMs, startMs, thereMs };
+  });
+  return { legs, done: ms };
+}
+
 // ----- Call spots -----
 
 /**

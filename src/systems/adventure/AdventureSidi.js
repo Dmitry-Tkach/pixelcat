@@ -6,7 +6,7 @@ import { AdventureSidiButton } from '../../ui/AdventureSidiButton.js';
 import { AdventureSidiJobs } from './AdventureSidiJobs.js';
 import { isFrozen } from './iceBlocks.js';
 import { newWander, wanderPlan } from './sidiWander.js';
-import { bombLead, callSpotNear, strikeAim, strikeDiveMs, strikeStart, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay } from './sidiPlan.js';
+import { bombLead, callSpotNear, strikeAim, strikeDiveMs, strikeStart, flightMs, followPlace, followStep, jobPlace, jobTimeline, scenesPlay, tourPlan } from './sidiPlan.js';
 import { SIDI_ART } from './sidiStandIns.js';
 import { AdventureSidiPropeller } from './AdventureSidiPropeller.js';
 import { SIDI_ACTIONS, SIDI_SENSES } from '../../data/adventure/sidiBrain.js';
@@ -34,6 +34,7 @@ export class AdventureSidi {
     // While developing, her scenes play every time, even in a finished level, for testing them.
     this.playScenes = scenesPlay(level, result, { always: import.meta.env.DEV });
     this.jobs = new AdventureSidiJobs(scene, level.sidi);
+    this.tours = level.sidi?.tours ?? [];
     this.bombs = new AdventureSidiBombs(scene);
     this.sprite = scene.physics.add.sprite(0, 0, sidiFrameKey('Fly', 1))
       .setOrigin(SIDI_LOOK.originX, SIDI_LOOK.originY).setScale(SIDI_LOOK.scale).setDepth(SIDI_LOOK.depth);
@@ -84,14 +85,50 @@ export class AdventureSidi {
   // the job at once.
   shots() {
     if (!this.playScenes) return [];
-    return this.jobs.list.filter((job) => job.scene).map((job) => ({
+    return [...this.tours.map((tour) => this.tourShot(tour)), ...this.jobs.list.filter((job) => job.scene).map((job) => ({
       when: job.scene.when,
       look: job.scene.look ?? { col: job.col + 0.5, row: job.row - 1 },
       panMs: SIDI_HELP.scenePanMs,
       holdMs: 0,
       onStart: () => this.playScene(job),
       onSkip: () => this.skipScene(job),
-    }));
+    }))];
+  }
+
+  // ----- Tours -----
+
+  // A tour as a camera shot: a level's sidi.tours, [{ when: { cols, rows }, stops: [{ col, row, via, face, look, say,
+  // ms, mark }] }]. As Pix gets to `when`, he waits, and she flies from stop to stop to show him things: to the cell
+  // (col, row), through the `via` cells if something's in the way, and turns to `face` (1 right, -1 left);
+  // the camera goes with her, its middle at `look`; there she says `say`, for `ms`, and the cells in `mark` sparkle.
+  // As her scenes, it plays until the level is first finished, and jump or slide skips it.
+  tourShot(tour) {
+    return {
+      when: tour.when, look: tour.stops[0].look, panMs: SIDI_HELP.scenePanMs, holdMs: 0,
+      onStart: () => this.playTour(tour),
+      onSkip: () => { this.stopAll(); this.rejoin(); },
+    };
+  }
+
+  playTour(tour) {
+    this.busy = 'scene';
+    this.pose = null;
+    const { scene } = this;
+    const { legs, done } = tourPlan(tour, { x: this.sprite.x, y: this.sprite.y }, TILE);
+    legs.forEach(({ stop, points, flyMs, startMs, thereMs }, i) => {
+      this.after(startMs, () => {
+        this.flyThrough(points, () => { this.face(stop.face ?? 1); });
+        // The first stop's is the shot's own glide (tourShot's look).
+        if (i > 0) scene.cameras.main.pan(stop.look.col * TILE, stop.look.row * TILE, flyMs, 'Sine.easeInOut', true);
+      });
+      this.after(thereMs, () => {
+        scene.say('sidi', this.sprite, stop.say, stop.ms);
+        for (const { col, row } of stop.mark ?? []) scene.effects.sparkle((col + 0.5) * TILE, (row + 0.5) * TILE);
+        scene.audio.playSfx('pawPickup', 0.6);
+      });
+    });
+    this.after(done, () => this.rejoin());
+    return done;
   }
 
   // ----- Each frame -----

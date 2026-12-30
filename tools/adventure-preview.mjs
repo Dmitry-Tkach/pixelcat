@@ -20,7 +20,7 @@ import { bossLayout, bossPath } from '../src/data/adventure/bosses.js';
 import { enemyLayout } from '../src/data/adventure/enemies.js';
 import { gunnerLayout } from '../src/data/adventure/gunners.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
-import { ONE_WAY, TILE, readAdventureMap } from '../src/systems/adventureMap.js';
+import { ONE_WAY, TILE, readAdventureLevel } from '../src/systems/adventureMap.js';
 import { DECOR } from '../src/data/adventure/decor.js';
 import { BACKDROPS } from '../src/data/adventure/backdrop.js';
 import { cellRandom, placeDecor } from '../src/systems/adventure/decorPlacement.js';
@@ -47,8 +47,8 @@ import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
-import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_LOOK } from '../src/data/adventure/rays.js';
-import { raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
+import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_GLASS, RAY_LOOK } from '../src/data/adventure/rays.js';
+import { byRayThings, raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
@@ -60,7 +60,7 @@ const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST 
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
-const layout = readAdventureMap(level.map);
+const layout = readAdventureLevel(level);
 const { rows, cols, tiles, ladders, objects } = layout;
 // A world's own picture, or the one it borrows from the Wood world.
 const art = (name) => join('public', adventurePath(adventureArtWorld(level.world, name), name));
@@ -202,7 +202,7 @@ const tileImages = await Promise.all(Array.from({ length: stripTiles }, (_, i) =
 // The automatic decoration (data/adventure/decor.js): vines behind the tiles, plants in front.
 // Not by a hidden island (hiddenTiles), as in the game (AdventureScene.byHiddenTiles): no plants grow there.
 const byHiddenTiles = (x, y) => (level.hiddenTiles ?? []).some(({ cols: [from, to], row }) => Math.floor(x / TILE) >= from && Math.floor(x / TILE) <= to && Math.abs(Math.floor(y / TILE) - row) <= 1);
-const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y));
+const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y) && !byRayThings(level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)));
 const decorPiece = async ({ picture, x, y, hang, flip }) => {
   let input = await image(art(picture));
   if (flip) input = await sharp(input).flop().toBuffer();
@@ -424,8 +424,22 @@ for (const def of level.rays ?? []) {
   const size = { cols, rows };
   const start = def.crystals.map((k) => k.start ?? 0);
   const line = (at, style) => `<polyline points="${traceRay(def, at, stopsRay(level.map), size).points.map(({ x, y }) => `${px(x)},${px(y)}`).join(' ')}" fill="none" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`;
+  const plain = (name, x, y, opacity = 1) => { // a lift's or the glass's picture, its top left at (x, y)
+    const { w, h } = RAY_GLASS.art[name] ?? { w: RAY_ART.parts[name].box[2] * RAY_ART.parts[name].scale, h: RAY_ART.parts[name].box[3] * RAY_ART.parts[name].scale };
+    return `<image href="data:image/png;base64,${readFileSync(join('public', RAY_ART.path, `${name}.png`)).toString('base64')}" x="${x}" y="${y}" width="${w}" height="${h}" opacity="${opacity}"/>`;
+  };
   const parts = [
-    ...['door', 'frame'].map((name) => drawn(name, px((def.door.cols[0] + def.door.cols[1] + 1) / 2), px(def.door.rows[1] + 1))),
+    ...(def.glass ?? []).flatMap(({ cols: [c0, c1], rows: [r0, r1] }) => {
+      const { glass, 'glass-top': top, 'glass-bottom': bottom } = RAY_GLASS.art, id = `glass-${c0}-${r0}`, middle = px((c0 + c1 + 1) / 2);
+      return [`<pattern id="${id}" x="${px(c0)}" y="${px(r0)}" width="${glass.w}" height="${glass.h}" patternUnits="userSpaceOnUse">${plain('glass', 0, 0)}</pattern><rect x="${px(c0)}" y="${px(r0)}" width="${px(c1 + 1 - c0)}" height="${px(r1 + 1 - r0)}" fill="url(#${id})"/>`,
+        plain('glass-top', middle - top.w / 2, px(r0) - RAY_GLASS.cover), plain('glass-bottom', middle - bottom.w / 2, px(r1 + 1) - bottom.h + RAY_GLASS.cover)];
+    }),
+    ...(def.lifts ?? []).flatMap(({ socket, col, row, up }) => [
+      `<path d="M${px(col + 1)} ${px(row)} V${px(row - up)}" stroke="#ffe066" stroke-width="6" stroke-dasharray="14 12"/>`,
+      plain('lift', px(col), px(row)), plain('lift-on', px(col), px(row - up), 0.5),
+      stood('socket', socket),
+    ]),
+    ...[def.door, def.entry].filter(Boolean).flatMap(({ cols: [c0, c1], rows: [, r1] }) => ['door', 'frame'].map((name) => drawn(name, px((c0 + c1 + 1) / 2), px(r1 + 1)))),
     ...(def.blocks ?? []).map(({ col, row }) => drawn('block', px(col + RAY_BLOCK.cols / 2), px(row + RAY_BLOCK.rows))),
     ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"'),
     stood('lamp', def.lamp), stood('lock', def.lock),
@@ -503,6 +517,7 @@ const place = async (input, col, row, bottom = false) => {
   comps.push({ input, left: Math.max(0, left), top: Math.max(0, top) });
 };
 for (const o of objects) {
+  if (level.crystalDoors && ['start', 'portal'].includes(o.type)) continue; // crystal doors instead, drawn with the rays
   if (GATE_PICTURES?.[o.type]) {
     await placeAt(GATE_PICTURES[o.type], o.col * TILE + TILE / 2, o.row);
     if (o.type === 'portal') for (const x of portalPosts(layout, o, gates.portal)) await placeAt(GATE_PICTURES.post, x, o.row);

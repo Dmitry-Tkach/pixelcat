@@ -10,6 +10,7 @@ import { MILL_ART } from './millArt.js';
 import { PTERO_KEYS } from './birds.js';
 import { HERO_JUMP } from './heroJump.js';
 import { AUTUMN_ART } from './autumnArt.js';
+import { CAVES_ART } from './cavesArt.js';
 
 export const ADVENTURE_LEVELS = [
   // A level's music: one of the game's composed tracks (data/music.js, at its bpm), or one of the
@@ -56,7 +57,12 @@ export const ADVENTURE_ART = {
   // The Autumn Forest (data/adventure/autumnArt.js): only its own pictures. It borrows the rest
   // from the Wood world (see adventureArtWorld).
   autumn: AUTUMN_ART,
+  caves: CAVES_ART, // the Crystal Cavern (data/adventure/cavesArt.js)
 };
+
+// The worlds the game has a level in: a player's game loads only their art (scenes/adventureLoading.js);
+// while developing, every world's, for the test levels.
+export const PLAYED_WORLDS = new Set(ADVENTURE_LEVELS.map((level) => level.world));
 
 // The world every other world borrows from: what a world has no picture of its own for is this
 // world's.

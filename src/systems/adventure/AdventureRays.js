@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { RAY, RAY_AIMS, RAY_BLOCK, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_GLASS, RAY_LIFT_GEM, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
 import { RayPuzzle } from './rayTrack.js';
@@ -17,7 +17,9 @@ const LINE = { w: 8, h: 32 }; // the soft line's picture, stretched to the light
 export class AdventureRays {
   // solids: the scene's solid blocks, which the closed door joins.
   // spend(round): uses up a round that hit a crystal.
-  constructor(scene, puzzles, { solids, spend }) {
+  // addLift(lift, image): makes a lift of a picture (AdventurePlatforms.addLift).
+  constructor(scene, puzzles, { solids, spend, addLift }) {
+    this.addLift = addLift;
     this.scene = scene;
     this.spend = spend;
     this.solids = solids;
@@ -72,16 +74,31 @@ export class AdventureRays {
     const door = this.picture('door', doorX, floor, depth.door);
     const doorOn = this.picture('door-on', doorX, floor, depth.door).setVisible(false);
     this.picture('frame', doorX, floor, depth.frame);
+    if (def.entry) this.buildEntry(def.entry);
     // What stops him is its cells, whatever size its picture is.
     const wide = (right - left + 1) * TILE, tall = (bottom - top + 1) * TILE;
     const barrier = scene.add.zone(doorX, floor - tall / 2, wide, tall);
     scene.physics.add.existing(barrier, true);
     this.solids.push(barrier);
+    const lifts = (def.lifts ?? []).map((lift) => {
+      const [socket, socketOn] = ['socket', 'socket-on'].map((name) => this.standing(name, lift.socket, depth.crystal));
+      AdventureRays.wake(socket, socketOn, false);
+      // The shine of the socket's crystal and the lift's, while they're lit.
+      const glows = [0, 1].map(() => scene.add.image((lift.socket.col + 0.5) * TILE, (lift.socket.row + 0.5) * TILE, rayKey('glow')).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.crystal + 0.01).setVisible(false));
+      return { socket, socketOn, glows, log: this.addLift(lift, scene.add.image(0, 0, rayKey('lift'))) };
+    });
+    for (const { cols, rows } of def.glass ?? []) {
+      const w = (cols[1] - cols[0] + 1) * TILE, h = (rows[1] - rows[0] + 1) * TILE;
+      const pane = scene.add.tileSprite(cols[0] * TILE, rows[0] * TILE, w, h, rayKey('glass')).setOrigin(0).setDepth(depth.stand);
+      ['glass-top', 'glass-bottom'].forEach((name, end) => scene.add.image((cols[0] + cols[1] + 1) / 2 * TILE, (end ? (rows[1] + 1) * TILE + RAY_GLASS.cover : rows[0] * TILE - RAY_GLASS.cover), rayKey(name)).setOrigin(0.5, end).setDepth(depth.stand + 0.01));
+      scene.physics.add.existing(pane, true);
+      this.solids.push(pane);
+    }
     // Its light: pieces made as they're needed, breathing together; and a glow where it ends.
     const light = { glow: [], core: [], tip: scene.add.image(0, 0, 'fx-dot').setTint(RAY_LOOK.colour).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.ray).setVisible(false) };
     const breath = { alpha: 1 };
     scene.tweens.add({ targets: breath, alpha: RAY_LOOK.pulse.from, duration: RAY_LOOK.pulse.ms, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lock: [lock, lockOn], door, doorOn, barrier, light, breath, drawn: null, touched: false };
+    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lifts, lock: [lock, lockOn], door, doorOn, barrier, light, breath, drawn: null, touched: false };
   }
 
   /** His claws strike an area ({ left, right, top, bottom }): any crystal in it turns. Whether one was there. */
@@ -118,9 +135,27 @@ export class AdventureRays {
         this.scene.effects.sparkle(made.crystals[i].x, made.crystals[i].y);
         if (made.touched) this.scene.audio.playSfx('pawPickup', 0.6); // not for the first light, as the level starts
       }
+      made.lifts.forEach((lift, i) => this.power(lift, made.puzzle.powered === i));
+      for (const { glows, log } of made.lifts) {
+        if (!log.lit) continue;
+        glows[1].setPosition(log.x + RAY_LIFT_GEM.x, log.y + RAY_LIFT_GEM.y);
+        for (const glow of glows) glow.setAlpha(made.breath.alpha);
+      }
       if (solved) this.open(made);
       this.drawLight(made);
     }
+  }
+
+  // The light comes into a lift's socket, or leaves it.
+  power({ socket, socketOn, glows, log }, lit) {
+    if (log.lit === lit) return;
+    log.lit = lit;
+    log.setTexture(rayKey(lit ? 'lift-on' : 'lift'));
+    AdventureRays.wake(socket, socketOn, lit);
+    for (const glow of glows) glow.setVisible(lit);
+    if (!lit) return;
+    this.scene.effects.sparkle(socket.x, socket.y - TILE * 1.5);
+    this.scene.audio.playSfx('pawPickup', 0.8);
   }
 
   takeShots(made, shots) {
@@ -142,12 +177,29 @@ export class AdventureRays {
     scene.effects.sparkle(lock[1].x, lock[1].y - RAY_LOOK.standUnder * TILE + TILE / 2);
     scene.audio.playSfx('cheer');
     barrier.body.enable = false;
-    const { width, height, y } = doorOn;
-    scene.tweens.add({
-      targets: doorOn, y: y - height, duration: RAY_LOOK.doorMs, ease: 'Sine.easeInOut',
-      onUpdate: () => { const risen = y - doorOn.y; doorOn.setCrop(0, risen, width, Math.max(0, height - risen)); },
-      onComplete: () => doorOn.setVisible(false),
-    });
+    this.slide(doorOn, 0, 1);
+  }
+
+  // A door's slab sliding between shut (0) and up in its frame (1).
+  slide(slab, from, to, delay = 0) {
+    const { width, height, y } = slab;
+    const at = { up: from };
+    const show = () => {
+      const risen = at.up * height;
+      slab.setY(y - risen).setCrop(0, risen, width, Math.max(0, height - risen)).setVisible(at.up < 1);
+    };
+    show();
+    this.scene.tweens.add({ targets: at, up: to, delay, duration: RAY_LOOK.doorMs, ease: 'Sine.easeInOut', onUpdate: show, onComplete: show });
+  }
+
+  // The door he came in by: open and lit as he comes, then shut, its light gone out.
+  buildEntry({ cols: [left, right], rows: [, bottom] }) {
+    const { scene } = this;
+    const x = ((left + right + 1) / 2) * TILE, floor = (bottom + 1) * TILE;
+    const { depth } = RAY_LOOK;
+    this.picture('frame', x, floor, depth.frame);
+    this.slide(this.picture('door', x, floor, depth.door), 1, 0, RAY_LOOK.entryMs);
+    scene.time.delayedCall(RAY_LOOK.entryMs, () => scene.audio.playSfx('creak'));
   }
 
   // The light along its track, placed again only when it has moved.

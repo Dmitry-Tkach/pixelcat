@@ -24,7 +24,6 @@ export function loadingProgress(share) {
   const bar = root.querySelector('.loading-bar');
   const inner = bar.clientWidth - 6; // the gold's room, inside its 3 px margins
   root.querySelector('.loading-fill').style.width = `${fill * inner}px`;
-  root.querySelector('.loading-cat').style.left = `${3 + fill * inner}px`;
   root.querySelector('.loading-words').textContent = words;
   root.setAttribute('aria-valuenow', String(percent));
 }

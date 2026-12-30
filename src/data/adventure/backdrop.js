@@ -42,6 +42,18 @@ export const BACKDROPS = {
     fog: { tint: 0xffe0c0, alpha: 0.35, height: 0.3, speed: 14, drift: 0.5, depth: -8 },
     front: null,
   },
+  // The Crystal Cavern: the owner's painted layers (images/levels/cristal-cave, prompts/crystal-cave/look 01 and
+  // 02): a wide misty cave with light falling in, and dark rocks, crystal trees and an old mine before it, which
+  // stand on the screen's bottom (rise 0). Faint, cold rays, as some are painted in, and violet mist.
+  caves: {
+    layers: [
+      { picture: 'layer-far', drift: 0.08, rise: 0.03, depth: -10 },
+      { picture: 'layer-middle', drift: 0.3, rise: 0, depth: -9 },
+    ],
+    rays: { tint: 0x9db8ff, alpha: 0.08, breatheMs: 6400, swayPx: 14, depth: -7 },
+    fog: { tint: 0x7f8cff, alpha: 0.22, height: 0.3, speed: 10, drift: 0.5, depth: -8 },
+    front: null,
+  },
 };
 
 // The share of the screen's height each layer is drawn taller than the screen, so it has room to

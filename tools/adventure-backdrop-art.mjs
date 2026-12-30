@@ -21,7 +21,10 @@ const ART_OUT = join(ROOT, 'public', 'assets', 'adventure');
 
 // The owner's layers by world: the file in images/levels/<world>, the name it's given in the world's
 // art (data/adventure/index.js lists them once they're in), and cropTop: the share of the picture
-// cut off its top first (the sky's big close-up leaves, which looked wrong on the slowest layer).
+// cut off its top first (the sky's big close-up leaves, which looked wrong on the slowest layer);
+// light: its brightness and saturation, changed to sit behind the level; mist: a colour ([r, g, b]) it's
+// faded towards, by `share`, as far things are; joins: its sides were drawn to meet,
+// so it's kept whole, with only a sliver blended (`seam`, a share of its width).
 const OWNER_LAYERS = {
   wood: {
     sky: { name: 'layer-sky', cropTop: 0.22 }, far: { name: 'layer-far' }, middle: { name: 'layer-middle' },
@@ -31,8 +34,14 @@ const OWNER_LAYERS = {
   // top cut off, and its big trees, standing on the picture's bottom (bottomFlush: the empty rows
   // drawn under them are cut off).
   autumn: { sky: { name: 'layer-sky', cropTop: 0.06 }, middle: { name: 'layer-middle', bottomFlush: true } },
+  // The Crystal Cavern (prompts/crystal-cave/look 01 and 02): the misty cave, and the rocks, crystal trees and old
+  // mine before it. Both darker and duller than drawn, so the puzzle's bright cyan light stands out over them.
+  caves: {
+    far: { name: 'layer-far', light: { brightness: 0.62, saturation: 0.8 }, joins: true, seam: 0.03 },
+    middle: { name: 'layer-middle', bottomFlush: true, light: { brightness: 0.6, saturation: 0.72 }, mist: { colour: [22, 62, 130], share: 0.42 }, joins: true, seam: 0.003 },
+  },
 };
-const SOURCE_FOLDER = { wood: 'forest', autumn: 'autumn' };
+const SOURCE_FOLDER = { wood: 'forest', autumn: 'autumn', caves: 'cristal-cave' };
 const FRONT_HEIGHT = 300; // the leaves in front, cut to the bottom of the picture, this tall
 const SEAM = 0.04; // the share of a picture's width blended across its join
 const JOIN_SEARCH = 0.22; // how far in from each side (a share of the width) the best join is looked for
@@ -181,7 +190,7 @@ async function bestJoin(input) {
 let made = 0;
 for (const [world, layers] of Object.entries(OWNER_LAYERS)) {
   mkdirSync(join(ART_OUT, world), { recursive: true });
-  for (const [file, { name, cropTop = 0, bottomFlush = false }] of Object.entries(layers)) {
+  for (const [file, { name, cropTop = 0, bottomFlush = false, light = null, mist = null, joins = false, seam = SEAM }] of Object.entries(layers)) {
     const source = join(LEVEL_ART, SOURCE_FOLDER[world], `${file}.png`);
     if (!existsSync(source)) continue;
     const front = file === 'foreground';
@@ -196,9 +205,13 @@ for (const [world, layers] of Object.entries(OWNER_LAYERS)) {
       const keep = Math.round(height * 0.4);
       picture = await sharp(picture).extract({ left: 0, top: height - keep, width, height: keep }).resize({ height: FRONT_HEIGHT }).png().toBuffer();
     }
-    picture = await bestJoin(await solidify(picture));
+    picture = await solidify(picture);
+    if (!joins) picture = await bestJoin(picture);
+    if (light) picture = await sharp(picture).modulate(light).png().toBuffer();
+    // Each colour, mixed with the mist's; how see-through it is stays.
+    if (mist) picture = await sharp(picture).linear([1, 1, 1, 1].map((one, c) => (c < 3 ? one - mist.share : one)), [...mist.colour.map((c) => c * mist.share), 0]).png().toBuffer();
     const { width } = await sharp(picture).metadata();
-    await sharp(await seamless(picture, Math.round(width * SEAM))).png({ compressionLevel: 9 }).toFile(join(ART_OUT, world, `${name}.png`));
+    await sharp(await seamless(picture, Math.round(width * seam))).png({ compressionLevel: 9 }).toFile(join(ART_OUT, world, `${name}.png`));
     made += 1;
   }
 }
