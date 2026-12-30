@@ -7,7 +7,7 @@ import { GOLEM, GOLEM_ART, MIRROR_ART, mirrorPictures } from '../src/data/advent
 import { RAY_LOOK, RAY_MIRROR } from '../src/data/adventure/rays.js';
 import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
 import { GolemBrain, golemFor } from '../src/systems/adventure/golemBrain.js';
-import { RayPuzzle, rayProblems, raySolutions } from '../src/systems/adventure/rayTrack.js';
+import { RayPuzzle, rayProblems, raySolutions, stopsRay, traceLight } from '../src/systems/adventure/rayTrack.js';
 import { checkAdventureLevel, TILE } from '../src/systems/adventureMap.js';
 import { adventureRoutes } from '../src/systems/adventureRoutes.js';
 import { GAME } from '../src/config/gameConfig.js';
@@ -170,7 +170,7 @@ describe('a dark mirror', () => {
     expect(told({})).toBe('');
     expect(told({}, { golem: undefined })).toMatch(/no golem to break them/);
     expect(told({ mirrors: [...def.mirrors, { col: 5, row: 13 }] })).toMatch(/mirror 4 isn't in the light's way/);
-    expect(told({ mirrors: [def.mirrors[0], def.mirrors[1], { col: 35, row: 12 }] })).toMatch(/mirror 3 must stand on the floor/);
+    expect(told({ mirrors: [def.mirrors[0], def.mirrors[1], { col: 44, row: 12 }] })).toMatch(/mirror 3 must stand on the floor/);
   });
 });
 
@@ -216,6 +216,18 @@ describe("the dark mirrors' test level", () => {
       expect(broken).toEqual([0, ...order]);
       expect(ms).toBeLessThan(45000);
     }
+  });
+
+  it('has its last lock beside the exit, and no aim that sends the light to the floor there without one', () => {
+    const { door, locks } = def;
+    expect(door.cols[0] - Math.max(...locks.map(({ col }) => col))).toBeLessThanOrEqual(3);
+    const [solution] = raySolutions(def, map);
+    def.crystals.forEach(({ aims }, i) => aims.forEach((_, aim) => {
+      const at = solution.map((a, n) => (n === i ? aim : a));
+      for (const { b, job } of traceLight(def, at, stopsRay(map), { cols: map[0].length, rows: map.length })) {
+        if (!job) expect(b.y > 10 && Math.abs(b.x - door.cols[0]) < 8, `crystal ${i + 1}, ${aims[aim]}`).toBe(false);
+      }
+    }));
   });
 
   it('shows the high crystals and the floor, wherever he is', () => {

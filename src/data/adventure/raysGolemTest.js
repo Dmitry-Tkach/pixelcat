@@ -5,13 +5,15 @@
 // The room is the same on both sides of S, the split crystal in its middle. The first mirror stands between the lamp and
 // S: the golem waits in it, and breaks out as Pix comes near, so its light goes on, and Pix has seen what he does. The other two
 // stand before the door's two locks, and Pix gets him to charge at each. S pointing up lights P and Q, on the ledges, at
-// once; each sends its half on along the roof to A or B, further out, and that one down to a lock on the floor. The golem hunts on
+// once; each sends its half on along the roof to A or B, further out. A sends it back down to the lock by the lamp, and B on
+// down to the lock beside the exit. No crystal can be aimed at the floor by the exit but B, at its lock: one that could, with
+// nothing there, had the owner trying to solve it that way (2026-12-30). The golem hunts on
 // all the while, angrier with each mirror, until both locks are lit: S is down on the floor with him, and up on
 // the ledges he shakes the roof down.
 // tests/adventure-golem.test.js plays him.
 import { mapBuilder } from './mapBuilder.js';
 
-const COLS = 49;
+const COLS = 57;
 const ROWS = 18;
 const FLOOR = 14; // the floor's surface row: Pix stands on row 13
 const STAND = FLOOR - 1;
@@ -21,8 +23,8 @@ const LEDGE = FLOOR - UP;
 const STEP = FLOOR - 4; // an island half way up to each, out of the golem's reach
 const ROOF = 2;
 const S = 24, P = S - UP, Q = S + UP, A = P - UP, B = Q + UP;
-const LOCKS = [P, Q]; // under P and Q
-const DOOR = { cols: [B + 3, B + 4], rows: [FLOOR - 3, STAND] };
+const LOCKS = [P, B + UP]; // the first under P, by the lamp; the second beside the exit, where the light should lead
+const DOOR = { cols: [LOCKS[1] + 3, LOCKS[1] + 4], rows: [FLOOR - 3, STAND] };
 const ENTRY = { cols: [2, 3], rows: DOOR.rows };
 
 const level = mapBuilder(COLS, ROWS)
@@ -58,7 +60,7 @@ export const RAYS_GOLEM_TEST = {
   // Scenery, all of it behind the light, and little of it: the golem needs to be seen.
   props: [
     { picture: 'pillar-back', col: 8, row: STAND, back: true },
-    { picture: 'mine-cart', col: 40, row: STAND, back: true },
+    { picture: 'mine-cart', col: 33, row: STAND, back: true },
     { picture: 'hang-stones', col: 12, row: ROOF + 1, hang: true, dy: -8 },
     { picture: 'hang-crystals', col: 36, row: ROOF + 1, hang: true, dy: -8 },
   ],
@@ -69,11 +71,11 @@ export const RAYS_GOLEM_TEST = {
     crystals: [
       { col: S, row: LIGHT, split: true, aims: ['right', 'down', 'left', 'up'] },
       { col: P, row: LEDGE - 2, aims: ['up', 'right', 'left'] },
-      { col: Q, row: LEDGE - 2, aims: ['up', 'downRight', 'right'] },
+      { col: Q, row: LEDGE - 2, aims: ['up', 'left', 'right'] },
       { col: A, row: LEDGE - 2, aims: ['up', 'right', 'downRight'] },
-      { col: B, row: LEDGE - 2, aims: ['up', 'left', 'down', 'downLeft'] },
+      { col: B, row: LEDGE - 2, aims: ['up', 'right', 'left', 'downRight'] },
     ],
-    mirrors: [{ col: S - 3, row: STAND }, { col: P - 4, row: STAND }, { col: Q + 3, row: STAND }],
+    mirrors: [{ col: S - 3, row: STAND }, { col: P - 4, row: STAND }, { col: B + 4, row: STAND }],
     locks: LOCKS.map((col) => ({ col, row: LIGHT })),
     door: DOOR,
     entry: ENTRY,
