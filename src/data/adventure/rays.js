@@ -23,6 +23,9 @@
 //                                      hanging from the roof. The lift waits at its floor until it's open: so it needs two
 //                                      lights at once to take him up
 //   glass: [{ cols: [from, to], rows: [from, to] }]  crystal glass: light goes through it, Pix doesn't
+//   mirrors: [{ col, row }]            dark mirrors: they stop the light (RAY_MIRROR cells, standing on row `row`'s floor,
+//                                      from column col), but not Pix, until the Stone Golem breaks them
+//                                      (data/adventure/golem.js): a level with any has him
 //   entry: { cols, rows }              a crystal door he has come in by: it slides shut behind him as the level
 //                                      starts. Only a picture: the rock behind it is what keeps him in
 // A level with these doors at both its ends says crystalDoors: true: it has no start gate and no portal (the
@@ -55,7 +58,7 @@ export const RAY_LIFT = { speed: 190, boardMs: 220, backMs: 900, raise: 2 };
 // and its bright middle's. pulse: how much its glow breathes, and how long a breath takes.
 export const RAY_LOOK = {
   standUnder: 2,
-  depth: { door: 2.5, frame: 2.55, stand: 2.5, ray: 2.6, crystal: 2.8 },
+  depth: { door: 2.5, frame: 2.55, stand: 2.5, ray: 2.6, mirror: 2.7, mirrorBroken: 2.5, crystal: 2.8 },
   colour: 0x5fe9ff, core: 0xffffff, width: { glow: 26, core: 6 },
   pulse: { from: 0.75, ms: 700 },
   doorMs: 1100,
@@ -63,6 +66,7 @@ export const RAY_LOOK = {
 };
 
 export const RAY_BLOCK = { cols: 2, rows: 2 };
+export const RAY_MIRROR = { cols: 2, rows: 5 };
 export const RAY_DOOR = { cols: 2, rows: 3 };
 
 // Its pictures: the owner's sheets (2026-12-27, and the lifts and their cups 2026-12-30), cut by tools/adventure-ray-art.mjs at the size they're

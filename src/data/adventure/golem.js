@@ -1,0 +1,77 @@
+// The Stone Golem and the dark mirrors, the Crystal Cavern's (the owner's art, 2026-12-30). A dark mirror stands in the
+// ray puzzle's way and stops its light (data/adventure/rays.js, `mirrors`); Pix can walk past it, but nothing he
+// has can break it. The golem can. He waits inside one of them, bursts out as Pix comes near, and hunts him along
+// the floor: he walks after him, stops to get ready, and charges straight on until he hits something. If that's a mirror, it
+// breaks for good and he's dizzy; if it's the room's end, he's dizzy for less long. With every mirror broken he falls apart.
+//
+// A level lists him as golem: { puzzle, mirror, cols: [from, to] }: the ray puzzle (by number) whose mirrors he breaks,
+// the one he waits in, and the columns of flat floor he keeps to.
+// Rules: systems/adventure/golemBrain.js. Shown by systems/adventure/AdventureGolem.js.
+
+const SHEETS = 'images/levels/cristal-cave/characters';
+
+// His pictures, cut by tools/adventure-golem-art.mjs into one atlas. sheets: the owner's files, and their cells. scale: his
+// size in the game, of what he was drawn. frame: a frame's size on the sheets (px), his feet's line `feet` down it.
+// anims: each one's frames, as [sheet, column, row]; fps; loop. by: what is kept in the frame's middle: his 'body' (head and
+// shoulders, so his legs swing under him), or the 'whole' drawing.
+export const GOLEM_ART = {
+  path: 'assets/adventure/caves/golem',
+  sheets: {
+    stand: { file: `${SHEETS}/golem/stone-golem.png`, cols: 4, rows: 2 },
+    walk: { file: `${SHEETS}/golem/golem-walk.png`, cols: 4, rows: 2 },
+    walk2: { file: `${SHEETS}/golem/golem-runs.png`, cols: 4, rows: 1 },
+    charge: { file: `${SHEETS}/golem/golem-charge.png`, cols: 4, rows: 2 },
+    end: { file: `${SHEETS}/golem/golem-end.png`, cols: 4, rows: 2 },
+  },
+  scale: 0.55,
+  frame: { w: 480, h: 450, feet: 436 },
+  anims: {
+    stand: { frames: [['stand', 0, 0], ['stand', 1, 0], ['stand', 2, 0], ['stand', 3, 0]], fps: 5, loop: true, by: 'body' },
+    // One leg's step from the first sheet, the other's from the second.
+    walk: { frames: [['walk', 0, 0], ['walk', 1, 0], ['walk', 2, 0], ['walk2', 0, 0], ['walk2', 1, 0], ['walk2', 2, 0], ['walk2', 3, 0]], fps: 8, loop: true, by: 'body' },
+    ready: { frames: [['charge', 0, 1], ['charge', 1, 1]], fps: 3, by: 'whole' },
+    charge: { frames: [['charge', 0, 0], ['charge', 1, 0], ['charge', 2, 0], ['charge', 3, 0]], fps: 12, loop: true, by: 'body' },
+    crash: { frames: [['charge', 2, 1]], fps: 1, by: 'whole' },
+    thrown: { frames: [['charge', 3, 1]], fps: 1, by: 'whole' },
+    dizzy: { frames: [['end', 0, 0], ['end', 1, 0], ['end', 2, 0], ['end', 3, 0]], fps: 5, loop: true, by: 'whole' },
+    punch: { frames: [['stand', 0, 1], ['stand', 1, 1], ['stand', 2, 1], ['stand', 3, 1]], fps: 6, by: 'whole' },
+    fall: { frames: [['end', 0, 1], ['end', 1, 1], ['end', 2, 1], ['end', 3, 1]], fps: 5, by: 'whole' },
+  },
+};
+export const GOLEM_KEY = 'adventure-golem';
+export const golemAnim = (name) => `${GOLEM_KEY}-${name}`;
+
+// The mirror's looks and its pieces of glass, from the owner's sheet, by the same tool. size: its picture's in the game
+// (px); scale: of what it was drawn. glass: its opening in the picture, where he shows, waiting. shards: how many pieces.
+// foot: how far over the floor the opening's bottom is.
+export const MIRROR_ART = {
+  file: `${SHEETS}/dark-mirror.png`, path: 'assets/adventure/caves/mirror', looks: ['whole', 'cracked', 'broken'],
+  scale: 0.5, size: { w: 184, h: 318 }, glass: { w: 84, h: 200 }, foot: 34, shards: 8,
+};
+export const mirrorKey = (name) => `adventure-mirror-${name}`;
+export const shardName = (n) => `shard-${n}`;
+/** Every picture of the mirror's, by name. */
+export const mirrorPictures = () => [...MIRROR_ART.looks, ...Array.from({ length: MIRROR_ART.shards }, (_, n) => shardName(n))];
+
+// How he behaves; times in ms, lengths in px, speeds in px a second.
+//   wakeWithin: he breaks out once Pix is this near, across. crackMs: how long his mirror cracks first. burstMs: his smash out.
+//   walk: his speed; ms: how long he walks after Pix before he gets ready to charge; near: he doesn't walk closer than this.
+//   level: Pix is on the floor with him, and worth charging at, with his feet less than this over it.
+//   readyMs: his warning before a charge: he won't turn any more. charge: faster than Pix runs, so he must jump over him,
+//   get up on a ledge, or have a mirror between them. crashMs, thrownMs: his hit, and thrown back from it.
+//   dizzyMs: after a mirror, and after the room's end. fallMs: how long he takes to fall apart. pileMs: then his stones fade.
+//   punch: when Pix is this near (within) in front of him: the whole of it (ms), when it hits (from, to), and how far (reach) and how
+//   high (up) it does. body: half his width and his height, where touching him hurts: low enough to jump over.
+export const GOLEM = {
+  wakeWithin: 400, crackMs: 900, burstMs: 650,
+  walk: { speed: 95, ms: 1500, near: 60 },
+  level: 130, readyMs: 800, charge: { speed: 560 }, crashMs: 200, thrownMs: 320,
+  dizzyMs: { mirror: 2600, wall: 1300 }, fallMs: 800, pileMs: 1600,
+  punch: { within: 135, ms: 1000, from: 334, to: 520, reach: 135, up: 130 },
+  body: { half: 58, height: 145 },
+  depth: { behindGlass: 2.72, him: 4 },
+};
+
+// How the glass flies off as a mirror breaks: each piece's speed out and up (px a second, from, to), its turning (radians a
+// second), its fall, and how long it lies before it fades.
+export const SHARDS = { out: [60, 420], up: [120, 560], turn: 9, gravity: 1500, lieMs: 900, fadeMs: 500, depth: 4.5 };

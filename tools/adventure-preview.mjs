@@ -48,16 +48,18 @@ import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { RAYS_SPLIT_TEST } from '../src/data/adventure/raysSplitTest.js';
-import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_GLASS, RAY_HATCH, RAY_LOOK, RAY_SPLIT, rayOrigin } from '../src/data/adventure/rays.js';
-import { byRayThings, rayLocks, raySolutions, stopsRay, traceLight } from '../src/systems/adventure/rayTrack.js';
+import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
+import { MIRROR_ART } from '../src/data/adventure/golem.js';
+import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_GLASS, RAY_HATCH, RAY_LOOK, RAY_MIRROR, RAY_SPLIT, rayOrigin } from '../src/data/adventure/rays.js';
+import { byRayThings, rayLocks, raySolutions, stopsRay, traceLight, withMirrors } from '../src/systems/adventure/rayTrack.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
@@ -424,7 +426,7 @@ for (const def of level.rays ?? []) {
   const stood = (name, { col, row }) => drawn(name, px(col + 0.5), px(row + RAY_LOOK.standUnder));
   const size = { cols, rows };
   const start = def.crystals.map((k) => k.start ?? 0);
-  const line = (at, style) => traceLight(def, at, stopsRay(level.map), size).map(({ a, b }) => `<path d="M${px(a.x)} ${px(a.y)} L${px(b.x)} ${px(b.y)}" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`).join('');
+  const line = (at, style, solid = stopsRay(level.map)) => traceLight(def, at, solid, size).map(({ a, b }) => `<path d="M${px(a.x)} ${px(a.y)} L${px(b.x)} ${px(b.y)}" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`).join('');
   const split = (x, y, degrees) => { // a split crystal, about its hub
     const w = Math.round(2 * RAY_SPLIT.half * RAY_ART.parts.crystal.scale), [ox, oy] = rayOrigin('split');
     return `<image href="data:image/png;base64,${readFileSync(join('public', RAY_ART.path, 'split.png')).toString('base64')}" transform="translate(${x} ${y}) rotate(${degrees})" x="${-ox * w}" y="${-oy * w}" width="${w}" height="${w}"/>`;
@@ -452,7 +454,8 @@ for (const def of level.rays ?? []) {
     ...(def.lifts ?? []).filter((lift) => lift.hatch).map(hatch),
     ...[def.door, def.entry].filter(Boolean).flatMap(({ cols: [c0, c1], rows: [, r1] }) => ['door', 'frame'].map((name) => drawn(name, px((c0 + c1 + 1) / 2), px(r1 + 1)))),
     ...(def.blocks ?? []).map(({ col, row }) => drawn('block', px(col + RAY_BLOCK.cols / 2), px(row + RAY_BLOCK.rows))),
-    ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"'),
+    ...(def.mirrors ?? []).map(({ col, row }) => `<image href="data:image/png;base64,${readFileSync(join('public', MIRROR_ART.path, 'whole.png')).toString('base64')}" x="${px(col + RAY_MIRROR.cols / 2) - MIRROR_ART.size.w / 2}" y="${px(row + 1) - MIRROR_ART.size.h}" width="${MIRROR_ART.size.w}" height="${MIRROR_ART.size.h}"/>`),
+    ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"', withMirrors(stopsRay(level.map), def)),
     stood('lamp', def.lamp), ...rayLocks(def).map((k) => stood('lock', k)),
     ...def.crystals.map((k, i) => {
       const { dc, dr } = RAY_AIMS[k.aims[start[i]]];

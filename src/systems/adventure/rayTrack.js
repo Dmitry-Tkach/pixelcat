@@ -1,4 +1,4 @@
-import { RAY, RAY_AIMS, RAY_BLOCK, RAY_DOOR, RAY_LIFT, RAY_LIFT_WIDTH, RAY_LOOK } from '../../data/adventure/rays.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_DOOR, RAY_LIFT, RAY_LIFT_WIDTH, RAY_LOOK, RAY_MIRROR } from '../../data/adventure/rays.js';
 
 // The crystal ray puzzle's rules (data/adventure/rays.js): where the light goes, what a hit does, and
 // what's wrong with a level's puzzles. Plain code, no Phaser, so tests can check it; the game shows it with
@@ -8,6 +8,12 @@ import { RAY, RAY_AIMS, RAY_BLOCK, RAY_DOOR, RAY_LIFT, RAY_LIFT_WIDTH, RAY_LOOK 
 const STOPS = new Set(['#', '=', '-', 'Y', 'Z', 'B', 'X', '?']);
 export const stopsRay = (map) => (c, r) => STOPS.has(map[r]?.[c]);
 
+// Whether a dark mirror stands in a cell, one of those still whole (their numbers; all, if left out).
+const mirrorHas = ({ col, row }, c, r) => c >= col && c < col + RAY_MIRROR.cols && r <= row && r > row - RAY_MIRROR.rows;
+export const withMirrors = (solid, { mirrors = [] }, whole = mirrors.keys()) => {
+  const standing = [...whole].map((i) => mirrors[i]);
+  return standing.length ? (c, r) => solid(c, r) || standing.some((mirror) => mirrorHas(mirror, c, r)) : solid;
+};
 const doorHas = (door, c, r) => c >= door.cols[0] && c <= door.cols[1] && r >= door.rows[0] && r <= door.rows[1];
 const middle = ({ col, row }) => ({ x: col + 0.5, y: row + 0.5 });
 
@@ -93,7 +99,9 @@ export class RayPuzzle {
     this.def = def;
     this.tile = tile;
     this.size = { cols: map[0].length, rows: map.length };
-    this.solid = stopsRay(map);
+    this.rock = stopsRay(map);
+    this.whole = new Set((def.mirrors ?? []).keys()); // the dark mirrors still whole
+    this.solid = withMirrors(this.rock, def, this.whole);
     this.crystals = def.crystals.map(({ start = 0 }) => ({ at: start, turnMs: 0, quietMs: 0 }));
     this.solved = false;
     this.moved = 0; // goes up each time the light has changed, for drawing it only then
@@ -116,6 +124,13 @@ export class RayPuzzle {
     }
     this.moved += 1;
     this.reach();
+  }
+
+  /** A dark mirror breaks: the light goes on through it. */
+  breakMirror(i) {
+    this.whole.delete(i);
+    this.solid = withMirrors(this.rock, this.def, this.whole);
+    this.retrace();
   }
 
   // Whether the light has run to the end of part n.
@@ -180,10 +195,13 @@ export class RayPuzzle {
   }
 }
 
-/** Every way to aim the crystals that solves a puzzle, each as a list of places in their aims. */
-export function raySolutions(def, map) {
+/**
+ * Every way to aim the crystals that solves a puzzle, each as a list of places in their aims. whole: the dark mirrors
+ * not broken yet, by number; none, if left out.
+ */
+export function raySolutions(def, map, whole = []) {
   const size = { cols: map[0].length, rows: map.length };
-  const solid = stopsRay(map);
+  const solid = withMirrors(stopsRay(map), def, whole);
   const ways = def.crystals.reduce((lists, { aims }) => lists.flatMap((list) => aims.map((_, i) => [...list, i])), [[]]);
   return ways.filter((at) => allLocked(def, litJobs(traceLight(def, at, solid, size))));
 }
@@ -205,7 +223,7 @@ export function stepLift(lift, { lit, ridden }, ms) {
 }
 
 /**
- * Plays a puzzle every way it can be played, turn by turn, to see what can happen in it.
+ * Plays a puzzle every way it can be played, turn by turn, to see what can happen in it, its dark mirrors broken.
  * claws(lift): the crystals (a Set of numbers) he can claw with no lift (null), or with lift number `lift` working.
  * From the floor he claws what's in reach there, or, while a lift's lit, rides it up; up there he claws what
  * only that lift takes him to, lit or not, and drops back down to the floor.
@@ -261,7 +279,7 @@ export function rayClawable({ crystals }, reached) {
 
 /** Whether a cell is where a puzzle's lamp, crystal or lock stands (or beside it), or one of its doors: nothing grows there. */
 export function byRayThings(rays, col, row) {
-  return rays.some(({ lamp, crystals, door, entry, lifts = [], ...def }) => doorHas(door, col, row) || (entry && doorHas(entry, col, row))
+  return rays.some(({ lamp, crystals, door, entry, lifts = [], mirrors = [], ...def }) => mirrors.some((k) => k.row === row && col >= k.col - 1 && col <= k.col + RAY_MIRROR.cols) || doorHas(door, col, row) || (entry && doorHas(entry, col, row))
     || lifts.some((lift) => row === lift.row && col >= lift.col && col < lift.col + (lift.width ?? RAY_LIFT_WIDTH))
     || [lamp, ...rayLocks(def), ...crystals, ...lifts.map((lift) => lift.socket)].some((k) => Math.abs(k.col - col) <= 1 && k.row + RAY_LOOK.standUnder - 1 === row));
 }
@@ -310,7 +328,15 @@ export function rayProblems(level) {
       for (let c = col; c < col + width; c++) for (let r = row - up - 2; r <= row; r++) if (solid(c, r) || map[r]?.[c] === undefined) errors.push(`${name}'s lift ${i + 1} runs into something at ${c}, ${r}`);
     });
     for (const { cols, rows } of def.glass ?? []) for (let c = cols[0]; c <= cols[1]; c++) for (let r = rows[0]; r <= rows[1]; r++) if (!empty(c, r)) errors.push(`${name}'s glass must be in empty cells`);
+    (def.mirrors ?? []).forEach(({ col, row }, i) => {
+      for (let c = col; c < col + RAY_MIRROR.cols; c++) {
+        for (let r = row; r > row - RAY_MIRROR.rows; r--) if (!empty(c, r)) errors.push(`${name}'s mirror ${i + 1} must be in empty cells`);
+        if (!solid(c, row + 1)) errors.push(`${name}'s mirror ${i + 1} must stand on the floor`);
+      }
+    });
+    if (def.mirrors?.length && level.golem?.puzzle !== n) errors.push(`${name} has dark mirrors, and no golem to break them`);
     if (errors.length > before) return;
+    (def.mirrors ?? []).forEach((_, i) => { if (raySolutions(def, map, [i]).length) errors.push(`${name}'s mirror ${i + 1} isn't in the light's way`); });
     const solutions = raySolutions(def, map);
     if (!solutions.length) errors.push(`${name} can't be solved`);
     if (solutions.some((at) => at.every((a, i) => a === (def.crystals[i].start ?? 0)))) errors.push(`${name} is solved from the start`);

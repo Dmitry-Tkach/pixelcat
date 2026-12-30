@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { RAY, RAY_AIMS, RAY_BLOCK, RAY_GLASS, RAY_HATCH, RAY_LIFT_GEM, RAY_LIFT_WIDTH, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_GLASS, RAY_HATCH, RAY_LIFT_GEM, RAY_LIFT_WIDTH, RAY_LOOK, RAY_MIRROR, rayKey, rayOrigin } from '../../data/adventure/rays.js';
+import { MIRROR_ART, mirrorKey } from '../../data/adventure/golem.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
 import { RayPuzzle, rayLocks } from './rayTrack.js';
@@ -94,11 +95,24 @@ export class AdventureRays {
       scene.physics.add.existing(pane, true);
       this.solids.push(pane);
     }
+    const mirrors = (def.mirrors ?? []).map(({ col, row }) => scene.add.image((col + RAY_MIRROR.cols / 2) * TILE, (row + 1) * TILE, mirrorKey(MIRROR_ART.looks[0])).setOrigin(0.5, 1).setDepth(depth.mirror));
     // Its light: pieces made as they're needed, breathing together; and a glow at each end.
     const light = { glow: [], core: [], tips: [] };
     const breath = { alpha: 1 };
     scene.tweens.add({ targets: breath, alpha: RAY_LOOK.pulse.from, duration: RAY_LOOK.pulse.ms, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lifts, locks, door, doorOn, barrier, light, breath, drawn: null, touched: false };
+    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lifts, locks, mirrors, door, doorOn, barrier, light, breath, drawn: null, touched: false };
+  }
+
+  // Dark mirror i of a puzzle (by number) cracks; or breaks: only its frame's left, and the light goes on in front of it.
+  crackMirror(puzzle, i) {
+    this.puzzles[puzzle].mirrors[i].setTexture(mirrorKey('cracked'));
+  }
+
+  breakMirror(puzzle, i) {
+    const made = this.puzzles[puzzle];
+    made.mirrors[i].setTexture(mirrorKey('broken')).setDepth(RAY_LOOK.depth.mirrorBroken);
+    made.touched = true; // its light is heard from now on
+    made.puzzle.breakMirror(i);
   }
 
   // The shine of a lit crystal, unlit to start.
