@@ -12,3 +12,4 @@ export const TILE_VARIANTS = {
   [TILES.groundTop]: [13, 14],
 };
 export const TILE_STRIP_LENGTH = 18; // the ten plain tiles, the five variants, and the three undersides
+export const CAVE_STRIP_LENGTH = TILE_STRIP_LENGTH + 4; // and, in a cave world, the four inside corners

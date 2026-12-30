@@ -43,6 +43,12 @@ export const TILES = {
   underLeft: 15,
   under: 16,
   underRight: 17,
+  // A cave's inside corners (level.cave only: only the cave worlds' strips have them): earth with rock on all four
+  // sides, but open air past one corner, where a wall meets the roof (roofLeft: the wall is on the left) or the floor.
+  roofLeft: 18,
+  roofRight: 19,
+  floorLeft: 20,
+  floorRight: 21,
 };
 // Tiles the cat lands on from above but passes through from below and from the sides.
 export const ONE_WAY = new Set([TILES.ledgeLeft, TILES.ledge, TILES.ledgeRight, TILES.bridge]);
@@ -71,6 +77,7 @@ export const OBJECTS = {
   B: 'box',
   X: 'stone',
   '^': 'spike',
+  W: 'roof-spike', // hanging from the roof over its cell: only a world with roof spikes has them (data/adventure/spikes.js)
 };
 // Enemies, by kind (see data/adventure/enemies.js). Each walks to and fro on what it stands on.
 export const ENEMY_LETTERS = {
@@ -80,6 +87,8 @@ export const ENEMY_LETTERS = {
   P: 'pumpkin', // the Autumn world's walker you stomp
   V: 'boar', // the Autumn world's spiky one, that charges
   M: 'mole', // the Autumn world's mole miner: pops out of the ground
+  L: 'lizard', // the Crystal Cavern's: sharp crystals on its back, and it charges
+  i: 'mimic', // the Crystal Cavern's: a treasure chest, till he comes near
   Q: 'crab', // the Autumn world's river crab: scuttles on the banks and the riverbed, snaps its claw
 };
 // Gunners, by kind (see data/adventure/gunners.js). Each stands where it is and shoots at the cat.
@@ -166,6 +175,13 @@ export function readAdventureMap(map, { cave = false } = {}) {
           tile = open(-1) && !open(1) ? TILES.underLeft : open(1) && !open(-1) ? TILES.underRight : TILES.under;
         } else {
           tile = open(-1) && !open(1) ? TILES.soilLeft : open(1) && !open(-1) ? TILES.soilRight : TILES.soil;
+          if (cave && tile === TILES.soil && !open(-1) && !open(1)) {
+            const air = (dc, dr) => !groundLike(c + dc, r + dr);
+            if (air(1, 1)) tile = TILES.roofLeft;
+            else if (air(-1, 1)) tile = TILES.roofRight;
+            else if (air(1, -1)) tile = TILES.floorLeft;
+            else if (air(-1, -1)) tile = TILES.floorRight;
+          }
         }
       } else if (islandAt(c, r)) {
         const left = islandAt(c - 1, r);

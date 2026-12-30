@@ -3,7 +3,8 @@
 // and see-through at their edges, and the sky showed through between them and the cave. A ground
 // cell that also borders the open air outside (the outside of a hill) is left alone, so the wall
 // never shows outside, unless `atMouths` (caveShades, which fades the wall out towards the air
-// there). Given as runs along each row, so each is drawn as one strip. Plain code.
+// there). A cave shut by doors (`shut: true`: a crystal door's tunnel) has no mouth: its wall stops at the doors,
+// solid, and doesn't show in the rock's edge outside them. Given as runs along each row, so each is drawn as one strip. Plain code.
 const NEIGHBOURS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const SOLID = new Set(['#', 'Z', 'Y']);
 // A cell the cave is closed by: ground, cracked floor, a trapdoor (Y), and a ladder's top in a
@@ -52,13 +53,15 @@ export function caveShades(map, caves = []) {
   const rows = map.length, cols = map[0].length;
   const key = (c, r) => `${c},${r}`;
   const wall = new Set();
+  const open = caves.filter(({ shut }) => !shut), shut = caves.filter((cave) => cave.shut);
   // The ground round a mouth too: its wavy edge would show the sky in a box, the cave faded beside it.
-  for (const { row, from, to } of caveRuns(map, caves, { atMouths: true })) for (let c = from; c <= to; c++) wall.add(key(c, row));
+  for (const { row, from, to } of [...caveRuns(map, open, { atMouths: true }), ...caveRuns(map, shut)]) for (let c = from; c <= to; c++) wall.add(key(c, row));
   const cave = new Set();
   for (const { cols: [c0, c1], rows: [r0, r1] } of caves) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cave.add(key(c, r));
   const outside = (c, r) => c >= 0 && c < cols && r >= 0 && r < rows && !closed(map, c, r) && !cave.has(key(c, r));
   // The air at a mouth: open air beside the cave itself (not the sky over the hill it's in).
-  const mouth = (c, r) => outside(c, r) && NEIGHBOURS.some(([dc, dr]) => cave.has(key(c + dc, r + dr)));
+  const inOpen = (c, r) => open.some(({ cols: [c0, c1], rows: [r0, r1] }) => c >= c0 && c <= c1 && r >= r0 && r <= r1);
+  const mouth = (c, r) => outside(c, r) && NEIGHBOURS.some(([dc, dr]) => inOpen(c + dc, r + dr));
   // How many cells each wall cell is from a mouth's air (4 ways), or Infinity.
   const dist = new Map();
   let edge = [];

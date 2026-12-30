@@ -17,6 +17,8 @@ const PAD_X = 34;
 const PAD_Y = 16;
 // How long it takes to fade away (ms), once its time is up.
 const FADE_MS = 400;
+// And how long the level's first message takes, sent away as the player starts to play: at once, nearly.
+const DISMISS_MS = 120;
 
 /** The box's size (px) for words `width` by `height` px: the words plus the room round them. */
 export function hintBoxSize(width, height) {
@@ -49,11 +51,32 @@ export class AdventureHintBox {
 
   /** Shows `text` for `ms`, then fades it away. */
   show(text, ms) {
+    this.opening = false;
     this.words.setText(text);
     this.draw();
     this.scene.tweens.killTweensOf(this.group);
     this.group.setAlpha(1);
     this.scene.tweens.add({ targets: this.group, alpha: 0, delay: ms, duration: FADE_MS });
+  }
+
+  /**
+   * Shows the level's first message: for `ms`, or until the player's first key or click, whichever is sooner, so
+   * it's never there while he plays (the owner's wish, 2026-12-30: it distracts).
+   */
+  showOpening(text, ms) {
+    this.show(text, ms);
+    this.opening = true;
+    const { input } = this.scene;
+    input.keyboard.once('keydown', () => this.dismissOpening());
+    input.once('pointerdown', () => this.dismissOpening());
+  }
+
+  // Sends the first message away, unless another message has taken its place.
+  dismissOpening() {
+    if (!this.opening) return;
+    this.opening = false;
+    this.scene.tweens.killTweensOf(this.group);
+    this.scene.tweens.add({ targets: this.group, alpha: 0, duration: DISMISS_MS });
   }
 
   /** Keeps it in the middle near the bottom of a screen `screenWidth` by `screenHeight` px, as the window changes size. */

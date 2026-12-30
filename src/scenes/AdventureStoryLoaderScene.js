@@ -7,6 +7,7 @@ import { loadFiles, manifestKey, storyFiles, storyLayerFiles } from '../systems/
 // belongs to one, and a story scene's own loader stops with it. storyLoader(scene) gives it.
 
 const KEY = 'AdventureStoryLoader';
+const STORY_KEYS = /^(story|book)-/; // its pictures' names (systems/adventure/storyFiles.js)
 const PARALLEL = 4; // files at once: few, so what's playing stays smooth
 
 export class AdventureStoryLoaderScene extends Phaser.Scene {
@@ -26,6 +27,7 @@ export class AdventureStoryLoaderScene extends Phaser.Scene {
 
   /** Loads these shots next, in this order, before any asked for earlier. */
   prepare(ids) {
+    this.letGo = false;
     const wanted = ids.filter((id) => !this.loaded.has(id) && id !== this.busy);
     this.queue = [...wanted, ...this.queue.filter((id) => !wanted.includes(id))];
     this.next();
@@ -35,6 +37,14 @@ export class AdventureStoryLoaderScene extends Phaser.Scene {
   finish() {
     this.queue = [];
     this.waiting = [];
+  }
+
+  /** A level opens: the story's pictures are let go, as a phone's memory is small. They load again when it's played again. */
+  free() {
+    this.finish();
+    this.letGo = true; // the shot still loading, if any, goes as it's done
+    for (const key of this.textures.getTextureKeys()) if (STORY_KEYS.test(key)) this.textures.remove(key);
+    this.loaded.clear();
   }
 
   isReady(id) {
@@ -66,6 +76,7 @@ export class AdventureStoryLoaderScene extends Phaser.Scene {
   // Loaded. (A file that failed is tried again by the shot's own scene.)
   done(id) {
     this.busy = null;
+    if (this.letGo) return this.free();
     this.loaded.add(id);
     const ready = this.waiting.filter((w) => w.id === id);
     this.waiting = this.waiting.filter((w) => w.id !== id);
@@ -73,6 +84,9 @@ export class AdventureStoryLoaderScene extends Phaser.Scene {
     this.next();
   }
 }
+
+/** As a level opens: the story's pictures, if any, are let go. */
+export const freeStory = (scene) => scene.scene.get(KEY)?.free();
 
 /** The story's loader, started if it isn't yet, from any scene. */
 export function storyLoader(scene) {

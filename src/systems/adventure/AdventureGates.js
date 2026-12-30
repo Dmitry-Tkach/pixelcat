@@ -154,7 +154,7 @@ export class AdventureGates {
   enter(cat) {
     const p = this.gates.portal, swirl = this.portalSwirl;
     const { tweens } = this.scene;
-    if (!swirl) { // no portal (level.crystalDoors): he goes off into the dark
+    if (!swirl) { // no portal (level.crystalDoors): he goes off into the dark of the open door
       tweens.add({ targets: cat, alpha: 0, duration: p.enterMs });
       return;
     }

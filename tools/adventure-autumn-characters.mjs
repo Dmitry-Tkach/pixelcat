@@ -6,6 +6,7 @@
 //     public/assets/adventure/gunners, and its acorn, the Autumn world's 'acorn';
 //   owl.png: the owl, a look of the flying enemy (data/adventure/birds.js, PTERO_FRAMES), as the
 //     Autumn world's owl-<frame> pictures.
+//   crystal-lizard.png (images/levels/cristal-cave/characters): the Crystal Cavern's walking enemy, cut the same way.
 // Each sheet is a grid of square cells with a real transparent background. In each cell, stray bits
 // touching its edge (the next frame's dust, an acorn over the line) and tiny specks are cleared, and
 // the character is moved so its main shape is in the middle across: ChatGPT drifts the drawing
@@ -109,6 +110,14 @@ function centre(pixels, size) {
   return moved;
 }
 
+// Moves the drawing `down` px (up, if it's less than 0), onto the line the character's feet are on.
+function lower({ size, pixels }, down) {
+  const moved = Buffer.alloc(pixels.length), row = size * 4;
+  if (down >= 0) pixels.copy(moved, down * row, 0, (size - down) * row);
+  else pixels.copy(moved, 0, -down * row);
+  return { size, pixels: moved };
+}
+
 const png = (cell) => sharp(cell.pixels, { raw: { width: cell.size, height: cell.size, channels: 4 } });
 
 // A character's animations as a Phaser atlas: each anim's frames from its row of the sheet (from
@@ -116,8 +125,11 @@ const png = (cell) => sharp(cell.pixels, { raw: { width: cell.size, height: cell
 async function sheetAtlas(outDir, kind, info, layout) {
   const { sheet, crop, anims } = info;
   const all = await cells(join(ROOT, sheet.file), sheet.cols, sheet.rows);
-  const frames = Object.entries(anims).flatMap(([anim, { row, from = 0, count }]) =>
-    Array.from({ length: count }, (_, i) => ({ name: `${anim}-${i}`, cell: all.find((c) => c.row === row && c.col === from + i) })));
+  const frames = Object.entries(anims).flatMap(([anim, { row, from = 0, count, feetAt }]) =>
+    Array.from({ length: count }, (_, i) => {
+      const cell = all.find((c) => c.row === row && c.col === from + i);
+      return { name: `${anim}-${i}`, cell: feetAt ? lower(cell, info.feet - feetAt[i]) : cell };
+    }));
   const { frameW: w, frameH: h } = layout;
   const rows = Math.ceil(frames.length / ATLAS_COLUMNS);
   const atlas = { frames: {}, meta: { image: `${kind}.png`, size: { w: w * Math.min(ATLAS_COLUMNS, frames.length), h: h * rows }, scale: '1' } };
@@ -171,4 +183,4 @@ if (existsSync(join(ROOT, OWL_SHEET.file))) {
   if (REVIEW) await reviewSheet('owl', all, 6, 3);
   made += 1;
 }
-console.log(`Autumn characters: ${made} sheets cut`);
+console.log(`Autumn and cave characters: ${made} sheets cut`);

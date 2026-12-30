@@ -10,14 +10,14 @@ const TILE = 64;
 // cell (a picture wider than its cell overlaps its neighbours' without hurting them).
 describe('spikes', () => {
   it.each(Object.keys(SPIKES))('%s: its hit box matches its pictures', async (world) => {
-    const { pictures, hit } = SPIKES[world];
-    for (const picture of pictures) {
+    const { roof } = SPIKES[world];
+    for (const { picture, hit, hangs } of [SPIKES[world], ...(roof ? [{ ...roof, hangs: true }] : [])].flatMap((s) => s.pictures.map((name) => ({ picture: name, hit: s.hit, hangs: s.hangs })))) {
       const { data, info } = await sharp(`public/assets/adventure/${adventureArtWorld(world, picture)}/${picture}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-      let top = info.height, left = info.width, right = -1;
+      let top = info.height, bottom = -1, left = info.width, right = -1;
       for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
-        if (data[(y * info.width + x) * 4 + 3] > 128) { top = Math.min(top, y); left = Math.min(left, x); right = Math.max(right, x); }
+        if (data[(y * info.width + x) * 4 + 3] > 128) { top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x); }
       }
-      const drawnH = info.height - top, inCell = Math.min(right - left + 1, TILE);
+      const drawnH = hangs ? bottom + 1 : info.height - top, inCell = Math.min(right - left + 1, TILE);
       expect(hit.h, `${world} ${picture}`).toBeGreaterThanOrEqual(drawnH * 0.65);
       expect(hit.h, `${world} ${picture}`).toBeLessThanOrEqual(drawnH);
       expect(hit.w, `${world} ${picture}`).toBeGreaterThanOrEqual(inCell * 0.8);

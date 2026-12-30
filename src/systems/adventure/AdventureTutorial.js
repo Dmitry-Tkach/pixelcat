@@ -56,7 +56,7 @@ export class AdventureTutorial {
     const cat = scene.cat;
     let enemyNear = Infinity;
     for (const enemy of scene.enemies.getChildren()) {
-      if (!enemy.active || enemy.dead) continue;
+      if (!enemy.active || enemy.dead || enemy.disguised) continue;
       enemyNear = Math.min(enemyNear, Math.hypot(enemy.x - cat.x, enemy.y - cat.y) / TILE);
     }
     return {
@@ -80,7 +80,12 @@ export class AdventureTutorial {
     this.tip = tip;
     this.shown.add(tip.id);
     this.leftMs = TUTORIAL.showMs;
-    scene.say('sidi', scene.sidi.sprite, tip.say, TUTORIAL.showMs * 0.6);
+    const byTouch = scene.touch.on;
+    scene.say('sidi', scene.sidi.sprite, byTouch ? tip.touch.say : tip.say, TUTORIAL.showMs * 0.6);
+    if (byTouch) { // the button itself glows, under his thumb
+      scene.touch.glow(tip.touch.buttons);
+      return;
+    }
     this.keys = this.drawKeys(tip);
     this.follow();
     this.keys.setScale(0.5).setAlpha(0);
@@ -93,6 +98,11 @@ export class AdventureTutorial {
     if (this.tip && usesTip(this.tip, code)) this.end(true);
   }
 
+  // The same by touch: one of its buttons.
+  touched(button) {
+    if (this.tip?.touch.buttons.includes(button)) this.end(true);
+  }
+
   // The tip goes: learned (a pop, bigger), or its time up (a fade).
   end(learned) {
     const { scene, tip, keys } = this;
@@ -100,6 +110,8 @@ export class AdventureTutorial {
     this.tip = null;
     this.keys = null;
     this.waitMs = TUTORIAL.gapMs;
+    scene.touch.glow();
+    if (!keys) return;
     scene.tweens.killTweensOf(keys);
     scene.tweens.add({
       targets: keys, alpha: 0, scale: learned ? POP.learnedScale : 0.8, duration: POP.outMs,
@@ -109,6 +121,7 @@ export class AdventureTutorial {
 
   // The keys over Pix's head, where the camera shows him now.
   follow() {
+    if (!this.keys) return;
     const cam = this.scene.cameras.main;
     const cat = this.scene.cat;
     const head = toScreen({ x: cat.body.center.x, y: cat.body.top }, cam.worldView, cam.zoom);

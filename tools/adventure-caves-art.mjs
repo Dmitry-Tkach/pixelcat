@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CRYSTAL_THORNS } from '../src/data/adventure/spikes.js';
 import { readSheet } from './sheetPieces.mjs';
 import { buildTileStrip, shrinkPieces, soilVariants } from './adventureTileArt.mjs';
 
@@ -43,7 +44,7 @@ const SOIL = { pebble: '#2f3c7c', shine: '#4c5cae', dark: '#161d44', root: '#182
 
 mkdirSync(OUT, { recursive: true });
 await shrinkPieces(CAVES, OUT, STANDS);
-await buildTileStrip(OUT, soilVariants(SOIL));
+await buildTileStrip(OUT, soilVariants(SOIL), { corners: true });
 
 const save = (name, input) => sharp(input).png({ compressionLevel: 9 }).toFile(join(OUT, `${name}.png`));
 
@@ -93,6 +94,18 @@ for (const [name, from, scale, shine] of DECORATIONS) {
   const small = await sharp(await sharp(pixels, { raw: { width: w, height: h, channels: 4 } }).trim({ background: '#0000', threshold: 0 }).png().toBuffer())
     .resize({ width: Math.round(w * scale) }).modulate(SHEET_LIGHT).png().toBuffer();
   await save(name, shine ? await withShine(small, shine) : small);
+}
+
+// ----- The owner's crystal thorns (data/adventure/spikes.js) -----
+
+// Bright as drawn: they're a danger. Their rocks' uneven foot (or, hanging, top) is cut level, to sit on the ground.
+const THORNS = join(ROOT, 'images', 'levels', 'cristal-cave', 'traps', 'crystal-thorns.png');
+const THORN_SCALE = 0.295, THORN_LEVEL = 9;
+const thorns = await readSheet(THORNS, [CRYSTAL_THORNS.pictures, CRYSTAL_THORNS.roof.pictures]);
+for (const [name, { pixels, w, h }] of Object.entries(thorns)) {
+  const { data, info } = await sharp(pixels, { raw: { width: w, height: h, channels: 4 } }).trim({ background: '#0000', threshold: 0 }).png().toBuffer({ resolveWithObject: true });
+  const level = await sharp(data).extract({ left: 0, top: CRYSTAL_THORNS.roof.pictures.includes(name) ? THORN_LEVEL : 0, width: info.width, height: info.height - THORN_LEVEL }).png().toBuffer();
+  await save(name, await sharp(level).resize({ width: Math.round(info.width * THORN_SCALE) }).png().toBuffer());
 }
 
 // The scenery that stands behind the level: the same, darker, so it stays back and the ray shows over it.

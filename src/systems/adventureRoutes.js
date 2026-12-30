@@ -15,6 +15,8 @@
 //   walk a drawbridge, once it's down (systems/adventure/drawbridges.js);
 //   bounce off a mushroom or an angry mushroom (data/adventure/traps.js), much higher than a jump
 //   (see mushroomReach);
+//   be thrown up by a flat crystal shooting out of the floor (data/adventure/eruption.js), as a mushroom's bounce;
+//   go through a cracked wall (data/adventure/geode.js) once he can get to a mine that breaks it;
 //   pools (systems/adventure/pools.js): their water costs a heart, as a gap's does, so he never
 //   stands or lands in it; a floating bridge on one (floats) is a floor at its surface. In a pool
 //   that says { swim: true }, he swims: he moves to any water cell next to him, climbs out onto a
@@ -34,6 +36,7 @@
 // Enemies and gunners don't block him: he can always knock them out or get past them.
 import { MOVEMENT } from '../config/gameConfig.js';
 import { TRAPS } from '../data/adventure/traps.js';
+import { ERUPTION } from '../data/adventure/eruption.js';
 import { TILE, moverCells, readAdventureMap } from './adventureMap.js';
 import { guardianSolid } from './adventure/trapLogic.js';
 import { wheelCells } from './adventure/wheels.js';
@@ -44,6 +47,7 @@ import { SWIM_REACH } from '../data/adventure/swim.js';
 import { HANG } from '../data/adventure/ropes.js';
 import { hangCells, hopUpCells, ropeObstacles, ropeSpan, slideWay } from './adventure/ropes.js';
 import { swingFeetCells, swingOf } from './adventure/swings.js';
+import { minesFor, wallCells } from './adventure/geodeLogic.js';
 import { playRays, rayClawable, rayDoorCells, rayGlassCells } from './adventure/rayTrack.js';
 import { RAY_LIFT_WIDTH } from '../data/adventure/rays.js';
 import { PAWS_FRAME, ROPE_GRIP } from '../data/adventure/heroes.js';
@@ -77,6 +81,12 @@ export function mushroomReach(world, kind = 'mushroom') {
   const px = capHeight(mushroom, kind) + (mushroom.bounce ** 2 + AIR_JUMP_VELOCITY ** 2) / (2 * GRAVITY);
   return { up: Math.floor((px * SAFE_SHARE) / TILE), across: MUSHROOM_ACROSS };
 }
+// The same, off a flat crystal: it throws him from the floor, as it starts to come up.
+export function flatCrystalReach() {
+  const { GRAVITY, AIR_JUMP_VELOCITY } = MOVEMENT;
+  const px = (ERUPTION.flat.throwUp ** 2 + AIR_JUMP_VELOCITY ** 2) / (2 * GRAVITY);
+  return { up: Math.floor((px * SAFE_SHARE) / TILE), across: MUSHROOM_ACROSS };
+}
 
 const SOLID_OBJECTS = new Set(['box', 'stone', 'bonus']);
 const PICKUPS = new Set(['coin', 'gem', 'heart', 'weapon', 'ammo-standard', 'ammo-explosive', 'ammo-laser', 'ammo-freeze', 'ammo-fire', 'key', 'chest', 'silver-key', 'silver-chest', 'checkpoint']);
@@ -86,6 +96,18 @@ const PICKUPS = new Set(['coin', 'gem', 'heart', 'weapon', 'ammo-standard', 'amm
 // stage: the water stage to check at (its pools' surfaces); left out, it's worked out from the levers
 // he reaches, stage by stage. The result's `stage` is the one it ended at.
 export function adventureRoutes(level, options = {}) {
+  // Cracked walls: shut until he can get to a mine that breaks them, which may open the way to the next.
+  let walls = level.crackedWalls ?? [];
+  for (;;) {
+    const result = rayRoutes(level, { ...options, closed: [...(options.closed ?? []), ...walls.map(wallCells)] });
+    const still = walls.filter((wall) => !minesFor(level, wall).some(({ col, row }) => result.nearReached(col, row, 1)));
+    if (still.length === walls.length) return result;
+    walls = still;
+  }
+}
+
+// The same, its cracked walls as they are.
+function rayRoutes(level, options) {
   // Ray puzzles' doors: shut until he can claw all their crystals, which may open the way to the next.
   let shut = level.rays ?? [];
   const glass = shut.flatMap(rayGlassCells);
@@ -144,6 +166,7 @@ function routesAt(level, { closed = [], bridgesUp = false, lifts = [] }, stage) 
       for (let r = Math.floor(top / TILE); r <= Math.floor((bottom - 1) / TILE); r++) blocks.add(key(c, r));
     }
   }
+  // (Spikes on a roof don't stop him: he walks under them.)
   const spikes = new Set(objects.filter((o) => o.type === 'spike').map((o) => key(o.col, o.row)));
   const isClosed = (c, r) => closed.some(({ cols: [c0, c1], rows: [r0, r1] }) => c >= c0 && c <= c1 && r >= r0 && r <= r1);
   // Sidi's help (systems/adventure/sidiPlan.js): the trees she fells, and the ladders she drops.
@@ -171,6 +194,7 @@ function routesAt(level, { closed = [], bridgesUp = false, lifts = [] }, stage) 
   // Each mushroom's cell, and how far its bounce takes him.
   const bounces = new Map((level.traps ?? []).filter((t) => BOUNCE_KINDS.includes(t.kind))
     .map((t) => [key(t.col, t.row), mushroomReach(level.world, t.kind)]));
+  for (const { row, patches } of level.eruptions ?? []) for (const { col, kind } of patches) if (kind === 'flat') bounces.set(key(col, row), flatCrystalReach());
   // Pools' water, at this stage: he swims in a pool that says so; any other's costs a heart (water
   // he can't stand in or land in, as a gap's). A floating bridge (floats) rides its pool's surface:
   // he stands on it, a row over the surface, at this stage's height.

@@ -12,6 +12,7 @@ import { SIDI_ART } from './sidiStandIns.js';
 // enemy (a stunned one stays still), and isStunned(enemy) when one touches Pix (it can't hurt him).
 const HUD_COLORS = { empty: 0x1e2a4a, fill: 0xe0752d, full: 0xffd23a, border: 0xffffff };
 const HUD_DEPTH = 100;
+const ICON_SCALE = 0.8;
 const FULL_PULSE = { scale: 1.12, ms: 450 };
 const BLAST_LOOK = { scale: 0.7, depth: 7, shakeMs: 160, shake: 0.004 };
 const STUN_DEPTH = 8;
@@ -61,8 +62,9 @@ export class AdventureSidiBombs {
   buildHud() {
     const { hud } = SIDI_BOMB;
     const fixed = (o) => o.setScrollFactor(0).setDepth(HUD_DEPTH);
-    this.icon = fixed(this.scene.add.image(hud.x, hud.y, SIDI_ART.bomb)).setScale(0.8);
-    this.bar = fixed(this.scene.add.graphics());
+    this.corner = this.scene.hudCorner; // where the hearts are too (ui/hudCorner.js)
+    this.icon = this.corner.add(fixed(this.scene.add.image(hud.x, hud.y, SIDI_ART.bomb)).setScale(ICON_SCALE));
+    this.bar = this.corner.add(fixed(this.scene.add.graphics()));
     this.drawHud();
   }
 
@@ -80,8 +82,9 @@ export class AdventureSidiBombs {
     }
     g.lineStyle(2, HUD_COLORS.border, 0.9).strokeRect(left - 2, top - 2, coins * (hud.segment + hud.gap) + 2, hud.height + 4);
     this.pulse?.stop();
-    this.icon.setScale(0.8);
-    if (this.full) this.pulse = this.scene.tweens.add({ targets: this.icon, scale: 0.8 * FULL_PULSE.scale, duration: FULL_PULSE.ms, yoyo: true, repeat: -1 });
+    const size = ICON_SCALE * this.corner.s;
+    this.icon.setScale(size);
+    if (this.full) this.pulse = this.scene.tweens.add({ targets: this.icon, scale: size * FULL_PULSE.scale, duration: FULL_PULSE.ms, yoyo: true, repeat: -1 });
   }
 
   // ----- The bomb -----

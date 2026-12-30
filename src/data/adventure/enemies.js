@@ -17,7 +17,10 @@
 // The Autumn world's are the owner's drawings, not the pack's: `sheet` is a grid of square cells
 // (prompts/autumn-level), cut by tools/adventure-autumn-characters.mjs, each frame centred. Their
 // measurements are in a cell's pixels, their anims name the sheet's row and how many frames it has,
-// and `scale` is how big they're shown.
+// and `scale` is how big they're shown. feetAt: where the feet are in each frame, for a sheet that isn't
+// drawn on one line: the cutter moves every frame so that they're at `feet`.
+// charge: its attack is a run (systems/adventure/enemyCharge.js): it starts with the cat within `sees` px in
+// front of it, and runs at `speed` from frame `from` on; the frames before are its warning.
 export const ENEMY_SCALE = 0.62;
 
 export const ENEMIES = {
@@ -148,6 +151,47 @@ export const ENEMIES = {
       walk: { row: 1, count: 6, fps: 8, repeat: -1 },
       attack: { row: 2, count: 6, fps: 12, repeat: 0, hitFrame: 3 },
       dead: { row: 3, count: 6, fps: 10, repeat: 0 },
+    },
+  },
+  // The Crystal Cavern's lizard, the owner's (prompts/crystal-cave/characters/07-spiky-lizard.md, drawn as crystal-lizard.png):
+  // the crystals on its back can't be stomped. It scrapes the ground, then charges.
+  lizard: {
+    sheet: { file: 'images/levels/cristal-cave/characters/crystal-lizard.png', cols: 6, rows: 4 },
+    scale: 0.6,
+    crop: { x: 0, y: 0, w: 256, h: 256 },
+    body: { x: 36, y: 96, w: 160, h: 120 }, // its head and trunk: not its tail, nor the tips of its crystals
+    feet: 216,
+    speed: 55,
+    chaseSpeed: 150,
+    charge: { sees: 260, from: 2, speed: 380 },
+    stompable: false,
+    hp: 2,
+    anims: {
+      idle: { row: 0, count: 6, fps: 8, repeat: -1, feetAt: [222, 221, 216, 215, 221, 219] },
+      walk: { row: 1, count: 6, fps: 10, repeat: -1, feetAt: [216, 216, 215, 215, 217, 216] },
+      attack: { row: 2, count: 6, fps: 9, repeat: 0, hitFrame: 4, feetAt: [217, 214, 208, 208, 208, 208] },
+      dead: { row: 3, count: 6, fps: 10, repeat: 0, feetAt: [193, 191, 193, 195, 192, 192] },
+    },
+  },
+  // The Crystal Cavern's monster chest, the owner's: a treasure chest till the cat is near (data/adventure/mimic.js, with its
+  // drawings; entities/AdventureMimic.js). Its measurements are in its first sheet's pixels, round the middle of its feet.
+  mimic: {
+    drawn: true, // cut by a tool of its own, tools/adventure-mimic-art.mjs
+    disguises: true,
+    scale: 0.5,
+    crop: { x: 0, y: 0, w: 280, h: 260 },
+    body: { x: 62, y: 118, w: 156, h: 130 }, // the chest: not the crystals on its lid
+    feet: 248,
+    speed: 60,
+    chaseSpeed: 60,
+    stompable: false,
+    hp: 2,
+    anims: {
+      idle: { count: 2, fps: 2, repeat: -1 },
+      wake: { count: 6, fps: 12, repeat: 0 },
+      walk: { count: 6, fps: 10, repeat: -1 },
+      attack: { count: 8, fps: 9, repeat: 0, hitFrame: 4 },
+      dead: { count: 4, fps: 8, repeat: 0 },
     },
   },
 };

@@ -6,6 +6,7 @@ import { AdventureStoryScene } from '../scenes/AdventureStoryScene.js';
 import { AdventureStoryBookScene } from '../scenes/AdventureStoryBookScene.js';
 import { AdventureStoryLoaderScene } from '../scenes/AdventureStoryLoaderScene.js';
 import { startGame, unlockAll } from '../startGame.js';
+import '../ui/adventure-phone.css'; // after the other styles: the menus on a phone
 import { setUpAdventurePerfPanel } from '../ui/adventurePerfPanel.js';
 import { Progress } from '../systems/Progress.js';
 

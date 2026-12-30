@@ -37,7 +37,7 @@ import { rockPicture } from './rockPicture.mjs';
 import { brickPicture, scaffoldPictures } from './kitPicture.mjs';
 import { masonryCells } from '../src/systems/adventure/brickLayout.js';
 import { FLOAT, poolSegments, raftReach } from '../src/systems/adventure/pools.js';
-import { SPIKE_SEED, spikePicture } from '../src/data/adventure/spikes.js';
+import { SPIKE_SEED, spikePicture, spikesOf } from '../src/data/adventure/spikes.js';
 import { DAM_ART, damLayout } from '../src/data/adventure/dam.js';
 import { ROPE, ROPE_OBSTACLES } from '../src/data/adventure/ropes.js';
 import { SWING } from '../src/data/adventure/swings.js';
@@ -47,16 +47,31 @@ import { SHAFT_FIT } from '../src/data/adventure/towerTrapArt.js';
 import { BITERS_TEST } from '../src/data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
-import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_GLASS, RAY_LOOK } from '../src/data/adventure/rays.js';
-import { byRayThings, raySolutions, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
+import { RAYS_SPLIT_TEST } from '../src/data/adventure/raysSplitTest.js';
+import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
+import { CAVES_DEEP_LEVEL } from '../src/data/adventure/caves1.js';
+import { MIMIC_TEST } from '../src/data/adventure/mimicTest.js';
+import { BATS_TEST } from '../src/data/adventure/batsTest.js';
+import { RESONANCE_TEST } from '../src/data/adventure/resonanceTest.js';
+import { RESONANCE_ART } from '../src/data/adventure/resonance.js';
+import { byResonators, waveEnd } from '../src/systems/adventure/resonanceLogic.js';
+import { GEODE_TEST } from '../src/data/adventure/geodeTest.js';
+import { GEODE_ART, WALL } from '../src/data/adventure/geode.js';
+import { byGeodes } from '../src/systems/adventure/geodeLogic.js';
+import { ERUPTION_TEST } from '../src/data/adventure/eruptionTest.js';
+import { ERUPTION, ERUPTION_ART } from '../src/data/adventure/eruption.js';
+import { onEruption } from '../src/systems/adventure/eruptionLogic.js';
+import { MIRROR_ART } from '../src/data/adventure/golem.js';
+import { RAY_AIMS, RAY_ART, RAY_BLOCK, RAY_GLASS, RAY_HATCH, RAY_LOOK, RAY_MIRROR, RAY_SPLIT, rayOrigin } from '../src/data/adventure/rays.js';
+import { byRayThings, rayLocks, raySolutions, stopsRay, traceLight, withMirrors } from '../src/systems/adventure/rayTrack.js';
 import { RUNE_STONE } from '../src/data/adventure/rocks.js';
 import { OWL_FIGHT } from '../src/data/adventure/owl.js';
 import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } from '../src/systems/adventure/ropes.js';
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings, rays.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption, mines, resonance, bats, chest; or the level being built, cave1.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST, mines: GEODE_TEST, resonance: RESONANCE_TEST, bats: BATS_TEST, chest: MIMIC_TEST, cave1: CAVES_DEEP_LEVEL };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
@@ -202,7 +217,7 @@ const tileImages = await Promise.all(Array.from({ length: stripTiles }, (_, i) =
 // The automatic decoration (data/adventure/decor.js): vines behind the tiles, plants in front.
 // Not by a hidden island (hiddenTiles), as in the game (AdventureScene.byHiddenTiles): no plants grow there.
 const byHiddenTiles = (x, y) => (level.hiddenTiles ?? []).some(({ cols: [from, to], row }) => Math.floor(x / TILE) >= from && Math.floor(x / TILE) <= to && Math.abs(Math.floor(y / TILE) - row) <= 1);
-const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y) && !byRayThings(level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)));
+const decor = placeDecor(layout, DECOR[level.world]).filter(({ x, y }) => !byHiddenTiles(x, y) && !byRayThings(level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !onEruption(level.eruptions ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !byGeodes(level, Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !byResonators(level.resonators ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)));
 const decorPiece = async ({ picture, x, y, hang, flip }) => {
   let input = await image(art(picture));
   if (flip) input = await sharp(input).flop().toBuffer();
@@ -423,7 +438,16 @@ for (const def of level.rays ?? []) {
   const stood = (name, { col, row }) => drawn(name, px(col + 0.5), px(row + RAY_LOOK.standUnder));
   const size = { cols, rows };
   const start = def.crystals.map((k) => k.start ?? 0);
-  const line = (at, style) => `<polyline points="${traceRay(def, at, stopsRay(level.map), size).points.map(({ x, y }) => `${px(x)},${px(y)}`).join(' ')}" fill="none" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`;
+  const line = (at, style, solid = stopsRay(level.map)) => traceLight(def, at, solid, size).map(({ a, b }) => `<path d="M${px(a.x)} ${px(a.y)} L${px(b.x)} ${px(b.y)}" stroke="${hex(RAY_LOOK.colour)}" ${style}/>`).join('');
+  const split = (x, y, degrees) => { // a split crystal, about its hub
+    const w = Math.round(2 * RAY_SPLIT.half * RAY_ART.parts.crystal.scale), [ox, oy] = rayOrigin('split');
+    return `<image href="data:image/png;base64,${readFileSync(join('public', RAY_ART.path, 'split.png')).toString('base64')}" transform="translate(${x} ${y}) rotate(${degrees})" x="${-ox * w}" y="${-oy * w}" width="${w}" height="${w}"/>`;
+  };
+  const hatch = ({ col, hatch: { row, socket } }) => { // its glass lying down, its ends, and its cup on the roof
+    const s = RAY_HATCH.scale, { glass, 'glass-top': top, 'glass-bottom': bottom } = RAY_GLASS.art;
+    return `<g transform="translate(${px(col)} ${px(row) + glass.w * s}) rotate(-90) scale(${s})">${plain('glass', 0, 0)}${plain('glass-top', (glass.w - top.w) / 2, -RAY_GLASS.cover)}${plain('glass-bottom', (glass.w - bottom.w) / 2, glass.h + RAY_GLASS.cover - bottom.h)}</g>`
+      + drawn('socket', px(socket.col + 0.5), px(socket.row + 1 - RAY_LOOK.standUnder), 180);
+  };
   const plain = (name, x, y, opacity = 1) => { // a lift's or the glass's picture, its top left at (x, y)
     const { w, h } = RAY_GLASS.art[name] ?? { w: RAY_ART.parts[name].box[2] * RAY_ART.parts[name].scale, h: RAY_ART.parts[name].box[3] * RAY_ART.parts[name].scale };
     return `<image href="data:image/png;base64,${readFileSync(join('public', RAY_ART.path, `${name}.png`)).toString('base64')}" x="${x}" y="${y}" width="${w}" height="${h}" opacity="${opacity}"/>`;
@@ -439,16 +463,43 @@ for (const def of level.rays ?? []) {
       plain('lift', px(col), px(row)), plain('lift-on', px(col), px(row - up), 0.5),
       stood('socket', socket),
     ]),
+    ...(def.lifts ?? []).filter((lift) => lift.hatch).map(hatch),
     ...[def.door, def.entry].filter(Boolean).flatMap(({ cols: [c0, c1], rows: [, r1] }) => ['door', 'frame'].map((name) => drawn(name, px((c0 + c1 + 1) / 2), px(r1 + 1)))),
     ...(def.blocks ?? []).map(({ col, row }) => drawn('block', px(col + RAY_BLOCK.cols / 2), px(row + RAY_BLOCK.rows))),
-    ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"'),
-    stood('lamp', def.lamp), stood('lock', def.lock),
+    ...[...(def.mirrors ?? []), ...(level.golem?.glimpse && def === level.rays[level.golem.puzzle] ? [level.golem.glimpse] : [])].map(({ col, row }) => `<image href="data:image/png;base64,${readFileSync(join('public', MIRROR_ART.path, 'whole.png')).toString('base64')}" x="${px(col + RAY_MIRROR.cols / 2) - MIRROR_ART.size.w / 2}" y="${px(row + 1) - MIRROR_ART.size.h}" width="${MIRROR_ART.size.w}" height="${MIRROR_ART.size.h}"/>`),
+    ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"', withMirrors(stopsRay(level.map), def)),
+    stood('lamp', def.lamp), ...rayLocks(def).map((k) => stood('lock', k)),
     ...def.crystals.map((k, i) => {
       const { dc, dr } = RAY_AIMS[k.aims[start[i]]];
-      return stood('stand', k) + drawn('crystal', px(k.col + 0.5), px(k.row + 0.5), (Math.atan2(dr, dc) * 180) / Math.PI);
+      const [x, y, degrees] = [px(k.col + 0.5), px(k.row + 0.5), (Math.atan2(dr, dc) * 180) / Math.PI];
+      return stood('stand', k) + (k.split ? split(x, y, degrees) : drawn('crystal', x, y, degrees));
     }),
   ];
   comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cols * CELL}" height="${rows * CELL}" viewBox="0 0 ${px(cols)} ${px(rows)}">${parts.join('')}</svg>`), left: 0, top: 0 });
+}
+// Resonance crystals, ringing, with a wave half way along its floor to each side (data/adventure/resonance.js).
+for (const def of level.resonators ?? []) {
+  const picture = (name) => scaled(join('public', RESONANCE_ART.path, `${name}.png`), 1), x = (def.col + 0.5) * TILE, floor = (def.row + 1) * TILE;
+  comps.push(await at(await picture('ringing'), x, floor, 0.5, 1));
+  for (const dir of [-1, 1]) {
+    const run = Math.abs(waveEnd(level.map, def, dir) - x);
+    if (run < 260) continue;
+    const wave = await picture('wave-0');
+    comps.push(await at(dir < 0 ? await sharp(wave).flop().png().toBuffer() : wave, x + dir * run * 0.6, floor + 2, dir < 0 ? 0 : 1, 1));
+  }
+}
+// Geode mines, asleep, and cracked walls (data/adventure/geode.js).
+for (const [picture, list, wide] of [['asleep', level.mines ?? [], 1], [GEODE_ART.wall, level.crackedWalls ?? [], WALL.cols]]) {
+  for (const { col, row } of list) comps.push(await at(await scaled(join('public', GEODE_ART.path, `${picture}.png`), 1), (col + wide / 2) * TILE, (row + 1) * TILE, 0.5, 1));
+}
+// Crystal eruptions (data/adventure/eruption.js): every crystal up, cut off at the floor, with its glowing cracks.
+for (const { row, patches } of level.eruptions ?? []) {
+  for (const { col, kind } of patches) {
+    const picture = (name) => join('public', ERUPTION_ART.path, `${name}.png`), x = (col + 0.5) * TILE, floor = (row + 1) * TILE;
+    const file = picture(kind === 'flat' ? ERUPTION_ART.flat : ERUPTION_ART.sharp[col % ERUPTION_ART.sharp.length]);
+    const out = await sharp(file).extract({ left: 0, top: 0, width: ERUPTION_ART.crystal.w, height: ERUPTION[kind].tall }).png().toBuffer();
+    comps.push(await at(await scaled(out, 1), x, floor, 0.5, 1), await at(await scaled(picture(ERUPTION_ART.warnings[kind]), 1), x, floor + 12, 0.5, 1));
+  }
 }
 // Swinging ropes (data/adventure/swings.js): each beam, its rope hanging straight down, faint copies
 // at both ends of its swing, and the arc its end swings through.
@@ -510,6 +561,8 @@ const placeAt = async (input, x, row) => {
   const { width, height } = await size(input);
   comps.push({ input, left: Math.max(0, Math.round(x * SCALE - width / 2)), top: Math.max(0, Math.round((row + 1) * CELL - height)) });
 };
+const standing = async (folder, { kind, col, row }, { frameW, frameH, feet }, frame = 'idle-0') => // a character, its feet on its floor, as in the game
+  comps.push(await at(await atlasFrame(folder, kind, frame, frameW), (col + 0.5) * TILE, (row + 1) * TILE, 0.5, feet / frameH));
 const place = async (input, col, row, bottom = false) => {
   const { width, height } = await sharp(input).metadata();
   const left = Math.round(col * CELL + CELL / 2 - width / 2);
@@ -521,10 +574,13 @@ for (const o of objects) {
   if (GATE_PICTURES?.[o.type]) {
     await placeAt(GATE_PICTURES[o.type], o.col * TILE + TILE / 2, o.row);
     if (o.type === 'portal') for (const x of portalPosts(layout, o, gates.portal)) await placeAt(GATE_PICTURES.post, x, o.row);
-  } else if (o.type === 'enemy') await place(await atlasFrame('enemies', o.kind, 'idle-0', enemyLayout(o.kind).frameW / SCALE * SCALE), o.col, o.row, true);
-  else if (o.type === 'gunner') await place(await atlasFrame('gunners', o.kind, 'idle-0', gunnerLayout(o.kind).frameW), o.col, o.row, true);
+  } else if (o.type === 'enemy') await standing('enemies', o, enemyLayout(o.kind), o.kind === 'mimic' ? 'wake-0' : undefined);
+  else if (o.type === 'gunner') await standing('gunners', o, gunnerLayout(o.kind));
   else if (o.type === 'start') await place(await sharp({ create: { width: CELL, height: CELL * 1.5, channels: 4, background: '#3a7bff' } }).png().toBuffer(), o.col, o.row, true);
-  else if (o.type === 'spike') {
+  else if (o.type === 'roof-spike') {
+    const picture = await image(art(spikePicture(level.world, o.col, o.row, (c, r) => cellRandom(c, r, SPIKE_SEED), true)));
+    comps.push(await at(picture, o.col * TILE + TILE / 2, o.row * TILE - spikesOf(level.world).roof.up, 0.5, 0));
+  } else if (o.type === 'spike') {
     // The world's spike picture for this cell, as the game picks it (data/adventure/spikes.js), on its floor.
     const picture = spikePicture(level.world, o.col, o.row, (c, r) => cellRandom(c, r, SPIKE_SEED));
     await placeAt(await image(art(existsSync(art(picture)) ? picture : 'spike')), o.col * TILE + TILE / 2, o.row);

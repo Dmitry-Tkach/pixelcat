@@ -43,15 +43,17 @@ export async function shrinkPieces(pieces, out, stands) {
 // of the plainest tiles after them (data/adventure/tileVariants.js says which stands in for which),
 // and the undersides last.
 // variants: [[tile name, svg drawn over it]], each inside the tile's edges, so it still joins its
-// neighbours.
-export async function buildTileStrip(out, variants) {
+// neighbours. corners: a cave world's inside corners too (insideCorners), last.
+export async function buildTileStrip(out, variants, { corners = false } = {}) {
   const fit = (name) => sharp(join(out, `${name}.png`)).resize(TILE, TILE, { fit: 'contain', background: CLEAR });
   const plain = await Promise.all(TILESET.map((name) => fit(name).png().toBuffer()));
   const extra = await Promise.all(variants.map(async ([name, svg]) => {
     const base = await fit(name).png().toBuffer();
     return sharp(base).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${TILE}" height="${TILE}">${svg}</svg>`) }]).png().toBuffer();
   }));
-  const all = [...plain, ...extra, ...await undersides(out)];
+  const under = await undersides(out);
+  const all = [...plain, ...extra, ...under];
+  if (corners) all.push(...await insideCorners(out, under[1]));
   await sharp({ create: { width: TILE * all.length, height: TILE, channels: 4, background: CLEAR } })
     .composite(all.map((input, i) => ({ input, left: i * TILE, top: 0 })))
     .png({ compressionLevel: 9 }).toFile(join(out, 'tiles.png'));
@@ -104,6 +106,54 @@ async function undersides(out) {
         const from = sx >= 0 && sx < TILE ? px(sx, y) : -1;
         const under = from < 0 ? [0, 0, 0, 0] : [0, 1, 2].map((c) => Math.max(0, Math.min(255, drawn[from + c] + tint[c]))).concat(drawn[from + 3]);
         for (let c = 0; c < 4; c++) tile[i + c] = Math.round(top[i + c] * (1 - t) + under[c] * t);
+      }
+    }
+    made.push(await sharp(tile, { raw: { width: TILE, height: TILE, channels: 4 } }).png().toBuffer());
+  }
+  return made;
+}
+
+// A cave's inside corners (systems/adventureMap.js, TILES.roofLeft, roofRight, floorLeft, floorRight). A wall's and a
+// roof's edges are drawn a little inside their tiles, so plain soil between them stuck out as a bare square. Where a
+// wall meets the roof (`under`, the roof's tile), the soil is rounded off from the one's edge to the other's, with
+// their dark outline; where it meets the floor, the floor's top goes on to the wall's edge.
+// px: the outline's width; the wall's soft shadow on the floor's end; and from where to where down the floor its earth
+// melts into the soil beside it, below its lit top.
+const CORNER = { line: 4, shadow: 7, melt: [22, 40] };
+async function insideCorners(out, under) {
+  const raw = async (from) => sharp(from).resize(TILE, TILE, { fit: 'contain', background: CLEAR }).ensureAlpha().raw().toBuffer();
+  const px = (x, y) => (y * TILE + x) * 4;
+  const picture = (name) => raw(join(out, `${name}.png`));
+  const soil = await picture('soil'), floor = await picture('ground-top'), roof = await raw(under);
+  const made = [];
+  for (const [kind, onLeft] of [['roof', true], ['roof', false], ['floor', true], ['floor', false]]) {
+    const wall = await picture(onLeft ? 'soil-right' : 'soil-left'); // the wall on the left has its open side on the right
+    const at = (k) => (onLeft ? TILE - 1 - k : k); // the k-th column from the open side
+    const row = kind === 'roof' ? 0 : TILE - 1; // the wall's row that touches this tile
+    let across = 0; // how far the wall's edge is from its tile's side
+    while (across < TILE && wall[px(at(across), row) + 3] < 128) across++;
+    let up = 0; // and the roof's from its tile's bottom, at the end that touches this tile
+    while (up < TILE && roof[px(onLeft ? 0 : TILE - 1, TILE - 1 - up) + 3] < 128) up++;
+    const ink = [0, 1, 2].map((c) => wall[px(at(across + 1), row) + c]);
+    const tile = Buffer.from(soil);
+    for (let y = 0; y < TILE; y++) {
+      for (let k = 0; k < TILE; k++) {
+        const i = px(at(k), y);
+        if (kind === 'floor') {
+          if (k >= across) continue;
+          const deep = Math.max(0, Math.min(1, (y - CORNER.melt[0]) / (CORNER.melt[1] - CORNER.melt[0])));
+          const melt = deep * ((k + 1) / across); // 0: the floor's own, 1: the soil
+          const dark = Math.max(0, 1 - (across - 1 - k) / CORNER.shadow) * 0.7 * (1 - deep);
+          for (let c = 0; c < 3; c++) tile[i + c] = Math.round((floor[i + c] * (1 - melt) + soil[i + c] * melt) * (1 - dark) + ink[c] * dark);
+          tile[i + 3] = floor[i + 3];
+          continue;
+        }
+        // From the open corner, in shares of the two edges' distances: inside 1 is air.
+        const within = (more) => Math.hypot((k + 0.5) / (across + more), (TILE - y - 0.5) / (up + more));
+        const air = Math.max(0, Math.min(1, (1 - within(0)) * Math.min(across, up) + 0.5));
+        const line = Math.max(0, Math.min(1, (1 - within(CORNER.line)) * (Math.min(across, up) + CORNER.line) + 0.5));
+        for (let c = 0; c < 3; c++) tile[i + c] = Math.round(tile[i + c] * (1 - line) + ink[c] * line);
+        tile[i + 3] = Math.round(255 * (1 - air));
       }
     }
     made.push(await sharp(tile, { raw: { width: TILE, height: TILE, channels: 4 } }).png().toBuffer());

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BIRD, PTERO_FRAMES, PTERO_LOOKS, birdHome, diveAt, hoverY, inReach, waitingAt } from '../data/adventure/birds.js';
+import { BIRD, PTERO_FRAMES, PTERO_LOOKS, birdHome, diveAt, hoverY, inReach, waitingAt, wingsOf } from '../data/adventure/birds.js';
 import { FREEZE } from '../data/adventure/freeze.js';
 import { breakIce, isFrozen, updateIce } from '../systems/adventure/iceBlocks.js';
 import { putOut, updateBurn } from '../systems/adventure/burning.js';
@@ -32,6 +32,7 @@ export class AdventureBird extends Phaser.Physics.Arcade.Sprite {
       : null;
     if (this.drawn) this.setTexture(this.drawn['fly-0']); // before its body is sized, so it's centred on it
     this.kind = kind;
+    this.wings = wingsOf(look); // how it beats them, and its scream
     this.info = BIRD;
     this.home = home;
     this.wakeX = wake !== undefined ? wake * TILE : null;
@@ -93,7 +94,7 @@ export class AdventureBird extends Phaser.Physics.Arcade.Sprite {
           this.aim = diveAt(this.x, this.y, body.center.x, body.center.y);
           this.face(this.aim.dir);
           this.enter('warning');
-          this.scene.audio.playSfx(BIRD.sounds.screech); // its screech (data/adventure/sounds.js)
+          this.scene.audio.playSfx(this.wings.screech); // its screech (data/adventure/sounds.js)
         }
         break;
       case 'warning':
@@ -181,8 +182,9 @@ export class AdventureBird extends Phaser.Physics.Arcade.Sprite {
   }
 
   flap(how) {
+    const { flap, flapMs } = this.wings, beat = Math.floor(this.clock / flapMs);
     if (how === 'glide') this.pose('spread', `glide-${Math.floor(this.clock / (BIRD.flapMs * 4)) % 2}`);
-    else this.pose(Math.floor(this.clock / BIRD.flapMs) % 2 ? 'down' : 'up', `fly-${Math.floor(this.clock / BIRD.flapMs) % 6}`);
+    else this.pose(beat % 2 ? 'down' : 'up', `fly-${flap[beat % flap.length]}`);
   }
 
   // Shows a pose: the owner's frame `name` if it has its art, else the stand-in's frame.

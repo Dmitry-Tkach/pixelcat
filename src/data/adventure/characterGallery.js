@@ -31,7 +31,7 @@ export const GALLERY_GROUPS = ['Heroes', 'Rocco and his gang', 'Enemies', 'Gunne
 // Names for the page, where the data has only an id (a kind not named here shows its id).
 const NAMES = {
   rocco: 'Rocco the Rat King', 'rat-helper': "Rocco's helper rat",
-  goon: 'Goon', cone: 'Cone Head', spiky: 'Spiky', pumpkin: 'Pumpkin Head', boar: 'Boar', crab: 'Crab', mole: 'Mole',
+  goon: 'Goon', cone: 'Cone Head', spiky: 'Spiky', pumpkin: 'Pumpkin Head', boar: 'Boar', crab: 'Crab', lizard: 'Crystal Lizard', mimic: 'Monster Chest', mole: 'Mole',
   blaster: 'Blaster gunner', raygun: 'Ray gun gunner', rifle: 'Rifle gunner', squirrel: 'Squirrel gunner',
   troll1: 'The Troll',
 };
@@ -94,6 +94,7 @@ export function galleryCharacters() {
   list.push({ id: 'ptero', name: 'Pterodactyl', group: 'Creatures', anims: birdAnims(PTERO_LOOKS.orange, 'wood'), scale: 1, origin: { x: 0.5, y: 0.5 } });
   list.push({ id: 'ptero2', name: 'Pterodactyl, green', group: 'Creatures', anims: birdAnims(PTERO_LOOKS.green, 'wood'), scale: 1, origin: { x: 0.5, y: 0.5 } });
   list.push({ id: 'owl-bird', name: 'Autumn owl', group: 'Creatures', anims: birdAnims(PTERO_LOOKS.owl, 'autumn'), scale: 1, origin: { x: 0.5, y: 0.5 } });
+  list.push({ id: 'bat-dragon', name: 'Crystal Bat-dragon', group: 'Creatures', anims: birdAnims(PTERO_LOOKS.bat, 'caves'), scale: 1, origin: { x: 0.5, y: 0.5 } });
   list.push({ id: 'walking-oak', name: 'Walking Oak', group: 'Creatures', anims: [], oak: true, scale: 1, origin: { x: 0.5, y: 1 } });
   for (const [kind, { anims }] of Object.entries(BOSSES)) {
     const l = bossLayout(kind);

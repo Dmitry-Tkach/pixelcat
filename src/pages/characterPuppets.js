@@ -11,7 +11,8 @@
 // The sprites (characters played as frames) have characters.html. (The Storm Owl's own page,
 // owl-preview.html, has its faces, flight and attacks too.)
 import Phaser from 'phaser';
-import { loadAdventureArt, makeAdventureAnims } from '../scenes/adventureLoading.js';
+import { loadCoreArt, makeCoreAnims } from '../scenes/adventureLoading.js';
+import { loadAllLevelArt, makeAllLevelAnims } from '../scenes/adventureLevelArt.js';
 import { loadCharacters, makeCharacterAnims } from '../scenes/characterLoading.js';
 import { ADVENTURE_CHARACTERS } from '../scenes/AdventureBootScene.js';
 import { ADVENTURE_HERO } from '../data/adventure/index.js';
@@ -66,13 +67,15 @@ class LoadScene extends Phaser.Scene {
 
   preload() {
     this.add.text(20, 20, 'Loading the game\'s art...', { fontFamily: 'system-ui, sans-serif', fontSize: '20px', color: '#eeeeff' });
-    loadAdventureArt(this);
+    loadCoreArt(this);
+    loadAllLevelArt(this);
     loadCharacters(this, ADVENTURE_CHARACTERS);
   }
 
   create() {
     this.children.removeAll();
-    makeAdventureAnims(this);
+    makeCoreAnims(this);
+    makeAllLevelAnims(this);
     makeCharacterAnims(this, ADVENTURE_CHARACTERS);
     for (const [key, label] of [['Owls', 'Storm Owl and its little owls'], ['Rootbreaker', 'The Rootbreaker'], ['Rocco', 'Rocco (puppet)']]) {
       const b = button('pick', label, () => { choose('pick', b); this.scene.stop('Owls').stop('Rootbreaker').stop('Rocco').run(key); });

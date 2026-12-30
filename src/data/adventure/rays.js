@@ -7,7 +7,10 @@
 //   lamp: { col, row, aim }            where the ray starts, and which way (RAY_AIMS)
 //   crystals: [{ col, row, aims, start }]  each one's aims, in the order hits turn it through them, and
 //                                      which it starts at (its place in aims, 0 if left out)
-//   lock: { col, row }                 where the ray must arrive
+//                                      split: true makes one a split crystal, with two tips: it cuts the light in two,
+//                                      each half one step (45 degrees) to a side of the way it points
+//   lock: { col, row }                 where the ray must arrive; or locks: [{ col, row }], which must all have light
+//                                      at the same time
 //   door: { cols: [from, to], rows: [from, to] }  what opens: these cells, two wide and three high (its
 //                                      picture's size), with ground over them so there's no way round
 //   blocks: [{ col, row }]             rocks that stop the light (RAY_BLOCK cells, from their top left):
@@ -15,11 +18,19 @@
 //   lifts: [{ socket: { col, row }, col, row, width, up }]  lifts the light works: while it shines into a
 //                                      lift's socket, the lift carries Pix from its floor (its top at row's top)
 //                                      `up` cells up. The light ends in a socket, so it can't do two jobs at once
+//                                      A lift may have a hatch: { row, socket }: a pane of glass across its way,
+//                                      in row `row`, level with the ledge it goes to, which slides open while light is in its own socket,
+//                                      hanging from the roof. The lift waits at its floor until it's open: so it needs two
+//                                      lights at once to take him up
 //   glass: [{ cols: [from, to], rows: [from, to] }]  crystal glass: light goes through it, Pix doesn't
+//   mirrors: [{ col, row }]            dark mirrors: they stop the light (RAY_MIRROR cells, standing on row `row`'s floor,
+//                                      from column col), but not Pix, until the Stone Golem breaks them
+//                                      (data/adventure/golem.js): a level with any has him
 //   entry: { cols, rows }              a crystal door he has come in by: it slides shut behind him as the level
 //                                      starts. Only a picture: the rock behind it is what keeps him in
 // A level with these doors at both its ends says crystalDoors: true: it has no start gate and no portal (the
-// owner's choice, 2026-12-27). @ goes in the entry, and E just past the last door: walking there ends the level.
+// owner's choice, 2026-12-27). @ goes in the entry, and E in the last door's far cell, with rock right
+// behind it: walking into the open door ends the level.
 // The lamp, the crystals, the sockets and the lock are in the cell their light is in, one cell over the cell of the
 // floor they stand on: the ground or island is two rows below them.
 // Rules: systems/adventure/rayTrack.js. Shown by systems/adventure/AdventureRays.js.
@@ -47,7 +58,7 @@ export const RAY_LIFT = { speed: 190, boardMs: 220, backMs: 900, raise: 2 };
 // and its bright middle's. pulse: how much its glow breathes, and how long a breath takes.
 export const RAY_LOOK = {
   standUnder: 2,
-  depth: { door: 2.5, frame: 2.55, stand: 2.5, ray: 2.6, crystal: 2.8 },
+  depth: { door: 2.5, frame: 2.55, stand: 2.5, ray: 2.6, mirror: 2.7, mirrorBroken: 2.5, crystal: 2.8 },
   colour: 0x5fe9ff, core: 0xffffff, width: { glow: 26, core: 6 },
   pulse: { from: 0.75, ms: 700 },
   doorMs: 1100,
@@ -55,6 +66,7 @@ export const RAY_LOOK = {
 };
 
 export const RAY_BLOCK = { cols: 2, rows: 2 };
+export const RAY_MIRROR = { cols: 2, rows: 5 };
 export const RAY_DOOR = { cols: 2, rows: 3 };
 
 // Its pictures: the owner's sheets (2026-12-27, and the lifts and their cups 2026-12-30), cut by tools/adventure-ray-art.mjs at the size they're
@@ -98,12 +110,20 @@ export const RAY_GLASS = {
   pane: [1290, 176, 168, 664],
   ends: { 'glass-top': { box: [1265, 37, 219, 131], from: 167 }, 'glass-bottom': { box: [1265, 844, 219, 130], from: 844 } },
 };
+// A split crystal, until it has its own drawing: made by tools/adventure-ray-art.mjs from the pointing crystal, two of its
+// points on one hub. half: how far its picture reaches from the hub (px of the sheet); hub: half the hub's width and
+// height there.
+export const RAY_SPLIT = { parts: { split: 'crystal', 'split-on': 'crystal-on' }, half: 180, hub: [35, 46] };
+// A lift's hatch: the wall's glass lying down, its ends' size and its own (share of the wall's), its top level with the
+// ledge. openMs: how long it takes to slide open or shut.
+export const RAY_HATCH = { scale: 0.5, openMs: 350 };
 export const RAY_LIFT_WIDTH = 2;
 // Where the shine goes: the middle of a lift's crystal, from its top left (px). (A socket's is its light's cell.)
 export const RAY_LIFT_GEM = (({ box: [x, y], pivot, scale }) => ({ x: (pivot[0] - x) * scale, y: (pivot[1] - y) * scale }))(RAY_ART.parts.lift);
 export const rayKey = (name) => `adventure-ray-${name}`;
 // Where a picture's pivot is on it, as shares of its size.
 export function rayOrigin(name) {
+  if (RAY_SPLIT.parts[name]) return [0.5, 0.5];
   const { box: [x, y, w, h], pivot } = RAY_ART.parts[name];
   return [(pivot[0] - x) / w, (pivot[1] - y) / h];
 }
