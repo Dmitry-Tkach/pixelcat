@@ -93,5 +93,5 @@ export function restore(scene, state, { armed, openChest }) {
 export const atBoss = (scene) => !scene.level.test && scene.bossFights.some((fight) => fight.started && !fight.beaten);
 
 // Whether losing now offers a try from the last checkpoint: he's lit one (the owner found the
-// checkpoints did nothing once his hearts ran out), or he's at a boss. Not in a test arena.
-export const fromCheckpoint = (scene) => !scene.level.test && (scene.lit.size > 0 || atBoss(scene));
+// checkpoints did nothing once his hearts ran out), or he's at a boss. Not in a test arena; but in a level still being built (draft), yes.
+export const fromCheckpoint = (scene) => (!scene.level.test || Boolean(scene.level.draft)) && (scene.lit.size > 0 || atBoss(scene));

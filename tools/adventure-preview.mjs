@@ -49,6 +49,7 @@ import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { RAYS_SPLIT_TEST } from '../src/data/adventure/raysSplitTest.js';
 import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
+import { CAVES_DEEP_LEVEL } from '../src/data/adventure/caves1.js';
 import { MIMIC_TEST } from '../src/data/adventure/mimicTest.js';
 import { BATS_TEST } from '../src/data/adventure/batsTest.js';
 import { RESONANCE_TEST } from '../src/data/adventure/resonanceTest.js';
@@ -69,8 +70,8 @@ import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } fro
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption, mines, resonance, bats, chest.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST, mines: GEODE_TEST, resonance: RESONANCE_TEST, bats: BATS_TEST, chest: MIMIC_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption, mines, resonance, bats, chest; or the level being built, cave1.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST, mines: GEODE_TEST, resonance: RESONANCE_TEST, bats: BATS_TEST, chest: MIMIC_TEST, cave1: CAVES_DEEP_LEVEL };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
@@ -465,7 +466,7 @@ for (const def of level.rays ?? []) {
     ...(def.lifts ?? []).filter((lift) => lift.hatch).map(hatch),
     ...[def.door, def.entry].filter(Boolean).flatMap(({ cols: [c0, c1], rows: [, r1] }) => ['door', 'frame'].map((name) => drawn(name, px((c0 + c1 + 1) / 2), px(r1 + 1)))),
     ...(def.blocks ?? []).map(({ col, row }) => drawn('block', px(col + RAY_BLOCK.cols / 2), px(row + RAY_BLOCK.rows))),
-    ...(def.mirrors ?? []).map(({ col, row }) => `<image href="data:image/png;base64,${readFileSync(join('public', MIRROR_ART.path, 'whole.png')).toString('base64')}" x="${px(col + RAY_MIRROR.cols / 2) - MIRROR_ART.size.w / 2}" y="${px(row + 1) - MIRROR_ART.size.h}" width="${MIRROR_ART.size.w}" height="${MIRROR_ART.size.h}"/>`),
+    ...[...(def.mirrors ?? []), ...(level.golem?.glimpse && def === level.rays[level.golem.puzzle] ? [level.golem.glimpse] : [])].map(({ col, row }) => `<image href="data:image/png;base64,${readFileSync(join('public', MIRROR_ART.path, 'whole.png')).toString('base64')}" x="${px(col + RAY_MIRROR.cols / 2) - MIRROR_ART.size.w / 2}" y="${px(row + 1) - MIRROR_ART.size.h}" width="${MIRROR_ART.size.w}" height="${MIRROR_ART.size.h}"/>`),
     ...raySolutions(def, level.map).map((at) => line(at, 'stroke-width="8" stroke-dasharray="20 20"')), line(start, 'stroke-width="16"', withMirrors(stopsRay(level.map), def)),
     stood('lamp', def.lamp), ...rayLocks(def).map((k) => stood('lock', k)),
     ...def.crystals.map((k, i) => {

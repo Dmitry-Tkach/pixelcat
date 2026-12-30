@@ -11,6 +11,7 @@ import { SWINGS_TEST } from '../data/adventure/swingsTest.js';
 import { RAY_ART, RAY_GLASS, RAY_SPLIT, rayKey } from '../data/adventure/rays.js';
 import { RAYS_TEST } from '../data/adventure/raysTest.js';
 import { RAYS_SPLIT_TEST } from '../data/adventure/raysSplitTest.js';
+import { CAVES_DEEP_LEVEL } from '../data/adventure/caves1.js';
 import { MIMIC_TEST } from '../data/adventure/mimicTest.js';
 import { BATS_TEST } from '../data/adventure/batsTest.js';
 import { RESONANCE_TEST } from '../data/adventure/resonanceTest.js';
@@ -200,6 +201,7 @@ export function bossTryOutArena() {
   if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
   if (params.has('biters')) return BITERS_TEST; // the biting traps' test level (data/adventure/bitersTest.js)
   if (params.has('swings')) return SWINGS_TEST; // the swinging ropes' test level (data/adventure/swingsTest.js)
+  if (params.has('cave1')) return CAVES_DEEP_LEVEL; // the Crystal Cavern's first level, still being built (data/adventure/caves1.js)
   if (params.has('chest')) return MIMIC_TEST; // the monster chest's test level (data/adventure/mimicTest.js)
   if (params.has('bats')) return BATS_TEST; // the bat-dragons' test level (data/adventure/batsTest.js)
   if (params.has('resonance')) return RESONANCE_TEST; // the resonance crystals' test level (data/adventure/resonanceTest.js)

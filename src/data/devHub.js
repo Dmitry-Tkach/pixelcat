@@ -50,6 +50,7 @@ export const HUB_SECTIONS = [
     title: 'Test levels',
     items: [
       { id: 'first-level', label: 'Straight into level 1', url: '/?adventure', about: 'The adventure\'s first level, skipping the menus.' },
+      { id: 'cave-1', label: 'Crystal Cavern 1 (being built)', url: '/?cave1', about: 'Glittering Deep, the whole way down. Add =mines, =rings, =eruption, =hall or =golem to start at a part.' },
       { id: 'sidi-test', label: 'Sidi\'s test level', url: '/?sidi', about: 'Her help: a scene, a call spot, and her strike and bomb at the gunners.' },
       { id: 'biters-test', label: 'Biting traps', url: '/?biters', about: 'The angry flower and the angry mushroom.' },
       { id: 'swings-test', label: 'Swinging ropes', url: '/?swings', about: 'Rope to rope, swinging.' },

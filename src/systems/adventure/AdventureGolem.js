@@ -3,6 +3,7 @@ import { GOLEM, GOLEM_ART, GOLEM_KEY, MIRROR_ART, ROOF_FALL, SHARDS, golemAnim, 
 import { RAY_MIRROR } from '../../data/adventure/rays.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
+import { AdventureGolemGlimpse } from './AdventureGolemGlimpse.js';
 import { golemFor } from './golemBrain.js';
 import { stopsRay } from './rayTrack.js';
 
@@ -11,6 +12,7 @@ import { stopsRay } from './rayTrack.js';
 
 const SOUNDS = { crack: 'islandCrack', glass: 'shatter', wake: 'stoneRoar', ready: 'guardianRoar', slam: 'stoneSlam', wall: 'stoneSlam', falls: 'stoneArmBreak', roof: 'islandCrack', tough: 'bump' };
 const GLASS_TINT = 0x7a5ae0; // him, behind the dark glass
+const WAKES_UP_TO = 4 * TILE; // Pix's feet at most this far from his floor for him to wake: not from another floor of the level
 const STARS = { count: 3, rx: 46, ry: 11, up: 205, scale: 0.42, turnsPerSecond: 1.1 }; // round his head as he's dizzy
 
 export class AdventureGolem {
@@ -26,6 +28,7 @@ export class AdventureGolem {
     this.sprite = scene.add.sprite(this.brain.x, this.floor, GOLEM_KEY, 'stand-0').setOrigin(0.5, feet / h);
     this.stars = Array.from({ length: STARS.count }, () => scene.add.image(0, 0, 'star').setScale(STARS.scale).setDepth(GOLEM.depth.him + 0.01).setVisible(false));
     this.stops = stopsRay(scene.level.map);
+    this.glimpse = def.glimpse ? new AdventureGolemGlimpse(scene, def.glimpse) : null; // seen once before his room
     this.shards = []; // pieces of glass and crystal, flying
     this.falling = []; // crystals coming down from the roof
     // In his mirror: only what the glass's opening shows of him, dark, his feet on its foot.
@@ -50,12 +53,13 @@ export class AdventureGolem {
   update(ms, cat) {
     this.flyShards(ms);
     this.dropCrystals(ms, cat);
+    this.glimpse?.update(ms, cat);
     const { brain, sprite } = this;
-    if (brain.state === 'gone') return;
+    if (brain.state === 'gone' || (brain.state === 'hidden' && Math.abs(this.floor - cat.body.bottom) > WAKES_UP_TO)) return;
     if (this.rays.solved(this.def.puzzle)) for (const event of brain.finish()) this.show(event);
     for (const event of brain.update(ms, { x: cat.body.center.x, up: this.floor - cat.body.bottom })) {
       this.show(event);
-      if (event.quake) this.shakeRoof(cat.body.center.x);
+      if (event.quake && this.inRoom(cat.body.center.x)) this.shakeRoof(cat.body.center.x);
     }
     if (brain.state === 'gone') return;
     sprite.setX(brain.x + (brain.state === 'cracking' ? Phaser.Math.FloatBetween(-2, 2) : 0)).setFlipX(brain.facing > 0); // he's drawn looking left
@@ -156,12 +160,18 @@ export class AdventureGolem {
     return row * TILE;
   }
 
+  // Whether a place (px) is between his room's ends.
+  inRoom(x) {
+    const { cols: [from, to] } = this.def;
+    return x >= from * TILE && x < (to + 1) * TILE;
+  }
+
   // A crystal comes loose from the roof over x: it slides out of the rock, shining, shakes harder and harder, and then it
   // falls, onto the first floor under it.
   shakeRoof(x) {
     const { scene } = this;
     const col = Math.floor(x / TILE);
-    let row = 0;
+    let row = this.def.top ?? 0; // his room's own roof, not that of a floor over it
     while (this.stops(col, row)) row += 1;
     const roof = row * TILE;
     // Placed by its tip, still up inside the rock.

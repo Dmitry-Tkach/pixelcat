@@ -31,7 +31,7 @@ import { AdventureTraps } from '../systems/adventure/AdventureTraps.js';
 import { AdventureScenery } from '../systems/adventure/AdventureScenery.js';
 import { AdventureBird } from '../entities/AdventureBird.js';
 import { AdventureRootbreaker } from '../entities/AdventureRootbreaker.js';
-import { devPlace } from '../systems/adventure/devPlaces.js';
+import { devPlace, draftPlace } from '../systems/adventure/devPlaces.js';
 import { atCheckpoint, cellKey, fromCheckpoint, restore, snapshot } from '../systems/adventure/bossRetry.js';
 import { AdventureCameraShots } from '../systems/adventure/AdventureCameraShots.js';
 import { AdventureSidi } from '../systems/adventure/AdventureSidi.js';
@@ -212,7 +212,7 @@ export class AdventureScene extends Phaser.Scene {
     const start = this.layout.objects.find((o) => o.type === 'start');
     // While developing, ?at=<place> starts at a place the level names (systems/adventure/devPlaces.js).
     const place = devPlace();
-    this.respawnAt = this.cellFeet(place?.levelIndex === this.levelIndex ? place.cell : start);
+    this.respawnAt = this.cellFeet(draftPlace(level) ?? (place?.levelIndex === this.levelIndex ? place.cell : start));
     this.cat = new Cat(this, this.respawnAt.x, level.cat.speed, { character: ADVENTURE_HERO.character, y: this.respawnAt.y - 80 });
     this.cat.setScale(this.cat.scaleX * ADVENTURE_HERO.scale).setAirSpeed(ADVENTURE_HERO.jump.airSpeed, ADVENTURE_HERO.jump.height);
     this.cat.moveMode = 'free';
