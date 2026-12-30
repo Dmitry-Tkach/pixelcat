@@ -891,7 +891,7 @@ export class AdventureScene extends Phaser.Scene {
     this.tutorial = new AdventureTutorial(this, { quiet: () => this.shots.playing || this.celebrateMs > 0 || this.holdingOn, depth: 98 });
     // The game menu's button, in the top right corner (ui/adventureGameMenu.js). Esc and P open it too.
     this.menuButton = addMenuButton(this, () => this.togglePause());
-    this.showHint(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal\nX claw · Shift dash · find the minigun to shoot`, 4200);
+    this.hint.showOpening(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal\nX claw · Shift dash · find the minigun to shoot`, 4200);
   }
 
   showHint(text, ms = 2200) {
