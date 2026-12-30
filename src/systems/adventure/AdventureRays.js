@@ -108,6 +108,11 @@ export class AdventureRays {
     this.puzzles[puzzle].mirrors[i].setTexture(mirrorKey('cracked'));
   }
 
+  /** Whether a puzzle's door is open. */
+  solved(puzzle) {
+    return this.puzzles[puzzle].puzzle.solved;
+  }
+
   breakMirror(puzzle, i) {
     const made = this.puzzles[puzzle];
     made.mirrors[i].setTexture(mirrorKey('broken')).setDepth(RAY_LOOK.depth.mirrorBroken);

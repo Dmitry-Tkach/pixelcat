@@ -2,7 +2,7 @@
 // the game shows him with systems/adventure/AdventureGolem.js.
 //
 // His states, in order: 'hidden' in his mirror, 'cracking' it, 'burst' out of it; then round and round: 'walk' after Pix (or 'punch', if
-// he's near), 'ready', 'charge', 'crash', 'thrown', 'dizzy'. With no mirror left whole: 'fall', then 'gone'.
+// he's near), 'ready', 'charge', 'crash' (into the room's end), 'thrown', 'dizzy'. Once the puzzle's solved (finish): 'fall', then 'gone'.
 
 const HARMLESS = new Set(['hidden', 'cracking', 'ready', 'crash', 'thrown', 'dizzy', 'fall', 'gone']);
 
@@ -17,7 +17,21 @@ export class GolemBrain {
     this.x = mirrors[home].x;
     this.facing = -1;
     this.moving = false;
+    this.upMs = 0; // how long Pix has been up out of his reach
     this.go('hidden');
+  }
+
+  // One of the numbers in his rules, for how angry he is: how many mirrors he has broken since he came out.
+  angry(numbers) {
+    const broken = this.mirrors.length - this.whole.size - 1;
+    return numbers[Math.min(numbers.length - 1, Math.max(0, broken))];
+  }
+
+  /** The puzzle's solved: he falls apart. Gives what happened, as update does. */
+  finish() {
+    if (['fall', 'gone'].includes(this.state)) return [];
+    this.go('fall');
+    return [{ falls: true }];
   }
 
   go(state) {
@@ -28,7 +42,7 @@ export class GolemBrain {
   /**
    * Each frame. cat: { x, up }: his middle, and how high his feet are over the floor (px).
    * Gives what happened, as a list: { crack: mirror }, { breaks: mirror }, { wall: true }, { ready: true }, { charge: true },
-   * { slam: true } (his punch lands), { falls: true }, { gone: true }.
+   * { slam: true } (his punch lands; with quake: true, it shakes the roof over Pix), { falls: true }, { gone: true }.
    */
   update(ms, cat) {
     this.ms += ms;
@@ -50,20 +64,18 @@ export class GolemBrain {
       case 'punch': {
         const lands = this.ms >= r.punch.from && this.ms - ms < r.punch.from;
         if (this.ms >= r.punch.ms) this.go('walk');
-        return lands ? [{ slam: true }] : [];
+        return lands ? [{ slam: true, ...(this.quake ? { quake: true } : {}) }] : [];
       }
       case 'ready':
-        if (this.ms < r.readyMs) return [];
+        if (this.ms < this.angry(r.readyMs)) return [];
+        this.stopAt = null;
         this.go('charge');
         return [{ charge: true }];
       case 'charge': return this.charge(ms);
       case 'crash': return this.after(r.crashMs, 'thrown');
       case 'thrown': return this.after(r.thrownMs, 'dizzy');
       case 'dizzy':
-        if (this.ms < this.dizzyMs) return [];
-        if (this.whole.size) { this.go('walk'); return []; }
-        this.go('fall');
-        return [{ falls: true }];
+        return this.after(this.dizzyMs, 'walk');
       case 'fall':
         if (this.ms < r.fallMs + r.pileMs) return [];
         this.go('gone');
@@ -86,8 +98,15 @@ export class GolemBrain {
     const { rules: r } = this;
     const away = Math.abs(cat.x - this.x);
     if (away > r.walk.near) this.face(cat);
+    this.upMs = cat.up < r.level ? 0 : this.upMs + ms;
+    if (this.upMs >= r.quake.after) {
+      this.upMs = 0;
+      this.quake = true;
+      this.go('punch');
+      return [];
+    }
     if (cat.up < r.level) {
-      if (this.ms >= r.walk.ms) {
+      if (this.ms >= this.angry(r.walk.ms)) {
         this.face(cat);
         this.go('ready');
         return [{ ready: true }];
@@ -95,6 +114,7 @@ export class GolemBrain {
       // Not through a mirror: he'd stand there punching, and never charge.
       if (away < r.punch.within && this.mirrorMet(cat.x) === null) {
         this.face(cat);
+        this.quake = false;
         this.go('punch');
         return [];
       }
@@ -109,18 +129,26 @@ export class GolemBrain {
 
   charge(ms) {
     const { rules: r } = this;
-    const x = this.x + this.facing * r.charge.speed * (ms / 1000);
-    const mirror = this.mirrorMet(x);
+    const x = this.x + this.facing * this.angry(r.charge.speed) * (ms / 1000);
+    const mirror = this.stopAt === null ? this.mirrorMet(x) : null;
     this.moving = true;
     if (mirror !== null) {
       this.whole.delete(mirror);
-      this.dizzyMs = r.dizzyMs.mirror;
-      this.go('crash');
+      this.stopAt = this.within(this.mirrors[mirror].x + this.facing * r.through);
       return [{ breaks: mirror }];
+    }
+    // Through a mirror: he stumbles on a little, still hurting, then he's dizzy.
+    if (this.stopAt !== null) {
+      const there = (x - this.stopAt) * this.facing >= 0;
+      this.x = there ? this.stopAt : x;
+      if (!there) return [];
+      this.dizzyMs = this.angry(r.dizzyMs.mirror);
+      this.go('dizzy');
+      return [];
     }
     this.x = this.within(x);
     if (this.x === x) return [];
-    this.dizzyMs = r.dizzyMs.wall;
+    this.dizzyMs = this.angry(r.dizzyMs.wall);
     this.go('crash');
     return [{ wall: true }];
   }

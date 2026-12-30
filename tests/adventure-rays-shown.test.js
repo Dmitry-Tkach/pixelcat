@@ -20,7 +20,7 @@ const PARTS = ['Alpha', 'BlendMode', 'Crop', 'Depth', 'Flip', 'GetBounds', 'Orig
 const methodsOf = (part) => [...readFileSync(`node_modules/phaser/src/gameobjects/components/${part}.js`, 'utf8').matchAll(/^ {4}(\w+): function/gm)].map(([, name]) => name);
 const METHODS = new Set([...PARTS.flatMap(methodsOf), 'destroy', 'play']);
 const PICTURES = new Set([...Object.keys(RAY_ART.parts), ...Object.keys(RAY_GLASS.art), ...Object.keys(RAY_SPLIT.parts)].map(rayKey)
-  .concat(mirrorPictures().map(mirrorKey), GOLEM_KEY, 'adventure-ray-line', 'fx-dot', 'star'));
+  .concat(mirrorPictures().map(mirrorKey), GOLEM_KEY, 'adventure-ray-line', 'fx-dot', 'star', 'caves-decor-hang-1'));
 
 function picture(x = 0, y = 0, key = null) {
   if (key !== null) expect(PICTURES, key).toContain(key);
@@ -49,7 +49,7 @@ function standInScene(level) {
   const anims = new Map(), sounds = new Set(), tweens = [], timers = [];
   let now = 0;
   const scene = {
-    level, sounds, anims: { exists: (k) => anims.has(k), create: (a) => anims.set(a.key, a) },
+    level, sounds, art: (name) => `caves-${name}`, anims: { exists: (k) => anims.has(k), create: (a) => anims.set(a.key, a) },
     textures: { exists: () => true },
     add: { image: picture, sprite: picture, tileSprite: (x, y, w, h, key) => picture(x, y, key), zone: (x, y) => picture(x, y) },
     physics: { add: { existing: (o) => { o.body = { enable: true }; } } },
@@ -76,7 +76,8 @@ function standInScene(level) {
   return scene;
 }
 
-const catAt = (x, floor) => ({ body: { left: x - 25, right: x + 25, top: floor - 90, bottom: floor, center: { x } } });
+const catAt = (x, floor) => // his feet on `floor`
+  ({ body: { left: x - 25, right: x + 25, top: floor - 90, bottom: floor, center: { x } } });
 
 async function room(level) {
   const { AdventureRays } = await import('../src/systems/adventure/AdventureRays.js');
@@ -113,7 +114,7 @@ describe('the split crystal, as it is shown', () => {
 });
 
 describe('the golem and the dark mirrors, as they are shown', () => {
-  it('breaks out, breaks both mirrors, falls apart, and leaves the puzzle to be solved', async () => {
+  it('breaks out, breaks both mirrors, hunts on, shakes the roof down on Pix, and falls apart as the door opens', async () => {
     const { AdventureGolem } = await import('../src/systems/adventure/AdventureGolem.js');
     const level = RAYS_GOLEM_TEST;
     const { scene, rays, run, aim, made } = await room(level);
@@ -129,24 +130,37 @@ describe('the golem and the dark mirrors, as they are shown', () => {
     expect(made.mirrors[0].key).toBe(mirrorKey('broken'));
     expect(hints).toEqual([level.golem.hint]);
     expect(hurts).toEqual([]); // breaking out doesn't reach Pix where he woke him
-    for (const [i, side] of [[1, -120], [2, 120]]) {
+    for (const [i, side] of [[1, -320], [2, 320]]) {
       x = (level.rays[0].mirrors[i].col + 1) * TILE + side;
       for (let t = 0; t < 20000 && golem.brain.whole.has(i); t += 160) run(160, each);
       expect(made.mirrors[i].key).toBe(mirrorKey('broken'));
-      run(400, each);
+      run(700, each);
+      expect(golem.brain.state).toBe('dizzy');
     }
     expect(golem.strike({ left: golem.brain.x - 10, right: golem.brain.x + 10, top: floor - 60, bottom: floor - 40 })).toBe(true);
-    run(8000, each);
-    expect(golem.brain.state).toBe('gone');
-    expect(golem.sprite.visible).toBe(false);
-    expect(golem.shards).toEqual([]);
-    expect(hurts).toEqual([]); // a mirror between them keeps Pix safe
-    for (const name of [...shown]) expect(Object.keys(GOLEM_ART.anims).map((a) => `${GOLEM_KEY}-${a}`)).toContain(name);
-    expect([...states]).toEqual(expect.arrayContaining(['cracking', 'burst', 'walk', 'ready', 'charge', 'crash', 'thrown', 'dizzy', 'fall', 'gone']));
+    // No mirrors left: he charges into the room's end.
+    x = 5 * TILE;
+    run(9000, each);
+    hurts.length = 0;
+    // Up on a ledge, still: a crystal falls on him. Moving away from it, it misses.
+    expect(hurts).toEqual([]); // far enough behind a mirror, he was safe
+    const ledge = 6 * TILE;
+    run(9000, () => golem.update(16, catAt(16.5 * TILE, ledge)));
+    expect(hurts.length).toBeGreaterThan(0);
+    hurts.length = 0;
+    run(9000, () => golem.update(16, catAt((golem.falling.length ? 18.5 : 16.5) * TILE, ledge)));
+    expect(hurts).toEqual([]);
     const [solution] = raySolutions(level.rays[0], level.map);
     solution.forEach((at, i) => aim(i, at));
     run(4000);
     expect(made.barrier.body.enable).toBe(false);
+    run(8000, each);
+    expect(golem.brain.state).toBe('gone');
+    expect(golem.falling).toEqual([]);
+    expect(golem.sprite.visible).toBe(false);
+    expect(golem.shards).toEqual([]);
+    for (const name of [...shown]) expect(Object.keys(GOLEM_ART.anims).map((a) => `${GOLEM_KEY}-${a}`)).toContain(name);
+    expect([...states]).toEqual(expect.arrayContaining(['cracking', 'burst', 'walk', 'ready', 'charge', 'crash', 'thrown', 'dizzy', 'fall', 'gone']));
   });
 
   it('hurts Pix when he stands in the way of a charge', async () => {

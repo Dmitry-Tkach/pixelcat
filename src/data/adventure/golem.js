@@ -2,7 +2,10 @@
 // ray puzzle's way and stops its light (data/adventure/rays.js, `mirrors`); Pix can walk past it, but nothing he
 // has can break it. The golem can. He waits inside one of them, bursts out as Pix comes near, and hunts him along
 // the floor: he walks after him, stops to get ready, and charges straight on until he hits something. If that's a mirror, it
-// breaks for good and he's dizzy; if it's the room's end, he's dizzy for less long. With every mirror broken he falls apart.
+// breaks for good, and he stumbles on through it before he's dizzy, so standing right behind one isn't safe; if it's the
+// room's end, he's dizzy for less long. Each mirror makes him angrier: faster, with shorter warnings. While Pix hides up on a
+// ledge, he beats the floor, and a crystal falls on Pix from the roof. He hunts on until the puzzle's solved: only then
+// he falls apart. (Harder than at first, when both hiding places were safe: the owner's wish, 2026-12-30.)
 //
 // A level lists him as golem: { puzzle, mirror, cols: [from, to] }: the ray puzzle (by number) whose mirrors he breaks,
 // the one he waits in, and the columns of flat floor he keeps to.
@@ -56,21 +59,28 @@ export const mirrorPictures = () => [...MIRROR_ART.looks, ...Array.from({ length
 // How he behaves; times in ms, lengths in px, speeds in px a second.
 //   wakeWithin: he breaks out once Pix is this near, across. crackMs: how long his mirror cracks first. burstMs: his smash out.
 //   walk: his speed; ms: how long he walks after Pix before he gets ready to charge; near: he doesn't walk closer than this.
+//   Where there are three numbers, they're for how angry he is: with none, one, and two mirrors broken after his own.
 //   level: Pix is on the floor with him, and worth charging at, with his feet less than this over it.
 //   readyMs: his warning before a charge: he won't turn any more. charge: faster than Pix runs, so he must jump over him,
 //   get up on a ledge, or have a mirror between them. crashMs, thrownMs: his hit, and thrown back from it.
-//   dizzyMs: after a mirror, and after the room's end. fallMs: how long he takes to fall apart. pileMs: then his stones fade.
+//   through: how far he stumbles on past a mirror's middle as it breaks. dizzyMs: after a mirror, and after the room's end. fallMs: how long he takes to fall apart. pileMs: then his stones fade.
+//   quake: Pix has been up out of his reach this long (after): he beats the floor.
 //   punch: when Pix is this near (within) in front of him: the whole of it (ms), when it hits (from, to), and how far (reach) and how
 //   high (up) it does. body: half his width and his height, where touching him hurts: low enough to jump over.
 export const GOLEM = {
   wakeWithin: 400, crackMs: 900, burstMs: 650,
-  walk: { speed: 95, ms: 1500, near: 60 },
-  level: 130, readyMs: 800, charge: { speed: 560 }, crashMs: 200, thrownMs: 320,
-  dizzyMs: { mirror: 2600, wall: 1300 }, fallMs: 800, pileMs: 1600,
+  walk: { speed: 95, ms: [1500, 1000, 700], near: 60 },
+  level: 130, readyMs: [800, 650, 520], charge: { speed: [560, 660, 740] }, through: 200, crashMs: 200, thrownMs: 320,
+  dizzyMs: { mirror: [2400, 2000, 1800], wall: [1300, 1000, 800] }, fallMs: 800, pileMs: 1600,
   punch: { within: 135, ms: 1000, from: 334, to: 520, reach: 135, up: 130 },
+  quake: { after: 2200 },
   body: { half: 58, height: 145 },
   depth: { behindGlass: 2.72, him: 4 },
 };
+
+// The crystals that fall from the roof as he beats the floor: one of the owner's small hanging ones, over where Pix is then.
+// warnMs: grit trickles down first. gravity: how it falls. half: half its size, where it hurts.
+export const ROOF_FALL = { picture: 'decor-hang-1', warnMs: 650, gravity: 1700, half: 20, depth: 4.6 };
 
 // How the glass flies off as a mirror breaks: each piece's speed out and up (px a second, from, to), its turning (radians a
 // second), its fall, and how long it lies before it fades.

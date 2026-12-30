@@ -4,8 +4,10 @@
 //
 // The room is the same on both sides of S, the split crystal in its middle. The first mirror stands between the lamp and
 // S: the golem waits in it, and breaks out as Pix comes near, so its light goes on, and Pix has seen what he does. The other two
-// stand before the door's two locks. Pix gets him to charge at each, standing behind it; then he falls apart. S pointing up lights P
-// and Q, on the ledges, at once, and each sends its half down to its own lock.
+// stand before the door's two locks, and Pix gets him to charge at each. S pointing up lights P and Q, on the ledges, at
+// once; each sends its half on along the roof to A or B, further out, and that one down to a lock on the floor. The golem hunts on
+// all the while, angrier with each mirror, until both locks are lit: S is down on the floor with him, and up on
+// the ledges he shakes the roof down.
 // tests/adventure-golem.test.js plays him.
 import { mapBuilder } from './mapBuilder.js';
 
@@ -18,9 +20,9 @@ const UP = 8; // the ledges are this far over the floor; the light goes up to th
 const LEDGE = FLOOR - UP;
 const STEP = FLOOR - 4; // an island half way up to each, out of the golem's reach
 const ROOF = 2;
-const S = 24, P = S - UP, Q = S + UP;
-const LOCKS = [P - UP, Q + UP];
-const DOOR = { cols: [LOCKS[1] + 3, LOCKS[1] + 4], rows: [FLOOR - 3, STAND] };
+const S = 24, P = S - UP, Q = S + UP, A = P - UP, B = Q + UP;
+const LOCKS = [P, Q]; // under P and Q
+const DOOR = { cols: [B + 3, B + 4], rows: [FLOOR - 3, STAND] };
 const ENTRY = { cols: [2, 3], rows: DOOR.rows };
 
 const level = mapBuilder(COLS, ROWS)
@@ -32,10 +34,11 @@ const level = mapBuilder(COLS, ROWS)
   .fill(DOOR.cols[0], COLS - 1, 6, DOOR.rows[0] - 1)
   .fill(DOOR.cols[1] + 1, COLS - 1, DOOR.rows[0], STAND)
   .island(P - 1, P + 1, LEDGE).island(Q - 1, Q + 1, LEDGE)
+  .island(A - 1, A + 1, LEDGE).island(B - 1, B + 1, LEDGE)
   .island(S - 6, S - 5, STEP).island(S + 5, S + 6, STEP)
   .put(3, STAND, '@')
-  .coins(P - 1, P - 1, LEDGE - 1).coins(P + 1, P + 1, LEDGE - 1)
-  .coins(Q - 1, Q - 1, LEDGE - 1).coins(Q + 1, Q + 1, LEDGE - 1)
+  .coins(A - 1, A - 1, LEDGE - 1).coins(A + 1, A + 1, LEDGE - 1)
+  .coins(B - 1, B - 1, LEDGE - 1).coins(B + 1, B + 1, LEDGE - 1)
   .put(DOOR.cols[1], STAND, 'E');
 
 export const RAYS_GOLEM_TEST = {
@@ -54,10 +57,10 @@ export const RAYS_GOLEM_TEST = {
   sky: '#26264a',
   // Scenery, all of it behind the light, and little of it: the golem needs to be seen.
   props: [
-    { picture: 'pillar-back', col: 14, row: STAND, back: true },
-    { picture: 'mine-cart', col: 33, row: STAND, back: true },
-    { picture: 'hang-stones', col: 11, row: ROOF + 1, hang: true, dy: -8 },
-    { picture: 'hang-crystals', col: 38, row: ROOF + 1, hang: true, dy: -8 },
+    { picture: 'pillar-back', col: 8, row: STAND, back: true },
+    { picture: 'mine-cart', col: 40, row: STAND, back: true },
+    { picture: 'hang-stones', col: 12, row: ROOF + 1, hang: true, dy: -8 },
+    { picture: 'hang-crystals', col: 36, row: ROOF + 1, hang: true, dy: -8 },
   ],
   hint: 'Dark mirrors stop the light.\nSomething is moving in that one...',
   map: level.rows(),
@@ -65,13 +68,15 @@ export const RAYS_GOLEM_TEST = {
     lamp: { col: S - 6, row: LIGHT, aim: 'right' },
     crystals: [
       { col: S, row: LIGHT, split: true, aims: ['right', 'down', 'left', 'up'] },
-      { col: P, row: LEDGE - 2, aims: ['up', 'right', 'downLeft'] },
-      { col: Q, row: LEDGE - 2, aims: ['up', 'left', 'downRight'] },
+      { col: P, row: LEDGE - 2, aims: ['up', 'right', 'left'] },
+      { col: Q, row: LEDGE - 2, aims: ['up', 'downRight', 'right'] },
+      { col: A, row: LEDGE - 2, aims: ['up', 'right', 'downRight'] },
+      { col: B, row: LEDGE - 2, aims: ['up', 'left', 'down', 'downLeft'] },
     ],
-    mirrors: [{ col: S - 3, row: STAND }, { col: P - 5, row: STAND }, { col: Q + 4, row: STAND }],
+    mirrors: [{ col: S - 3, row: STAND }, { col: P - 4, row: STAND }, { col: Q + 3, row: STAND }],
     locks: LOCKS.map((col) => ({ col, row: LIGHT })),
     door: DOOR,
     entry: ENTRY,
   }],
-  golem: { puzzle: 0, mirror: 0, cols: [ENTRY.cols[1] + 1, DOOR.cols[0] - 1], hint: 'He breaks mirrors when he charges!\nStand behind one, and let him run.' },
+  golem: { puzzle: 0, mirror: 0, cols: [ENTRY.cols[1] + 1, DOOR.cols[0] - 1], hint: 'He breaks mirrors when he charges!\nKeep one between you, but not too near.' },
 };

@@ -42,11 +42,11 @@ describe('the Stone Golem', () => {
     expect(brain.hurts(900)).toBe(null); // his warning hurts nobody
     const { x, facing } = brain;
     expect(facing).toBe(-1);
-    play(brain, GOLEM.readyMs + 200, { x: 1500, up: 0 }); // Pix has gone the other way
+    play(brain, GOLEM.readyMs[0] + 200, { x: 1500, up: 0 }); // Pix has gone the other way
     expect(brain.state).toBe('charge');
     expect(brain.facing).toBe(-1);
     expect(brain.x).toBeLessThan(x);
-    expect(GOLEM.charge.speed).toBeGreaterThan(RUN);
+    expect(Math.min(...GOLEM.charge.speed)).toBeGreaterThan(RUN);
   });
 
   it('breaks the mirror he runs into, from either side, once, and is dizzy and harmless after it', () => {
@@ -68,13 +68,15 @@ describe('the Stone Golem', () => {
     for (let t = 0; t < 20000 && !seen.length; t += FRAME) seen.push(...brain.update(FRAME, { x: 90, up: 0 }).filter((e) => e.wall || 'breaks' in e));
     expect(seen).toEqual([{ wall: true }]);
     expect(brain.x).toBe(80);
-    expect(GOLEM.dizzyMs.wall).toBeLessThan(GOLEM.dizzyMs.mirror);
+    GOLEM.dizzyMs.wall.forEach((ms, i) => expect(ms).toBeLessThan(GOLEM.dizzyMs.mirror[i]));
   });
 
   it('neither charges nor punches while Pix is up on something, and never walks through a mirror', () => {
     const brain = out();
     const seen = play(brain, 20000, { x: 200, up: GOLEM.level + 40 });
-    expect(seen).toEqual([]);
+    // Instead he beats the floor, now and then, and shakes the roof.
+    expect(seen.length).toBeGreaterThan(4);
+    expect(seen.every((e) => e.slam && e.quake)).toBe(true);
     expect(brain.x).toBeGreaterThan(300 + GOLEM.body.half);
     expect(brain.whole.size).toBe(2);
   });
@@ -90,11 +92,39 @@ describe('the Stone Golem', () => {
     expect(play(behind, 200, { x: 285, up: 0 })).toEqual([{ breaks: 1 }]);
   });
 
-  it('falls apart once every mirror is broken, and is gone', () => {
+  it('stumbles on through a mirror, still hurting, so standing right behind it is not safe, but further back is', () => {
     const brain = out({ x: 700, up: 0 });
+    const reached = [];
+    for (let t = 0; t < 15000 && brain.state !== 'dizzy'; t += FRAME) {
+      brain.update(FRAME, { x: 100, up: 0 });
+      if (!brain.whole.has(1)) reached.push(brain.hurts(900)?.left ?? Infinity);
+    }
+    expect(Math.min(...reached)).toBeLessThan(300 - 200);
+    expect(brain.x).toBe(300 - GOLEM.through);
+    expect(Math.min(...reached)).toBeGreaterThanOrEqual(300 - GOLEM.through - GOLEM.body.half);
+  });
+
+  it('gets angrier with each mirror: faster, with shorter warnings, never too short to jump', () => {
+    const falls = (list) => list.every((n, i) => i === 0 || n < list[i - 1]);
+    for (const list of [GOLEM.walk.ms, GOLEM.readyMs, GOLEM.dizzyMs.mirror, GOLEM.dizzyMs.wall]) expect(falls(list)).toBe(true);
+    expect(falls(GOLEM.charge.speed.map((n) => -n))).toBe(true);
+    expect(Math.min(...GOLEM.readyMs)).toBeGreaterThanOrEqual(450);
+    const brain = out({ x: 700, up: 0 });
+    expect(brain.angry([1, 2, 3])).toBe(1);
+    brain.whole.delete(1);
+    expect(brain.angry([1, 2, 3])).toBe(2);
     brain.whole.delete(2);
-    expect(play(brain, 20000, { x: 200, up: 0 }).filter((e) => 'breaks' in e || e.falls || e.gone)).toEqual([{ breaks: 1 }, { falls: true }, { gone: true }]);
+    expect(brain.angry([1, 2, 3])).toBe(3);
+  });
+
+  it('hunts on with every mirror broken, and falls apart once the puzzle is solved', () => {
+    const brain = out({ x: 700, up: 0 });
+    brain.whole.clear();
+    expect(play(brain, 20000, { x: 200, up: 0 }).some((e) => e.wall)).toBe(true);
+    expect(brain.finish()).toEqual([{ falls: true }]);
+    expect(brain.finish()).toEqual([]);
     expect(brain.hurts(900)).toBe(null);
+    expect(play(brain, 5000, { x: 200, up: 0 })).toEqual([{ gone: true }]);
   });
 
   it('can be jumped over, and an island half way up is out of his reach', () => {
@@ -102,7 +132,7 @@ describe('the Stone Golem', () => {
     // How long a single jump stays over him, against how long he takes to pass under it, Pix's own body too (about 50 px).
     const { JUMP_VELOCITY: v, GRAVITY: g } = MOVEMENT;
     const over = (2 * Math.sqrt(v * v - 2 * g * GOLEM.body.height)) / g;
-    expect(over).toBeGreaterThan((2 * GOLEM.body.half + 50) / (GOLEM.charge.speed + RUN));
+    expect(over).toBeGreaterThan((2 * GOLEM.body.half + 50) / (GOLEM.charge.speed[0] + RUN));
     expect(4 * TILE).toBeGreaterThan(Math.max(GOLEM.level, GOLEM.body.height, GOLEM.punch.up));
   });
 });
@@ -140,7 +170,7 @@ describe('a dark mirror', () => {
     expect(told({})).toBe('');
     expect(told({}, { golem: undefined })).toMatch(/no golem to break them/);
     expect(told({ mirrors: [...def.mirrors, { col: 5, row: 13 }] })).toMatch(/mirror 4 isn't in the light's way/);
-    expect(told({ mirrors: [def.mirrors[0], def.mirrors[1], { col: 36, row: 12 }] })).toMatch(/mirror 3 must stand on the floor/);
+    expect(told({ mirrors: [def.mirrors[0], def.mirrors[1], { col: 35, row: 12 }] })).toMatch(/mirror 3 must stand on the floor/);
   });
 });
 
@@ -160,27 +190,30 @@ describe("the dark mirrors' test level", () => {
   it('gives the golem flat floor all along his way, and room for Pix behind each mirror', () => {
     const [from, to] = golem.cols, row = def.mirrors[0].row;
     for (let col = from; col <= to; col++) expect(map[row][col] !== '#' && map[row + 1][col] === '#', `column ${col}`).toBe(true);
+    // Past where he stumbles to through it, there's still a tile and a half to stand on.
+    const safe = (GOLEM.through + GOLEM.body.half) / TILE + 1.5;
     for (const { col } of def.mirrors.slice(1)) {
-      expect(col - from).toBeGreaterThanOrEqual(5);
-      expect(to - col - 1).toBeGreaterThanOrEqual(4);
+      expect(col + 1 - from).toBeGreaterThanOrEqual(safe);
+      expect(to + 1 - col - 1).toBeGreaterThanOrEqual(safe);
     }
   });
 
-  it('is played through: Pix stands behind each mirror in turn, in either order, and the golem falls apart', () => {
+  it('is played through: Pix stands behind each mirror in turn, in either order, and is never touched there', () => {
     for (const order of [[1, 2], [2, 1]]) {
       const brain = brainOf(), broken = [];
       const middle = (i) => (def.mirrors[i].col + 1) * TILE;
       const cat = { x: 4 * TILE, up: 0 };
-      let gone = false, ms = 0;
-      for (; ms < 90000 && !gone; ms += FRAME) {
+      let ms = 0;
+      for (; ms < 90000 && brain.whole.size; ms += FRAME) {
         const next = order.find((i) => brain.whole.has(i));
-        // He runs to a tile and a half behind the next mirror (the first walk in: up to the golem's), and waits there.
-        const goal = brain.state === 'hidden' ? middle(0) - 300 : next === undefined ? cat.x : middle(next) + (next === 1 ? -120 : 120);
+        // He runs to five tiles behind the next mirror (the first walk in: up to the golem's), and waits there.
+        const goal = brain.state === 'hidden' ? middle(0) - 300 : next === undefined ? cat.x : middle(next) + (next === 1 ? -320 : 320);
         cat.x += Math.sign(goal - cat.x) * Math.min(Math.abs(goal - cat.x), (RUN * FRAME) / 1000);
-        for (const event of brain.update(FRAME, cat)) { if ('breaks' in event) broken.push(event.breaks); gone ||= Boolean(event.gone); }
+        for (const event of brain.update(FRAME, cat)) if ('breaks' in event) broken.push(event.breaks);
+        const danger = brain.hurts(900);
+        if (danger && Math.abs(cat.x - goal) < 1) expect(cat.x - 25 >= danger.right || cat.x + 25 <= danger.left).toBe(true);
       }
       expect(broken).toEqual([0, ...order]);
-      expect(gone).toBe(true);
       expect(ms).toBeLessThan(45000);
     }
   });
