@@ -66,3 +66,26 @@
   display: block;
   opacity: 0.8;
 }
+
+/* A touch button's picture on the card, as the button looks (adventure-touch.css). */
+.controls-touch {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #e8b84a;
+  border-radius: 50%;
+  background: #1e2a4a;
+  color: #fff3d6;
+}
+
+.controls-touch svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

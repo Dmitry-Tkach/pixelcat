@@ -38,8 +38,10 @@ export class AdventureMoves {
   // art(name): an adventure image's texture key. onKnockOut(enemy): called for each enemy he knocks
   // out, so the scene can count it.
   // onAmmo(message): the rounds changed, with something to tell the player, or null.
-  constructor(scene, cat, { art, groundLayer, solids, enemies, onKnockOut, onAmmo }) {
+  // touch: the touch buttons (ui/AdventureTouchPad.js), which work as the keys do.
+  constructor(scene, cat, { art, groundLayer, solids, enemies, onKnockOut, onAmmo, touch = null }) {
     this.scene = scene;
+    this.touch = touch;
     this.groundLayer = groundLayer;
     this.makeSlashTexture();
     this.cat = cat;
@@ -91,6 +93,11 @@ export class AdventureMoves {
     return Boolean(CHARACTERS[this.cat.character].anims.shoot);
   }
 
+  // Whether X shoots: with the minigun, and rounds for it. Otherwise it's his claws.
+  get canShoot() {
+    return this.armed && this.nextAmmo() !== null;
+  }
+
   // ----- Ammunition -----
 
   // The minigun comes loaded.
@@ -105,7 +112,7 @@ export class AdventureMoves {
     this.rounds[kind] += AMMO[kind].rounds;
     this.ammo = kind;
     // With more than one kind on the belt, how to swap between them.
-    const swap = this.armed && heldKinds(this.rounds).length > 1 ? `\nQ or 1-${BELT_ORDER.length} to swap` : '';
+    const swap = this.armed && heldKinds(this.rounds).length > 1 ? `\n${this.touch?.on ? 'Tap your rounds' : `Q or 1-${BELT_ORDER.length}`} to swap` : '';
     this.onAmmo?.(`+${AMMO[kind].rounds} ${kind} rounds${this.armed ? '' : ' for the minigun'}${swap}`);
   }
 
@@ -153,7 +160,7 @@ export class AdventureMoves {
       return;
     }
     const { fire, dash } = this.keys;
-    if (Phaser.Input.Keyboard.JustDown(dash)) this.startDash();
+    if (Phaser.Input.Keyboard.JustDown(dash) || this.touch?.tapped('dash')) this.startDash();
     if (Phaser.Input.Keyboard.JustDown(this.keys.swap) && this.armed) this.swapAmmo();
     this.slotKeys.forEach((key, i) => {
       if (Phaser.Input.Keyboard.JustDown(key) && this.armed) this.pickAmmo(kindForSlot(i + 1));
@@ -165,12 +172,12 @@ export class AdventureMoves {
 
   updateShooting(ms, fire) {
     // No minigun, or no rounds left for it: X swipes instead.
-    if (!this.armed || this.nextAmmo() === null) {
+    if (!this.canShoot) {
       this.fireHeldMs = 0;
-      if (Phaser.Input.Keyboard.JustDown(fire)) this.startSwipe();
+      if (Phaser.Input.Keyboard.JustDown(fire) || this.touch?.tapped('fire')) this.startSwipe();
       return;
     }
-    if (!fire.isDown || this.cat.isSliding) {
+    if (!(fire.isDown || this.touch?.held('fire')) || this.cat.isSliding) {
       this.fireHeldMs = 0;
       return;
     }

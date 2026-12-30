@@ -6,7 +6,8 @@
 // once in the game plays again after a pause. The wheel scrolls. The puppets have puppets.html.
 import Phaser from 'phaser';
 import { GALLERY_GROUPS, galleryCharacters } from '../data/adventure/characterGallery.js';
-import { loadAdventureArt, makeAdventureAnims } from '../scenes/adventureLoading.js';
+import { loadCoreArt, makeCoreAnims } from '../scenes/adventureLoading.js';
+import { loadAllLevelArt, makeAllLevelAnims } from '../scenes/adventureLevelArt.js';
 import { loadCharacters, makeCharacterAnims } from '../scenes/characterLoading.js';
 import { ADVENTURE_CHARACTERS } from '../scenes/AdventureBootScene.js';
 import { oakFrameKey } from '../data/adventure/giant.js';
@@ -23,7 +24,8 @@ class CharacterSpritesScene extends Phaser.Scene {
 
   preload() {
     this.add.text(20, 20, 'Loading the game\'s art...', { ...TEXT, fontSize: '20px' });
-    loadAdventureArt(this);
+    loadCoreArt(this);
+    loadAllLevelArt(this);
     loadCharacters(this, ADVENTURE_CHARACTERS);
     // The packs' characters not in the game yet: their list, then each one's atlas in it.
     this.load.once('filecomplete-json-pack-characters', (key, type, list) => {
@@ -36,7 +38,8 @@ class CharacterSpritesScene extends Phaser.Scene {
 
   create() {
     this.children.removeAll();
-    makeAdventureAnims(this);
+    makeCoreAnims(this);
+    makeAllLevelAnims(this);
     makeCharacterAnims(this, ADVENTURE_CHARACTERS);
     const characters = galleryCharacters().map((c) => this.ready(c)).filter((c) => c.anims.length);
     this.layout(characters);

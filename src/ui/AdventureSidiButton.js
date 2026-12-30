@@ -5,6 +5,7 @@
 // breathes gently while it shows, and tapping it works like the key. Its settings are
 // data/adventure/sidi.js SIDI_BUTTON; what she'd do (its label) comes from AdventureSidi.helpNow().
 import { GAME } from '../config/gameConfig.js';
+import { touchMode } from '../systems/adventure/touchMode.js';
 import { SIDI_BUTTON, SIDI_HELP, sidiFrameKey } from '../data/adventure/sidi.js';
 import {
   BOX_ALPHA, BOX_BORDER, BOX_BORDER_WIDTH, BOX_FILL, BOX_INNER_ALPHA, BOX_INNER_INSET, BOX_RADIUS, FONT, NARRATION,
@@ -61,12 +62,12 @@ export class AdventureSidiButton {
     this.zone.input.enabled = false;
     this.zone.on('pointerdown', () => onPress());
     // When the window changes size, it moves to the new bottom middle.
-    const resize = () => { if (this.shown) this.draw(); };
+    const resize = () => { if (this.shown && !touchMode.on) this.draw(); };
     scene.scale.on('resize', resize);
     scene.events.once('shutdown', () => scene.scale.off('resize', resize));
     // The game's font loads from the web: draw it again once it's in, as the label's width may change.
     document.fonts?.ready.then(() => {
-      if (!this.label.scene || !this.shown) return; // the level has closed, or it's hidden
+      if (!this.label.scene || !this.shown || touchMode.on) return; // the level has closed, or it's hidden
       this.label.updateText();
       this.draw();
     });
@@ -88,6 +89,7 @@ export class AdventureSidiButton {
     const { scene, group } = this;
     const fresh = !this.shown;
     this.shown = choice;
+    if (touchMode.on) return; // by touch she has a button of her own (AdventureTouchPad.js)
     this.label.setText(choice);
     this.draw();
     this.zone.input.enabled = true;
@@ -108,6 +110,11 @@ export class AdventureSidiButton {
     this.zone.input.enabled = false;
     scene.tweens.killTweensOf(group);
     scene.tweens.add({ targets: group, alpha: 0, duration: FADE_OUT_MS, onComplete: () => group.setVisible(false) });
+  }
+
+  /** The player changed between touch and keys: shown again, or not, on the next check. */
+  reset() {
+    if (this.shown) this.hide();
   }
 
   // Lays out its parts round its label and draws its box and key cap, at the bottom of the screen.

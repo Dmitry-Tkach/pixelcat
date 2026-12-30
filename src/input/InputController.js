@@ -4,7 +4,10 @@ const TAP_HOLD_MS = 130; // a press held this long while staying still counts as
 
 // Turns touch, mouse and keyboard input into jump, slide and pause actions.
 export class InputController {
-  constructor(scene, { onJump, onSlide, onPause, onPaw, onSwitchMode }) {
+  // touch: the touch buttons (ui/AdventureTouchPad.js), if there are any. While they're in use, the rest of the screen is no
+  // button: a touch on it is only told to onTap.
+  constructor(scene, { onJump, onSlide, onPause, onPaw, onSwitchMode, touch = null, onTap = () => {} }) {
+    this.touch = touch;
     this.scene = scene;
     this.onJump = onJump;
     this.onSlide = onSlide;
@@ -14,6 +17,7 @@ export class InputController {
 
     scene.input.on('pointerdown', (pointer, over) => {
       if (over.length > 0) return; // the press landed on a HUD button
+      if (touch?.on) { onTap(); return; }
       this.press = { id: pointer.id, startY: pointer.y, dy: 0, at: scene.time.now };
     });
     scene.input.on('pointermove', (pointer) => this.readSwipe(pointer));
@@ -50,7 +54,8 @@ export class InputController {
 
   // -1 for left, 1 for right, and 0 for neither or both.
   get steer() {
-    return Number(this.right) - Number(this.left);
+    const { touch } = this;
+    return Number(this.right || Boolean(touch?.held('right'))) - Number(this.left || Boolean(touch?.held('left')));
   }
 
   // A key released while the game is paused or out of focus never reports its release.

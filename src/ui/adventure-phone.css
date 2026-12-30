@@ -1,0 +1,49 @@
+/* The menus on a phone held sideways: clear of its notch, and small enough for a screen only some 350 px tall. */
+
+#overlay {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
+.roadmap-bar {
+  padding-left: max(clamp(12px, 2vw, 24px), env(safe-area-inset-left));
+  padding-right: max(clamp(12px, 2vw, 24px), env(safe-area-inset-right));
+}
+
+/* A finger can't point at a level to read its name: the one he's up to always shows it. */
+@media (hover: none) {
+  .roadmap-level.current .roadmap-name { opacity: 1; }
+}
+
+@media (max-height: 500px) {
+  /* The game's menu and the levels' ends: wider, with the buttons in rows. */
+  #overlay:not([data-layout='paws']):not([data-layout='paws-roadmap']) {
+    padding-top: 6px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  #overlay .panel { -webkit-overflow-scrolling: touch; }
+  #overlay[data-layout=''] .panel { width: min(640px, 100%); padding: 12px 16px; }
+  #overlay[data-layout=''] .panel h1,
+  #overlay[data-layout='paws-page'] .panel h1 { font-size: 30px; }
+  #overlay[data-layout=''] .panel p,
+  #overlay[data-layout='paws-page'] .panel p { margin-top: 4px; font-size: 16px; }
+  #overlay[data-layout=''] .actions { gap: 8px; margin-top: 10px; }
+  #overlay[data-layout=''] .actions button { min-height: 46px; padding: 0 20px; font-size: 18px; }
+
+  /* The wooden pages: planks two by two. */
+  #overlay[data-layout='paws-page'] .panel { width: min(680px, 100%); padding: 14px 22px; }
+  #overlay[data-layout='paws-page'] .actions { flex-flow: row wrap; gap: 10px; margin-top: 10px; }
+  #overlay[data-layout='paws-page'] .actions button { min-width: 260px; min-height: 46px; font-size: 18px; }
+
+  /* The controls card: two rows side by side. */
+  .controls-card { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .controls-row { grid-template-columns: minmax(96px, auto) 1fr; gap: 10px; }
+
+  /* The home screen: a taller column, so every button is big enough for a finger. */
+  .paws-menu { padding-top: 2vh; }
+  .paws-logo { height: 18vh; }
+  .paws-buttons { gap: 1vh; margin-top: 1.5vh; }
+  .paws-button img { height: 10.2vh; }
+  .paws-button.paws-big img { height: 13vh; }
+}

@@ -2,6 +2,7 @@ import { SIDI_BODY, SIDI_BOMB, SIDI_FOLLOW, SIDI_HELP, SIDI_JOBS, SIDI_LOOK, SID
 import { TILE } from '../adventureMap.js';
 import { AdventureBird } from '../../entities/AdventureBird.js';
 import { AdventureSidiBombs } from './AdventureSidiBombs.js';
+import { touchMode } from './touchMode.js';
 import { AdventureSidiButton } from '../../ui/AdventureSidiButton.js';
 import { AdventureSidiJobs } from './AdventureSidiJobs.js';
 import { isFrozen } from './iceBlocks.js';
@@ -52,6 +53,7 @@ export class AdventureSidi {
     // The call spot's sign: a bubble with the help key's letter, bobbing.
     const bubble = scene.add.image(0, 0, SIDI_ART.sign);
     const letter = scene.add.text(0, -3, SIDI_HELP.key, { fontFamily: 'Fredoka, sans-serif', fontSize: '24px', fontStyle: '700', color: '#1e2a4a' }).setOrigin(0.5);
+    this.signLetter = letter;
     this.sign = scene.add.container(0, 0, [bubble, letter]).setDepth(SIDI_LOOK.depth + 1).setVisible(false);
     scene.tweens.add({ targets: [bubble, letter], y: `-=${SIGN_BOB.px}`, duration: SIGN_BOB.ms, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     // The help key. Keys outlive a restart of the level, so its listener goes with this level.
@@ -139,6 +141,8 @@ export class AdventureSidi {
     if (this.held) this.holdBomb();
     const job = callSpotNear(this.cellOf(this.cat), this.jobs.list);
     this.sign.setVisible(Boolean(job) && !this.busy);
+    const letter = touchMode.on ? '!' : SIDI_HELP.key;
+    if (this.signLetter.text !== letter) this.signLetter.setText(letter);
     if (job) this.sign.setPosition(job.at.x, (job.reachRow ?? job.row) * TILE - TILE * 1.5);
     if (!this.busy) this.doAuto();
     if (!this.busy) this.follow(ms, time);

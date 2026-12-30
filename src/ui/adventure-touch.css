@@ -1,0 +1,120 @@
+/* The touch buttons (ui/AdventureTouchPad.js). --b is a button's size: by the screen's shorter side, so a thumb finds
+   them the same on a phone and a tablet. Each thumb's buttons are placed from its own corner, clear of the notch. */
+.touch-pad {
+  --b: clamp(50px, 16vmin, 82px);
+  position: fixed;
+  inset: 0;
+  z-index: 5; /* over the game, under the menus */
+  pointer-events: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.touch-pad[hidden] {
+  display: none;
+}
+
+.touch-thumb {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: calc(var(--b) * 3);
+  height: calc(var(--b) * 3.4);
+}
+
+.touch-thumb-left { left: max(14px, env(safe-area-inset-left)); }
+.touch-thumb-right { right: max(14px, env(safe-area-inset-right)); }
+
+.touch-button {
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--b);
+  height: var(--b);
+  border: 3px solid #e8b84a;
+  border-radius: 50%;
+  background: rgba(30, 42, 74, 0.5);
+  color: #fff3d6;
+  opacity: 0.85;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A little more to touch than is seen. */
+.touch-button::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+}
+
+.touch-button svg {
+  position: absolute;
+  inset: 16%;
+  width: 68%;
+  height: 68%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.touch-button.pressed {
+  background: rgba(232, 184, 74, 0.75);
+  color: #1e2a4a;
+  opacity: 1;
+  transform: scale(0.94);
+}
+
+.touch-button.away {
+  visibility: hidden;
+}
+
+/* A tip about it (systems/adventure/AdventureTutorial.js). */
+.touch-button.glowing {
+  opacity: 1;
+  animation: touch-glow 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes touch-glow {
+  from { box-shadow: 0 0 0 0 rgba(255, 211, 77, 0.9); }
+  to { box-shadow: 0 0 0 12px rgba(255, 211, 77, 0.35); }
+}
+
+/* The left thumb: left and right in a row, down under them, up over them. */
+.touch-left { left: 0; bottom: calc(var(--b) * 0.75); }
+.touch-right { left: calc(var(--b) * 1.6); bottom: calc(var(--b) * 0.75); }
+.touch-down { left: calc(var(--b) * 0.8); bottom: 0; }
+.touch-up { left: calc(var(--b) * 0.8); bottom: calc(var(--b) * 1.55); }
+
+/* The right thumb: jump, the biggest, in the corner; the others round it. */
+.touch-jump { right: 0; bottom: 0; width: calc(var(--b) * 1.3); height: calc(var(--b) * 1.3); }
+.touch-fire { right: calc(var(--b) * 1.5); bottom: calc(var(--b) * 0.05); }
+.touch-dash { right: calc(var(--b) * 1.2); bottom: calc(var(--b) * 1.2); }
+.touch-sidi { right: calc(var(--b) * 0.05); bottom: calc(var(--b) * 1.55); }
+
+.touch-face {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  background-repeat: no-repeat;
+}
+
+.touch-word {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #1e2a4a;
+  color: #ffd34d;
+  font: 700 13px var(--font);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-button.glowing { animation: none; box-shadow: 0 0 0 8px rgba(255, 211, 77, 0.6); }
+}

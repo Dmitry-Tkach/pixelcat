@@ -6,7 +6,7 @@ import { BACKDROPS } from '../src/data/adventure/backdrop.js';
 import { CAVES_ART } from '../src/data/adventure/cavesArt.js';
 import { DECOR } from '../src/data/adventure/decor.js';
 import { GATES } from '../src/data/adventure/gates.js';
-import { ADVENTURE_LEVELS, PLAYED_WORLDS, adventurePath } from '../src/data/adventure/index.js';
+import { adventurePath } from '../src/data/adventure/index.js';
 import { RAY_ART } from '../src/data/adventure/rays.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { CAVE_STRIP_LENGTH } from '../src/data/adventure/tileVariants.js';
@@ -43,10 +43,6 @@ describe('the Crystal Cavern world', () => {
     // It fills the screen's height exactly (rise 0).
     const { height } = await sharp(`public/${adventurePath('caves', 'layer-middle')}`).metadata();
     expect(height).toBeGreaterThanOrEqual(700);
-  });
-
-  it('is loaded for players only once it has a level', () => {
-    expect(PLAYED_WORLDS.has('caves')).toBe(ADVENTURE_LEVELS.some((level) => level.world === 'caves'));
   });
 
   it("has backdrop layers whose sides meet, so they repeat with no line", async () => {

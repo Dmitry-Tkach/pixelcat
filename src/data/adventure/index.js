@@ -60,10 +60,6 @@ export const ADVENTURE_ART = {
   caves: CAVES_ART, // the Crystal Cavern (data/adventure/cavesArt.js)
 };
 
-// The worlds the game has a level in: a player's game loads only their art (scenes/adventureLoading.js);
-// while developing, every world's, for the test levels.
-export const PLAYED_WORLDS = new Set(ADVENTURE_LEVELS.map((level) => level.world));
-
 // The world every other world borrows from: what a world has no picture of its own for is this
 // world's.
 export const ADVENTURE_ART_BASE = 'wood';

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ADVENTURE_HERO } from '../data/adventure/index.js';
-import { bossTryOutArena, loadAdventureArt, makeAdventureAnims } from './adventureLoading.js';
+import { bossTryOutArena, loadCoreArt, makeCoreAnims } from './adventureLoading.js';
 import { devPlace } from '../systems/adventure/devPlaces.js';
 import { loadCharacters, makeCharacterAnims } from './characterLoading.js';
 import { loadingDone, loadingProgress } from '../ui/adventureLoadingScreen.js';
@@ -9,7 +9,7 @@ import { loadingDone, loadingProgress } from '../ui/adventureLoadingScreen.js';
 // runner, and none of the hero's other looks.
 export const ADVENTURE_CHARACTERS = [ADVENTURE_HERO.character, ADVENTURE_HERO.armed];
 
-// The adventure's boot scene, on its page (index.html): loads only the adventure's art and its
+// The adventure's boot scene, on its page (index.html): loads the art every level shares and its
 // battle cats, then opens its home screen. While developing:
 //   ?boss=troll1   goes straight to a boss's test arena
 //   ?sidi          goes straight to Sidi's test level (data/adventure/sidiTest.js)
@@ -26,6 +26,7 @@ export const ADVENTURE_CHARACTERS = [ADVENTURE_HERO.character, ADVENTURE_HERO.ar
 //   ?bats          goes straight to the bat-dragons' test level (data/adventure/batsTest.js)
 //   ?resonance     goes straight to the resonance crystals' test level (data/adventure/resonanceTest.js)
 //   ?adventure     goes straight to the first level
+//   ?touch         shows the touch buttons on a computer, to try with a mouse (with any of these)
 export class AdventureBootScene extends Phaser.Scene {
   constructor() {
     super('AdventureBoot');
@@ -34,14 +35,14 @@ export class AdventureBootScene extends Phaser.Scene {
   preload() {
     // The page's loading screen shows how far it's got (ui/adventureLoadingScreen.js).
     this.load.on('progress', loadingProgress);
-    loadAdventureArt(this);
+    loadCoreArt(this); // each level loads its own world's as it opens (adventureLevelArt.js)
     loadCharacters(this, ADVENTURE_CHARACTERS);
   }
 
   create() {
     loadingDone(); // faded away over the first screen
     makeCharacterAnims(this, ADVENTURE_CHARACTERS);
-    makeAdventureAnims(this);
+    makeCoreAnims(this);
     const arena = bossTryOutArena();
     if (arena) {
       this.scene.start('Adventure', { level: arena });

@@ -42,6 +42,13 @@ import { AdventureBossArena } from '../entities/AdventureBossArena.js';
 import { AdventureEnemy } from '../entities/AdventureEnemy.js';
 import { AdventureGunner } from '../entities/AdventureGunner.js';
 import { Cat } from '../entities/Cat.js';
+import { loadLevelArt, makeLevelAnims } from './adventureLevelArt.js';
+import { freeStory } from './AdventureStoryLoaderScene.js';
+import { loadingDone, loadingProgress, loadingStart } from '../ui/adventureLoadingScreen.js';
+import { AdventureTouchPad } from '../ui/AdventureTouchPad.js';
+import { HudCorner } from '../ui/hudCorner.js';
+import { touchMode } from '../systems/adventure/touchMode.js';
+import { watchPhoneBreaks } from '../systems/adventure/phoneBreaks.js';
 import { InputController } from '../input/InputController.js';
 import { AdventureMoves } from '../systems/AdventureMoves.js';
 import { AdventurePlatforms } from '../systems/AdventurePlatforms.js';
@@ -167,8 +174,20 @@ export class AdventureScene extends Phaser.Scene {
     this.retry = retry;
   }
 
+  // The level's own art (adventureLevelArt.js), with the loading screen over it if there's any to load.
+  preload() {
+    freeStory(this);
+    if (loadLevelArt(this, this.level, loadingProgress)) loadingStart();
+  }
+
   create() {
     const { level } = this;
+    makeLevelAnims(this, level);
+    loadingDone();
+    this.hudCorner = new HudCorner(); // hearts, coins and the rest, top left (ui/hudCorner.js)
+    // The touch buttons, for a phone or a tablet (ui/AdventureTouchPad.js).
+    this.touch = new AdventureTouchPad({ onPress: (button) => this.touched(button) });
+    this.events.once('shutdown', () => this.touch.destroy());
     this.overlay = this.registry.get('overlay');
     this.audio = this.registry.get('audio');
     this.screenFx = this.registry.get('screenFx');
@@ -282,6 +301,7 @@ export class AdventureScene extends Phaser.Scene {
         if (message) this.showHint(message, 1400);
         this.updateHud();
       },
+      touch: this.touch,
     });
     // A freeze round freezes a small trap (systems/adventure/trapIce.js).
     this.traps.watchShots(() => this.moves.bullets.getChildren(), (bullet) => (bullet.ammo.freeze ? this.moves.freezeLands(bullet) : this.moves.bulletStops(bullet)));
@@ -387,7 +407,14 @@ export class AdventureScene extends Phaser.Scene {
       onJump: (key) => this.jump(key),
       onSlide: (key) => this.slide(key),
       onPause: () => this.togglePause(),
+      touch: this.touch,
+      onTap: () => { if (this.playing && this.shots.playing) this.shots.skip(); }, // a camera shot: a tap anywhere skips it
     });
+    const unwatch = [
+      watchPhoneBreaks(() => { if (this.playing) this.togglePause(); }),
+      touchMode.onChange(() => { this.sidi.button.reset(); this.fitToScreen(); this.updateHud(); }),
+    ];
+    this.events.once('shutdown', () => unwatch.forEach((stop) => stop()));
 
     const resize = () => this.fitToScreen();
     this.scale.on('resize', resize);
@@ -897,18 +924,21 @@ export class AdventureScene extends Phaser.Scene {
   }
 
   buildHud() {
-    const fixed = (object) => object.setScrollFactor(0).setDepth(100);
-    this.heartIcons = Array.from({ length: this.level.hearts }, (_, i) => fixed(this.add.image(34 + i * 44, 36, this.art('heart'))).setScale(0.75));
-    fixed(this.add.image(38, 84, this.art('coin-1'))).setScale(0.75);
+    const fixed = (object, scale = 1) => this.hudCorner.add(object.setScrollFactor(0).setDepth(100).setScale(scale));
+    this.heartIcons = Array.from({ length: this.level.hearts }, (_, i) => fixed(this.add.image(34 + i * 44, 36, this.art('heart')), 0.75));
+    fixed(this.add.image(38, 84, this.art('coin-1')), 0.75);
     this.coinText = fixed(this.add.text(62, 84, '0', HUD_STYLE).setOrigin(0, 0.5));
-    fixed(this.add.image(150, 84, this.art('gem'))).setScale(0.75);
+    fixed(this.add.image(150, 84, this.art('gem')), 0.75);
     this.gemText = fixed(this.add.text(172, 84, `0/${this.totals.gems}`, HUD_STYLE).setOrigin(0, 0.5));
-    this.keyIcon = fixed(this.add.image(272, 84, this.art('key'))).setScale(0.8).setAlpha(0.3);
+    this.keyIcon = fixed(this.add.image(272, 84, this.art('key')), 0.8).setAlpha(0.3);
     // The silver key, only in levels with a silver chest.
     const silver = this.chests.some((chest) => chest.silver);
-    this.silverKeyIcon = fixed(this.add.image(318, 84, this.art('silver-key'))).setScale(0.8).setAlpha(0.3).setVisible(silver);
+    this.silverKeyIcon = fixed(this.add.image(318, 84, this.art('silver-key')), 0.8).setAlpha(0.3).setVisible(silver);
     // The minigun's ammo belt, once he has it: every kind he carries, the one he's firing lit up.
-    this.ammoBelt = new AdventureAmmoBelt(this);
+    this.ammoBelt = new AdventureAmmoBelt(this, {
+      corner: this.hudCorner,
+      onPick: (kind) => { if (this.playing) { this.moves.pickAmmo(kind); this.tutorial.touched('swap'); } },
+    });
     this.hint = new AdventureHintBox(this, 100, GAME.WIDTH, GAME.HEIGHT);
     // The characters' speech bubbles, over their heads (systems/adventure/AdventureSpeech.js).
     this.speech = new AdventureSpeech(this, 99);
@@ -916,7 +946,7 @@ export class AdventureScene extends Phaser.Scene {
     this.tutorial = new AdventureTutorial(this, { quiet: () => this.shots.playing || this.celebrateMs > 0 || this.holdingOn, depth: 98 });
     // The game menu's button, in the top right corner (ui/adventureGameMenu.js). Esc and P open it too.
     this.menuButton = addMenuButton(this, () => this.togglePause());
-    this.hint.showOpening(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal\nX claw · Shift dash · find the minigun to shoot`, 4200);
+    this.hint.showOpening(this.level.hint ?? `${this.level.title}\nRun, jump and climb up to the portal${touchMode.on ? '' : '\nX claw · Shift dash · find the minigun to shoot'}`, 4200);
   }
 
   showHint(text, ms = 2200) {
@@ -942,6 +972,7 @@ export class AdventureScene extends Phaser.Scene {
     this.moodWash.setSize(GAME.WIDTH, GAME.HEIGHT);
     this.hint.layout(GAME.WIDTH, GAME.HEIGHT);
     this.menuButton.layout();
+    this.hudCorner.layout();
     this.bossBar?.layout();
   }
 
@@ -1039,11 +1070,30 @@ export class AdventureScene extends Phaser.Scene {
   }
 
   get upHeld() {
-    return this.climbKeys.up.isDown || this.climbKeys.w.isDown;
+    return this.climbKeys.up.isDown || this.climbKeys.w.isDown || this.touch.held('up');
   }
 
   get downHeld() {
-    return this.climbKeys.down.isDown || this.climbKeys.s.isDown;
+    return this.climbKeys.down.isDown || this.climbKeys.s.isDown || this.touch.held('down');
+  }
+
+  // A touch button was pressed: what its key does. (Running, dashing and shooting ask the buttons themselves, as they do the keys.)
+  touched(button) {
+    this.tutorial.touched(button);
+    if (button === 'jump') this.jump('space');
+    else if (button === 'up') this.jump('up');
+    else if (button === 'down') this.slide('down');
+    else if (button === 'sidi') this.sidi.help();
+  }
+
+  // What the touch buttons show now.
+  updateTouch() {
+    this.touch.update({
+      playing: this.playing && !this.shots.playing,
+      ladder: this.climbing || Boolean(this.ladderNear()),
+      shooting: this.moves.canShoot,
+      sidi: this.sidi.button.shown,
+    });
   }
 
   jump(key) {
@@ -1183,7 +1233,7 @@ export class AdventureScene extends Phaser.Scene {
       this.moves.arm();
       this.audio.playSfx('cheer');
       this.effects.sparkle(x, y);
-      this.showHint(this.tutorial.willTeach('shoot') ? 'The minigun!' : 'The minigun! X to shoot, hold for a burst'); // Sidi teaches the key
+      this.showHint(this.tutorial.willTeach('shoot') ? 'The minigun!' : touchMode.on ? 'The minigun! Hold its button to shoot' : 'The minigun! X to shoot, hold for a burst'); // Sidi teaches the key
     } else if (item.kind === 'key') {
       this.hasKey = true;
       this.audio.playSfx('pawPickup');
@@ -1629,6 +1679,7 @@ export class AdventureScene extends Phaser.Scene {
     this.backdrop.update(cam, time);
     if (this.cat) this.updateMood();
     this.ambience.update(time);
+    this.updateTouch();
     if (!this.playing) return;
     const ms = Math.min(delta, 50);
     this.controls.update(time);
@@ -1682,6 +1733,7 @@ export class AdventureScene extends Phaser.Scene {
     this.owl.update(ms, this.cat);
     this.owlFight?.update(ms, this.cat);
     this.updateLook(ms);
+    this.touch.settle();
     this.speech.update(); // after the camera's moved
     this.tutorial.update(ms);
     this.updateWater(ms);

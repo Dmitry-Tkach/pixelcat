@@ -1,6 +1,7 @@
 import { AMMO } from '../data/adventure/ammo.js';
 import { BELT_ORDER, beltKinds, slotKey } from '../systems/adventure/ammoBelt.js';
 import { ROUNDS, shotKey } from '../systems/adventure/shotLook.js';
+import { touchMode } from '../systems/adventure/touchMode.js';
 
 // The minigun's ammo belt in the adventure's HUD, once he has the minigun: a slot for each kind of
 // round he carries (systems/adventure/ammoBelt.js), left to right, with its shell's icon (drawn by
@@ -16,16 +17,20 @@ const EMPTY = { colour: '#9aa3b5', alpha: 0.35 }; // a kind that's run out
 const TEXT = { fontFamily: 'Fredoka, sans-serif', fontStyle: '600', color: '#ffffff', stroke: '#1e2a4a', strokeThickness: 5 };
 
 export class AdventureAmmoBelt {
-  constructor(scene) {
+  // corner: the screen's corner it's in (hudCorner.js). onPick(kind): a finger tapped that kind.
+  constructor(scene, { corner, onPick }) {
+    this.corner = corner;
     const fixed = (object) => object.setScrollFactor(0).setDepth(BELT.depth);
-    this.panels = fixed(scene.add.graphics());
+    this.panels = corner.add(fixed(scene.add.graphics()));
     // A slot for every kind, made once; update shows the ones he carries, in order.
     this.slots = Object.fromEntries(BELT_ORDER.map((kind) => {
       const icon = fixed(scene.add.image(0, 0, shotKey(ROUNDS[kind].icon)));
       return [kind, {
-        icon: icon.setScale(BELT.icon / icon.width),
-        count: fixed(scene.add.text(0, 0, '', { ...TEXT, fontSize: '18px' }).setOrigin(0.5, 0.5)),
-        key: fixed(scene.add.text(0, 0, String(slotKey(kind)), { ...TEXT, fontSize: '13px', strokeThickness: 4 }).setOrigin(0, 0)),
+        icon: corner.add(icon.setScale(BELT.icon / icon.width)),
+        // What a finger taps: the slot, and a little round it. Not for a mouse, whose click makes him jump.
+        zone: corner.add(fixed(scene.add.zone(0, 0, BELT.slotW + BELT.gap, BELT.slotH + BELT.gap)).setInteractive().on('pointerdown', () => onPick(kind))),
+        count: corner.add(fixed(scene.add.text(0, 0, '', { ...TEXT, fontSize: '18px' }).setOrigin(0.5, 0.5))),
+        key: corner.add(fixed(scene.add.text(0, 0, String(slotKey(kind)), { ...TEXT, fontSize: '13px', strokeThickness: 4 }).setOrigin(0, 0))),
       }];
     }));
     this.update({ armed: false });
@@ -35,12 +40,13 @@ export class AdventureAmmoBelt {
   update({ armed, ammo, rounds }) {
     this.panels.clear();
     const shown = armed ? beltKinds(rounds, ammo) : [];
-    for (const [kind, { icon, count, key }] of Object.entries(this.slots)) {
+    for (const [kind, { icon, zone, count, key }] of Object.entries(this.slots)) {
       const at = shown.indexOf(kind);
       const visible = at >= 0;
       icon.setVisible(visible);
       count.setVisible(visible);
-      key.setVisible(visible);
+      key.setVisible(visible && !touchMode.on);
+      zone.input.enabled = visible && touchMode.on;
       if (!visible) continue;
       const x = BELT.x + at * (BELT.slotW + BELT.gap);
       const lit = kind === ammo;
@@ -49,10 +55,14 @@ export class AdventureAmmoBelt {
       if (lit) this.panels.lineStyle(3, PANEL.border, 1).strokeRoundedRect(x, BELT.y, BELT.slotW, BELT.slotH, PANEL.radius);
       const middle = x + BELT.slotW / 2;
       const empty = rounds[kind] <= 0;
-      icon.setPosition(middle, BELT.y + 24).setAlpha(empty ? EMPTY.alpha : lit ? 1 : 0.75);
-      count.setPosition(middle, BELT.y + 50).setText(String(rounds[kind]))
+      const { corner } = this;
+      corner.move(icon, middle, BELT.y + 24);
+      corner.move(zone, middle, BELT.y + BELT.slotH / 2);
+      corner.move(count, middle, BELT.y + 50);
+      corner.move(key, x + 5, BELT.y + 3);
+      icon.setAlpha(empty ? EMPTY.alpha : lit ? 1 : 0.75);
+      count.setText(String(rounds[kind]))
         .setColor(empty ? EMPTY.colour : AMMO[kind].colour);
-      key.setPosition(x + 5, BELT.y + 3);
     }
   }
 }

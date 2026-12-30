@@ -99,9 +99,16 @@ function sleepWhenAway(game, audio) {
     game.loop.sleep();
     audio.ctx?.suspend().catch(() => {});
   });
-  window.addEventListener('focus', () => {
-    game.loop.wake();
-    game.loop.resetDelta(); // its clock starts again from now, so nothing tries to catch up
-    if (!document.hidden) audio.ctx?.resume().catch(() => {});
-  });
+  const back = () => {
+    if (document.hidden) return;
+    if (!game.loop.running) {
+      game.loop.wake();
+      game.loop.resetDelta(); // its clock starts again from now, so nothing tries to catch up
+    }
+    if (audio.ctx && audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
+  };
+  window.addEventListener('focus', back);
+  // A phone doesn't always say the window is in use again, and may keep the sound off until a touch.
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('pointerdown', back, { capture: true });
 }
