@@ -53,6 +53,19 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'triangle', from: 2400, to: 1200, duration: 0.18, gain: 0.14 },
     { wave: 'triangle', at: 0.05, from: 3100, to: 1800, duration: 0.15, gain: 0.1 },
   ],
+  // The cave's resonance crystal (data/adventure/resonance.js) filling with sound: a glassy hum, rising.
+  resonanceFill: [
+    { wave: 'sine', from: 220, to: 440, duration: 0.85, gain: 0.16, attack: 0.5 },
+    { wave: 'triangle', from: 660, to: 1320, duration: 0.85, gain: 0.06, attack: 0.6 },
+  ],
+  // And ringing: a big, clear crystal bell, with a deep push of air under it.
+  resonanceRing: [
+    { wave: 'sine', from: 523, duration: 1.1, gain: 0.34, attack: 0.002 },
+    { wave: 'sine', from: 1245, duration: 0.8, gain: 0.16, attack: 0.002 },
+    { wave: 'sine', from: 2093, duration: 0.45, gain: 0.1, attack: 0.002 },
+    { wave: 'sine', from: 130, to: 55, duration: 0.35, gain: 0.45, attack: 0.004 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 900, sweepTo: 300, q: 0.8, duration: 0.3, gain: 0.2, attack: 0.01 },
+  ],
   // Fire rounds: a whoosh of flame catching, and a crackle.
   ammoFire: [
     { kind: 'noise', filter: 'bandpass', cutoff: 600, sweepTo: 2400, q: 0.8, duration: 0.3, gain: 0.45, attack: 0.03 },

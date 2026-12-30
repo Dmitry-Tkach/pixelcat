@@ -16,6 +16,8 @@ import { AdventureWater } from '../systems/adventure/AdventureWater.js';
 import { cellRandom, placeDecor } from '../systems/adventure/decorPlacement.js';
 import { byRayThings } from '../systems/adventure/rayTrack.js';
 import { onEruption } from '../systems/adventure/eruptionLogic.js';
+import { byResonators } from '../systems/adventure/resonanceLogic.js';
+import { AdventureResonance } from '../systems/adventure/AdventureResonance.js';
 import { byGeodes } from '../systems/adventure/geodeLogic.js';
 import { AdventureGeodes } from '../systems/adventure/AdventureGeodes.js';
 import { AdventureEruptions } from '../systems/adventure/AdventureEruptions.js';
@@ -293,6 +295,8 @@ export class AdventureScene extends Phaser.Scene {
     this.rays = new AdventureRays(this, level.rays ?? [], { solids: this.solids, spend: (bullet) => this.moves.bulletStops(bullet), addLift: (lift, image) => this.platforms.addLift(lift, image) });
     // The Stone Golem, who breaks the puzzle's dark mirrors (data/adventure/golem.js).
     this.golem = level.golem ? new AdventureGolem(this, level.golem, { rays: this.rays, hurt: (fromX) => this.hurt(fromX) }) : null;
+    // Resonance crystals, whose rings send waves along the floor (data/adventure/resonance.js).
+    this.resonance = new AdventureResonance(this, level.resonators ?? [], { hurt: (fromX) => this.hurt(fromX) });
     // Geode mines, and the cracked walls they break (data/adventure/geode.js).
     this.geodes = new AdventureGeodes(this, level, {
       solids: this.solids, hurt: (fromX) => this.hurt(fromX), explode: (x, y, radius) => this.moves.explode(x, y, radius), spend: (bullet) => this.moves.bulletStops(bullet),
@@ -499,7 +503,7 @@ export class AdventureScene extends Phaser.Scene {
     // the ground, behind him and the water's front.
     const pools = this.level.pools ?? [];
     this.decor = placeDecor(this.layout, DECOR[this.level.world])
-      .filter(({ x, y }) => !this.byHiddenTiles(x, y) && !byRayThings(this.level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !onEruption(this.level.eruptions ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !byGeodes(this.level, Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !everUnderwater(pools, Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
+      .filter(({ x, y }) => !this.byHiddenTiles(x, y) && !byRayThings(this.level.rays ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !onEruption(this.level.eruptions ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !byGeodes(this.level, Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !byResonators(this.level.resonators ?? [], Math.floor(x / TILE), Math.floor((y - 10) / TILE)) && !everUnderwater(pools, Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
       .map(({ picture, x, y, hang, depth, flip }) => {
         const image = this.add.image(x, y, this.art(picture)).setOrigin(0.5, hang ? 0 : 1).setDepth(depth).setFlipX(flip);
         image.hang = hang;
@@ -1665,6 +1669,7 @@ export class AdventureScene extends Phaser.Scene {
     this.rays.update(ms, this.moves.bullets.getChildren());
     this.golem?.update(ms, this.cat);
     this.eruptions.update(ms, this.cat);
+    this.resonance.update(ms, this.cat);
     this.geodes.update(ms, this.cat, this.moves.bullets.getChildren());
     this.showHintsAt();
     this.fish.update(ms, this.cat, this.moves.bullets.getChildren());

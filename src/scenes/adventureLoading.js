@@ -11,6 +11,8 @@ import { SWINGS_TEST } from '../data/adventure/swingsTest.js';
 import { RAY_ART, RAY_GLASS, RAY_SPLIT, rayKey } from '../data/adventure/rays.js';
 import { RAYS_TEST } from '../data/adventure/raysTest.js';
 import { RAYS_SPLIT_TEST } from '../data/adventure/raysSplitTest.js';
+import { RESONANCE_TEST } from '../data/adventure/resonanceTest.js';
+import { RESONANCE_ART, resonanceKey, resonancePictures } from '../data/adventure/resonance.js';
 import { GEODE_TEST } from '../data/adventure/geodeTest.js';
 import { GEODE_ART, geodeKey, geodePictures } from '../data/adventure/geode.js';
 import { ERUPTION_TEST } from '../data/adventure/eruptionTest.js';
@@ -86,6 +88,7 @@ export function loadAdventureArt(scene) {
   if (loadedWorlds().includes('caves')) {
     scene.load.atlas(GOLEM_KEY, `${GOLEM_ART.path}/golem.webp`, `${GOLEM_ART.path}/golem.json`);
     for (const name of roofPictures()) scene.load.image(roofKey(name), `${ROOF_FALL.path}/${name}.png`);
+    for (const name of resonancePictures()) scene.load.image(resonanceKey(name), `${RESONANCE_ART.path}/${name}.png`); // the resonance crystal
     for (const name of geodePictures()) scene.load.image(geodeKey(name), `${GEODE_ART.path}/${name}.png`); // the geode mines and cracked walls
     for (const name of eruptionPictures()) scene.load.image(eruptionKey(name), `${ERUPTION_ART.path}/${name}.png`); // the crystal eruption
     for (const name of mirrorPictures()) scene.load.image(mirrorKey(name), `${MIRROR_ART.path}/${name}.png`);
@@ -195,6 +198,7 @@ export function bossTryOutArena() {
   if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
   if (params.has('biters')) return BITERS_TEST; // the biting traps' test level (data/adventure/bitersTest.js)
   if (params.has('swings')) return SWINGS_TEST; // the swinging ropes' test level (data/adventure/swingsTest.js)
+  if (params.has('resonance')) return RESONANCE_TEST; // the resonance crystals' test level (data/adventure/resonanceTest.js)
   if (params.has('mines')) return GEODE_TEST; // the geode mines' test level (data/adventure/geodeTest.js)
   if (params.has('eruption')) return ERUPTION_TEST; // the crystal eruptions' test level (data/adventure/eruptionTest.js)
   if (params.get('rays') === '2') return RAYS_SPLIT_TEST; // its second part, the split crystal (data/adventure/raysSplitTest.js)
