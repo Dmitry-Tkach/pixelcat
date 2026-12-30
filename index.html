@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Adventure Paws</title>
+  <!-- On a phone's home screen, the game opens as an app, with no browser bars (tools/adventure-app-icon.mjs draws the icon). -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/app/icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Adventure Paws">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,8 +19,8 @@
   <!-- Black behind the game from the first moment, while it loads (the owner's wish, 2026-11-30: no
        blue). A little more particular than ui.css's navy page, which loads later, so it stays black. -->
   <style>html:root,html body,html #game{background:#000}</style>
-  <script type="module" crossorigin src="./assets/main-BCzBwYW_.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/main-DaZzxsL_.css">
+  <script type="module" crossorigin src="./assets/main-gazs6weY.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-Cn80-3bw.css">
 </head>
 <body>
   <div id="game"></div>
@@ -21,7 +29,6 @@
     <img class="loading-logo" src="assets/ui/adventure-home/logo.webp" alt="Adventure Paws">
     <div class="loading-bar">
       <div class="loading-fill"></div>
-      <img class="loading-cat" src="assets/ui/adventure-home/cat.webp" alt="">
     </div>
     <div class="loading-words">Loading…</div>
   </div>
