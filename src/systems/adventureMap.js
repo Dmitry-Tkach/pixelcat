@@ -43,6 +43,12 @@ export const TILES = {
   underLeft: 15,
   under: 16,
   underRight: 17,
+  // A cave's inside corners (level.cave only: only the cave worlds' strips have them): earth with rock on all four
+  // sides, but open air past one corner, where a wall meets the roof (roofLeft: the wall is on the left) or the floor.
+  roofLeft: 18,
+  roofRight: 19,
+  floorLeft: 20,
+  floorRight: 21,
 };
 // Tiles the cat lands on from above but passes through from below and from the sides.
 export const ONE_WAY = new Set([TILES.ledgeLeft, TILES.ledge, TILES.ledgeRight, TILES.bridge]);
@@ -166,6 +172,13 @@ export function readAdventureMap(map, { cave = false } = {}) {
           tile = open(-1) && !open(1) ? TILES.underLeft : open(1) && !open(-1) ? TILES.underRight : TILES.under;
         } else {
           tile = open(-1) && !open(1) ? TILES.soilLeft : open(1) && !open(-1) ? TILES.soilRight : TILES.soil;
+          if (cave && tile === TILES.soil && !open(-1) && !open(1)) {
+            const air = (dc, dr) => !groundLike(c + dc, r + dr);
+            if (air(1, 1)) tile = TILES.roofLeft;
+            else if (air(-1, 1)) tile = TILES.roofRight;
+            else if (air(1, -1)) tile = TILES.floorLeft;
+            else if (air(-1, -1)) tile = TILES.floorRight;
+          }
         }
       } else if (islandAt(c, r)) {
         const left = islandAt(c - 1, r);

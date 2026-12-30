@@ -43,7 +43,7 @@ const SOIL = { pebble: '#2f3c7c', shine: '#4c5cae', dark: '#161d44', root: '#182
 
 mkdirSync(OUT, { recursive: true });
 await shrinkPieces(CAVES, OUT, STANDS);
-await buildTileStrip(OUT, soilVariants(SOIL));
+await buildTileStrip(OUT, soilVariants(SOIL), { corners: true });
 
 const save = (name, input) => sharp(input).png({ compressionLevel: 9 }).toFile(join(OUT, `${name}.png`));
 

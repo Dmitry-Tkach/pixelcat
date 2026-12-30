@@ -76,7 +76,7 @@ export const RAYS_TEST = {
     }],
   }] },
   crystalDoors: true,
-  caves: [ENTRY, TUNNEL], // the dark behind the doors
+  caves: [{ ...ENTRY, shut: true }, { ...TUNNEL, shut: true }], // the dark behind the doors
   sky: '#26264a',
   // Scenery, all of it behind the light.
   props: [
