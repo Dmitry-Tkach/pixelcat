@@ -558,6 +558,8 @@ const placeAt = async (input, x, row) => {
   const { width, height } = await size(input);
   comps.push({ input, left: Math.max(0, Math.round(x * SCALE - width / 2)), top: Math.max(0, Math.round((row + 1) * CELL - height)) });
 };
+const standing = async (folder, { kind, col, row }, { frameW, frameH, feet }) => // a character, its feet on its floor, as in the game
+  comps.push(await at(await atlasFrame(folder, kind, 'idle-0', frameW), (col + 0.5) * TILE, (row + 1) * TILE, 0.5, feet / frameH));
 const place = async (input, col, row, bottom = false) => {
   const { width, height } = await sharp(input).metadata();
   const left = Math.round(col * CELL + CELL / 2 - width / 2);
@@ -569,8 +571,8 @@ for (const o of objects) {
   if (GATE_PICTURES?.[o.type]) {
     await placeAt(GATE_PICTURES[o.type], o.col * TILE + TILE / 2, o.row);
     if (o.type === 'portal') for (const x of portalPosts(layout, o, gates.portal)) await placeAt(GATE_PICTURES.post, x, o.row);
-  } else if (o.type === 'enemy') await place(await atlasFrame('enemies', o.kind, 'idle-0', enemyLayout(o.kind).frameW / SCALE * SCALE), o.col, o.row, true);
-  else if (o.type === 'gunner') await place(await atlasFrame('gunners', o.kind, 'idle-0', gunnerLayout(o.kind).frameW), o.col, o.row, true);
+  } else if (o.type === 'enemy') await standing('enemies', o, enemyLayout(o.kind));
+  else if (o.type === 'gunner') await standing('gunners', o, gunnerLayout(o.kind));
   else if (o.type === 'start') await place(await sharp({ create: { width: CELL, height: CELL * 1.5, channels: 4, background: '#3a7bff' } }).png().toBuffer(), o.col, o.row, true);
   else if (o.type === 'roof-spike') {
     const picture = await image(art(spikePicture(level.world, o.col, o.row, (c, r) => cellRandom(c, r, SPIKE_SEED), true)));

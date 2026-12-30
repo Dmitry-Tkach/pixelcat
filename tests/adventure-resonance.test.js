@@ -130,7 +130,7 @@ describe('the crystals as they are shown', () => {
       made += 1;
       const o = { x, y };
       for (const k of ['setOrigin', 'setDepth', 'setScale', 'setTint', 'setBlendMode', 'setAlpha', 'setVisible', 'setFlipX', 'setPosition', 'setX']) o[k] = () => o;
-      o.setTexture = (k) => { expect(known, k).toContain(k); return o; };
+      o.setTexture = (k) => { if (!known.has(k)) throw new Error(`no picture ${k}`); return o; };
       return o;
     };
     const scene = { level: LEVEL, add: { image }, effects: { dust() {} }, audio: { playSfx: (name, volume) => { heard.add(name); expect(volume).toBeGreaterThan(0); expect(volume).toBeLessThanOrEqual(1); } } };

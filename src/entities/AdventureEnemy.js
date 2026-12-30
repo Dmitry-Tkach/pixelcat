@@ -3,6 +3,7 @@ import { ENEMIES, enemyAnimKey, enemyKey, enemyLayout } from '../data/adventure/
 import { TILE } from '../systems/adventureMap.js';
 import { FREEZE } from '../data/adventure/freeze.js';
 import { breakIce, isFrozen, updateIce } from '../systems/adventure/iceBlocks.js';
+import { attackSees, chargeSpeed } from '../systems/adventure/enemyCharge.js';
 import { putOut, updateBurn } from '../systems/adventure/burning.js';
 
 // patrolTiles: how far it walks each way from where it starts. sees: how close the cat must be,
@@ -87,8 +88,8 @@ export class AdventureEnemy extends Phaser.Physics.Arcade.Sprite {
     if (updateIce(this, ms)) return; // frozen by a freeze round, it stays still
     if (updateBurn(this, ms)) return; // on fire from a fire round, it panics and can't attack
     this.cooldownMs = Math.max(0, this.cooldownMs - ms);
-    if (this.attacking) {
-      this.setVelocityX(0);
+    if (this.attacking) { // on the spot, or running at him, as far as its ground goes
+      this.setVelocityX(this.wayBlocked() ? 0 : this.direction * chargeSpeed(this.info, this.frame.name));
       return;
     }
     const onGround = this.body.blocked.down;
@@ -96,7 +97,7 @@ export class AdventureEnemy extends Phaser.Physics.Arcade.Sprite {
     this.unseenMs = sees ? 0 : this.unseenMs + ms;
     if (this.alerted && this.unseenMs > CHASE.forgetMs) this.alerted = false;
     // The cat close by, in front, at its level: it swipes.
-    if (this.cooldownMs === 0 && onGround && this.catInFront(cat, SWIPE.sees)) {
+    if (this.cooldownMs === 0 && onGround && this.catInFront(cat, attackSees(this.info, SWIPE.sees))) {
       this.attacking = true;
       this.setVelocityX(0);
       this.anims.timeScale = 1;

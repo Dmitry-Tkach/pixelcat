@@ -5,7 +5,7 @@
 //   1. one mine, then two apart: run on, or step back.
 //   2. three side by side: each sets off the next, faster than he can run past, so he wakes the first and steps back.
 //      Then crystal thorns, to jump over.
-//   3. a spiky enemy, too sharp to jump on, and a mine: lead him to it. (The spiky zombie, till the cave's lizard is cut.)
+//   3. the crystal lizard, too sharp to jump on, and a mine: lead him to it.
 //   4. a cracked wall across the only way on, with a mine beside it, and thorns on the roof past it: walk, don't jump.
 //   5. the way out is up on a ledge; past it, on the floor, a second cracked wall hides a star crystal.
 import { mapBuilder } from './mapBuilder.js';
@@ -28,7 +28,7 @@ const level = mapBuilder(COLS, ROWS)
   .put(3, STAND, '@')
   .put(42, STAND, '^').put(43, STAND, '^').put(44, STAND, '^')
   .put(72, LOW + 1, 'W').put(73, LOW + 1, 'W').put(74, LOW + 1, 'W')
-  .put(55, STAND, 'v')
+  .put(55, STAND, 'L')
   .coins(72, 74, STAND)
   .island(78, 83, FLOOR - 4).put(81, FLOOR - 5, 'E')
   .coins(91, 91, STAND).put(92, STAND, '*').coins(93, 93, STAND);
