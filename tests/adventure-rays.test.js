@@ -4,7 +4,7 @@ import { RAY, RAY_ART, RAY_DOOR, RAY_LIFT, RAY_GLASS, RAY_LIFT_WIDTH, rayOrigin 
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { mapBuilder } from '../src/data/adventure/mapBuilder.js';
 import { CLAW, clawArea, overlaps } from '../src/systems/adventure/clawSwipe.js';
-import { RayPuzzle, newLift, playRays, rayClawable, rayProblems, raySolutions, sharedLength, stepLift, stopsRay, traceRay } from '../src/systems/adventure/rayTrack.js';
+import { RayPuzzle, newLift, playRays, rayClawable, rayProblems, raySolutions, stepLift, stopsRay, traceLight } from '../src/systems/adventure/rayTrack.js';
 import { tourPlan } from '../src/systems/adventure/sidiPlan.js';
 import { GAME } from '../src/config/gameConfig.js';
 import { checkAdventureLevel, TILE } from '../src/systems/adventureMap.js';
@@ -30,7 +30,7 @@ const [PUZZLE] = SIMPLE.rays;
 const { map } = SIMPLE;
 const [SOLUTION] = raySolutions(PUZZLE, map);
 const starts = PUZZLE.crystals.map((k) => k.start ?? 0);
-const trace = (at) => traceRay(PUZZLE, at, stopsRay(map), { cols: map[0].length, rows: map.length });
+const trace = (at) => traceLight(PUZZLE, at, stopsRay(map), { cols: map[0].length, rows: map.length });
 const made = () => new RayPuzzle(PUZZLE, map, TILE);
 const run = (puzzle, ms) => {
   const all = { lit: [], solved: 0 };
@@ -49,24 +49,30 @@ const solve = (puzzle) => SOLUTION.forEach((want, i) => {
 describe('the ray of light', () => {
   it('leaves each crystal by its tip, and stops at what is in its way', () => {
     const start = trace(starts);
-    expect(start.end).toBe('wall');
-    expect(start.points.filter((p) => p.crystal !== undefined).map((p) => p.crystal)).toEqual([0]);
-    expect(start.points.at(-1)).toEqual({ x: 15, y: 11.5 }); // the rock's near side
-    expect(trace(SOLUTION).points.map((p) => p.crystal)).toEqual([undefined, 0, 1, 2, 3, undefined]);
+    expect(start.map((p) => p.crystal)).toEqual([0, undefined]);
+    expect(start.at(-1).job).toBe(undefined);
+    expect(start.at(-1).b).toEqual({ x: 15, y: 11.5 }); // the rock's near side
+    expect(trace(SOLUTION).map((p) => p.crystal)).toEqual([0, 1, 2, 3, undefined]);
+    expect(trace(SOLUTION).at(-1).job).toEqual({ kind: 'lock', i: 0 });
   });
 
   it('stops in a crystal that is turning, and ends if it comes round to one it has been through', () => {
-    expect(trace([null, 0, 0, 0])).toMatchObject({ end: 'crystal' });
+    expect(trace([null, 0, 0, 0]).map((p) => p.crystal)).toEqual([0]);
     const loop = { lamp: { col: 0, row: 1, aim: 'right' }, crystals: [{ col: 2, row: 1, aims: ['right'] }, { col: 5, row: 1, aims: ['left'] }], lock: { col: 9, row: 9 }, door: { cols: [9, 9], rows: [0, 0] } };
-    const { points, end } = traceRay(loop, [0, 0], () => false, { cols: 10, rows: 10 });
-    expect(end).toBe('crystal');
-    expect(points.map((p) => p.crystal)).toEqual([undefined, 0, 1, 0]);
+    expect(traceLight(loop, [0, 0], () => false, { cols: 10, rows: 10 }).map((p) => p.crystal)).toEqual([0, 1, 0]);
   });
 
   it('keeps the light that is the same after a crystal turns', () => {
-    const right = trace(SOLUTION).points;
-    const wrongLast = trace([...SOLUTION.slice(0, 3), 0]).points;
-    expect(sharedLength(right, wrongLast)).toBeCloseTo(6 + 4 * Math.SQRT2 + 8 + 4 * Math.SQRT2);
+    const puzzle = made();
+    puzzle.crystals.forEach((k, i) => { k.at = SOLUTION[i]; });
+    puzzle.retrace();
+    run(puzzle, 600); // on its way along the track, past the second crystal
+    const before = [...puzzle.run];
+    expect([...puzzle.lit]).toEqual([0, 1, 2]);
+    puzzle.hit(2);
+    expect(puzzle.run).toEqual(before.slice(0, 3)); // as far as the crystal that turns, still lit
+    puzzle.hit(0);
+    expect(puzzle.run).toEqual(before.slice(0, 1));
   });
 });
 
@@ -176,11 +182,11 @@ describe('a lift worked by the light', () => {
     puzzle.hit(0); // up to upRight
     for (let t = 0; t < 600; t += 16) puzzle.update(16);
     puzzle.hit(0); // to the right: lift 1's socket
-    expect(puzzle.powered).toBe(null);
+    expect([...puzzle.lifting]).toEqual([]);
     for (let t = 0; t < 1500; t += 16) puzzle.update(16);
-    expect(puzzle.powered).toBe(0);
+    expect([...puzzle.lifting]).toEqual([0]);
     puzzle.hit(0);
-    expect(puzzle.powered).toBe(null);
+    expect([...puzzle.lifting]).toEqual([]);
   });
 });
 

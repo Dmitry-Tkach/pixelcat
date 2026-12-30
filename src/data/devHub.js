@@ -54,6 +54,7 @@ export const HUB_SECTIONS = [
       { id: 'biters-test', label: 'Biting traps', url: '/?biters', about: 'The angry flower and the angry mushroom.' },
       { id: 'swings-test', label: 'Swinging ropes', url: '/?swings', about: 'Rope to rope, swinging.' },
       { id: 'rays-test', label: 'Crystal ray puzzle', url: '/?rays', about: 'One light, two lifts and a door: turn the crystals in the right order.' },
+      { id: 'rays-split-test', label: 'Crystal ray puzzle 2: the split crystal', url: '/?rays=2', about: 'One crystal cuts the light in two: every lift, and the door, needs two lights at once.' },
       { id: 'troll-test', label: 'The troll\'s arena', url: '/?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
     ],
   },

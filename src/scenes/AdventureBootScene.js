@@ -16,6 +16,7 @@ export const ADVENTURE_CHARACTERS = [ADVENTURE_HERO.character, ADVENTURE_HERO.ar
 //   ?biters        goes straight to the biting traps' test level (data/adventure/bitersTest.js)
 //   ?swings        goes straight to the swinging ropes' test level (data/adventure/swingsTest.js)
 //   ?rays          goes straight to the crystal ray puzzle's test level (data/adventure/raysTest.js)
+//   ?rays=2        goes straight to its second part's, the split crystal (data/adventure/raysSplitTest.js)
 //   ?adventure     goes straight to the first level
 export class AdventureBootScene extends Phaser.Scene {
   constructor() {

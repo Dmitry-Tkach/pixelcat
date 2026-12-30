@@ -11,60 +11,80 @@ export const stopsRay = (map) => (c, r) => STOPS.has(map[r]?.[c]);
 const doorHas = (door, c, r) => c >= door.cols[0] && c <= door.cols[1] && r >= door.rows[0] && r <= door.rows[1];
 const middle = ({ col, row }) => ({ x: col + 0.5, y: row + 0.5 });
 
+/** A puzzle's locks: its door opens once light is in all of them at the same time. */
+export const rayLocks = ({ lock, locks = [lock] }) => locks;
+
+// The eight ways, turning round: a split crystal's two tips are each one step to a side of the way it points.
+const ROUND = ['right', 'downRight', 'down', 'downLeft', 'left', 'upLeft', 'up', 'upRight'];
+/** The ways light leaves a crystal (of a puzzle's `crystals`) that points `aim`: one, or a split crystal's two. */
+export function crystalWays({ split = false }, aim) {
+  if (!split) return [aim];
+  const i = ROUND.indexOf(aim);
+  return [ROUND[(i + 7) % 8], ROUND[(i + 1) % 8]];
+}
+
 /**
- * Where the light goes: from the lamp, straight on, turned by each crystal it meets to that crystal's
- * aim, until something stops it. at: each crystal's place in its aims, or null while it's turning, which
- * stops the light in it. solid(c, r): whether a cell stops it (the closed door does by itself).
- * Gives { points: [{ x, y, crystal? }], end }: the corners of its track, in cells, with the crystal
- * (by number) at each; end: 'lock', 'lift' (in the socket of lift number `lift`), 'crystal' (turning, or lit
- * already: a loop) or 'wall'.
+ * Where the light goes: from the lamp, straight on, turned by each crystal it meets to that crystal's aim (or cut in
+ * two by a split one), until something stops it. at: each crystal's place in its aims, or null while it's
+ * turning, which stops the light in it. solid(c, r): whether a cell stops it (the closed door does by itself).
+ * Gives its straight parts, each after the one it comes from: [{ a, b, from, crystal?, job? }]: a and b its ends, in
+ * cells ({ x, y }); from: the number of the part it goes on from (-1: the lamp); crystal: the crystal it ends at, by
+ * number (it goes no further from one that's turning, or lit already: a loop); job: what it ends in and works,
+ * { kind: 'lock', 'lift' or 'hatch', i }: that lock, or that lift's socket or its hatch's.
  */
-export function traceRay({ lamp, crystals, lock, door, lifts = [] }, at, solid, { cols, rows }) {
-  const points = [middle(lamp)];
+export function traceLight(def, at, solid, { cols, rows }) {
+  const { lamp, crystals, door, lifts = [] } = def;
+  const is = (place, c, r) => place && place.col === c && place.row === r;
+  const jobAt = (c, r) => {
+    for (const [kind, places] of [['lock', rayLocks(def)], ['lift', lifts.map((l) => l.socket)], ['hatch', lifts.map((l) => l.hatch?.socket)]]) {
+      const i = places.findIndex((place) => is(place, c, r));
+      if (i >= 0) return { kind, i };
+    }
+    return null;
+  };
+  const parts = [];
   const lit = new Set();
-  let { col, row } = lamp;
-  let aim = RAY_AIMS[lamp.aim];
-  for (;;) {
-    const c = col + aim.dc, r = row + aim.dr;
-    // Stopped at the edge between the last empty cell and what's in the way.
-    if (c < 0 || r < 0 || c >= cols || r >= rows || solid(c, r) || doorHas(door, c, r)) {
-      points.push({ x: col + 0.5 + aim.dc / 2, y: row + 0.5 + aim.dr / 2 });
-      return { points, end: 'wall' };
+  const queue = [{ col: lamp.col, row: lamp.row, way: lamp.aim, from: -1 }];
+  for (let q = 0; q < queue.length; q++) {
+    let { col, row } = queue[q];
+    const { way, from } = queue[q];
+    const { dc, dr } = RAY_AIMS[way];
+    const a = middle({ col, row });
+    for (;;) {
+      const c = col + dc, r = row + dr;
+      // Stopped at the edge between the last empty cell and what's in the way.
+      if (c < 0 || r < 0 || c >= cols || r >= rows || solid(c, r) || doorHas(door, c, r)) {
+        parts.push({ a, b: { x: col + 0.5 + dc / 2, y: row + 0.5 + dr / 2 }, from });
+        break;
+      }
+      [col, row] = [c, r];
+      const job = jobAt(c, r);
+      if (job) { parts.push({ a, b: middle({ col, row }), from, job }); break; }
+      const i = crystals.findIndex((k) => is(k, c, r));
+      if (i < 0) continue;
+      parts.push({ a, b: middle({ col, row }), from, crystal: i });
+      if (at[i] !== null && !lit.has(i)) {
+        lit.add(i);
+        for (const next of crystalWays(crystals[i], crystals[i].aims[at[i]])) queue.push({ col, row, way: next, from: parts.length - 1 });
+      }
+      break;
     }
-    [col, row] = [c, r];
-    if (col === lock.col && row === lock.row) {
-      points.push(middle(lock));
-      return { points, end: 'lock' };
-    }
-    const lift = lifts.findIndex(({ socket }) => socket.col === col && socket.row === row);
-    if (lift >= 0) {
-      points.push(middle(lifts[lift].socket));
-      return { points, end: 'lift', lift };
-    }
-    const i = crystals.findIndex((k) => k.col === col && k.row === row);
-    if (i < 0) continue;
-    points.push({ ...middle(crystals[i]), crystal: i });
-    if (at[i] === null || lit.has(i)) return { points, end: 'crystal' };
-    lit.add(i);
-    aim = RAY_AIMS[crystals[i].aims[at[i]]];
   }
+  return parts;
 }
 
-const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-
-// How long a track is (in cells) up to its point number `to`.
-export function trackLength(points, to = points.length - 1) {
-  let length = 0;
-  for (let i = 1; i <= to; i++) length += distance(points[i - 1], points[i]);
-  return length;
+// What light works: { lock, lift, hatch }, each the Set of those lit, by number. reached(n): whether it has run to
+// the end of part n (all of them, if left out).
+export function litJobs(parts, reached = () => true) {
+  const lit = { lock: new Set(), lift: new Set(), hatch: new Set() };
+  parts.forEach(({ job }, n) => { if (job && reached(n)) lit[job.kind].add(job.i); });
+  return lit;
 }
+const allLocked = (def, lit) => lit.lock.size === rayLocks(def).length;
 
-// How much of two tracks is the same, from the lamp (in cells): the light there needn't run again.
-export function sharedLength(a, b) {
-  let i = 0;
-  while (i + 1 < a.length && i + 1 < b.length && a[i + 1].x === b[i + 1].x && a[i + 1].y === b[i + 1].y) i += 1;
-  return trackLength(a, i);
-}
+const lengthOf = ({ a, b }) => Math.hypot(b.x - a.x, b.y - a.y);
+// A part of the light is the same one as before if it starts at the same place and goes the same way.
+const sameAs = ({ a, b }) => `${a.x},${a.y}|${Math.sign(b.x - a.x)},${Math.sign(b.y - a.y)}`;
 
 // One puzzle as it's played: the crystals' aims, the light running along its track, and whether it's
 // solved. Once solved, it stays solved, and its crystals no longer turn.
@@ -76,23 +96,39 @@ export class RayPuzzle {
     this.solid = stopsRay(map);
     this.crystals = def.crystals.map(({ start = 0 }) => ({ at: start, turnMs: 0, quietMs: 0 }));
     this.solved = false;
-    this.shown = 0; // how far along its track the light has run (px)
-    this.lit = new Set(); // the crystals it has reached
-    this.powered = null; // the lift its light works now, by number
-    this.track = this.trace();
+    this.moved = 0; // goes up each time the light has changed, for drawing it only then
+    this.parts = this.trace();
+    this.run = this.parts.map(() => 0); // how far the light has run along each part (cells)
+    this.reach();
   }
 
   trace() {
-    return traceRay(this.def, this.crystals.map((k) => (k.turnMs > 0 ? null : k.at)), this.solid, this.size);
+    return traceLight(this.def, this.crystals.map((k) => (k.turnMs > 0 ? null : k.at)), this.solid, this.size);
   }
 
   // The track has changed: the light stays where it's the same as it was, and runs on from there.
   retrace() {
-    const before = this.track;
-    this.track = this.trace();
-    this.powered = null;
-    this.shown = Math.min(this.shown, sharedLength(before.points, this.track.points) * this.tile);
-    this.lit = this.reached();
+    const before = new Map(this.parts.map((part, n) => [sameAs(part), this.run[n]]));
+    this.parts = this.trace();
+    this.run = [];
+    for (const [n, part] of this.parts.entries()) {
+      this.run[n] = part.from < 0 || this.full(part.from) ? Math.min(before.get(sameAs(part)) ?? 0, lengthOf(part)) : 0;
+    }
+    this.moved += 1;
+    this.reach();
+  }
+
+  // Whether the light has run to the end of part n.
+  full(n) {
+    return this.run[n] >= lengthOf(this.parts[n]) - 1e-6;
+  }
+
+  // What the light has run as far as: the crystals (lit), what it works (working), and the
+  // lifts that take him up (lifting).
+  reach() {
+    this.lit = new Set(this.parts.flatMap(({ crystal }, n) => (crystal !== undefined && this.full(n) ? [crystal] : [])));
+    this.working = litJobs(this.parts, (n) => this.full(n));
+    this.lifting = new Set(liftsWorking(this.def, this.working));
   }
 
   /** A hit on crystal i: it turns to its next aim. round: a round, not a claw (RAY.quietMs). Whether it turned. */
@@ -117,37 +153,30 @@ export class RayPuzzle {
       if (crystal.turnMs === 0) turned = true;
     }
     if (turned) this.retrace();
-    const length = trackLength(this.track.points) * this.tile;
-    this.shown = Math.min(length, this.shown + (RAY.speed * ms) / 1000);
+    // The light runs on along every part at once; what's left of this step at a part's end goes on into the next.
+    const step = (RAY.speed * ms) / 1000 / this.tile;
+    const over = [];
+    let moved = false;
+    this.parts.forEach((part, n) => {
+      const own = part.from < 0 ? step : over[part.from], left = lengthOf(part) - this.run[n];
+      const goes = Math.min(own, left);
+      if (goes > 0) { this.run[n] += goes; moved = true; }
+      over[n] = this.full(n) ? own - goes : 0;
+    });
+    if (moved) this.moved += 1;
     const before = this.lit;
-    this.lit = this.reached();
-    this.powered = this.track.end === 'lift' && this.shown >= length ? this.track.lift : null;
-    const solved = !this.solved && this.track.end === 'lock' && this.shown >= length;
+    this.reach();
+    const solved = !this.solved && allLocked(this.def, this.working);
     if (solved) this.solved = true;
     return { lit: [...this.lit].filter((i) => !before.has(i)), solved };
   }
 
-  // The crystals the light has run as far as.
-  reached() {
-    const lit = new Set();
-    this.track.points.forEach(({ crystal }, p) => {
-      if (crystal !== undefined && trackLength(this.track.points, p) * this.tile <= this.shown + 0.01) lit.add(crystal);
-    });
-    return lit;
-  }
-
-  /** The lit part of the track, as straight pieces in px: [{ x, y, length, angle }], from the lamp on. */
+  /** The lit part of the track, as straight pieces in px: [{ x, y, length, angle, tip }]. tip: the light ends there. */
   pieces() {
-    const { points } = this.track;
-    const pieces = [];
-    let left = this.shown;
-    for (let i = 1; i < points.length && left > 0; i++) {
-      const [a, b] = [points[i - 1], points[i]];
-      const length = Math.min(left, distance(a, b) * this.tile);
-      pieces.push({ x: a.x * this.tile, y: a.y * this.tile, length, angle: Math.atan2(b.y - a.y, b.x - a.x) });
-      left -= length;
-    }
-    return pieces;
+    const goesOn = new Set(this.parts.flatMap(({ from }, n) => (this.run[n] > 0 ? [from] : [])));
+    return this.parts.flatMap(({ a, b }, n) => (this.run[n] > 0 ? [{
+      x: a.x * this.tile, y: a.y * this.tile, length: this.run[n] * this.tile, angle: Math.atan2(b.y - a.y, b.x - a.x), tip: !goesOn.has(n),
+    }] : []));
   }
 }
 
@@ -156,8 +185,11 @@ export function raySolutions(def, map) {
   const size = { cols: map[0].length, rows: map.length };
   const solid = stopsRay(map);
   const ways = def.crystals.reduce((lists, { aims }) => lists.flatMap((list) => aims.map((_, i) => [...list, i])), [[]]);
-  return ways.filter((at) => traceRay(def, at, solid, size).end === 'lock');
+  return ways.filter((at) => allLocked(def, litJobs(traceLight(def, at, solid, size))));
 }
+
+// The lifts that take him up in a light (litJobs): lit, and with their hatch, if they have one, open.
+const liftsWorking = ({ lifts = [] }, lit) => lifts.flatMap(({ hatch }, i) => (lit.lift.has(i) && (!hatch || lit.hatch.has(i)) ? [i] : []));
 
 // A lift: where it's going (0 its floor, 1 its top), and how long until it may set off.
 export const newLift = () => ({ to: 0, waitMs: 0 });
@@ -192,13 +224,14 @@ export function playRays(def, map, claws) {
   const queue = [first], solved = [], lifts = new Set();
   for (let q = 0; q < queue.length; q++) {
     const state = queue[q];
-    const { end, lift } = traceRay(def, state.at, solid, size);
-    if (end === 'lock') { solved.push(state); continue; }
-    if (end === 'lift') lifts.add(lift);
+    const lit = litJobs(traceLight(def, state.at, solid, size));
+    if (allLocked(def, lit)) { solved.push(state); continue; }
+    const working = liftsWorking(def, lit);
+    for (const lift of working) lifts.add(lift);
     const next = [...(state.on === null ? onFloor : upThere[state.on])].map((hit) => ({
       at: state.at.map((a, i) => (i === hit ? (a + 1) % def.crystals[i].aims.length : a)), on: state.on, step: { hit },
     }));
-    if (state.on === null && end === 'lift') next.push({ at: state.at, on: lift, step: { ride: lift } });
+    if (state.on === null) for (const lift of working) next.push({ at: state.at, on: lift, step: { ride: lift } });
     if (state.on !== null) next.push({ at: state.at, on: null });
     for (const { at, on, step } of next) {
       const key = name({ at, on });
@@ -228,9 +261,9 @@ export function rayClawable({ crystals }, reached) {
 
 /** Whether a cell is where a puzzle's lamp, crystal or lock stands (or beside it), or one of its doors: nothing grows there. */
 export function byRayThings(rays, col, row) {
-  return rays.some(({ lamp, crystals, lock, door, entry, lifts = [] }) => doorHas(door, col, row) || (entry && doorHas(entry, col, row))
+  return rays.some(({ lamp, crystals, door, entry, lifts = [], ...def }) => doorHas(door, col, row) || (entry && doorHas(entry, col, row))
     || lifts.some((lift) => row === lift.row && col >= lift.col && col < lift.col + (lift.width ?? RAY_LIFT_WIDTH))
-    || [lamp, lock, ...crystals, ...lifts.map((lift) => lift.socket)].some((k) => Math.abs(k.col - col) <= 1 && k.row + RAY_LOOK.standUnder - 1 === row));
+    || [lamp, ...rayLocks(def), ...crystals, ...lifts.map((lift) => lift.socket)].some((k) => Math.abs(k.col - col) <= 1 && k.row + RAY_LOOK.standUnder - 1 === row));
 }
 
 /** What's wrong with a level's ray puzzles, as messages. */
@@ -242,7 +275,7 @@ export function rayProblems(level) {
   (level.rays ?? []).forEach((def, n) => {
     const name = `ray puzzle ${n + 1}`;
     const before = errors.length;
-    const standing = [['lamp', def.lamp], ['lock', def.lock], ...def.crystals.map((k, i) => [`crystal ${i + 1}`, k]), ...(def.lifts ?? []).map((k, i) => [`lift ${i + 1}'s socket`, k.socket])];
+    const standing = [['lamp', def.lamp], ...rayLocks(def).map((k, i) => [`lock ${i + 1}`, k]), ...def.crystals.map((k, i) => [`crystal ${i + 1}`, k]), ...(def.lifts ?? []).map((k, i) => [`lift ${i + 1}'s socket`, k.socket])];
     for (const [what, { col, row }] of standing) {
       if (!empty(col, row)) errors.push(`${name}'s ${what} must be in an empty cell`);
       if (!solid(col, row + RAY_LOOK.standUnder) || solid(col, row + 1)) errors.push(`${name}'s ${what} must have its floor ${RAY_LOOK.standUnder} rows under it`);
@@ -267,6 +300,13 @@ export function rayProblems(level) {
     }
     (def.lifts ?? []).forEach(({ col, row, width = RAY_LIFT_WIDTH, up }, i) => {
       if (width !== RAY_LIFT_WIDTH) errors.push(`${name}'s lift ${i + 1} must be ${RAY_LIFT_WIDTH} cells wide, as its picture is`);
+      const { hatch } = def.lifts[i];
+      if (hatch) {
+        const { col: c, row: r } = hatch.socket;
+        if (!empty(c, r)) errors.push(`${name}'s hatch ${i + 1}'s socket must be in an empty cell`);
+        if (!solid(c, r - RAY_LOOK.standUnder) || solid(c, r - 1)) errors.push(`${name}'s hatch ${i + 1}'s socket must hang from a roof ${RAY_LOOK.standUnder} rows over it`);
+        if (hatch.row !== row - up) errors.push(`${name}'s hatch ${i + 1} must be level with its lift's top`);
+      }
       for (let c = col; c < col + width; c++) for (let r = row - up - 2; r <= row; r++) if (solid(c, r) || map[r]?.[c] === undefined) errors.push(`${name}'s lift ${i + 1} runs into something at ${c}, ${r}`);
     });
     for (const { cols, rows } of def.glass ?? []) for (let c = cols[0]; c <= cols[1]; c++) for (let r = rows[0]; r <= rows[1]; r++) if (!empty(c, r)) errors.push(`${name}'s glass must be in empty cells`);

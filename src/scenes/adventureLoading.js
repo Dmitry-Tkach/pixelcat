@@ -8,8 +8,9 @@ import { BOSS_ARENAS } from '../data/adventure/bossArenas.js';
 import { SIDI_TEST } from '../data/adventure/sidiTest.js';
 import { BITERS_TEST } from '../data/adventure/bitersTest.js';
 import { SWINGS_TEST } from '../data/adventure/swingsTest.js';
-import { RAY_ART, RAY_GLASS, rayKey } from '../data/adventure/rays.js';
+import { RAY_ART, RAY_GLASS, RAY_SPLIT, rayKey } from '../data/adventure/rays.js';
 import { RAYS_TEST } from '../data/adventure/raysTest.js';
+import { RAYS_SPLIT_TEST } from '../data/adventure/raysSplitTest.js';
 import { SHOT_ART, SHOT_PATH, shotKey } from '../systems/adventure/shotLook.js';
 import { BACKDROP_FX, BACKDROP_FX_PATH, backdropFxKey } from '../data/adventure/backdrop.js';
 import { WATER_ART, WATER_PATH, waterKey } from '../data/adventure/water.js';
@@ -74,7 +75,7 @@ export function loadAdventureArt(scene) {
   });
   scene.load.json('oak-frames', `${OAK_FRAMES}/walking-oak.json`);
   // The crystal ray puzzle's pictures (data/adventure/rays.js, RAY_ART).
-  for (const name of [...Object.keys(RAY_ART.parts), ...Object.keys(RAY_GLASS.art)]) scene.load.image(rayKey(name), `${RAY_ART.path}/${name}.png`);
+  for (const name of [...Object.keys(RAY_ART.parts), ...Object.keys(RAY_GLASS.art), ...Object.keys(RAY_SPLIT.parts)]) scene.load.image(rayKey(name), `${RAY_ART.path}/${name}.png`);
   // The rune stone (data/adventure/rocks.js, RUNE_STONE): its looks and its chunks, as its list says.
   scene.load.once('filecomplete-json-rune-stone', (key, type, { parts, chunks = [] }) => {
     for (const name of [...Object.keys(parts), ...chunks.map((c) => c.key)]) scene.load.image(runeStoneKey(name), `${RUNE_STONE.path}/${name}.png`);
@@ -180,6 +181,7 @@ export function bossTryOutArena() {
   if (params.has('sidi')) return SIDI_TEST; // Sidi's test level (data/adventure/sidiTest.js)
   if (params.has('biters')) return BITERS_TEST; // the biting traps' test level (data/adventure/bitersTest.js)
   if (params.has('swings')) return SWINGS_TEST; // the swinging ropes' test level (data/adventure/swingsTest.js)
+  if (params.get('rays') === '2') return RAYS_SPLIT_TEST; // its second part, the split crystal (data/adventure/raysSplitTest.js)
   if (params.has('rays')) return RAYS_TEST; // the crystal ray puzzle's test level (data/adventure/raysTest.js)
   return BOSS_ARENAS[params.get('boss')] ?? null;
 }

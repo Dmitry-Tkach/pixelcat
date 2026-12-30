@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { RAY, RAY_AIMS, RAY_BLOCK, RAY_GLASS, RAY_LIFT_GEM, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
+import { RAY, RAY_AIMS, RAY_BLOCK, RAY_GLASS, RAY_HATCH, RAY_LIFT_GEM, RAY_LIFT_WIDTH, RAY_LOOK, rayKey, rayOrigin } from '../../data/adventure/rays.js';
 import { TILE } from '../adventureMap.js';
 import { overlaps } from './clawSwipe.js';
-import { RayPuzzle } from './rayTrack.js';
+import { RayPuzzle, rayLocks } from './rayTrack.js';
 
 // Shows a level's crystal ray puzzles (data/adventure/rays.js; their rules in rayTrack.js): the lamp,
 // the crystals on their stands, the lock, its door, and the light running between them. The scene calls
@@ -63,12 +63,15 @@ export class AdventureRays {
       this.standing('stand', k, depth.stand);
       const x = k.col * TILE + TILE / 2, y = k.row * TILE + TILE / 2;
       const { dc, dr } = RAY_AIMS[k.aims[k.start ?? 0]];
-      const [asleep, awake] = ['crystal', 'crystal-on'].map((name) => this.picture(name, x, y, depth.crystal).setRotation(Math.atan2(dr, dc)));
+      const [asleep, awake] = (k.split ? ['split', 'split-on'] : ['crystal', 'crystal-on']).map((name) => this.picture(name, x, y, depth.crystal).setRotation(Math.atan2(dr, dc)));
       AdventureRays.wake(asleep, awake, false);
       return { x, y, asleep, awake };
     });
-    const lock = this.standing('lock', def.lock, depth.crystal);
-    const lockOn = this.standing('lock-on', def.lock, depth.crystal).setVisible(false);
+    const locks = rayLocks(def).map((place) => {
+      const [asleep, awake] = ['lock', 'lock-on'].map((name) => this.standing(name, place, depth.crystal));
+      AdventureRays.wake(asleep, awake, false);
+      return { asleep, awake, lit: false };
+    });
     const [left, right] = def.door.cols, [top, bottom] = def.door.rows;
     const doorX = ((left + right + 1) / 2) * TILE, floor = (bottom + 1) * TILE;
     const door = this.picture('door', doorX, floor, depth.door);
@@ -81,11 +84,8 @@ export class AdventureRays {
     scene.physics.add.existing(barrier, true);
     this.solids.push(barrier);
     const lifts = (def.lifts ?? []).map((lift) => {
-      const [socket, socketOn] = ['socket', 'socket-on'].map((name) => this.standing(name, lift.socket, depth.crystal));
-      AdventureRays.wake(socket, socketOn, false);
-      // The shine of the socket's crystal and the lift's, while they're lit.
-      const glows = [0, 1].map(() => scene.add.image((lift.socket.col + 0.5) * TILE, (lift.socket.row + 0.5) * TILE, rayKey('glow')).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.crystal + 0.01).setVisible(false));
-      return { socket, socketOn, glows, log: this.addLift(lift, scene.add.image(0, 0, rayKey('lift'))) };
+      const image = scene.add.image(0, 0, rayKey('lift'));
+      return { cup: this.cup(lift.socket), glow: this.glow(0, 0), log: this.addLift(lift, image), hatch: lift.hatch ? this.buildHatch(lift) : null };
     });
     for (const { cols, rows } of def.glass ?? []) {
       const w = (cols[1] - cols[0] + 1) * TILE, h = (rows[1] - rows[0] + 1) * TILE;
@@ -94,11 +94,65 @@ export class AdventureRays {
       scene.physics.add.existing(pane, true);
       this.solids.push(pane);
     }
-    // Its light: pieces made as they're needed, breathing together; and a glow where it ends.
-    const light = { glow: [], core: [], tip: scene.add.image(0, 0, 'fx-dot').setTint(RAY_LOOK.colour).setBlendMode(Phaser.BlendModes.ADD).setDepth(depth.ray).setVisible(false) };
+    // Its light: pieces made as they're needed, breathing together; and a glow at each end.
+    const light = { glow: [], core: [], tips: [] };
     const breath = { alpha: 1 };
     scene.tweens.add({ targets: breath, alpha: RAY_LOOK.pulse.from, duration: RAY_LOOK.pulse.ms, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lifts, lock: [lock, lockOn], door, doorOn, barrier, light, breath, drawn: null, touched: false };
+    return { puzzle: new RayPuzzle(def, scene.level.map, TILE), def, crystals, lifts, locks, door, doorOn, barrier, light, breath, drawn: null, touched: false };
+  }
+
+  // The shine of a lit crystal, unlit to start.
+  glow(x, y) {
+    return this.scene.add.image(x, y, rayKey('glow')).setBlendMode(Phaser.BlendModes.ADD).setDepth(RAY_LOOK.depth.crystal + 0.01).setVisible(false);
+  }
+
+  // A cup the light works something from, standing on its floor, or hanging from the roof.
+  cup({ col, row }, hangs = false) {
+    const x = (col + 0.5) * TILE, y = (row + 0.5) * TILE;
+    const foot = (RAY_LOOK.standUnder - 0.5) * TILE; // from its light to the floor it's on
+    const [asleep, awake] = ['socket', 'socket-on'].map((name) => this.picture(name, x, y + (hangs ? -foot : foot), RAY_LOOK.depth.crystal).setAngle(hangs ? 180 : 0));
+    AdventureRays.wake(asleep, awake, false);
+    return { x, y, asleep, awake, glow: this.glow(x, y), lit: false };
+  }
+
+  // A cup's light comes or goes. heard: not for the first light, as the level starts. Whether that's a change.
+  lightCup(cup, lit, heard) {
+    if (cup.lit === lit) return false;
+    cup.lit = lit;
+    AdventureRays.wake(cup.asleep, cup.awake, lit);
+    cup.glow.setVisible(lit);
+    if (lit) {
+      this.scene.effects.sparkle(cup.x, cup.y);
+      if (heard) this.scene.audio.playSfx('pawPickup', 0.8);
+    }
+    return true;
+  }
+
+  // A lift's hatch: a pane of glass lying across its way, level with the ledge, held by an end at each side; and its cup.
+  // It's a floor, and a roof, while it's shut.
+  buildHatch({ col, width = RAY_LIFT_WIDTH, hatch: { row, socket } }) {
+    const { scene } = this;
+    const { scale } = RAY_HATCH, { glass } = RAY_GLASS.art;
+    const left = col * TILE, right = (col + width) * TILE, thick = glass.w * scale, y = row * TILE + thick / 2, cover = RAY_GLASS.cover * scale;
+    // Turned on its side, a picture's top is at the left: the glass is cut off from the right as it slides in there.
+    const lying = (name, x, end, over) => scene.add.image(x, y, rayKey(name)).setOrigin(0.5, end).setScale(scale).setAngle(-90).setDepth(RAY_LOOK.depth.stand + over);
+    const pane = lying('glass', left, 0, 0);
+    lying('glass-top', left - cover, 0, 0.01);
+    lying('glass-bottom', right + cover, 1, 0.01);
+    const barrier = scene.add.zone((left + right) / 2, y, right - left, thick);
+    scene.physics.add.existing(barrier, true);
+    this.solids.push(barrier);
+    return { cup: this.cup(socket, true), pane, barrier, slid: { open: 0 } };
+  }
+
+  // Its glass slides open as its cup lights, and shut as it goes out.
+  workHatch(hatch, lit, heard) {
+    if (!this.lightCup(hatch.cup, lit, heard)) return;
+    const { pane, barrier, slid } = hatch;
+    barrier.body.enable = !lit;
+    if (heard) this.scene.audio.playSfx('creak');
+    this.scene.tweens.killTweensOf(slid);
+    this.scene.tweens.add({ targets: slid, open: lit ? 1 : 0, duration: RAY_HATCH.openMs, ease: 'Sine.easeInOut', onUpdate: () => pane.setCrop(0, 0, pane.width, pane.height * (1 - slid.open)) });
   }
 
   /** His claws strike an area ({ left, right, top, bottom }): any crystal in it turns. Whether one was there. */
@@ -135,26 +189,35 @@ export class AdventureRays {
         this.scene.effects.sparkle(made.crystals[i].x, made.crystals[i].y);
         if (made.touched) this.scene.audio.playSfx('pawPickup', 0.6); // not for the first light, as the level starts
       }
-      made.lifts.forEach((lift, i) => this.power(lift, made.puzzle.powered === i));
-      for (const { glows, log } of made.lifts) {
-        if (!log.lit) continue;
-        glows[1].setPosition(log.x + RAY_LIFT_GEM.x, log.y + RAY_LIFT_GEM.y);
-        for (const glow of glows) glow.setAlpha(made.breath.alpha);
-      }
+      const { working, lifting } = made.puzzle;
+      made.locks.forEach((lock, i) => this.lightLock(lock, working.lock.has(i)));
+      made.lifts.forEach((lift, i) => {
+        if (lift.hatch) this.workHatch(lift.hatch, working.hatch.has(i), made.touched);
+        this.power(lift, working.lift.has(i), lifting.has(i), made.touched);
+        const { cup, glow, log, hatch } = lift;
+        glow.setPosition(log.x + RAY_LIFT_GEM.x, log.y + RAY_LIFT_GEM.y);
+        for (const shine of [glow, cup.glow, hatch?.cup.glow]) shine?.setAlpha(made.breath.alpha);
+      });
       if (solved) this.open(made);
       this.drawLight(made);
     }
   }
 
-  // The light comes into a lift's socket, or leaves it.
-  power({ socket, socketOn, glows, log }, lit) {
-    if (log.lit === lit) return;
-    log.lit = lit;
+  // The light comes into a lift's socket, or leaves it. goes: whether it takes him up: lit, its hatch open.
+  power({ cup, glow, log }, lit, goes, heard) {
+    log.lit = goes;
+    if (!this.lightCup(cup, lit, heard)) return;
     log.setTexture(rayKey(lit ? 'lift-on' : 'lift'));
-    AdventureRays.wake(socket, socketOn, lit);
-    for (const glow of glows) glow.setVisible(lit);
+    glow.setVisible(lit);
+  }
+
+  // The light comes into a lock, or leaves it.
+  lightLock(lock, lit) {
+    if (lock.lit === lit) return;
+    lock.lit = lit;
+    AdventureRays.wake(lock.asleep, lock.awake, lit);
     if (!lit) return;
-    this.scene.effects.sparkle(socket.x, socket.y - TILE * 1.5);
+    this.scene.effects.sparkle(lock.awake.x, lock.awake.y - RAY_LOOK.standUnder * TILE + TILE / 2);
     this.scene.audio.playSfx('pawPickup', 0.8);
   }
 
@@ -168,13 +231,12 @@ export class AdventureRays {
     }
   }
 
-  // The lock lights, and the door lights and slides up into its frame, for good: as it rises, the part
+  // The locks are all lit: the door lights and slides up into its frame, for good: as it rises, the part
   // that has gone up behind the frame's beam is cut off its top, so it never shows over it.
-  open({ lock, door, doorOn, barrier }) {
+  open({ door, doorOn, barrier }) {
     const { scene } = this;
-    AdventureRays.wake(...lock, true);
     AdventureRays.wake(door, doorOn, true);
-    scene.effects.sparkle(lock[1].x, lock[1].y - RAY_LOOK.standUnder * TILE + TILE / 2);
+    scene.effects.sparkle(door.x, door.y - TILE * 1.5);
     scene.audio.playSfx('cheer');
     barrier.body.enable = false;
     this.slide(doorOn, 0, 1);
@@ -206,14 +268,18 @@ export class AdventureRays {
   drawLight(made) {
     const { puzzle, light, breath } = made;
     for (const glow of light.glow) glow.setAlpha(breath.alpha);
-    if (made.drawn && made.drawn.track === puzzle.track && made.drawn.shown === puzzle.shown) return;
-    made.drawn = { track: puzzle.track, shown: puzzle.shown };
+    if (made.drawn === puzzle.moved) return;
+    made.drawn = puzzle.moved;
     const pieces = puzzle.pieces();
     this.place(light.glow, pieces, RAY_LOOK.width.glow, RAY_LOOK.colour);
     this.place(light.core, pieces, RAY_LOOK.width.core, RAY_LOOK.core);
-    const last = pieces.at(-1);
-    light.tip.setVisible(Boolean(last));
-    if (last) light.tip.setPosition(last.x + Math.cos(last.angle) * last.length, last.y + Math.sin(last.angle) * last.length);
+    const tips = pieces.filter(({ tip }) => tip);
+    while (light.tips.length < tips.length) light.tips.push(this.scene.add.image(0, 0, 'fx-dot').setTint(RAY_LOOK.colour).setBlendMode(Phaser.BlendModes.ADD).setDepth(RAY_LOOK.depth.ray));
+    light.tips.forEach((image, i) => {
+      const end = tips[i];
+      image.setVisible(Boolean(end));
+      if (end) image.setPosition(end.x + Math.cos(end.angle) * end.length, end.y + Math.sin(end.angle) * end.length);
+    });
   }
 
   place(images, pieces, width, tint) {
