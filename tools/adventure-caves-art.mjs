@@ -1,12 +1,14 @@
 // Prepares the Crystal Cavern world's art into public/assets/adventure/caves: the tiles, pickups,
-// plants and scenery from the free Crystal Caves pack (images/assets/worlds/cristal-caves), and its
-// backdrop: the pack's cave, with its own glowing trees and crystals set in the shadows.
+// chests and signs from the free Crystal Caves pack (images/assets/worlds/cristal-caves), and the owner's decorations
+// (images/levels/cristal-cave, prompts/crystal-cave/look/03-decorations.md). Its backdrop, the owner's too, is
+// tools/adventure-backdrop-art.mjs's.
 // Anything the world doesn't have of its own comes from the Wood world (data/adventure/index.js).
 // It only writes its own pictures, so it can be run alone; npm run assets runs it too.
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readSheet } from './sheetPieces.mjs';
 import { buildTileStrip, shrinkPieces, soilVariants } from './adventureTileArt.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,17 +35,9 @@ const CAVES = {
   'chest-silver-locked': item('Locked Golden Treasure Box'), 'chest-silver-open': item('Unlocked Golden Treasure Box'),
   'chest-locked': item('Locked Silver Treasure Box'), 'chest-open': item('Unlocked Silver Treasure Box'),
   'sign-right': thing('Signpost 01'), 'sign-up': thing('Signpost 02'),
-  'decor-crystal-1': thing('Crystal 01', 0.38), 'decor-crystal-2': thing('Crystal 02', 0.38), 'decor-crystal-3': thing('Crystal 03', 0.38),
-  'decor-rock': thing('Stone 01', 0.45), 'decor-stones': thing('Pile Stones', 0.35),
-  'decor-hang-1': thing('Crystal spike', 0.42), 'decor-hang-2': thing('Stone spike', 0.45),
-  tree: thing('Tree', 0.75), pillar: thing('Pillar', 0.75), 'crystal-pile': thing('Crystal pile 01', 0.55), 'crystal-rocks': thing('Crystal pile 02', 0.55),
-  'violet-stones': thing('Pile Stones', 0.6), 'hang-crystals': thing('Crystal spike', 0.75), 'hang-stones': thing('Stone spike', 0.75),
-  'rune-house': thing('Rune stone', 0.9), candles: thing('Candlestick', 0.6),
 };
 // Things that stand on the ground: their empty rows below are cut off (see shrinkPieces).
-const STANDS = new Set(['chest-locked', 'chest-open', 'chest-silver-locked', 'chest-silver-open', 'sign-right', 'sign-up', 'barrel',
-  'decor-crystal-1', 'decor-crystal-2', 'decor-crystal-3', 'decor-rock', 'decor-stones', 'tree', 'pillar', 'crystal-pile', 'crystal-rocks',
-  'violet-stones', 'rune-house', 'candles']);
+const STANDS = new Set(['chest-locked', 'chest-open', 'chest-silver-locked', 'chest-silver-open', 'sign-right', 'sign-up', 'barrel']);
 // The rock's pebbles and cracks, in the cave's blues.
 const SOIL = { pebble: '#2f3c7c', shine: '#4c5cae', dark: '#161d44', root: '#18204a', rootLight: '#33427f' };
 
@@ -53,27 +47,52 @@ await buildTileStrip(OUT, soilVariants(SOIL));
 
 const save = (name, input) => sharp(input).png({ compressionLevel: 9 }).toFile(join(OUT, `${name}.png`));
 
-// The small crystals' shine: the pack's is cut off short at its pictures' edges, so its faint rim is dropped,
-// and a soft one is put under each crystal, with room round it to fade out, and fading away towards its foot.
-const SHINE = { room: 14, blur: 4.5, strength: 0.75, rim: 70, footPx: 12 };
-for (const [name, colour] of [['decor-crystal-1', [70, 215, 255]], ['decor-crystal-2', [120, 130, 255]], ['decor-crystal-3', [70, 215, 255]]]) {
-  const { data, info: { width, height } } = await sharp(join(OUT, `${name}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+// ----- The owner's decorations -----
+
+// The sheet, its things row by row, left to right, as the prompt laid them out.
+const SHEET = join(ROOT, 'images', 'levels', 'cristal-cave', 'Crystal Cavern Platformer Asset Sheet.png');
+const SHEET_ROWS = [
+  ['violet-crystals', 'teal-crystals', 'rocks', 'mushrooms', 'curly-plant'],
+  ['hang-stones', 'hang-crystals', 'vine-1', 'vine-2'],
+  ['tree', 'crystal-pile', 'pillar', 'mine-cart', 'mine-lamp'],
+];
+// What each is made into: its name in the game, the thing on the sheet, how big (of its drawn size, never over 1), and
+// its shine's colour, if it has light in it.
+const VIOLET = [170, 95, 255], TEAL = [60, 190, 205];
+const DECORATIONS = [
+  ['decor-crystal-1', 'violet-crystals', 0.42, VIOLET], ['decor-crystal-2', 'teal-crystals', 0.42, TEAL], ['decor-rock', 'rocks', 0.38],
+  ['decor-mushrooms', 'mushrooms', 0.42, VIOLET], ['decor-plant', 'curly-plant', 0.42],
+  ['decor-hang-1', 'hang-crystals', 0.3], ['decor-hang-2', 'hang-stones', 0.23], ['decor-vine-1', 'vine-1', 0.38], ['decor-vine-2', 'vine-2', 0.38],
+  ['hang-crystals', 'hang-crystals', 0.75], ['hang-stones', 'hang-stones', 0.75],
+  ['tree', 'tree', 0.85], ['crystal-pile', 'crystal-pile', 0.6], ['pillar', 'pillar', 0.7], ['mine-cart', 'mine-cart', 0.6], ['mine-lamp', 'mine-lamp', 0.65],
+];
+// The sheet's crystals are brighter than the puzzle allows: a little darker and duller, so its own stand out.
+const SHEET_LIGHT = { brightness: 0.82, saturation: 0.85 };
+
+// The soft shine under a thing with light in it, with `room` round it to fade out, strongest at the top and gone at
+// its foot, where its rocks are.
+const SHINE = { room: 14, blur: 4.5, strength: 0.6 };
+async function withShine(picture, colour) {
+  const { data, info: { width, height } } = await sharp(picture).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { room } = SHINE, w = width + room * 2, h = height + room;
   const mask = Buffer.alloc(w * h);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const i = (y * width + x) * 4 + 3;
-    if (data[i] < SHINE.rim) data[i] = 0;
-    mask[(y + room) * w + x + room] = data[i];
-  }
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) mask[(y + room) * w + x + room] = data[(y * width + x) * 4 + 3];
   const soft = await sharp(mask, { raw: { width: w, height: h, channels: 1 } }).blur(SHINE.blur).extractChannel(0).raw().toBuffer();
   const shine = Buffer.alloc(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const fromEdge = Math.min(x, w - 1 - x, y); // nothing left at the edges, whatever the blur
-    const a = soft[y * w + x] * SHINE.strength * Math.min(1, fromEdge / 4) * Math.min(1, (h - 1 - y) / SHINE.footPx);
+    const a = soft[y * w + x] * SHINE.strength * Math.min(1, fromEdge / 4) * Math.min(1, (h - 1 - y) / (h * 0.6));
     shine.set([...colour, Math.round(a)], (y * w + x) * 4);
   }
-  const crystal = await sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
-  await save(name, await sharp(shine, { raw: { width: w, height: h, channels: 4 } }).composite([{ input: crystal, left: room, top: room }]).png().toBuffer());
+  return sharp(shine, { raw: { width: w, height: h, channels: 4 } }).composite([{ input: picture, left: room, top: room }]).png().toBuffer();
+}
+
+const things = await readSheet(SHEET, SHEET_ROWS);
+for (const [name, from, scale, shine] of DECORATIONS) {
+  const { pixels, w, h } = things[from];
+  const small = await sharp(await sharp(pixels, { raw: { width: w, height: h, channels: 4 } }).trim({ background: '#0000', threshold: 0 }).png().toBuffer())
+    .resize({ width: Math.round(w * scale) }).modulate(SHEET_LIGHT).png().toBuffer();
+  await save(name, shine ? await withShine(small, shine) : small);
 }
 
 // The scenery that stands behind the level: the same, darker, so it stays back and the ray shows over it.
@@ -84,54 +103,4 @@ for (const name of ['tree', 'pillar']) await save(`${name}-back`, await sharp(jo
 // square of it has glowing crystals, cut through where it repeats.)
 await save('cave-back', await sharp(join(OUT, 'soil.png')).modulate({ brightness: 0.45, saturation: 0.8 }).png().toBuffer());
 
-// ----- The backdrop, shown at the screen's height (720): the pack's two shadow layers, each side by side with
-// itself as he goes, so its left and right edges must meet. The pack's don't, so each join is covered in the
-// layer's own colour: the far one's by a pillar of rock from roof to floor, the near one's by a boulder.
-const HIGH = 720;
-const svg = (w, h, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`);
-const layer = async (n) => {
-  const png = await sharp(pack('Background', `Layer 0${n}`)).resize({ height: HIGH }).png().toBuffer();
-  const { width } = await sharp(png).metadata();
-  return { png: await sharp(png).extract({ left: 0, top: 0, width: width - 8, height: HIGH }).png().toBuffer(), width: width - 8 }; // its last columns are faded
-};
-const colourAt = async (png, x, y) => {
-  const [r, g, b] = await sharp(png).extract({ left: x, top: y, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
-  return `rgb(${r},${g},${b})`;
-};
-// One of the pack's glowing things, dimmed into the distance. at: the middle of its foot, on the layer.
-const distant = async (name, { x, y, height, light, flip = false }) => {
-  const picture = await sharp(pack('Environment', name)).resize({ height, withoutEnlargement: true }).flop(flip).modulate({ brightness: light, saturation: 0.85 }).png().toBuffer();
-  const { width, height: tall } = await sharp(picture).metadata();
-  return { input: picture, left: Math.round(x - width / 2), top: Math.round(y - tall) };
-};
-// Soft round glows where crystals light the mist.
-const glows = (w, list) => svg(w, HIGH, `<defs>${list.map(({ colour, strength }, i) => `<radialGradient id="g${i}"><stop offset="0" stop-color="${colour}" stop-opacity="${strength}"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient>`).join('')}</defs>
-  ${list.map(({ x, y, r }, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#g${i})"/>`).join('')}`);
-
-{
-  const { png, width } = await layer(0);
-  const dark = await colourAt(png, 200, HIGH - 20);
-  // The pillar of rock over the join, half at each edge.
-  const half = (x, way) => `<path d="M${x} 0 H${x + way * 150} C${x + way * 120} 90 ${x + way * 62} 150 ${x + way * 54} 270 C${x + way * 48} 370 ${x + way * 92} 420 ${x + way * 130} 520 V${HIGH} H${x} Z" fill="${dark}"/>`;
-  await save('layer-far', await sharp(png).flatten({ background: dark }).composite([
-    { input: glows(width, [{ x: 640, y: 480, r: 260, colour: '#4fd8ff', strength: 0.16 }, { x: 330, y: 470, r: 200, colour: '#8a6bff', strength: 0.2 }, { x: 1080, y: 470, r: 230, colour: '#4fd8ff', strength: 0.14 }]) },
-    { input: svg(width, HIGH, half(0, 1) + half(width, -1)) },
-  ]).png().toBuffer());
-}
-{
-  const { png, width } = await layer(1);
-  const dark = await colourAt(png, 200, HIGH - 20);
-  const boulder = (x, way) => `<path d="M${x} 500 C${x + way * 40} 500 ${x + way * 70} 530 ${x + way * 84} 580 L${x + way * 96} ${HIGH} H${x} Z" fill="${dark}"/>`;
-  const L = 0.58; // how bright the glowing things are, against the pack's: far behind the level
-  await save('layer-near', await sharp({ create: { width, height: HIGH, channels: 4, background: '#0000' } }).composite([
-    // Behind the shadows, so their feet are hidden in them.
-    await distant('Tree', { x: 410, y: 665, height: 300, light: L }),
-    await distant('Tree', { x: 1120, y: 610, height: 250, light: L * 0.9, flip: true }),
-    await distant('Crystal pile 01', { x: 700, y: 622, height: 110, light: L }),
-    await distant('Crystal 03', { x: 60, y: 560, height: 90, light: L }),
-    { input: png },
-    { input: svg(width, HIGH, boulder(0, 1) + boulder(width, -1) + `<rect y="${HIGH - 6}" width="${width}" height="6" fill="${dark}"/>`) }, // (its last rows are faded too)
-    { input: glows(width, [{ x: 410, y: 420, r: 170, colour: '#38c8ff', strength: 0.2 }, { x: 1120, y: 420, r: 150, colour: '#38c8ff', strength: 0.18 }, { x: 700, y: 510, r: 120, colour: '#5fe9ff', strength: 0.2 }]) },
-  ]).png().toBuffer());
-}
-console.log(`Crystal Cavern: ${Object.keys(CAVES).length} pictures, its tiles and its backdrop`);
+console.log(`Crystal Cavern: ${Object.keys(CAVES).length} pictures of the pack, the owner's decorations and its tiles`);

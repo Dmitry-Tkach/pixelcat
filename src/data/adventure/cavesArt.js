@@ -8,11 +8,12 @@ export const CAVES_ART = [
   'coin-1', 'coin-2', 'coin-3', 'coin-4', 'coin-5', 'coin-6', 'gem', 'key', 'silver-key',
   'chest-locked', 'chest-open', 'chest-silver-locked', 'chest-silver-open', 'heart', 'sign-right', 'sign-up',
   'cave-back',
-  // The backdrop (data/adventure/backdrop.js).
-  'layer-far', 'layer-near',
-  // Small things that grow by themselves (data/adventure/decor.js): dim beside the puzzle's own crystals.
-  'decor-crystal-1', 'decor-crystal-2', 'decor-crystal-3', 'decor-rock', 'decor-stones', 'decor-hang-1', 'decor-hang-2',
+  // The backdrop, the owner's paintings (data/adventure/backdrop.js, tools/adventure-backdrop-art.mjs).
+  'layer-far', 'layer-middle',
+  // The owner's decorations. Small things that grow by themselves (data/adventure/decor.js): dim beside the puzzle's
+  // own crystals.
+  'decor-crystal-1', 'decor-crystal-2', 'decor-rock', 'decor-mushrooms', 'decor-plant', 'decor-hang-1', 'decor-hang-2', 'decor-vine-1', 'decor-vine-2',
   // Scenery a level places by hand (its props): `-back` ones are darker, to stand behind the level.
-  'tree', 'tree-back', 'pillar', 'pillar-back', 'crystal-pile', 'crystal-rocks', 'violet-stones',
-  'hang-crystals', 'hang-stones', 'rune-house', 'candles', 'barrel',
+  'tree', 'tree-back', 'pillar', 'pillar-back', 'crystal-pile', 'mine-cart', 'mine-lamp',
+  'hang-crystals', 'hang-stones', 'barrel',
 ];

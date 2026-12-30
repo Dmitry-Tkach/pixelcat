@@ -81,7 +81,9 @@ export const RAYS_TEST = {
   // Scenery, all of it behind the light.
   props: [
     { picture: 'tree-back', col: 15, row: STAND, back: true },
-    { picture: 'pillar-back', col: 33, row: STAND, back: true },
+    { picture: 'pillar-back', col: 31, row: STAND, back: true },
+    { picture: 'mine-lamp', col: 5, row: STAND, back: true },
+    { picture: 'mine-cart', col: 34, row: STAND, back: true },
     { picture: 'hang-crystals', col: 6, row: 5, hang: true, dy: -8 },
     { picture: 'hang-stones', col: 16, row: 2, hang: true, dy: -8 },
     { picture: 'hang-stones', col: 32, row: 2, hang: true, dy: -8 },

@@ -14,6 +14,9 @@ const ISLANDS = new Set([...ONE_WAY].filter((tile) => tile !== TILES.bridge));
 
 export { cellRandom }; // (systems/adventure/cellRandom.js)
 
+// Under an island's rounded end, a hanging thing is moved this far (px) towards its middle, where it has rock over it.
+const inward = (tile, px = 0) => (tile === TILES.ledgeLeft ? px : tile === TILES.ledgeRight ? -px : 0);
+
 export function placeDecor(layout, rules) {
   if (!rules) return [];
   const { tiles, rows, cols, ladders, objects, scenery = [] } = layout;
@@ -42,7 +45,7 @@ export function placeDecor(layout, rules) {
         && !pillarCells.has(`${c},${r + 1}`)
         && cellRandom(c, r, 5) < under.chance) {
         placed.push({
-          picture: pick(under.pictures, c, r, 6), x: c * TILE + TILE / 2 + nudge(under.jitter, c, r, 7), y: (r + 1) * TILE - under.sink,
+          picture: pick(under.pictures, c, r, 6), x: c * TILE + TILE / 2 + nudge(under.jitter, c, r, 7) + inward(tile, under.inward), y: (r + 1) * TILE - under.sink,
           hang: true, depth: under.depth, flip: cellRandom(c, r, 8) < 0.5,
         });
       }

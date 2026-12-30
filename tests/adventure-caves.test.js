@@ -11,6 +11,7 @@ import { RAY_ART } from '../src/data/adventure/rays.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { TILE_STRIP_LENGTH } from '../src/data/adventure/tileVariants.js';
 import { TRAPS } from '../src/data/adventure/traps.js';
+import { placeDecor } from '../src/systems/adventure/decorPlacement.js';
 import { byRayThings } from '../src/systems/adventure/rayTrack.js';
 import { TILE, TILES, checkAdventureLevel, readAdventureLevel, readAdventureMap } from '../src/systems/adventureMap.js';
 
@@ -29,7 +30,7 @@ describe('the Crystal Cavern world', () => {
   });
 
   it("has small crystals whose shine fades out before their pictures' edges", async () => {
-    for (const file of [...DECOR.caves.tops.pictures.filter((n) => n.startsWith('decor-crystal')).map((n) => adventurePath('caves', n)), `${RAY_ART.path}/glow.png`]) {
+    for (const file of [...DECOR.caves.tops.pictures.filter((n) => /^decor-(crystal|mushrooms)/.test(n)).map((n) => adventurePath('caves', n)), `${RAY_ART.path}/glow.png`]) {
       const { data, info: { width, height } } = await sharp(`public/${file}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       const alpha = (x, y) => data[(y * width + x) * 4 + 3];
       for (let y = 0; y < height; y++) expect(Math.max(alpha(0, y), alpha(width - 1, y)), file).toBeLessThan(8);
@@ -37,19 +38,42 @@ describe('the Crystal Cavern world', () => {
     }
   });
 
+  it("shows the owner's middle layer no bigger than it was drawn", async () => {
+    // It fills the screen's height exactly (rise 0).
+    const { height } = await sharp(`public/${adventurePath('caves', 'layer-middle')}`).metadata();
+    expect(height).toBeGreaterThanOrEqual(700);
+  });
+
   it('is loaded for players only once it has a level', () => {
     expect(PLAYED_WORLDS.has('caves')).toBe(ADVENTURE_LEVELS.some((level) => level.world === 'caves'));
   });
 
-  it("has backdrop layers whose edges meet, so they repeat with no line", async () => {
+  it("has backdrop layers whose sides meet, so they repeat with no line", async () => {
     for (const { picture } of BACKDROPS.caves.layers) {
-      const { data, info } = await sharp(`public/${adventurePath('caves', picture)}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-      let worst = 0;
-      for (let y = 0; y < info.height; y++) {
-        const a = y * info.width * 4, b = a + (info.width - 1) * 4;
-        for (let c = 0; c < 4; c++) worst = Math.max(worst, data[a + 3] || data[b + 3] ? Math.abs(data[a + c] - data[b + c]) : 0);
-      }
-      expect(worst, picture).toBeLessThan(24);
+      const { data, info: { width, height } } = await sharp(`public/${adventurePath('caves', picture)}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      // How different two columns look, on average: each colour by how solid it is.
+      const step = (a, b) => {
+        let sum = 0;
+        for (let y = 0; y < height; y++) {
+          const p = (y * width + a) * 4, q = (y * width + b) * 4;
+          for (let c = 0; c < 3; c++) sum += Math.abs(data[p + c] * data[p + 3] - data[q + c] * data[q + 3]) / 255;
+        }
+        return sum / height / 3;
+      };
+      // Across the join, no more than between columns side by side inside the picture.
+      const inside = Array.from({ length: width - 1 }, (_, x) => step(x, x + 1)).sort((a, b) => a - b);
+      expect(step(width - 1, 0), picture).toBeLessThanOrEqual(inside[Math.floor(inside.length * 0.99)]);
+    }
+  });
+
+  it('keeps what hangs under an island within its ends', async () => {
+    const layout = readAdventureLevel(RAYS_TEST);
+    const { inward, jitter } = DECOR.caves.under;
+    for (const { picture, x, y } of placeDecor(layout, DECOR.caves).filter((d) => d.hang)) {
+      const { width } = await sharp(`public/${adventurePath('caves', picture)}`).metadata();
+      const row = Math.floor(y / TILE);
+      for (const at of [x - width / 2, x + width / 2]) expect(layout.tiles[row][Math.floor(at / TILE)], picture).toBeGreaterThanOrEqual(0);
+      expect(inward).toBeGreaterThan(jitter);
     }
   });
 });

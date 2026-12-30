@@ -7,6 +7,7 @@
 // underside, with open air below it. For each: pictures, the world's art to choose from (by name);
 // chance, how likely each cell is to get one (0 to 1); jitter, how far (px) it may be nudged across;
 // sink, how far (px) into the tile its bottom (or top, for vines) goes, so it looks rooted.
+// inward: how far (px) things under an island's rounded ends are moved towards its middle.
 // depth: tops are drawn just in front of the tiles (2), so grass grows over their edge; vines just
 // behind them, so the island covers where they hang from.
 // The pictures are code-drawn stand-ins (tools/adventure-decor-art.mjs) until the owner's props
@@ -35,14 +36,14 @@ export const DECOR = {
       chance: 0.35, jitter: 10, sink: 10, depth: 1.9,
     },
   },
-  // The Crystal Cavern: small crystals and stones, fewer than the forest's plants, so the big crystals he
-  // plays with stand out; and stones and crystals hanging under the islands.
+  // The Crystal Cavern: small crystals, mushrooms, plants and stones, fewer than the forest's plants, so the big crystals he
+  // plays with stand out; and stones, crystals and vines hanging under the islands.
   caves: {
     tops: {
-      pictures: ['decor-crystal-1', 'decor-crystal-2', 'decor-crystal-3', 'decor-rock', 'decor-stones', 'decor-rock'],
-      chance: 0.28, jitter: 14, sink: 5, depth: 2.1,
+      pictures: ['decor-crystal-1', 'decor-rock', 'decor-mushrooms', 'decor-plant', 'decor-crystal-2', 'decor-rock'],
+      chance: 0.28, jitter: 14, sink: 1, depth: 2.1,
     },
-    under: { pictures: ['decor-hang-2', 'decor-hang-1', 'decor-hang-2'], chance: 0.35, jitter: 10, sink: 14, depth: 1.9 },
+    under: { pictures: ['decor-hang-2', 'decor-hang-1', 'decor-vine-1', 'decor-vine-2'], chance: 0.35, jitter: 10, sink: 18, inward: 26, depth: 1.9 },
   },
 };
 
