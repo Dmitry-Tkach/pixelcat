@@ -49,6 +49,7 @@ import { SWINGS_TEST } from '../src/data/adventure/swingsTest.js';
 import { RAYS_TEST } from '../src/data/adventure/raysTest.js';
 import { RAYS_SPLIT_TEST } from '../src/data/adventure/raysSplitTest.js';
 import { RAYS_GOLEM_TEST } from '../src/data/adventure/raysGolemTest.js';
+import { MIMIC_TEST } from '../src/data/adventure/mimicTest.js';
 import { BATS_TEST } from '../src/data/adventure/batsTest.js';
 import { RESONANCE_TEST } from '../src/data/adventure/resonanceTest.js';
 import { RESONANCE_ART } from '../src/data/adventure/resonance.js';
@@ -68,8 +69,8 @@ import { piecePoints, ropeObstacles, ropePieces, ropePost, ropeSpan, restY } fro
 
 const [out, index = '0'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const routes = process.argv.includes('--routes');
-// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption, mines, resonance, bats.
-const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST, mines: GEODE_TEST, resonance: RESONANCE_TEST, bats: BATS_TEST };
+// A level by its number, a boss arena by its name, or a test level: biters, swings, rays, rays2, rays3, eruption, mines, resonance, bats, chest.
+const TEST_LEVELS = { biters: BITERS_TEST, swings: SWINGS_TEST, rays: RAYS_TEST, rays2: RAYS_SPLIT_TEST, rays3: RAYS_GOLEM_TEST, eruption: ERUPTION_TEST, mines: GEODE_TEST, resonance: RESONANCE_TEST, bats: BATS_TEST, chest: MIMIC_TEST };
 const level = BOSS_ARENAS[index] ?? TEST_LEVELS[index] ?? ADVENTURE_LEVELS[Number(index)];
 const SCALE = level.boss ? 0.5 : 0.25; // an arena is small, so it's drawn bigger
 const CELL = TILE * SCALE;
@@ -559,8 +560,8 @@ const placeAt = async (input, x, row) => {
   const { width, height } = await size(input);
   comps.push({ input, left: Math.max(0, Math.round(x * SCALE - width / 2)), top: Math.max(0, Math.round((row + 1) * CELL - height)) });
 };
-const standing = async (folder, { kind, col, row }, { frameW, frameH, feet }) => // a character, its feet on its floor, as in the game
-  comps.push(await at(await atlasFrame(folder, kind, 'idle-0', frameW), (col + 0.5) * TILE, (row + 1) * TILE, 0.5, feet / frameH));
+const standing = async (folder, { kind, col, row }, { frameW, frameH, feet }, frame = 'idle-0') => // a character, its feet on its floor, as in the game
+  comps.push(await at(await atlasFrame(folder, kind, frame, frameW), (col + 0.5) * TILE, (row + 1) * TILE, 0.5, feet / frameH));
 const place = async (input, col, row, bottom = false) => {
   const { width, height } = await sharp(input).metadata();
   const left = Math.round(col * CELL + CELL / 2 - width / 2);
@@ -572,7 +573,7 @@ for (const o of objects) {
   if (GATE_PICTURES?.[o.type]) {
     await placeAt(GATE_PICTURES[o.type], o.col * TILE + TILE / 2, o.row);
     if (o.type === 'portal') for (const x of portalPosts(layout, o, gates.portal)) await placeAt(GATE_PICTURES.post, x, o.row);
-  } else if (o.type === 'enemy') await standing('enemies', o, enemyLayout(o.kind));
+  } else if (o.type === 'enemy') await standing('enemies', o, enemyLayout(o.kind), o.kind === 'mimic' ? 'wake-0' : undefined);
   else if (o.type === 'gunner') await standing('gunners', o, gunnerLayout(o.kind));
   else if (o.type === 'start') await place(await sharp({ create: { width: CELL, height: CELL * 1.5, channels: 4, background: '#3a7bff' } }).png().toBuffer(), o.col, o.row, true);
   else if (o.type === 'roof-spike') {

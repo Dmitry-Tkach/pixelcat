@@ -267,9 +267,9 @@ function packFrames(dir, expected, step, prefix) {
 
 const enemiesOut = join(OUT, 'enemies');
 mkdirSync(enemiesOut, { recursive: true });
-// The owner's drawn ones (a sheet) are cut by tools/adventure-autumn-characters.mjs instead.
+// The owner's drawn ones are cut by tools/adventure-autumn-characters.mjs (a sheet) or a tool of their own instead.
 for (const [kind, enemy] of Object.entries(ENEMIES)) {
-  if (enemy.sheet) continue;
+  if (enemy.sheet || enemy.drawn) continue;
   const { frameW, frameH } = enemyLayout(kind);
   const frames = Object.entries(enemy.anims).flatMap(([anim, { folder, step }]) =>
     packFrames(join(GANGSTA, 'Enemies', enemy.source, folder), PACK_FRAMES[folder], step, anim));

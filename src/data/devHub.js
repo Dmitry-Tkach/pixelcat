@@ -60,6 +60,7 @@ export const HUB_SECTIONS = [
       { id: 'geode-test', label: 'Geode mines', url: '/?mines', about: 'Stones that wake as Pix comes near, and explode: run, lead an enemy to one, or break a cracked wall.' },
       { id: 'resonance-test', label: 'Resonance crystals', url: '/?resonance', about: 'Crystals that ring like bells: jump over the waves they send along the floor.' },
       { id: 'bats-test', label: 'Bat-dragons', url: '/?bats', about: 'They scream, then dive at Pix: over a flat floor, over erupting crystals, and in a gap.' },
+      { id: 'mimic-test', label: 'Monster chest', url: '/?chest', about: 'A treasure chest with crystals on its lid: it wakes, hops after Pix, and bites.' },
       { id: 'troll-test', label: 'The troll\'s arena', url: '/?boss=troll1', about: 'The troll\'s fight, in a test arena.' },
     ],
   },

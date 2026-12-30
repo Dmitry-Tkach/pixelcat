@@ -56,7 +56,7 @@ export class AdventureTutorial {
     const cat = scene.cat;
     let enemyNear = Infinity;
     for (const enemy of scene.enemies.getChildren()) {
-      if (!enemy.active || enemy.dead) continue;
+      if (!enemy.active || enemy.dead || enemy.disguised) continue;
       enemyNear = Math.min(enemyNear, Math.hypot(enemy.x - cat.x, enemy.y - cat.y) / TILE);
     }
     return {

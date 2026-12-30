@@ -238,7 +238,7 @@ export class AdventureSidi {
     const things = [];
     for (const item of scene.pickups) if (item.active && item.visible) things.push({ id: item, x: item.x, y: item.y, kind: item.kind === 'coin' ? 'coin' : 'item' });
     for (const chest of scene.chests) if (!chest.opened) things.push({ id: chest, x: chest.x, y: chest.y - TILE / 2, kind: 'chest' });
-    for (const enemy of scene.enemies.getChildren()) if (!enemy.dead && enemy.body) things.push({ id: enemy, x: enemy.x, y: enemy.body.top, kind: 'enemy' });
+    for (const enemy of scene.enemies.getChildren()) if (!enemy.dead && enemy.body) things.push({ id: enemy, x: enemy.x, y: enemy.body.top, kind: enemy.disguised ? 'chest' : 'enemy' });
     for (const job of this.jobs.list) if (!job.done) things.push({ id: job, x: job.at.x, y: job.at.y, kind: 'job' });
     return things;
   }
@@ -304,7 +304,7 @@ export class AdventureSidi {
     const { scene } = this;
     const things = [];
     for (const enemy of scene.enemies.getChildren()) {
-      if (enemy.dead || !enemy.active || !enemy.body || isFrozen(enemy)) continue;
+      if (enemy.dead || !enemy.active || !enemy.body || isFrozen(enemy) || enemy.disguised) continue; // she doesn't see through a disguise
       const type = enemy instanceof AdventureBird ? 'bird' : typeof enemy.seesCat === 'function' ? 'gunner' : 'walker';
       things.push({ ref: enemy, type, info: enemy.info, x: enemy.x, y: enemy.y, stunned: this.bombs.isStunned(enemy) });
     }

@@ -53,6 +53,18 @@ export const ADVENTURE_SOUNDS = {
     { wave: 'triangle', from: 2400, to: 1200, duration: 0.18, gain: 0.14 },
     { wave: 'triangle', at: 0.05, from: 3100, to: 1800, duration: 0.15, gain: 0.1 },
   ],
+  // The cave's monster chest (data/adventure/mimic.js) waking: its old lid creaking up, and a low growl.
+  chestWake: [
+    { wave: 'sawtooth', from: 170, to: 420, duration: 0.3, gain: 0.07, attack: 0.03, cutoff: 1800 },
+    { kind: 'noise', filter: 'bandpass', cutoff: 900, sweepTo: 1700, q: 6, duration: 0.3, gain: 0.22, attack: 0.02 },
+    { wave: 'sawtooth', at: 0.24, from: 95, to: 62, duration: 0.32, gain: 0.2, attack: 0.03, cutoff: 700 },
+  ],
+  // And its bite: the lid slamming on its teeth, wood and metal.
+  chestSnap: [
+    { kind: 'noise', filter: 'bandpass', cutoff: 1500, q: 1.2, duration: 0.05, gain: 0.55, attack: 0.001 },
+    { wave: 'square', from: 210, to: 90, duration: 0.09, gain: 0.2, attack: 0.001, cutoff: 1600 },
+    { wave: 'triangle', at: 0.01, from: 1500, to: 900, duration: 0.07, gain: 0.12, attack: 0.001 },
+  ],
   // The cave's bat-dragon, before it dives (data/adventure/birds.js): higher and quicker than the pterodactyl's,
   // two thin squeaks and a hiss.
   batScreech: [

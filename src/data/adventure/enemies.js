@@ -173,6 +173,27 @@ export const ENEMIES = {
       dead: { row: 3, count: 6, fps: 10, repeat: 0, feetAt: [193, 191, 193, 195, 192, 192] },
     },
   },
+  // The Crystal Cavern's monster chest, the owner's: a treasure chest till the cat is near (data/adventure/mimic.js, with its
+  // drawings; entities/AdventureMimic.js). Its measurements are in its first sheet's pixels, round the middle of its feet.
+  mimic: {
+    drawn: true, // cut by a tool of its own, tools/adventure-mimic-art.mjs
+    disguises: true,
+    scale: 0.5,
+    crop: { x: 0, y: 0, w: 280, h: 260 },
+    body: { x: 62, y: 118, w: 156, h: 130 }, // the chest: not the crystals on its lid
+    feet: 248,
+    speed: 60,
+    chaseSpeed: 60,
+    stompable: false,
+    hp: 2,
+    anims: {
+      idle: { count: 2, fps: 2, repeat: -1 },
+      wake: { count: 6, fps: 12, repeat: 0 },
+      walk: { count: 6, fps: 10, repeat: -1 },
+      attack: { count: 8, fps: 9, repeat: 0, hitFrame: 4 },
+      dead: { count: 4, fps: 8, repeat: 0 },
+    },
+  },
 };
 
 // How many frames of each animation the pack has; the atlas keeps every step-th one.

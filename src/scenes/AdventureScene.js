@@ -79,6 +79,7 @@ import { AdventureLevers } from '../systems/adventure/AdventureLevers.js';
 import { AdventureDam } from '../systems/adventure/AdventureDam.js';
 import { AdventurePoolFish } from '../systems/adventure/AdventurePoolFish.js';
 import { everUnderwater, poolDecor } from '../systems/adventure/poolDecor.js';
+import { AdventureMimic } from '../entities/AdventureMimic.js';
 import { AdventureMole } from '../entities/AdventureMole.js';
 import { ENEMIES } from '../data/adventure/enemies.js';
 import { cameraBottom } from '../systems/adventure/cameraFloor.js';
@@ -571,7 +572,8 @@ export class AdventureScene extends Phaser.Scene {
   makeEnemy(kind, x, y) {
     const isSpike = (px, py) => this.spikeCells.has(`${Math.floor(px / TILE)},${Math.floor(py / TILE)}`);
     // One that burrows (the mole) pops out of the ground instead of walking (entities/AdventureMole.js).
-    const Kind = ENEMIES[kind]?.burrows ? AdventureMole : AdventureEnemy;
+    // One that disguises itself (the monster chest) is a chest till he's near (entities/AdventureMimic.js).
+    const Kind = ENEMIES[kind]?.burrows ? AdventureMole : ENEMIES[kind]?.disguises ? AdventureMimic : AdventureEnemy;
     const enemy = new Kind(this, x, y, kind, { groundLayer: this.groundLayer, isSpike });
     enemy.on('swipe', () => {
       if (enemy.swipeLands(this.cat)) this.hurt(enemy.x);
