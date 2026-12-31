@@ -48,6 +48,7 @@ import { loadingDone, loadingProgress, loadingStart } from '../ui/adventureLoadi
 import { AdventureTouchPad } from '../ui/AdventureTouchPad.js';
 import { HudCorner } from '../ui/hudCorner.js';
 import { touchMode } from '../systems/adventure/touchMode.js';
+import { AdventureThornThrow } from '../systems/adventure/AdventureThornThrow.js';
 import { watchPhoneBreaks } from '../systems/adventure/phoneBreaks.js';
 import { InputController } from '../input/InputController.js';
 import { AdventureMoves } from '../systems/AdventureMoves.js';
@@ -243,7 +244,8 @@ export class AdventureScene extends Phaser.Scene {
     this.physics.add.collider(this.cat, this.solids, (cat, block) => this.bumpInto(block));
     this.physics.add.overlap(this.cat, this.pickups, (cat, item) => this.collect(item),
       (cat, item) => !item.pickupRadius || AdventureMoves.near(cat.body, item.body.center.x, item.body.center.y, item.pickupRadius));
-    this.physics.add.overlap(this.cat, this.spikes, (cat, spike) => (spike.pit ? this.fellOnPitThorns(spike) : this.hurt(spike.x)));
+    this.thornThrow = new AdventureThornThrow(this, this.cat, { layout: this.layout, spikes: this.spikeCells, solids: this.solids });
+    this.physics.add.overlap(this.cat, this.spikes, (cat, spike) => (spike.pit ? this.fellOnPitThorns(spike) : this.hurt(spike.x, { thorns: spike.cell })));
     this.physics.add.overlap(this.cat, this.lanterns, (cat, lantern) => this.reachCheckpoint(lantern));
     this.physics.add.overlap(this.cat, this.portalZone, () => {
       if (this.portalLocked && !this.tryPortalLock()) return;
@@ -712,6 +714,7 @@ export class AdventureScene extends Phaser.Scene {
           const zone = this.add.zone(x, y - hit.h / 2, hit.w, hit.h);
           this.physics.add.existing(zone, true);
           // At the bottom of a pit (mapBuilder thorns): a fall on them is a fall out of the level.
+          zone.cell = { col: object.col, row: object.row };
           zone.pit = (this.level.pitThorns ?? []).some((t) => object.row === t.row && object.col >= t.from && object.col <= t.to);
           this.spikes.push(zone);
           break;
@@ -1066,7 +1069,7 @@ export class AdventureScene extends Phaser.Scene {
 
   // On a ladder, pulling himself up off one, or hanging from a rope: not on his feet, his paws busy.
   get holdingOn() {
-    return this.climbing || this.pullingUp || Boolean(this.grips?.hanging);
+    return this.climbing || this.pullingUp || Boolean(this.thornThrow?.active) || Boolean(this.grips?.hanging);
   }
 
   get upHeld() {
@@ -1098,7 +1101,7 @@ export class AdventureScene extends Phaser.Scene {
 
   jump(key) {
     if (this.shots.playing) return this.shots.skip(); // a camera shot: jump skips it
-    if (!this.playing || this.pullingUp || this.celebrateMs > 0) return;
+    if (!this.playing || this.pullingUp || this.thornThrow.active || this.celebrateMs > 0) return;
     if (this.climbing) {
       if (key === 'space') {
         this.stopClimbing();
@@ -1123,7 +1126,7 @@ export class AdventureScene extends Phaser.Scene {
 
   slide(key) {
     if (this.shots.playing) return this.shots.skip(); // a camera shot: slide skips it
-    if (!this.playing || this.pullingUp) return;
+    if (!this.playing || this.pullingUp || this.thornThrow.active) return;
     if (this.grips.hanging) { // on a rope, Down lets go
       if (key === 'down') this.grips.drop();
       return;
@@ -1198,7 +1201,9 @@ export class AdventureScene extends Phaser.Scene {
     });
   }
 
+  // Ends what moves him by itself: pulling himself up, or a throw off thorns.
   endPullUp() {
+    this.thornThrow.end();
     if (!this.pullingUp) return;
     this.pullUpTimer?.remove();
     this.pullUpTween?.remove();
@@ -1457,8 +1462,8 @@ export class AdventureScene extends Phaser.Scene {
 
   // soft: no knock sideways (a bird's hit: over a wheel or the river, it would cost a second heart).
   // soft: no knock-back. holdOn: he keeps hold of a rope he's hanging from (a zip line's obstacle: the
-  // ride goes on).
-  hurt(fromX, { soft = false, holdOn = false } = {}) {
+  // ride goes on). thorns: the cell of the thorns he's on: he's thrown clear of them (AdventureThornThrow).
+  hurt(fromX, { soft = false, holdOn = false, thorns = null } = {}) {
     // Not while a camera shot holds him: a film pause pauses the danger too.
     if (this.hurtMs > 0 || !this.playing || this.shots?.playing) return;
     this.moves.endDash();
@@ -1470,6 +1475,7 @@ export class AdventureScene extends Phaser.Scene {
     if (!holdOn) this.grips.release();
     this.cat.applyPenalty(PENALTY);
     if (soft) return;
+    if (thorns) { this.thornThrow.start(thorns); return; }
     this.cat.moveVelocity = away * HURT.knockX;
     this.cat.setVelocity(away * HURT.knockX, HURT.knockY * this.cat.airSpeed);
   }
@@ -1690,7 +1696,10 @@ export class AdventureScene extends Phaser.Scene {
       this.updateClimbing();
     } else if (this.grips.hanging) {
       // On a rope: it slides him (below), not his running.
+    } else if (this.thornThrow.active) {
+      this.thornThrow.update(ms);
     } else if (!this.pullingUp) {
+      this.thornThrow.watch();
       this.stairs.update(this.cat); // before he moves, so on the stairs he counts as standing
       // (Steering a raft, the arrow keys move it, not him: AdventurePlatforms.)
       this.cat.move(this.shots.update(this.cat) || this.celebrateMs > 0 || this.platforms.steering || this.doors.busy ? 0 : this.controls.steer);

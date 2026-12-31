@@ -114,27 +114,42 @@ export class AdventureTouchPad {
     const { root, fingers } = this;
     this.stop = new AbortController();
     const { signal } = this.stop;
-    root.addEventListener('pointerdown', (event) => {
-      let id = event.target.closest('[data-button]')?.dataset.button;
+    const press = (finger, target, x, y) => {
+      let id = target.closest?.('[data-button]')?.dataset.button;
       if (!id) return;
-      if (TOUCH_ARROWS.includes(id)) id = nearestButton(this.arrowSpots(), event.clientX, event.clientY); // between two arrows: the nearer
-      try { root.setPointerCapture(event.pointerId); } catch { /* the finger has already gone */ }
-      fingers.down(event.pointerId, id);
-      this.light();
-    }, { signal });
-    root.addEventListener('pointermove', (event) => {
-      if (!fingers.canSlide(event.pointerId)) return;
-      fingers.slide(event.pointerId, nearestButton(this.arrowSpots(), event.clientX, event.clientY));
-      this.light();
-    }, { signal });
-    for (const type of ['pointerup', 'pointercancel']) {
-      root.addEventListener(type, (event) => { fingers.up(event.pointerId); this.light(); }, { signal });
+      if (TOUCH_ARROWS.includes(id)) id = nearestButton(this.arrowSpots(), x, y); // between two arrows: the nearer
+      fingers.down(finger, id);
+    };
+    const move = (finger, x, y) => {
+      if (fingers.canSlide(finger)) fingers.slide(finger, nearestButton(this.arrowSpots(), x, y));
+    };
+    // Every touch event, wherever it happens, lists all the fingers on the screen now. So one whose lifting was never told
+    // (the phone can lose it, and then the gun fired for ever) is let go by the next.
+    for (const type of ['touchstart', 'touchend', 'touchcancel']) {
+      window.addEventListener(type, (event) => {
+        fingers.keep(Array.from(event.touches, (touch) => touch.identifier));
+        this.light();
+      }, { signal, capture: true, passive: true });
     }
+    root.addEventListener('touchstart', (event) => {
+      for (const { identifier, target, clientX, clientY } of event.changedTouches) press(identifier, target, clientX, clientY);
+      this.light();
+    }, { signal, passive: true });
+    root.addEventListener('touchmove', (event) => {
+      for (const { identifier, clientX, clientY } of event.changedTouches) move(identifier, clientX, clientY);
+      this.light();
+    }, { signal, passive: true });
+    // A mouse, for trying them on a computer (?touch).
+    const byMouse = (handle) => (event) => { if (event.pointerType === 'mouse') { handle(event); this.light(); } };
+    root.addEventListener('pointerdown', byMouse((e) => press('mouse', e.target, e.clientX, e.clientY)), { signal });
+    window.addEventListener('pointermove', byMouse((e) => move('mouse', e.clientX, e.clientY)), { signal });
+    window.addEventListener('pointerup', byMouse(() => fingers.up('mouse')), { signal, capture: true });
     // The game's picture under them mustn't feel these touches, nor the page zoom, select or scroll with them.
     for (const type of ['touchstart', 'touchmove', 'touchend', 'mousedown', 'contextmenu']) {
       root.addEventListener(type, (event) => { if (event.cancelable) event.preventDefault(); event.stopPropagation(); }, { signal, passive: false });
     }
     window.addEventListener('blur', () => this.release(), { signal });
+    document.addEventListener('visibilitychange', () => this.release(), { signal }); // a phone may not say blur
   }
 
   // The middles of the arrows that show, on the page.

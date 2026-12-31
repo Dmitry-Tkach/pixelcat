@@ -41,6 +41,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A finger always touches the button, never its picture: the picture is swapped (claw, gun), and a phone doesn't tell of a
+   finger lifting from something that's gone. */
+.touch-button * {
+  pointer-events: none;
+}
+
 /* A little more to touch than is seen. */
 .touch-button::after {
   content: '';

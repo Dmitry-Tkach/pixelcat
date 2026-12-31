@@ -28,6 +28,12 @@ export class TouchFingers {
     this.fingers.delete(id);
   }
 
+  /** Only these fingers are still on the screen: any other has lifted, even if nothing said so. */
+  keep(ids) {
+    const there = new Set(ids);
+    for (const id of this.fingers.keys()) if (!there.has(id)) this.fingers.delete(id);
+  }
+
   press(button) {
     this.pressed.add(button);
     this.onPress(button);
