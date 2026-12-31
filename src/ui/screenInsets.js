@@ -15,7 +15,7 @@ export function screenInsets() {
     document.body.append(probe);
   }
   const css = getComputedStyle(probe);
-  return toGame(Object.fromEntries(SIDES.map((side) => [side, parseFloat(css.getPropertyValue(`padding-${side}`)) || 0])), window.innerWidth);
+  return toGame(Object.fromEntries(SIDES.map((side) => [side, parseFloat(css.getPropertyValue(`padding-${side}`)) || 0])), document.getElementById('game')?.clientWidth || window.innerWidth);
 }
 
 /** Lengths on the page as lengths in the game, whose picture is GAME.WIDTH wide on a page `pageWidth` wide. */
