@@ -55,11 +55,75 @@ describe('the fingers on the touch buttons', () => {
     expect(fingers.held('right')).toBe(false);
   });
 
+  it('lose one the phone says is no longer there, though it never said it lifted', () => {
+    const fingers = pad();
+    fingers.down(7, 'fire');
+    fingers.down(8, 'right');
+    fingers.settle();
+    fingers.keep([8]);
+    expect(fingers.held('fire')).toBe(false);
+    expect(fingers.held('right')).toBe(true);
+    fingers.keep([]);
+    expect(fingers.held('right')).toBe(false);
+  });
+
   it('find the arrow nearest to a finger', () => {
     const spots = [{ button: 'left', x: 30, y: 50 }, { button: 'right', x: 130, y: 50 }, { button: 'down', x: 80, y: 110 }];
     expect(nearestButton(spots, 60, 40)).toBe('left');
     expect(nearestButton(spots, 200, 60)).toBe('right');
     expect(nearestButton(spots, 80, 140)).toBe('down');
+  });
+});
+
+describe('the pad on the page', () => {
+  // A stand-in for the page: each element keeps its listeners, and a touch goes to the window first, then the pad.
+  const page = () => {
+    const element = () => {
+      const on = {}, classes = new Set();
+      return {
+        on, dataset: {}, style: {}, children: [], setAttribute() {}, append() {}, remove() {},
+        addEventListener: (type, handle) => { (on[type] ??= []).push(handle); },
+        classList: { toggle: (c, yes) => (yes ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) },
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 60, height: 60 }),
+        closest() { return this.dataset.button ? this : null; },
+      };
+    };
+    const win = element();
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', { ...element(), createElement: element, body: element() });
+    return win;
+  };
+  const send = (win, root, type, touches, changedTouches) => {
+    const event = { type, touches, changedTouches, preventDefault() {}, stopPropagation() {} };
+    for (const target of [win, root].filter(Boolean)) for (const handle of target.on[type] ?? []) handle(event);
+  };
+
+  it('stops the gun when the finger lifts, even if the pad itself is never told', async () => {
+    const win = page();
+    const { AdventureTouchPad } = await import('../src/ui/AdventureTouchPad.js');
+    const { touchMode } = await import('../src/systems/adventure/touchMode.js');
+    touchMode.used('touch');
+    const it = new AdventureTouchPad({ onPress() {} });
+    const finger = (identifier, id) => ({ identifier, target: it.buttons[id], clientX: 0, clientY: 0 });
+    const fire = finger(1, 'fire');
+    send(win, it.root, 'touchstart', [fire], [fire]);
+    it.settle();
+    it.update({ playing: true, ladder: false, shooting: true, sidi: null });
+    send(win, it.root, 'touchstart', [fire], [fire]);
+    it.settle();
+    it.update({ playing: true, ladder: false, shooting: false, sidi: null }); // out of rounds: its picture changes under the finger
+    expect(it.held('fire')).toBe(true);
+    send(win, null, 'touchend', [], [fire]); // only the window hears
+    expect(it.held('fire')).toBe(false);
+    // And one never told of at all: the next touch, anywhere, lets it go.
+    send(win, it.root, 'touchstart', [fire], [fire]);
+    const jump = finger(2, 'jump');
+    send(win, it.root, 'touchstart', [jump], [jump]);
+    it.settle();
+    expect(it.held('fire')).toBe(false);
+    expect(it.held('jump')).toBe(true);
+    touchMode.used('key');
+    vi.unstubAllGlobals();
   });
 });
 
