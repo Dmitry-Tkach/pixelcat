@@ -5,6 +5,7 @@ import { setViewAspect } from './config/gameConfig.js';
 import { setUpFpsCounter } from './ui/FpsCounter.js';
 import { Overlay } from './ui/Overlay.js';
 import { ScreenFx } from './ui/ScreenFx.js';
+import { boxAspect, keepFitting } from './ui/viewFit.js';
 
 // Starts a game page: the runner's (pages/runner.js) or the adventure's (pages/adventure.js). Each
 // page is its own game, with only its own scenes, art and progress, so it loads only what it needs.
@@ -32,16 +33,15 @@ export const unlockAll = import.meta.env.DEV && new URLSearchParams(location.sea
 // instead of the screen's 60. The physics still steps 60 times a second, so it plays the same.
 const fpsLimit = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('fpsLimit')) || 0 : 0;
 
-const windowAspect = () => window.innerWidth / Math.max(1, window.innerHeight);
-
 // `scenes`: the page's scenes, the first one starting. `setUp(game)`: puts the page's own things,
 // such as its progress, in the registry, before the first scene starts.
 // background: the canvas's colour where nothing's drawn (while it loads): the runner's sky blue, unless a
 // game gives its own.
 export function startGame(scenes, setUp = () => {}, { background = '#7CCDF8' } = {}) {
   const start = () => {
+    const box = document.getElementById('game');
     // Fast in-game tests keep one fixed shape, so their results don't depend on the window.
-    const size = simulate ? setViewAspect(16 / 9) : setViewAspect(windowAspect());
+    const size = simulate ? setViewAspect(16 / 9) : setViewAspect(boxAspect(box) ?? 16 / 9);
     const game = new Phaser.Game({
       type: simulate ? Phaser.CANVAS : Phaser.AUTO,
       // Animation-frame timers pause on background pages, and tests run several pages at once.
@@ -69,14 +69,8 @@ export function startGame(scenes, setUp = () => {}, { background = '#7CCDF8' } =
       audio.unlock(); // browsers only allow audio to start from a user action
       audio.playSfx('click');
     };
-    // Keeps filling the window when it's resized.
-    if (!simulate) {
-      window.addEventListener('resize', () => {
-        const { width, height } = setViewAspect(windowAspect());
-        game.scale.getParentBounds(); // otherwise Phaser fits the canvas to the previous window
-        game.scale.setGameSize(width, height);
-      });
-    }
+    // Keeps filling the page when it changes size. Once the game is ready: its scale isn't until then.
+    if (!simulate) game.events.once('ready', () => keepFitting(game, box));
     if (SLEEP_WHEN_AWAY && !simulate) sleepWhenAway(game, audio);
     game.registry.set('overlay', overlay);
     game.registry.set('audio', audio);

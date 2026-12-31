@@ -18,6 +18,14 @@ html, body, #game {
   user-select: none;
 }
 
+/* The game's box: over the whole screen, whatever the browser's bars do (on an iPad, 100% of the page can be less). */
+#game {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
 #overlay {
   position: fixed;
   inset: 0;
